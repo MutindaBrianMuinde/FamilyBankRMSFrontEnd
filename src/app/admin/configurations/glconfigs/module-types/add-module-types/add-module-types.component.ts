@@ -18,7 +18,8 @@ export enum ReconType {
   ATM = 'ATM',
   CONTROLLED = 'CONTROLLED',
   PESALINK = 'PESALINK',
-  FLOAT = 'FLOAT'
+  FLOAT = 'FLOAT',
+  UTILITIES = 'UTILITIES'
 }
 
 interface LookupItem {
@@ -57,27 +58,27 @@ interface ModuleTypeData {
 export class AddModuleTypesComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
   moduleForm: FormGroup;
-  
+
   // Recon Types
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
-  
+
   // Process Types
   processTypes = ['RECONCILIATION', 'SETTLEMENT'];
-  
+
   // Loading States
   loading = false;
   loadingSubsidiaries = false;
-  
+
   // Lookup Data
   subsidiaries: LookupItem[] = [];
   filteredSubsidiaries!: Observable<LookupItem[]>;
-  
+
   // Mode
   mode: 'create' | 'edit' = 'create';
   isViewMode = false;
   private moduleTypeId: number | null = null;
-  
+
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -95,11 +96,11 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
 
   ngOnInit(): void {
-  this.setupAutocomplete();
-  this.loadSubsidiaries();
+    this.setupAutocomplete();
+    this.loadSubsidiaries();
 
-  // get query params
-  const url = this.router.url;
+    // get query params
+    const url = this.router.url;
     const idParam = this.route.snapshot.paramMap.get('id');
 
     if (url.includes('/edit/')) {
@@ -107,7 +108,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       this.moduleTypeId = +idParam!;
       this.fetchModuleType();
     }
-}
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -163,17 +164,17 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   onSessionInput(event: Event, index: number): void {
     const input = event.target as HTMLInputElement;
     const numeric = input.value.replace(/\D/g, '').slice(0, 4);
-   if (input.value !== numeric) {
+    if (input.value !== numeric) {
       input.value = numeric;
     }
-    
+
     this.sessions[index] = numeric;
   }
 
 
   private fetchModuleType(): void {
     this.loading = true;
-    
+
     this.configservice
       .getAllModuleTypes(0, 1000, 'id', 'asc')
       .pipe(
@@ -182,7 +183,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (modules: any[]) => {
-          
+
           const moduleType = modules.find(
             (m: any) => m.id === this.moduleTypeId
           );
@@ -367,7 +368,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     }
 
     this.loading = true;
-    
+
     // Construct payload exactly as backend expects
     const moduleTypeData = {
       moduleName: this.moduleForm.value.moduleName,
@@ -390,15 +391,15 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0
     };
 
-    const apiCall = this.mode === 'edit' 
+    const apiCall = this.mode === 'edit'
       ? this.configservice.updateModuleType(this.moduleTypeId!, moduleTypeData)
       : this.configservice.createModule(moduleTypeData);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        const successMessage = this.mode === 'edit' 
-          ? 'Module Type updated successfully!' 
+        const successMessage = this.mode === 'edit'
+          ? 'Module Type updated successfully!'
           : 'Module Type added successfully!';
         this.snackbar.showNotification(successMessage, 'snackbar-success');
         this.router.navigate(['/admin/configurations/module-types']);
@@ -413,30 +414,30 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-    onCancel(): void {
-      if (this.moduleForm.dirty || this.moduleForm.dirty) {
-        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-          disableClose: true,
-          width: "520px",
-  
-          maxWidth: "90vw",
-          panelClass: "app-confirm-dialog",
-          data: {
-            title: "Unsaved Changes",
-            message:
-              "You have unsaved changes. If you leave now, your changes will be lost.",
-            confirmText: "Leave",
-            cancelText: "Stay",
-          },
-        });
-  
-        dialogRef.afterClosed().subscribe((confirmed) => {
-          if (confirmed) {
-            this.router.navigate(["/admin/configurations/module-types"]);
-          }
-        });
-      } else {
-        this.router.navigate(["/admin/configurations/module-types"]);
-      }
+  onCancel(): void {
+    if (this.moduleForm.dirty || this.moduleForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/module-types"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/configurations/module-types"]);
     }
+  }
 }
