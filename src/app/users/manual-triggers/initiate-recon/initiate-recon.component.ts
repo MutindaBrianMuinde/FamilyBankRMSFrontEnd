@@ -61,6 +61,7 @@ export class InitiateReconComponent {
   glTabs: GlTab[] = [];
   selectedGlTabId: number | null = null;
   isLoadingGlTabs = false;
+  isLoadingLatestReconDate = false;
 
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -164,6 +165,10 @@ export class InitiateReconComponent {
       }
     }
 
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.step1Form.value.transactionDate) {
+      this.prepopulateReconDateForMatch();
+    }
+
     if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.step1Form.value.transactionDate) {
       this.showInlineTransactions = true;
       this.loadGlTabsAndFetchTransactions(this.step1Form.value.moduleTypeId);
@@ -219,9 +224,13 @@ export class InitiateReconComponent {
       return;
     }
     const isManualManyToMany = this.isManyToManyManualEnabled();
+    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const formattedDate = transactionDate ? transactionDate.toISOString().split("T")[0] : null;
+    
     const payload: any = {
       reason: this.model.reason || 'Manual match',
       manualMatchAction: this.model.action,
+      manualMatchReconDate: formattedDate,
     };
 
     if (isManualManyToMany) {
@@ -305,11 +314,45 @@ export class InitiateReconComponent {
   onActionChange(): void {
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
+    this.prepopulateReconDateForMatch();
   }
 
   onLookupContextChanged(): void {
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
+  }
+
+  private prepopulateReconDateForMatch(): void {
+    const moduleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!moduleTypeId || this.model.action !== "MATCH") {
+      return;
+    }
+
+    this.isLoadingLatestReconDate = true;
+    this.reconService.getLatestSuccessfulReconDate(moduleTypeId)
+      .pipe(
+        finalize(() => this.isLoadingLatestReconDate = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const dateText = response?.reconDate || response?.payload?.reconDate || response?.entity?.reconDate;
+          if (!dateText) {
+            return;
+          }
+
+          const parsedDate = new Date(`${dateText}T00:00:00`);
+          if (Number.isNaN(parsedDate.getTime())) {
+            return;
+          }
+
+          this.step1Form.patchValue({ transactionDate: parsedDate });
+          this.onLookupContextChanged();
+        },
+        error: () => {
+          // Leave user-selected date unchanged if latest-date lookup fails.
+        }
+      });
   }
 
   get hasSelectedTransactions(): boolean {
@@ -812,6 +855,7 @@ export class InitiateReconComponent {
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
     this.onLookupContextChanged();
+    this.prepopulateReconDateForMatch();
   }
   displayModuleType = (item: LookupItem): string => {
     return item.name || '';

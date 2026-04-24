@@ -59,24 +59,26 @@
 
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">
-              Transaction Date *
+              Action*
+            </label>
+            <select [(ngModel)]="model.action" name="action"
+              [disabled]="!step1Form.value.moduleTypeId"
+              (ngModelChange)="onActionChange()"
+              class="w-full h-10 px-3 !text-[11px] border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+              <option value="MATCH">MATCH</option>
+              <option value="UNMATCH">UNMATCH</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              Recon Date *
             </label>
             <input type="date" [max]="maxDate"
               [value]="step1Form.value.transactionDate ? (step1Form.value.transactionDate | date:'yyyy-MM-dd') : ''"
               (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate }); onLookupContextChanged()"
               formControlName="transactionDate" placeholder="YYYY-MM-DD"
               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">
-              Action*
-            </label>
-            <select [(ngModel)]="model.action" name="action"
-              (ngModelChange)="onActionChange()"
-              class="w-full h-10 px-3 !text-[11px] border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-              <option value="MATCH">MATCH</option>
-              <option value="UNMATCH">UNMATCH</option>
-            </select>
+            <p *ngIf="isLoadingLatestReconDate" class="mt-1 text-[11px] text-blue-600">Loading latest recon date...</p>
           </div>
         </div>
         <div class="mb-3">
