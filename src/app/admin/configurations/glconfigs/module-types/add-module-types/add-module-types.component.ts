@@ -33,6 +33,7 @@ interface ModuleTypeData {
   isThirdPartyCombinedFiles: boolean;
   isCoreCombinedFiles: boolean;
   hasManyToManyMatching: boolean;
+  hasManyToManyManualMatching: boolean;
   glNumberMatchWithStatementAccount: boolean;
   varianceCheck: boolean;
   hasSourceBalance: boolean;
@@ -123,6 +124,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: [false],
       isCoreCombinedFiles: [false],
       hasManyToManyMatching: [false],
+      hasManyToManyManualMatching: [false],
       glNumberMatchWithStatementAccount: [false],
       varianceCheck: [false],
       hasSourceBalance: [false],
@@ -288,6 +290,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: moduleType.isThirdPartyCombinedFiles || false,
       isCoreCombinedFiles: moduleType.isCoreCombinedFiles || false,
       hasManyToManyMatching: moduleType.hasManyToManyMatching || false,
+      hasManyToManyManualMatching: moduleType.hasManyToManyManualMatching || false,
       glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
       varianceCheck: moduleType.varianceCheck || false,
       hasSourceBalance: moduleType.hasSourceBalance || false,
@@ -372,6 +375,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles ?? false,
       isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles ?? false,
       hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching ?? false,
+      hasManyToManyManualMatching: this.moduleForm.value.hasManyToManyManualMatching ?? false,
       glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
       varianceCheck: this.moduleForm.value.varianceCheck ?? false,
       hasSourceBalance: this.moduleForm.value.hasSourceBalance ?? false,

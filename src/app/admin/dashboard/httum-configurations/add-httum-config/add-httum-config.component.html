@@ -85,6 +85,7 @@
                   {{ currency.currencyName }}
                 </mat-option>
               </mat-select>
+              <div *ngIf="loadingCurrencies" class="text-blue-600 text-xs mt-1">Loading currencies...</div>
               <div *ngIf="httumForm.get('ccyCd')?.invalid && httumForm.get('ccyCd')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Currency is required
@@ -117,6 +118,7 @@
                   {{ moduleType.name }}
                 </mat-option>
               </mat-select>
+              <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
               <div *ngIf="httumForm.get('moduleTypeId')?.invalid && httumForm.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Module Type is required
@@ -159,6 +161,7 @@
                   </mat-option>
 
                 </mat-select>
+                <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GLs...</div>
 
                 <!-- Clear Button -->
                 <button
@@ -190,6 +193,7 @@
                   </mat-option>
 
                 </mat-select>
+                <div *ngIf="loadingColumns" class="text-blue-600 text-xs mt-1">Loading columns...</div>
 
                 <!-- Clear Button -->
                 <button

@@ -11,6 +11,12 @@ export interface SummaryConfig {
     summaryComputationTree?: any;
     balances?: any[];
     statuses?: any[];
+    summaryScope?: string;
+    glMaintenanceId?: number | null;
+    glMaintenanceIds?: number[];
+    headerConfig?: any[];
+    headerOrientation?: string;
+    summaryScopeLabel?: string;
     isActive?: boolean;
     createdBy?: string;
     createdAt?: string;
@@ -60,4 +66,3 @@ export class SummaryService {
         });
     }
 }
-

@@ -5,12 +5,15 @@ export interface MakerCheckerData {
   title: string;
   subtitle?: string;
   status: boolean;
-  preSelectedAction: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED';
+  preSelectedAction: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED';
   configType?: string;
   subsidiaryName?: string;
   extraFields?: Array<{ label: string; value: string }>;
-  fields: { label: string; value: any }[];
-  onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => void;
+  fields?: { label: string; value: any }[];
+  onConfirm: (
+    decision: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED',
+    reason?: string
+  ) => void;
 }
 
 @Component({
@@ -28,9 +31,10 @@ export class MakerCheckerComponent {
   extraFields: Array<{ label: string; value: string }> = [];
   fields: { label: string; value: any }[] = [];
 
-  decision: 'VERIFIED' | 'REJECTED';
+  decision: 'APPROVE' | 'REJECT';
   reason: string = '';
   loading: boolean = false;
+  private outputDecisionStyle: 'APPROVE_REJECT' | 'VERIFIED_REJECTED' | 'APPROVED_REJECTED';
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: MakerCheckerData,
@@ -42,24 +46,49 @@ export class MakerCheckerComponent {
     this.configType = data.configType;
     this.subsidiaryName = data.subsidiaryName;
     this.extraFields = data.extraFields || [];
-    this.fields = data.fields;
+    this.fields = data.fields || [];
+    this.outputDecisionStyle = this.resolveOutputDecisionStyle(data.preSelectedAction);
     this.decision = this.normalizeDecision(data.preSelectedAction);
   }
 
-  private normalizeDecision(action: string): 'VERIFIED' | 'REJECTED' {
-    if (action === 'APPROVE' || action === 'VERIFIED') return 'VERIFIED';
-    return 'REJECTED';
+  private normalizeDecision(action: string): 'APPROVE' | 'REJECT' {
+    if (action === 'APPROVE' || action === 'VERIFIED' || action === 'APPROVED') {
+      return 'APPROVE';
+    }
+    return 'REJECT';
+  }
+
+  private resolveOutputDecisionStyle(
+    action: MakerCheckerData['preSelectedAction']
+  ): 'APPROVE_REJECT' | 'VERIFIED_REJECTED' | 'APPROVED_REJECTED' {
+    if (action === 'VERIFIED' || action === 'REJECTED') {
+      return 'VERIFIED_REJECTED';
+    }
+    if (action === 'APPROVED') {
+      return 'APPROVED_REJECTED';
+    }
+    return 'APPROVE_REJECT';
+  }
+
+  private mapDecisionForCaller(): 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED' {
+    if (this.outputDecisionStyle === 'VERIFIED_REJECTED') {
+      return this.decision === 'APPROVE' ? 'VERIFIED' : 'REJECTED';
+    }
+    if (this.outputDecisionStyle === 'APPROVED_REJECTED') {
+      return this.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+    }
+    return this.decision;
   }
 
   onConfirm(): void {
-    if (this.decision === 'REJECTED' && !this.reason.trim()) {
+    if (this.decision === 'REJECT' && !this.reason.trim()) {
       alert('Rejection reason is required');
       return;
     }
     this.loading = true;
     this.data.onConfirm(
-      this.decision,
-      this.decision === 'REJECTED' ? this.reason.trim() : undefined
+      this.mapDecisionForCaller(),
+      this.decision === 'REJECT' ? this.reason.trim() : undefined
     );
   }
 

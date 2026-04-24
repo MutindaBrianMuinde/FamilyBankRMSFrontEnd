@@ -53,9 +53,8 @@
             <input type="file" #fileInput accept=".xls,.xlsx" (change)="onFileSelected($event)" hidden />
             <button type="button" (click)="fileInput.click()"
               class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50">
-              Select File
+              {{ selectedFile ? selectedFile.name : 'Select File' }}
             </button>
-            <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">{{ selectedFile.name }}</p>
           </div>
           <div class="text-center">
             <button type="button" (click)="uploadBulkFile()" [disabled]="!selectedFile || uploadingFile"
@@ -105,12 +104,21 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Terminal Id </label>
+              <input type="text" formControlName="terminalId" placeholder="Enter Terminal Id"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Legacy Code </label>
               <input type="text" formControlName="legacyCode" placeholder="Enter Legacy Code"
                 [readonly]="mode === 'view'"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
             </div>
+          </div>
 
+          <!-- Row 3: Currency & Subsidiary -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Type *</label>
               <mat-select formControlName="type" placeholder="Select Type">
@@ -119,10 +127,6 @@
               <div *ngIf="branchForm.get('type')?.invalid && branchForm.get('type')?.touched"
                 class="text-red-600 text-xs mt-1">Type is required</div>
             </div>
-          </div>
-
-          <!-- Row 3: Currency & Subsidiary -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
               <div class="relative flex items-center">
@@ -140,7 +144,10 @@
               <div *ngIf="branchForm.get('currencySearch')?.invalid && branchForm.get('currencySearch')?.touched"
                 class="text-red-600 text-xs mt-1">Currency is required</div>
             </div>
+          </div>
 
+          <!-- Row 4: Module Type & Special Rate Code -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
               <div class="relative flex items-center">
@@ -158,10 +165,6 @@
               <div *ngIf="branchForm.get('subsidiarySearch')?.invalid && branchForm.get('subsidiarySearch')?.touched"
                 class="text-red-600 text-xs mt-1">Subsidiary is required</div>
             </div>
-          </div>
-
-          <!-- Row 4: Module Type & Special Rate Code -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
               <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
@@ -171,26 +174,26 @@
               <div *ngIf="branchForm.get('moduleTypeId')?.invalid && branchForm.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">Module Type is required</div>
             </div>
-
-            <!-- Special Rate Code — only shown when isSpecialRate is checked -->
-            <div *ngIf="branchForm.get('isSpecialRate')?.value === 'Y'">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Code *</label>
-              <input type="text" formControlName="specialRateCode" placeholder="Enter Special Rate Code"
-                [readonly]="mode === 'view'"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="branchForm.get('specialRateCode')?.invalid && branchForm.get('specialRateCode')?.touched"
-                class="text-red-600 text-xs mt-1">Special Rate Code is required</div>
-            </div>
+          </div>
+          <!-- Special Rate Code — only shown when isSpecialRate is checked -->
+          <div *ngIf="branchForm.get('isSpecialRate')?.value === 'Y'">
+            <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Code *</label>
+            <input type="text" formControlName="specialRateCode" placeholder="Enter Special Rate Code"
+              [readonly]="mode === 'view'"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+            <div *ngIf="branchForm.get('specialRateCode')?.invalid && branchForm.get('specialRateCode')?.touched"
+              class="text-red-600 text-xs mt-1">Special Rate Code is required</div>
           </div>
 
           <!-- Special Rate Checkbox -->
-          <div class="flex items-center gap-2">
+          <div class="flex items-center">
             <input type="checkbox" id="isSpecialRate" formControlName="isSpecialRateCheck" [disabled]="mode === 'view'"
               (change)="onSpecialRateChange($event)" class="w-4 h-4 accent-[#2A5CAA] cursor-pointer" />
-            <label for="isSpecialRate" class="text-sm font-medium text-gray-700 cursor-pointer">
+            <label for="isSpecialRate" class="-ml-5 text-sm font-medium text-gray-700 cursor-pointer">
               Is Special Rate
             </label>
           </div>
+
 
           <!-- Replace the entire Agent Accounts div with this -->
           <div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">
