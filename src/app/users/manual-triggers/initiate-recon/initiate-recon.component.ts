@@ -54,6 +54,7 @@ export class InitiateReconComponent {
   singleTableSelectionInstruction = "";
   pendingSingleSelection: any = null;
   pairedSingleSelections = new Map<number, number>();
+  unmatchPairLookup = new Map<number, number>();
   private suppressSingleTableSelectionChange = false;
   viewedTransaction: any = null;
   manualManyToManyNetAmount = 0;
@@ -61,6 +62,7 @@ export class InitiateReconComponent {
   glTabs: GlTab[] = [];
   selectedGlTabId: number | null = null;
   isLoadingGlTabs = false;
+  isLoadingLatestReconDate = false;
 
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -164,6 +166,10 @@ export class InitiateReconComponent {
       }
     }
 
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.step1Form.value.transactionDate) {
+      this.prepopulateReconDateForMatch();
+    }
+
     if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.step1Form.value.transactionDate) {
       this.showInlineTransactions = true;
       this.loadGlTabsAndFetchTransactions(this.step1Form.value.moduleTypeId);
@@ -219,9 +225,13 @@ export class InitiateReconComponent {
       return;
     }
     const isManualManyToMany = this.isManyToManyManualEnabled();
+    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const formattedDate = transactionDate ? transactionDate.toISOString().split("T")[0] : null;
+    
     const payload: any = {
       reason: this.model.reason || 'Manual match',
       manualMatchAction: this.model.action,
+      manualMatchReconDate: formattedDate,
     };
 
     if (isManualManyToMany) {
@@ -279,37 +289,57 @@ export class InitiateReconComponent {
       this.reconService.saveDraft(selectedModule);
     }
 
-    if (this.model.action !== "MATCH") {
-      const formattedDate = transactionDate.toISOString().split("T")[0];
-      const actionMap: Record<string, string> = {
-        MATCH: "Exception",
-        UNMATCH: "Match",
-      };
-      const status = actionMap[this.model.action] || "Exception";
-
-      this.router.navigate(["users/transactions-lookup"], {
-        queryParams: {
-          moduleTypeId,
-          transactionDate: formattedDate,
-          selectedIds: this.model.transactionIds.join(","),
-          status
-        }
-      });
+    this.showInlineTransactions = true;
+    if (this.model.action === "UNMATCH") {
+      this.fetchTransactionsForManualUnmatching();
       return;
     }
 
-    this.showInlineTransactions = true;
     this.loadGlTabsAndFetchTransactions(moduleTypeId);
   }
 
   onActionChange(): void {
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
+    this.prepopulateReconDateForMatch();
   }
 
   onLookupContextChanged(): void {
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
+  }
+
+  private prepopulateReconDateForMatch(): void {
+    const moduleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!moduleTypeId || this.model.action !== "MATCH") {
+      return;
+    }
+
+    this.isLoadingLatestReconDate = true;
+    this.reconService.getLatestSuccessfulReconDate(moduleTypeId)
+      .pipe(
+        finalize(() => this.isLoadingLatestReconDate = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const dateText = response?.reconDate || response?.payload?.reconDate || response?.entity?.reconDate;
+          if (!dateText) {
+            return;
+          }
+
+          const parsedDate = new Date(`${dateText}T00:00:00`);
+          if (Number.isNaN(parsedDate.getTime())) {
+            return;
+          }
+
+          this.step1Form.patchValue({ transactionDate: parsedDate });
+          this.onLookupContextChanged();
+        },
+        error: () => {
+          // Leave user-selected date unchanged if latest-date lookup fails.
+        }
+      });
   }
 
   get hasSelectedTransactions(): boolean {
@@ -342,6 +372,52 @@ export class InitiateReconComponent {
       error: () => {
         this.isLoadingTransactions = false;
       },
+    });
+  }
+
+  fetchTransactionsForManualUnmatching(): void {
+    this.isLoadingTransactions = true;
+    this.reconService.getTransactionPairs(0, 200).subscribe({
+      next: (res: any) => {
+        const content = res?.entity?.content || [];
+        const flattened: any[] = [];
+        this.unmatchPairLookup.clear();
+
+        content.forEach((pair: any, index: number) => {
+          const left = pair?.left ?? pair?.leftTransaction;
+          const right = pair?.right ?? pair?.rightTransaction;
+          if (!left || !right) {
+            return;
+          }
+
+          const leftId = left.id;
+          const rightId = right.id;
+          if (leftId != null && rightId != null) {
+            this.unmatchPairLookup.set(leftId, rightId);
+            this.unmatchPairLookup.set(rightId, leftId);
+          }
+
+          flattened.push({
+            ...left,
+            index: index * 2 + 1,
+            source: left?.source ?? "SOURCE",
+            selected: false,
+          });
+          flattened.push({
+            ...right,
+            index: index * 2 + 2,
+            source: right?.source ?? "DESTINATION",
+            selected: false,
+          });
+        });
+
+        this.transactions = flattened;
+        this.restoreSelectedTransactionPairs();
+        this.isLoadingTransactions = false;
+      },
+      error: () => {
+        this.isLoadingTransactions = false;
+      }
     });
   }
 
@@ -460,6 +536,7 @@ export class InitiateReconComponent {
     this.transactions = [];
     this.glTabs = [];
     this.selectedGlTabId = null;
+    this.unmatchPairLookup.clear();
     this.clearCurrentSelectionState();
   }
 
@@ -475,6 +552,10 @@ export class InitiateReconComponent {
   }
 
   isSingleTableCheckboxDisabled = (row: any): boolean => {
+    if (this.model.action === "UNMATCH") {
+      return false;
+    }
+
     if (this.isManyToManyManualEnabled()) {
       return false;
     }
@@ -503,6 +584,53 @@ export class InitiateReconComponent {
   };
 
   onSingleTableSelectionToggle(event: { row: any; selected: boolean }): void {
+    if (this.model.action === "UNMATCH") {
+      const { row, selected } = event;
+      const target = this.transactions.find(tx => tx.id === row?.id);
+      if (!target) {
+        return;
+      }
+
+      const partnerId = this.unmatchPairLookup.get(target.id);
+      const partner = partnerId != null ? this.transactions.find(tx => tx.id === partnerId) : null;
+
+      if (!selected) {
+        target.selected = false;
+        if (partner) {
+          partner.selected = false;
+          this.transactionsTable?.selection.deselect(partner);
+        }
+
+        this.pairedSingleSelections.delete(target.id);
+        if (partnerId != null) {
+          for (const [key, value] of Array.from(this.pairedSingleSelections.entries())) {
+            if (key === partnerId || value === target.id || value === partnerId) {
+              this.pairedSingleSelections.delete(key);
+            }
+          }
+        }
+
+        this.pendingSingleSelection = null;
+        this.singleTableSelectionInstruction = "";
+        this.syncSelectedTransactions();
+        return;
+      }
+
+      target.selected = true;
+      if (partner) {
+        partner.selected = true;
+        this.transactionsTable?.selection.select(partner);
+        this.pairedSingleSelections.set(target.id, partner.id);
+      } else {
+        this.pairedSingleSelections.delete(target.id);
+      }
+
+      this.pendingSingleSelection = null;
+      this.singleTableSelectionInstruction = "";
+      this.syncSelectedTransactions();
+      return;
+    }
+
     if (this.isManyToManyManualEnabled()) {
       return;
     }
@@ -597,6 +725,17 @@ export class InitiateReconComponent {
       return;
     }
 
+    if (this.model.action === "UNMATCH") {
+      const selectedIds = new Set(rows.map(row => row.id));
+      this.transactions.forEach(tx => {
+        tx.selected = selectedIds.has(tx.id);
+      });
+      this.pendingSingleSelection = null;
+      this.singleTableSelectionInstruction = "";
+      this.syncSelectedTransactions();
+      return;
+    }
+
     if (this.isManyToManyManualEnabled()) {
       const selectedIds = new Set(rows.map(row => row.id));
       // Keep original row object references so DynamicTables selection highlighting remains in sync.
@@ -684,6 +823,10 @@ export class InitiateReconComponent {
   }
 
   isManyToManyManualEnabled(): boolean {
+    if (this.model.action !== "MATCH") {
+      return false;
+    }
+
     const selectedModuleTypeId = this.step1Form?.value?.moduleTypeId;
     if (!selectedModuleTypeId) {
       return false;
@@ -812,6 +955,7 @@ export class InitiateReconComponent {
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
     this.onLookupContextChanged();
+    this.prepopulateReconDateForMatch();
   }
   displayModuleType = (item: LookupItem): string => {
     return item.name || '';

@@ -14,9 +14,9 @@
         ← Back
       </button>
     </div>
-    <div *ngIf="!isSingleTableMode" class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+    <div *ngIf="isMatchMode" class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
       <div class="relative w-full max-w-[650px]">
-        <input type="text" placeholder="Search source,destination" [(ngModel)]="searchText" (input)="onSearch()"
+        <input type="text" placeholder="Search transactions" [(ngModel)]="searchText" (input)="onSearch()"
           class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
 
         <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
@@ -73,137 +73,27 @@
       </div>
     </div>
 
-    <div *ngIf="!isSingleTableMode" class="bg-white rounded-2xl border p-4 relative flex flex-col">
-      <div *ngIf="selectionInstruction"
-        class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
-        {{ selectionInstruction }}
-      </div>
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div class="rounded-xl border border-gray-200 overflow-hidden">
-          <div class="flex items-center justify-between border-b border-gray-200 bg-slate-50 px-4 py-3">
-            <h3 class="text-sm font-semibold !text-[#2A5CAA]">SOURCE</h3>
-            <span class="text-xs text-gray-500">{{ filteredSources.length }} records</span>
-          </div>
+    <div *ngIf="isMatchMode" class="bg-white rounded-2xl border p-4 relative flex flex-col">
+      <app-dynamic-tables
+        #transactionsTable
+        [pageTitle]=""
+        [pageSubtitle]=""
+        [TableSubtitle]="'List of paired transactions'"
+        [showAddButton]="false"
+        [showExcel]="false"
+        [showPdf]="false"
+        [searchPlaceholder]="'Search transactions...'"
+        [columns]="singleTableColumns"
+        [data]="transactions"
+        [actions]="singleTableActions"
+        [isLoading]="isLoading"
+        [pageSize]="pageSize"
+        [maxVisibleActions]="1"
+        [noRecordsMessage]="'No transactions found.'"
+        (selectionChange)="onMatchTableSelectionChange($event)"
+        (selectionToggle)="onMatchTableSelectionToggle($event)">
+      </app-dynamic-tables>
 
-          <div *ngIf="pagedSources.length > 0; else noSourceRecords" class="divide-y divide-gray-200">
-            <div *ngFor="let tx of pagedSources" class="flex items-start gap-3 px-4 py-3">
-              <input *ngIf="isMeaningful(tx)" type="checkbox" [(ngModel)]="tx.selected"
-                class="mt-1 w-4 h-4 accent-[#2A5CAA]" (change)="onTransactionCheck(tx, 'source')"
-                [disabled]="isSelectionDisabled('source', tx)" />
-
-              <div class="min-w-0 flex-1 rounded-xl border border-gray-200 p-3 hover:bg-gray-50 transition">
-                <div class="space-y-1" *ngIf="isMeaningful(tx)">
-                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
-                    <span>RRN</span>
-                    <span class="font-medium text-gray-800 text-right">{{ tx.rrn || '-' }}</span>
-                  </div>
-                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
-                    <span>Type</span>
-                    <span class="font-medium text-gray-800 text-right">{{ tx.tranType || '-' }}</span>
-                  </div>
-                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
-                    <span>Amount</span>
-                    <span class="font-medium text-gray-800 text-right">{{ tx.amount || '-' }}</span>
-                  </div>
-                  <div class="flex justify-between gap-3 text-xs text-gray-500">
-                    <span>Particulars</span>
-                    <span class="font-semibold text-gray-900 text-right">{{ tx.tranParticular || '-' }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <ng-template #noSourceRecords>
-            <div class="px-4 py-10 text-center text-sm text-gray-500">No source transactions found.</div>
-          </ng-template>
-
-          <div class="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm">
-            <span class="text-gray-500">Showing {{ sourcePageStart }}-{{ sourcePageEnd }} of {{ filteredSources.length
-              }}</span>
-
-            <div class="flex items-center gap-1">
-              <button (click)="prevPage('source')" [disabled]="sourcePageIndex === 0"
-                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                ‹
-              </button>
-              <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                {{ sourcePageIndex + 1 }}
-              </span>
-              <button (click)="nextPage('source')" [disabled]="sourcePageIndex === sourceTotalPages - 1"
-                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                ›
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 overflow-hidden">
-          <div class="flex items-center justify-between border-b border-gray-200 bg-slate-50 px-4 py-3">
-            <h3 class="text-sm font-semibold !text-[#2A5CAA]">DESTINATION</h3>
-            <span class="text-xs text-gray-500">{{ filteredDestinations.length }} records</span>
-          </div>
-
-          <div *ngIf="pagedDestinations.length > 0; else noDestinationRecords" class="divide-y divide-gray-200">
-            <div *ngFor="let tx of pagedDestinations" class="flex items-start gap-3 px-4 py-3">
-              <input *ngIf="isMeaningful(tx)" type="checkbox" [(ngModel)]="tx.selected"
-                class="mt-1 w-4 h-4 accent-[#2A5CAA]" (change)="onTransactionCheck(tx, 'destination')"
-                [disabled]="isSelectionDisabled('destination', tx)" />
-
-              <div class="min-w-0 flex-1 rounded-xl border border-gray-200 p-3 hover:bg-gray-50 transition">
-                <div class="space-y-1" *ngIf="isMeaningful(tx)">
-                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
-                    <span>RRN</span>
-                    <span class="font-medium text-gray-800 text-right">{{ tx.rrn || '-' }}</span>
-                  </div>
-                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
-                    <span>Type</span>
-                    <span class="font-medium text-gray-800 text-right">{{ tx.tranType || '-' }}</span>
-                  </div>
-                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
-                    <span>Amount</span>
-                    <span class="font-medium text-gray-800 text-right">{{ tx.amount || '-' }}</span>
-                  </div>
-                  <div class="flex justify-between gap-3 text-xs text-gray-500">
-                    <span>Particulars</span>
-                    <span class="font-semibold text-gray-900 text-right">{{ tx.tranParticular || '-' }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <ng-template #noDestinationRecords>
-            <div class="px-4 py-10 text-center text-sm text-gray-500">No destination transactions found.</div>
-          </ng-template>
-
-          <div class="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm">
-            <span class="text-gray-500">Showing {{ destinationPageStart }}-{{ destinationPageEnd }} of {{
-              filteredDestinations.length }}</span>
-
-            <div class="flex items-center gap-1">
-              <button (click)="prevPage('destination')" [disabled]="destinationPageIndex === 0"
-                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                ‹
-              </button>
-              <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                {{ destinationPageIndex + 1 }}
-              </span>
-              <button (click)="nextPage('destination')" [disabled]="destinationPageIndex === destinationTotalPages - 1"
-                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                ›
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex justify-end mt-1">
-        <button (click)="selectTransactions()" [disabled]="!hasSelectedTransactions"
-          class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50">
-          Select
-        </button>
-      </div> -->
       <div class="fixed bottom-6 right-6 z-50">
         <button (click)="selectTransactions()" [disabled]="pairedTransactions.length === 0"
           class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50 shadow-lg hover:bg-[#008fcf] transition">
@@ -216,5 +106,3 @@
     </div>
   </div>
 </section>
-
-

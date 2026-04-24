@@ -161,7 +161,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { field: 'phoneNumber', label: 'Phone Number' },
         { field: 'customerAccount', label: 'Customer Account' },
         { field: 'solId', label: 'Sol ID' },
-        { field: 'aging', label: 'Aging' }
+        { field: 'aging', label: 'Aging' },
+        { field: 'description', label: 'Description' }
     ];
 
     operators: Array<{ label: string; value: CalculationOperatorValue }> = [
