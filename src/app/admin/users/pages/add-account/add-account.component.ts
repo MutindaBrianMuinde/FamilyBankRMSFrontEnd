@@ -1,20 +1,22 @@
-import { Component, OnInit } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
+import { Component, DestroyRef, inject, OnInit } from "@angular/core";
+import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute, Route, Router } from "@angular/router";
-import { takeUntil } from "rxjs";
+import { debounceTime, distinctUntilChanged, Subject, switchMap, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { Role } from "../../data/types/role";
 import { RolesLookupComponent } from "../dialogs/roles-lookup/roles-lookup.component";
-import {UserError} from "../../../../shared/data/error";
+import { UserError } from "../../../../shared/data/error";
+import { RoleService } from "src/app/admin/roles/data/services/role.service";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 @Component({
-    selector: "app-add-account",
-    templateUrl: "./add-account.component.html",
-    styleUrls: ["./add-account.component.sass"],
-    standalone: false
+  selector: "app-add-account",
+  templateUrl: "./add-account.component.html",
+  styleUrls: ["./add-account.component.sass"],
+  standalone: false
 })
 export class AddAccountComponent extends BaseComponent implements OnInit {
   userForm: UntypedFormGroup;
@@ -22,17 +24,24 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
   roles: Role[] = [];
   loading = false;
 
+  pageNumber: number = 0
+  pageSize: number = 10
+
   constructor(
     private dialog: MatDialog,
     private fb: UntypedFormBuilder,
     private router: Router,
     private userService: UserService,
+    private roleService: RoleService,
     private snackbar: SnackbarService,
     private route: ActivatedRoute,
   ) {
     super();
   }
   editMode: boolean = false;
+  private searchTerm$ = new Subject<string>();
+  private destroyRef = inject(DestroyRef)
+
   ngOnInit(): void {
     this.userForm = this.fb.group({
       id: [""],
@@ -51,11 +60,44 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
       //Edit Mode
       if (params.id) {
         this.editMode = true;
-         this.getUserById(params.id);
+        this.getUserById(params.id);
       }
     })
+
+
+    this.searchTerm$.pipe(
+      debounceTime(300),                          // wait 300ms after user stops typing
+      distinctUntilChanged(),                     // ignore if same value as before
+      switchMap(searchTerm => {                   // cancel previous, run new
+        this.loading = true;
+        const params: any = {
+          pageNumber: this.pageNumber,
+          pageSize: this.pageSize,
+          roleStatus: 1,
+        };
+        if (searchTerm) params.searchTerm = searchTerm;
+
+        return this.roleService.getAllRoles(params);
+      }),
+      takeUntilDestroyed(this.destroyRef)         // cleanup on destroy
+    ).subscribe({
+      next: (res) => {
+        this.Roles = res?.roles?.content || [];
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loading = false;
+        throw new UserError(err.message);
+      }
+    });
+
+    this.getRoles();  // trigger initial load
   }
 
+
+  getRoles(searchTerm: string = '') {
+    this.searchTerm$.next(searchTerm);  // push value into the stream
+  }
 
   getUserById(id: string) {
     this.loading = true;
@@ -73,14 +115,15 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
           roleId: this.userDetails?.roles?.id,
           roleName: this.userDetails?.roles?.name,
         });
+        this.roleDisplayCtrl.setValue(this.userDetails?.roles?.name || '', { emitEvent: false });
         console.log("User form patched with details: ", this.userForm.value);
         console.log("User Form Validity", this.userForm.valid);
       },
 
       (err) => {
-          this.loading = false;
-          throw new UserError(err.message);
-        }
+        this.loading = false;
+        throw new UserError(err.message);
+      }
     );
   }
 
@@ -110,10 +153,10 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
     );
   }
 
-  submit(){
-    if(this.editMode){
+  submit() {
+    if (this.editMode) {
       this.updateUser();
-    }else{
+    } else {
       this.addUser();
     }
   }
@@ -121,16 +164,16 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
     this.loading = true;
 
     const payload = {
-    ...this.userForm.value,
-    role: this.userForm.value.roleId, // API expects ID
-  };
-
+      ...this.userForm.value,
+      role: this.userForm.value.roleId, // API expects ID
+    };
+    console.log("Payload",payload)
     this.userService
       .createUserAccounts(payload)
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {
-          this.loading = false;          
+          this.loading = false;
           this.router.navigate([`/admin/user-accounts/all`]);
         },
         (err) => {
@@ -139,7 +182,7 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
       );
   }
 
-  updateUser(){
+  updateUser() {
     this.loading = true;
 
     const payload = {
@@ -148,12 +191,12 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
     };
 
     this.userService
-      .updateUser(payload?.id,payload)
+      .updateUser(payload?.id, payload)
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {
           this.loading = false;
-            this.router.navigate([`/admin/user-accounts/all`]);
+          this.router.navigate([`/admin/user-accounts/all`]);
         },
         (err) => {
           // throw new UserError(err.message);
@@ -161,4 +204,61 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
         }
       );
   }
+
+  filteredRoles: any[] = []
+  Roles: any[] = []
+  isSelecting: boolean = false
+  roleDisplayCtrl = new UntypedFormControl('');
+
+  displayRole(option: any): string {
+    return option && typeof option === 'object' ? option.name : (option || '');
+  }
+
+  isSelectedRole(): boolean {
+    return !!this.userForm.get('roleId')?.value;
+  }
+
+  onRoleFocus(): void {
+    this.getRoles('');
+  }
+
+  onRoleBlur(): void {
+    if (this.isSelecting) {
+      return;
+    }
+  }
+
+  onRoleInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.getRoles(input.value.trim());
+  }
+
+  onRoleKeydown(event: KeyboardEvent): void {
+    const val = this.userForm.get('roleId')?.value;
+    if (
+      !!val &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.userForm.patchValue({ roleId: '', roleName: '' });
+    }
+  }
+
+  onRoleSelected(event: any): void {
+    this.isSelecting = true;
+    const selected = event.option.value;
+    this.userForm.patchValue({ roleId: selected?.id, roleName: selected?.name });
+    setTimeout(() => {
+      this.isSelecting = false;
+    }, 200);
+  }
+
+  clearSelectedRole(): void {
+    this.roleDisplayCtrl.setValue('', { emitEvent: false });
+    this.userForm.patchValue({ roleId: '', roleName: '' });
+  }
+
 }
