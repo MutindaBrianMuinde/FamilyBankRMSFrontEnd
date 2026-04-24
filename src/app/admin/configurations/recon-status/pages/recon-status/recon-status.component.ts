@@ -395,10 +395,12 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
           { label: 'Module Type',  value: row.moduleTypeName },
           { label: 'Priority',     value: row.priority },
         ],
-       onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
-  const action = decision === 'VERIFIED' ? 'Approve' : 'Reject'; 
+     onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+  // Use actionType from outer scope instead of re-deriving from decision
+  const isApprove = actionType === 'APPROVE';
+  const action = isApprove ? 'Approve' : 'Reject';
 
-  if (decision === 'REJECTED' && !reason?.trim()) {
+  if (!isApprove && !reason?.trim()) {
     this.notificationService.alertError('Rejection reason is required');
     return;
   }
@@ -406,15 +408,15 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
   this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
     next: () => {
       this.notificationService.alertSuccess(
-        `Status "${row.statusName}" ${decision === 'VERIFIED' ? 'approved' : 'rejected'} successfully`
+        `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
       );
-      this.selectedApprovalStatus = decision === 'VERIFIED' ? 'ACTIVE' : 'REJECTED';
+      this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
       this.loadAllStatuses();
       dialogRef.close();
     },
     error: err => {
       this.notificationService.alertError(
-        err.error?.message || `Failed to ${decision === 'VERIFIED' ? 'approve' : 'reject'} status`
+        err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
       );
     },
   });
