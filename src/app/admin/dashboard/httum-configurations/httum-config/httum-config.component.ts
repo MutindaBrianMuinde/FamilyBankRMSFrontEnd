@@ -254,8 +254,13 @@ export class HttumConfigComponent implements OnInit {
     });
   }
 
-  updateSearch(event: any[]) {
-    this.searchGen(event[0], event[1], event[2]);
+  updateSearch(event: any[] | string) {
+    // Handle both array and string inputs
+    if (typeof event === 'string') {
+      this.searchGen(this.currentPage, this.pageSize, event);
+    } else {
+      this.searchGen(event[0], event[1], event[2]);
+    }
   }
 
   searchGen(page: number, size: number, value: string) {
