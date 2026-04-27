@@ -18,6 +18,7 @@ interface LookupItem {
   name: string;
   code?: string;
   hasManyToManyManualMatching?: boolean;
+  varianceCheck?: boolean;
 }
 
 interface GlTab {
@@ -188,7 +189,8 @@ export class InitiateReconComponent {
         .map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name,
-          hasManyToManyManualMatching: item.hasManyToManyManualMatching ?? false
+          hasManyToManyManualMatching: item.hasManyToManyManualMatching ?? false,
+          varianceCheck: item.varianceCheck ?? false
         })) : [];
 
       let moduleToRestore = null;
@@ -225,6 +227,15 @@ export class InitiateReconComponent {
       return;
     }
     const isManualManyToMany = this.isManyToManyManualEnabled();
+    if (isManualManyToMany && this.isVarianceCheckEnabledForSelectedModule()) {
+      const tolerance = this.getSelectedGlTolerance();
+      if (tolerance != null && Math.abs(this.manualManyToManyNetAmount) > Math.abs(tolerance)) {
+        this.notificationService.alertError(
+          `Cannot proceed. C - D (${this.manualManyToManyNetAmount.toFixed(2)}) exceeds allowed variance (${Math.abs(tolerance).toFixed(2)}).`
+        );
+        return;
+      }
+    }
     const transactionDate: Date = this.step1Form.value.transactionDate;
     const formattedDate = transactionDate ? transactionDate.toISOString().split("T")[0] : null;
     
@@ -834,6 +845,15 @@ export class InitiateReconComponent {
 
     const selectedModule = this.moduleTypes.find(m => m.id === selectedModuleTypeId);
     return Boolean(selectedModule?.hasManyToManyManualMatching);
+  }
+
+  private isVarianceCheckEnabledForSelectedModule(): boolean {
+    const selectedModuleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!selectedModuleTypeId) {
+      return false;
+    }
+    const selectedModule = this.moduleTypes.find(m => m.id === selectedModuleTypeId);
+    return Boolean(selectedModule?.varianceCheck);
   }
 
   private updateManualManyToManyNetAmount(selectedRows: any[]): void {
