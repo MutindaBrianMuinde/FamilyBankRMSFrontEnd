@@ -36,7 +36,9 @@ export enum ReconType {
   ATM = 'ATM',
   CONTROLLED = 'Controlled',
   PESALINK = 'PesaLink',
-  FLOAT = 'Float'
+  FLOAT = 'Float',
+  UTILITIES = 'Utilities',
+  CLEARING = 'Clearing'
 }
 
 interface Session {
@@ -51,7 +53,7 @@ interface ModuleType {
   currency: string;
   statementAccountNumber: string | null;
   glMaintenances: any[],
-  varianceCheck: boolean,
+  hasVarianceCheck: boolean,
   hasSessions: boolean;
   sessions: Session[]; // Always an array
 }
@@ -1437,12 +1439,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         }
 
         // Add variance check if enabled && user has access
-        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
+        this.allStatusTabs = (this.selectedModuleType.hasVarianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
           ['Variance', ...tabs] : tabs;
 
       } else {
         // Multi-gl mode
-        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
+        this.allStatusTabs = (this.selectedModuleType.hasVarianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
           ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
@@ -1583,9 +1585,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
-              currency: item.currency,
+              currency: item.currency,    
               glMaintenances: item.glMaintenances,
-              varianceCheck: item.varianceCheck,
+              hasVarianceCheck: item.hasVarianceCheck,
               hasSessions: !!item.hasSessions,
               sessions: item.sessions?.map((s: any) => ({
                 id: s.id,
@@ -1789,7 +1791,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //If Module has varianceCheck, add Variance Columns only if they don't exist already
-    if(this.selectedModuleType.varianceCheck) {
+    if(this.selectedModuleType.hasVarianceCheck) {
 
       if(!this.reconTabColumns.includes('netVariance')){
         this.reconTabColumns  = [...this.reconTabColumns,'currency','sourceClosingBal','destinationClosingBal','netVariance']

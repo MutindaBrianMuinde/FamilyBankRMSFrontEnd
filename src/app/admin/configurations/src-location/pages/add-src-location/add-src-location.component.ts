@@ -821,7 +821,7 @@ testConfiguration(): void {
      this.moveService.openMoveFilesDialog(
        sourceType,
        () => {
-         this.router.navigate(["/admin/configurations/src-location/view"]);
+         this.router.navigate(["/admin/configurations/src-location/file-sources"]);
        },
        this.savedSourceLocationId!,
        this.mainForm.get("username")?.value  // ← Passed from the form

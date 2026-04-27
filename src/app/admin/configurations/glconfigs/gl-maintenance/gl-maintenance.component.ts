@@ -141,6 +141,9 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   sortBy = "id";
   sortDirection = "desc";
   totalElements = 0;
+  totalApprovedCount = 0;
+  totalPendingCount = 0;
+  totalRejectedCount = 0;
 
   constructor(
     public dialog: MatDialog,
@@ -154,19 +157,19 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     {
       key: 'APPROVED',
       title: 'Approved GLs',
-      count: () => this.activeGLs.length,
+      count: () => this.totalApprovedCount,
       icon: 'approved.svg'
     },
     {
       key: 'PENDING',
       title: 'Pending Approval',
-      count: () => this.pendingGLs.length,
+      count: () => this.totalPendingCount,
       icon: 'pending.svg'
     },
     {
       key: 'REJECTED',
       title: 'Rejected GLs',
-      count: () => this.rejectedGLs.length,
+      count: () => this.totalRejectedCount,
       icon: 'rejected.svg'
     }
   ];
@@ -195,16 +198,18 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     ];
     requests[0].subscribe(res => {
       this.activeGLs = res.result?.data || res.result?.content || res;
-      this.totalElements = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
+      this.totalApprovedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
       this.updateFilteredGLs();
       console.log(res);
     });
     requests[1].subscribe(res => {
       this.pendingGLs = res.result?.data || res.result?.content || res;
+      this.totalPendingCount = res.result?.totalElements ?? res.result?.totalItems ?? this.pendingGLs.length;
       this.updateFilteredGLs();
     });
     requests[2].subscribe(res => {
       this.rejectedGLs = res.result?.data || res.result?.content || res;
+      this.totalRejectedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.rejectedGLs.length;
       this.updateFilteredGLs();
       this.isLoading = false;
     });
@@ -217,57 +222,74 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
 
-onSearchGLs(searchTerm?: string): void {
-  if (searchTerm !== undefined) {
-    this.searchSubject.next(searchTerm);
-    return;
+  onSearchGLs(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
+      return;
+    }
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0; 
+
+        if (!term?.trim()) {
+              return new Observable(observer => {
+            this.loadAllGLAccounts();
+            observer.complete();
+          });
+        }
+
+
+
+          return this.configService.searchAllGlmaintenance({
+            page: this.currentPage,
+            size: this.pageSize,
+            sortBy: this.sortBy,
+            direction: this.sortDirection,
+            searchValue: term.trim()
+          });
+        })
+    ).subscribe({
+      next: (result: GlSearchResult) => {
+        if (!result) return; //guard for above complete() path
+        this.activeGLs = result.data.filter(g => g.approvalStatus === 'APPROVED');
+        this.pendingGLs = result.data.filter(g => g.approvalStatus === 'PENDING');
+        this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
+
+        this.totalApprovedCount = this.activeGLs.length;
+        this.totalPendingCount = this.pendingGLs.length;
+        this.totalRejectedCount = this.rejectedGLs.length;
+
+        this.updateFilteredGLs();
+        this.isLoading = false;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
+    });
   }
 
-  this.searchSubject.pipe(
-    debounceTime(400),
-    distinctUntilChanged(),
-    switchMap(term => {
-      this.isLoading = true;
-      this.currentPage = 0; 
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
 
-      if (!term?.trim()) {
-            return new Observable(observer => {
-          this.loadAllGLAccounts();
-          observer.complete();
-        });
-      }
-
-
-
-        return this.configService.searchAllGlmaintenance({
-          page: this.currentPage,
-          size: this.pageSize,
-          sortBy: this.sortBy,
-          direction: this.sortDirection,
-          searchValue: term.trim()
-        });
-       })
-  ).subscribe({
-    next: (result: GlSearchResult) => {
-      if (!result) return; //guard for above complete() path
-      this.activeGLs = result.data.filter(g => g.approvalStatus === 'APPROVED');
-      this.pendingGLs = result.data.filter(g => g.approvalStatus === 'PENDING');
-      this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
-      this.updateFilteredGLs();
-      this.isLoading = false;
-      this.notificationService.alertSuccess(result.message || 'Search completed');
-    },
-    error: (err) => {
-      this.notificationService.alertError(err.error?.message || 'Search failed');
-      this.isLoading = false;
+  get totalItemsForSelectedStatus(): number {
+    switch (this.selectedApprovalStatus) {
+      case 'APPROVED':
+        return this.totalApprovedCount;
+      case 'PENDING':
+        return this.totalPendingCount;
+      case 'REJECTED':
+        return this.totalRejectedCount;
+      default:
+        return 0;
     }
-  });
-}
-
-ngOnDestroy(): void {
-  this.searchSubject.complete();
-}
-
+  }
 
   onApprovalStatusFilterChange(statusId: string): void {
     this.selectedApprovalStatus = statusId as any;

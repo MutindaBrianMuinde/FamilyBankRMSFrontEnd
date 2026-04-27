@@ -28,7 +28,8 @@ export enum ReconType {
   CARDS = 'Cards',
   IMTS = 'IMTS',
   ATM = 'ATM',
-  CONTROLLED = 'Controlled'
+  CONTROLLED = 'Controlled',
+  CLEARING = 'Clearing'
 }
 
 interface ReconStatus {
