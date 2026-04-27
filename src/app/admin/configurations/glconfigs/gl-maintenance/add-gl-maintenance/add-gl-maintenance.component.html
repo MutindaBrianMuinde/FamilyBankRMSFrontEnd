@@ -153,7 +153,7 @@
 
                   <mat-autocomplete #autoModuleType="matAutocomplete" (optionSelected)="onModuleTypeSelected($event)">
                     <mat-option *ngFor="let moduleType of filteredModuleTypes | async" [value]="moduleType">
-                      {{ moduleType.name }}
+                      {{ displayModuleType(moduleType) }}
                     </mat-option>
                   </mat-autocomplete>
                 </div>
@@ -195,8 +195,7 @@
 
                   <mat-autocomplete #autoCurrency="matAutocomplete" (optionSelected)="onCurrencySelected($event)">
                     <mat-option *ngFor="let currency of filteredCurrencies | async" [value]="currency">
-                      {{ currency.name }}
-                      <span *ngIf="currency.code" class="text-gray-500">({{ currency.code }})</span>
+                      {{ displayCurrency(currency) }}
                     </mat-option>
                   </mat-autocomplete>
                 </div>

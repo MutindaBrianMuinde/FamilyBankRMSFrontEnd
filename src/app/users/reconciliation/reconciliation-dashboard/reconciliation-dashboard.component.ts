@@ -36,7 +36,8 @@ export enum ReconType {
   ATM = 'ATM',
   CONTROLLED = 'Controlled',
   PESALINK = 'PesaLink',
-  FLOAT = 'Float'
+  FLOAT = 'Float',
+  CLEARING = 'Clearing'
 }
 
 interface Session {
