@@ -19,7 +19,8 @@ export enum ReconType {
   CONTROLLED = 'CONTROLLED',
   PESALINK = 'PESALINK',
   FLOAT = 'FLOAT',
-  UTILITIES = 'UTILITIES'
+  UTILITIES = 'UTILITIES',
+  CLEARING = 'CLEARING'
 }
 
 interface LookupItem {
