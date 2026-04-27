@@ -2,7 +2,7 @@ import { Component, ElementRef, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { UserService } from 'src/app/data/services/user.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
@@ -217,20 +217,29 @@ export class AccountDetailsComponent {
 
   editUser(): void {
     if (!this.user) return;
+    console.log("Editing user:", this.user);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        id: this.user?.id,
+      }
+    }
+    this.router.navigate(['/admin/user-accounts/add-account'], navigationExtras);
 
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = "950px";
-    dialogConfig.data = {
-      user: this.user,
-    };
+    // const dialogConfig = new MatDialogConfig();
+    // dialogConfig.disableClose = false;
+    // dialogConfig.autoFocus = true;
+    // dialogConfig.width = "950px";
+    // dialogConfig.data = {
+    //   user: this.user,
+    // };
 
-    const dialogRef = this.dialog.open(UpdateAccountComponent, dialogConfig);
+    // const dialogRef = this.dialog.open(UpdateAccountComponent, dialogConfig);
 
-    dialogRef.afterClosed().subscribe(() => {
-      this.loadUser(this.user.id);
-    });
+    // dialogRef.afterClosed().subscribe(() => {
+    //   this.loadUser(this.user.id);
+    // });
+
+
   }
 
   back(): void {
