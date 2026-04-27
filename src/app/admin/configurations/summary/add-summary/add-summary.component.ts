@@ -161,7 +161,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { field: 'phoneNumber', label: 'Phone Number' },
         { field: 'customerAccount', label: 'Customer Account' },
         { field: 'solId', label: 'Sol ID' },
-        { field: 'aging', label: 'Aging' }
+        { field: 'aging', label: 'Aging' },
+        { field: 'description', label: 'Description' }
     ];
 
     operators: Array<{ label: string; value: CalculationOperatorValue }> = [
@@ -939,6 +940,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         this.applySelectedCellOutputName();
+        if (!this.validateNoDuplicateWorksheetOutputNames()) {
+            return;
+        }
         this.refreshCalculationsFromWorksheet();
 
         this.updateAvailableSources();
@@ -970,6 +974,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const computedName = (this.calculationForm.get('computed_name')?.value || '').trim();
         if (!computedName || !this.isValidExpressionGroup(this.draftExpression)) {
             this.notificationService.alertError('Build a valid grouped expression and assign a result name');
+            return;
+        }
+        const duplicateIndex = this.calculations.findIndex((calc, index) =>
+            index !== this.editedCalculationIndex && this.normalizeOutputNameKey(calc.computed_name) === this.normalizeOutputNameKey(computedName)
+        );
+        if (duplicateIndex > -1) {
+            this.notificationService.alertError(`Duplicate output name detected: ${computedName}`);
             return;
         }
 
@@ -1205,6 +1216,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (this.calculationBuilderMode === 'worksheet') {
             this.applySelectedCellOutputName();
+            if (!this.validateNoDuplicateWorksheetOutputNames()) {
+                return;
+            }
             this.refreshCalculationsFromWorksheet();
 
             if (!this.hasWorksheetContent()) {
@@ -1212,6 +1226,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 return;
             }
         } else {
+            const duplicateGroupedNames = this.findDuplicateNames(this.calculations.map((calc) => calc.computed_name));
+            if (duplicateGroupedNames.length > 0) {
+                this.notificationService.alertError(`Duplicate output names detected: ${duplicateGroupedNames.join(', ')}`);
+                return;
+            }
             if (this.calculations.length === 0) {
                 this.notificationService.alertError('At least one calculation is required');
                 return;
@@ -2294,16 +2313,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     applyFormulaToSelectedCell(): boolean {
-        const formula = (this.selectedCellFormula || '').trim();
-        if (!formula) {
+        const rawFormula = (this.selectedCellFormula || '').trim();
+        if (!rawFormula) {
             this.notificationService.alertError('Enter a formula such as =A1-(B1+C1)');
             return false;
         }
 
-        if (!formula.startsWith('=')) {
-            this.notificationService.alertError('Formulas must start with =');
-            return false;
-        }
+        const formula = rawFormula.startsWith('=') ? rawFormula : `=${rawFormula}`;
 
         try {
             this.parseFormulaToExpression(formula, new Set<string>());
@@ -2566,11 +2582,58 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const outputName = (this.calculationForm.get('computed_name')?.value || '').trim();
         const cell = this.getWorksheetCell(this.selectedCellAddress);
         if (outputName) {
+            const hasDuplicate = Object.values(this.worksheetCells).some((worksheetCell) =>
+                worksheetCell.address !== cell.address
+                && !!worksheetCell.outputName
+                && this.normalizeOutputNameKey(worksheetCell.outputName) === this.normalizeOutputNameKey(outputName)
+            );
+            if (hasDuplicate) {
+                this.notificationService.alertError(`Duplicate output name detected: ${outputName}`);
+                this.calculationForm.patchValue({ computed_name: cell.outputName || '' }, { emitEvent: false });
+                return;
+            }
+        }
+        if (outputName) {
             cell.outputName = outputName;
         } else {
             delete cell.outputName;
         }
         this.selectedCellOutputName = outputName;
+    }
+
+    private validateNoDuplicateWorksheetOutputNames(showError: boolean = true): boolean {
+        const names = Object.values(this.worksheetCells)
+            .map((cell) => (cell.outputName || '').trim())
+            .filter((name) => !!name);
+        const duplicates = this.findDuplicateNames(names);
+        if (duplicates.length > 0) {
+            if (showError) {
+                this.notificationService.alertError(`Duplicate output names detected: ${duplicates.join(', ')}`);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private findDuplicateNames(names: string[]): string[] {
+        const firstSeen = new Map<string, string>();
+        const duplicates = new Set<string>();
+        names.forEach((name) => {
+            const normalized = this.normalizeOutputNameKey(name);
+            if (!normalized) {
+                return;
+            }
+            if (firstSeen.has(normalized)) {
+                duplicates.add(firstSeen.get(normalized) || name);
+            } else {
+                firstSeen.set(normalized, name);
+            }
+        });
+        return Array.from(duplicates);
+    }
+
+    private normalizeOutputNameKey(name: string): string {
+        return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
 
     private serializeWorksheet(): any {
@@ -2757,6 +2820,21 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const token = tokens[index++];
             if (!token) throw new Error('Unexpected end of formula');
 
+            if (token === '+' || token === '-') {
+                const operand = parseFactor();
+                if (token === '+') {
+                    return operand;
+                }
+                const simplifiedOperand = operand.items.length === 1 && operand.items[0].type === 'source'
+                    ? operand.items[0]
+                    : operand;
+                return this.createGroupNode([
+                    this.createSourceNode('0'),
+                    this.createOperatorNode('minus'),
+                    simplifiedOperand
+                ]);
+            }
+
             if (token === '(') {
                 const expression = parseExpression();
                 if (tokens[index++] !== ')') {
@@ -2842,6 +2920,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const parseFactor = (): number => {
             const token = tokens[index++];
+            if (!token) {
+                return 0;
+            }
+            if (token === '+' || token === '-') {
+                const unaryValue = parseFactor();
+                return token === '-' ? -unaryValue : unaryValue;
+            }
             if (token === '(') {
                 const value = parseExpression();
                 index++;

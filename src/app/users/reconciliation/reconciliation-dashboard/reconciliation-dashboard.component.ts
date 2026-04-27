@@ -36,7 +36,9 @@ export enum ReconType {
   ATM = 'ATM',
   CONTROLLED = 'Controlled',
   PESALINK = 'PesaLink',
-  FLOAT = 'Float'
+  FLOAT = 'Float',
+  UTILITIES = 'Utilities',
+  CLEARING = 'Clearing'
 }
 
 interface Session {
@@ -236,7 +238,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     select: 'checkbox',
     currentSourceClosingBal: 'amount',
     currentDestinationClosingBal: 'amount',
-    netComputedVariance: 'amount'
+    netComputedVariance: 'amount',
+    sourceClosingBal: 'amount',
+    destinationClosingBal: 'amount',
+    netVariance: 'amount',
+
   };
 
   private readonly moduleCards: Record<string, () => Card[]> = {

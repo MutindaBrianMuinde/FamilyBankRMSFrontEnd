@@ -512,7 +512,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         class: 'text-white bg-[#2A5CAA]'
       };
     }
-
+    if (value === 'pending_delete') {
+      return {
+        text: 'Pending Delete',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
     if (value === 'rejected') {
       return {
         text: 'Rejected',
