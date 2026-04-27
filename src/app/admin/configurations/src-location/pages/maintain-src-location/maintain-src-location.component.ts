@@ -48,12 +48,12 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "#",
       field: "index",
-      width: "5ch"
+      width: "2ch"
     },
     {
       label: "Source Type",
       field: "sourceType",
-      width: "10ch"
+      width: "4ch"
     },
     {
       label: "Hostname",
@@ -65,7 +65,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       label: "Port",
       field: "port",
       fallback: "N/A",
-      width: "5ch"
+      width: "2ch"
     },
     {
       label: "File Name",
@@ -73,9 +73,15 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       width: "10ch"
     },
     {
+      label: "GL Name",
+      field: "glName",
+      width: "20ch"
+    },
+    {
       label: "Status",
       field: "status",
       type: "badge",
+      width: "3ch"
     },
   ];
 
@@ -163,6 +169,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
           reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
           reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
           sourceType: item.sourceType ?? "N/A",
+          glName: item?.reconFileConfig?.glMaintenance?.glName,
           status:
             item.status === true || item.status === false ? item.status : false,
         }));
@@ -238,6 +245,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
           reconFileConfigId: item.reconFileConfig?.id ?? 'N/A',
           reconFileConfigName: item.reconFileConfig?.fileName ?? 'N/A',
           sourceType: item.sourceType ?? 'N/A',
+          glName: item?.reconFileConfig?.glMaintenance?.glName,
           status: item.status === true || item.status === false ? item.status : false,
         }));
         this.filteredFileSources = [...this.fileSources];

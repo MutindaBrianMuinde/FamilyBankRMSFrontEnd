@@ -64,7 +64,7 @@
             <label class="block text-xs font-medium text-gray-600 mb-1">Recon File*</label>
             <mat-select formControlName="reconFileConfigId" placeholder="Select Recon File">
               <mat-option *ngFor="let config of reconFileConfigs" [value]="config.id">
-                {{ config.fileName }}
+                {{ config.fileName }} - ({{config.glMaintenanceName}})
               </mat-option>
             </mat-select>
             <div *ngIf="

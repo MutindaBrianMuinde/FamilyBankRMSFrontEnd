@@ -102,6 +102,7 @@ interface FileSourceData {
 interface ReconFileConfig {
   id: number;
   fileName: string;
+  glMaintenanceName: string;
 }
 
 @Component({
@@ -607,6 +608,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
         this.reconFileConfigs = configs.map((config: any) => ({
           id: config.id,
           fileName: config.fileName,
+          glMaintenanceName: config.glMaintenanceName,
         }));
       },
       error: (error: any) => {
@@ -913,6 +915,7 @@ private populateForm(fileSource: any): void {
           this.reconFileConfigs = configs.map((c: any) => ({
             id: c.id,
             fileName: c.fileName,
+            glMaintenanceName: c.glMaintenanceName,
           }));
           patchForm();
         },
