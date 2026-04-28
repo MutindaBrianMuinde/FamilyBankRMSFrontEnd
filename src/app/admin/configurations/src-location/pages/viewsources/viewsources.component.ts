@@ -100,7 +100,19 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         next: ({ fileSource, allFileConfigs }) => {
           this.fileSource = fileSource.result || fileSource;
           const configsData = allFileConfigs?.result?.data || allFileConfigs?.data || allFileConfigs || [];
-          this.allFileConfigurations = configsData;
+          this.allFileConfigurations = configsData.map((config: any) => ({
+            ...config,
+
+            // ✅ Ensure consistency
+            glMaintenanceName:
+              config.glMaintenanceName || config.glMaintenance?.glName,
+
+            glMaintenanceNumber:
+              config.glMaintenanceNumber || config.glMaintenance?.glNumber,
+
+            glMaintenanceId:
+              config.glMaintenanceId || config.glMaintenance?.id,
+          }));
           this.fileConfigurations = this.getRelatedFileConfigurations();
 
           this.buildSourceFeatures(this.fileSource);
@@ -119,16 +131,38 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   }
 
   private getRelatedFileConfigurations(): any[] {
-    if (!this.fileSource.reconFileConfig) {
+    if (!this.fileSource?.reconFileConfig) {
       return [];
     }
-    const glAccountId = this.fileSource.reconFileConfig.glMaintenance?.id;
-    if (!glAccountId) {
-      return [this.fileSource.reconFileConfig];
-    }
-    return this.allFileConfigurations.filter(
-      (config) => config.glMaintenanceId === glAccountId || config.glMaintenance?.id === glAccountId
+
+    const fileConfigId = this.fileSource.reconFileConfig.id;
+
+    // Try to get from all configs
+    let relatedConfigs = this.allFileConfigurations.filter(
+      (config) => config.id === fileConfigId
     );
+
+    // If not found, use embedded config and NORMALIZE it
+    if (relatedConfigs.length === 0) {
+      const embedded = this.fileSource.reconFileConfig;
+
+      return [
+        {
+          id: embedded.id,
+          fileName: embedded.fileName,
+          fileType: embedded.fileType,
+          sourceType: embedded.sourceType,
+
+          // IMPORTANT: flatten GL fields
+          glMaintenanceId: embedded.glMaintenance?.id,
+          glMaintenanceName: embedded.glMaintenance?.glName,
+          glMaintenanceNumber: embedded.glMaintenance?.glNumber,
+          status: embedded.glMaintenance?.status,
+        },
+      ];
+    }
+
+    return relatedConfigs;
   }
 
   private getNestedValue(obj: any, path: string): any {
@@ -267,28 +301,18 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   }
 
   buildTabs(fileConfigs: any[]): void {
-    const transformedConfigs = fileConfigs.map(config => ({
-      ...config,
-      glMaintenance: {
-        id: config.glMaintenanceId,
-        glName: config.glMaintenanceName,
-        glNumber: config.glMaintenanceNumber,
-        status: config.status
-      }
-    }));
-
     this.tabs = [
       {
         label: 'File Configurations',
         icon: 'gl_icon.svg',
-        data: transformedConfigs,
+        data: fileConfigs,
         columns: [
           { label: 'File Name', field: 'fileName' },
           { label: 'File Type', field: 'fileType' },
           { label: 'Source Type', field: 'sourceType' },
           { label: 'GL Account', field: 'glMaintenanceName' },
           { label: 'GL Number', field: 'glMaintenanceNumber' },
-          { label: 'Status', field: 'status', type: 'badge' },
+          { label: 'GL Status', field: 'status', type: 'badge' },
         ],
         actions: [
           {

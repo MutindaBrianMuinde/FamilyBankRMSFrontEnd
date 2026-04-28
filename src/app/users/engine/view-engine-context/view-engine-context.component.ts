@@ -78,6 +78,7 @@ export class ViewEngineContextComponent {
             rightColumn: [
               { label: 'Has Value Streaming', value: engine.engageValueStreaming ? 'True' : 'False' },
               { label: 'Has Multi-Pairer Resolution', value: engine.engageMultiPairerResolution ? 'True' : 'False' },
+              { label: 'Is Controlled GL', value: engine.isControlledGl ? 'True' : 'False' },
 
             ]
           };
