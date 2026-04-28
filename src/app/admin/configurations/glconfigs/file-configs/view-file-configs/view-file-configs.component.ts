@@ -166,13 +166,6 @@ export class ViewFileConfigsComponent implements OnInit {
     this.router.navigate(['/admin/configurations/file-configs']);
   }
 
-  editFileConfig(): void {
-    this.router.navigate([
-      '/admin/configurations/file-configs/edit',
-      this.fileConfig.id
-    ]);
-  }
-
   editFileConfiguration(row: FileConfiguration): void {
     this.router.navigate(
       ['/admin/configurations/file-configs/create-config'],
