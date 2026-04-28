@@ -351,7 +351,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
   viewRecon(row: any): void {
     this.router.navigate(["/users/reconciliation-dashboard/mgt"], {
       state: {
-        reconType: row.reconType,
+        reconType: row.reconType.toLowerCase(),
         moduleName: row.moduleName,
         reconDate: row.reconDate,
         moduleTypeId: row.moduleTypeId

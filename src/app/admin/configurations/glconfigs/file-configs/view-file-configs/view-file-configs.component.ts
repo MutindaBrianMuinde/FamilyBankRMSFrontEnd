@@ -1,5 +1,4 @@
-import { Component, Inject, OnInit, ViewChild } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
@@ -68,61 +67,60 @@ export class ViewFileConfigsComponent implements OnInit {
       });
   }
 
- getSourceLocations(): void {
-  this.isLoading = true;
+  getSourceLocations(): void {
+    this.isLoading = true;
 
-  this.fileConfigService.getAllFileSources().subscribe({
-    next: (res: any) => {
-      const rawData = res.result?.data || [];
+    this.fileConfigService.getAllFileSources().subscribe({
+      next: (res: any) => {
+        const rawData = res.result?.data || [];
 
-      this.sourceLocations = rawData
-        .filter((item: any) =>
-          item.reconFileConfig?.id === this.fileConfig.id
-        )
-        .map((item: any) => ({
-          id: item.id,
-          locationName: item.reconFileConfig?.fileName ?? 'N/A',
-          path:
-            item.localPath ||
-            item.remotePath ||
-            item.hostname ||
-            'N/A',
-          sourceType: item.sourceType ?? 'N/A',
-          status: item.status
-        }));
+        this.sourceLocations = rawData
+          .filter((item: any) =>
+            item.reconFileConfig?.id === this.fileConfig.id
+          )
+          .map((item: any) => ({
+            id: item.id,
+            locationName: item.reconFileConfig?.fileName ?? 'N/A',
+            path:
+              item.localPath ||
+              item.remotePath ||
+              item.hostname ||
+              'N/A',
+            sourceType: item.sourceType ?? 'N/A',
+            status: item.status
+          }));
 
-      const sourceTab = this.tabs.find(
-        tab => tab.label === 'Source Locations'
-      );
+        const sourceTab = this.tabs.find(
+          tab => tab.label === 'Source Locations'
+        );
 
-      if (sourceTab) {
-        sourceTab.data = this.sourceLocations;
+        if (sourceTab) {
+          sourceTab.data = this.sourceLocations;
 
-        if (
-          this.viewDetailsComponent.activeTabIndex ===
-          this.tabs.indexOf(sourceTab)
-        ) {
-          this.viewDetailsComponent.applyFilter();
+          if (
+            this.viewDetailsComponent.activeTabIndex ===
+            this.tabs.indexOf(sourceTab)
+          ) {
+            this.viewDetailsComponent.applyFilter();
+          }
         }
+
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.snackbar.alertError(
+          'Failed to load Source Locations: ' + err.message
+        );
+        this.isLoading = false;
       }
-
-      this.isLoading = false;
-    },
-    error: (err) => {
-      this.snackbar.alertError(
-        'Failed to load Source Locations: ' + err.message
-      );
-      this.isLoading = false;
-    }
-  });
-}
-
+    });
+  }
 
   buildView(data: any): void {
     this.leftColumnFields = [
       { label: 'File Name', value: data.fileName },
       { label: 'GL Account', value: data.glMaintenanceName },
-       { label: 'File Type', value: data.fileType },
+      { label: 'File Type', value: data.fileType },
     ];
 
     this.rightColumnFields = [
@@ -143,24 +141,24 @@ export class ViewFileConfigsComponent implements OnInit {
 
     this.tabs = [
       {
-    label: 'Source Locations',
-    icon: 'files_icon.svg',
-    data: this.sourceLocations ?? [],
-    columns: [
-      { label: 'Location Name', field: 'locationName' },
-      { label: 'Source Type', field: 'sourceType' },
-      { label: 'Path / URL', field: 'path' },
-      { label: 'Status', field: 'status', type: 'badge' }
-    ],
-    actions: [
-      {
-        label: 'View',
-        icon: 'visibility',
-        permission: this.permissionsReference.VIEW_FILE_SOURCE,
-        onClick: (row: any) => this.viewSourceLocation(row)
+        label: 'Source Locations',
+        icon: 'files_icon.svg',
+        data: this.sourceLocations ?? [],
+        columns: [
+          { label: 'Location Name', field: 'locationName' },
+          { label: 'Source Type', field: 'sourceType' },
+          { label: 'Path / URL', field: 'path' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            permission: this.permissionsReference.VIEW_FILE_SOURCE,
+            onClick: (row: any) => this.viewSourceLocation(row)
+          }
+        ]
       }
-    ]
-  }
     ];
   }
 
@@ -178,9 +176,7 @@ export class ViewFileConfigsComponent implements OnInit {
   editFileConfiguration(row: FileConfiguration): void {
     this.router.navigate(
       ['/admin/configurations/file-configs/create-config'],
-      {
-        queryParams: { id: row.id, mode: 'edit' }
-      }
+      { queryParams: { id: row.id, mode: 'edit' }}
     );
   }
 
