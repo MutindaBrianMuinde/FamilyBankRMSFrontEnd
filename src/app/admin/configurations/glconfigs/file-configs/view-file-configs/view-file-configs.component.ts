@@ -31,6 +31,11 @@ export class ViewFileConfigsComponent implements OnInit {
 
   sourceLocations: any[] = [];
 
+  currentPage = 0;
+  pageSize = 1000;
+  sortBy = "id";
+  sortDirection = "desc";
+
   @ViewChild(ViewDetailsComponent)
   viewDetailsComponent!: ViewDetailsComponent;
 
@@ -70,7 +75,7 @@ export class ViewFileConfigsComponent implements OnInit {
   getSourceLocations(): void {
     this.isLoading = true;
 
-    this.fileConfigService.getAllFileSources().subscribe({
+    this.fileConfigService.getAllFileSources(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
       next: (res: any) => {
         const rawData = res.result?.data || [];
 
@@ -164,13 +169,6 @@ export class ViewFileConfigsComponent implements OnInit {
 
   back(): void {
     this.router.navigate(['/admin/configurations/file-configs']);
-  }
-
-  editFileConfig(): void {
-    this.router.navigate([
-      '/admin/configurations/file-configs/edit',
-      this.fileConfig.id
-    ]);
   }
 
   editFileConfiguration(row: FileConfiguration): void {
