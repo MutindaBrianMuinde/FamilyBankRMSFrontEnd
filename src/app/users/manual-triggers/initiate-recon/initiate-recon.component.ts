@@ -237,7 +237,7 @@ export class InitiateReconComponent {
       }
     }
     const transactionDate: Date = this.step1Form.value.transactionDate;
-    const formattedDate = transactionDate ? transactionDate.toISOString().split("T")[0] : null;
+    const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
       reason: this.model.reason || 'Manual match',
@@ -365,7 +365,7 @@ export class InitiateReconComponent {
       return;
     }
 
-    const formattedDate = transactionDate.toISOString().split("T")[0];
+    const formattedDate = new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0];
     this.isLoadingTransactions = true;
 
     const glMaintenanceId = this.selectedGlTabId ?? undefined;
