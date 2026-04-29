@@ -275,7 +275,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `GL_Account_Template_${new Date().getTime()}.xlsx`;
+        link.download = `Exceptions_Template_${new Date().getTime()}.xlsx`;
         link.click();
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
