@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { SummaryService } from '../summary.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
@@ -1643,6 +1644,36 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     removeSummaryDisplayColumn(index: number): void {
         this.summaryDisplayColumns.splice(index, 1);
         this.summaryDisplayColumns = [...this.summaryDisplayColumns];
+        this.saveDraft();
+    }
+
+    moveSummaryDisplayColumnUp(index: number): void {
+        if (index <= 0 || index >= this.summaryDisplayColumns.length) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        [columns[index - 1], columns[index]] = [columns[index], columns[index - 1]];
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
+    moveSummaryDisplayColumnDown(index: number): void {
+        if (index < 0 || index >= this.summaryDisplayColumns.length - 1) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        [columns[index], columns[index + 1]] = [columns[index + 1], columns[index]];
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
+    onSummaryDisplayColumnsDrop(event: CdkDragDrop<StatusDisplayColumnConfig[]>): void {
+        if (event.previousIndex === event.currentIndex) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        moveItemInArray(columns, event.previousIndex, event.currentIndex);
+        this.summaryDisplayColumns = columns;
         this.saveDraft();
     }
 
