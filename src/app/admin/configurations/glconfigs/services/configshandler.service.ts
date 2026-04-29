@@ -82,6 +82,7 @@ export class ConfigshandlerService {
   currency_url = environment.apiUrl + "/api/v1/currencies";
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
   glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
+  exception_url = environment.apiUrl + "/api/v1/recon";
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
   filescheduler_url = environment.apiUrl + "/api/v1/scheduler-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
@@ -352,6 +353,19 @@ export class ConfigshandlerService {
   downloadGLAccountTemplate(): Observable<Blob> {
     // Replace with your actual endpoint URL
     const url = `${this.glmaintenance_url}/download-template`;
+
+    return this.http.get(url, {
+      responseType: "blob",
+      headers: new HttpHeaders({
+        Accept:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+    });
+  }
+
+    downloadExceptionsTemplate(): Observable<Blob> {
+    // Replace with your actual endpoint URL
+    const url = `${this.exception_url}/onboarding-template`;
 
     return this.http.get(url, {
       responseType: "blob",

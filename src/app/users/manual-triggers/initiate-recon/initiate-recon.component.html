@@ -59,24 +59,28 @@
 
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">
-              Transaction Date *
-            </label>
-            <input type="date" [max]="maxDate"
-              [value]="step1Form.value.transactionDate ? (step1Form.value.transactionDate | date:'yyyy-MM-dd') : ''"
-              (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate }); onLookupContextChanged()"
-              formControlName="transactionDate" placeholder="YYYY-MM-DD"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">
               Action*
             </label>
             <select [(ngModel)]="model.action" name="action"
+              [disabled]="!step1Form.value.moduleTypeId"
               (ngModelChange)="onActionChange()"
               class="w-full h-10 px-3 !text-[11px] border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
               <option value="MATCH">MATCH</option>
               <option value="UNMATCH">UNMATCH</option>
             </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              Recon Date *
+            </label>
+            <input type="date" [max]="maxDate"
+              [disabled]="model.action !== 'UNMATCH'"
+              [readonly]="model.action !== 'UNMATCH'"
+              [value]="getSelectedTransactionDate() ? (getSelectedTransactionDate() | date:'yyyy-MM-dd') : ''"
+              (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate }); onLookupContextChanged()"
+              formControlName="transactionDate" placeholder="YYYY-MM-DD"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+            <p *ngIf="isLoadingLatestReconDate" class="mt-1 text-[11px] text-blue-600">Loading latest recon date...</p>
           </div>
         </div>
         <div class="mb-3">
@@ -102,12 +106,12 @@
             class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"></textarea>
         </div>
 
-        <div *ngIf="showInlineTransactions && model.action === 'MATCH'" class="mb-6">
-          <div *ngIf="isLoadingGlTabs" class="mb-3 text-sm text-blue-600">
+        <div *ngIf="showInlineTransactions" class="mb-6">
+          <div *ngIf="model.action === 'MATCH' && isLoadingGlTabs" class="mb-3 text-sm text-blue-600">
             Loading GL tabs...
           </div>
 
-          <div *ngIf="!isLoadingGlTabs && glTabs.length > 1" class="mb-3 flex flex-wrap gap-2">
+          <div *ngIf="model.action === 'MATCH' && !isLoadingGlTabs && glTabs.length > 1" class="mb-3 flex flex-wrap gap-2">
             <button
               type="button"
               *ngFor="let glTab of glTabs"
@@ -120,7 +124,7 @@
             </button>
           </div>
 
-          <div *ngIf="isManyToManyManualEnabled()"
+          <div *ngIf="model.action === 'MATCH' && isManyToManyManualEnabled()"
             class="mb-3 flex items-center justify-between text-sm text-gray-600">
             <span>List of transactions available for matching</span>
             <span
@@ -140,8 +144,8 @@
           <app-dynamic-tables
             #transactionsTable
             [pageTitle]="''"
-            [pageSubtitle]="'Select matching source and destination records below'"
-            [TableSubtitle]="isManyToManyManualEnabled() ? '' : 'List of transactions available for matching'"
+            [pageSubtitle]="model.action === 'UNMATCH' ? 'Select transaction pairs to unmatch' : 'Select matching source and destination records below'"
+            [TableSubtitle]="model.action === 'UNMATCH' ? 'List of paired transactions available for unmatching' : (isManyToManyManualEnabled() ? '' : 'List of transactions available for matching')"
             [showAddButton]="false"
             [showExcel]="false"
             [showPdf]="false"
@@ -149,10 +153,13 @@
             [data]="transactions"
             [actions]="singleTableActions"
             [isLoading]="isLoadingTransactions"
-            [pageSize]="20"
+            [pageSize]="transactionsPageSize"
+            [pageIndex]="transactionsPageIndex"
+            [totalDataCount]="transactionsTotalItems"
             [maxVisibleActions]="1"
             [noRecordsMessage]="'No transactions found.'"
             [checkboxDisabled]="isSingleTableCheckboxDisabled"
+            (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"
             (selectionToggle)="onSingleTableSelectionToggle($event)">
           </app-dynamic-tables>

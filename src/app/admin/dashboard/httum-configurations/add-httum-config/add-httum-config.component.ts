@@ -526,7 +526,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private loadHttumConfig(id: number): void {
     this.loading = true;
-    this.httumService.fetchHTTUMConfig(id).pipe(
+    this.httumService.fetchHTTUMConfigById(id).pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({

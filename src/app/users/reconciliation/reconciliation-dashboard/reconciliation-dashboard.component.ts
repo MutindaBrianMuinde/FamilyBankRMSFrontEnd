@@ -36,7 +36,9 @@ export enum ReconType {
   ATM = 'ATM',
   CONTROLLED = 'Controlled',
   PESALINK = 'PesaLink',
-  FLOAT = 'Float'
+  FLOAT = 'Float',
+  UTILITIES = 'Utilities',
+  CLEARING = 'Clearing'
 }
 
 interface Session {
@@ -49,6 +51,7 @@ interface ModuleType {
   id: number;
   name: string;
   currency: string;
+  statementAccountNumber: string | null;
   glMaintenances: any[],
   varianceCheck: boolean,
   hasSessions: boolean;
@@ -145,7 +148,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   displayedActions: any[] = [];
 
-
   page = 0;
   size = 10;
   sortBy = "id";
@@ -180,11 +182,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   allStatusTabs: string[] = [...this.defaultTabs];
   exceptionsStatusKey: string = 'Exception';
 
-
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
   varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glNumber', 'glName',]; //From this list, append reconstatuses + Actions
+  reconTabColumns: string[] = ['glName','glNumber']; //From this list, append reconstatuses + Actions
   isSelecting: boolean;
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -219,8 +220,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     completionTime: 'Completion Time',
     hasMTs: 'Has Stmt Files',
     statementAccountNumber: 'Stmt Acc No',
-    currentSourceClosingBal: 'Src. Bal',
-    currentDestinationClosingBal: 'Dest. Bal',
+    currentSourceClosingBal: 'Src. Closing Bal',
+    sourceClosingBal: 'Src. Closing Bal',
+    destinationClosingBal: 'Dest. Closing Bal',
+    currentDestinationClosingBal: 'Dest. Closing Bal', 
     netComputedVariance: 'Net Variance'
   };
 
@@ -233,7 +236,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     select: 'checkbox',
     currentSourceClosingBal: 'amount',
     currentDestinationClosingBal: 'amount',
-    netComputedVariance: 'amount'
+    netComputedVariance: 'amount',
+    sourceClosingBal: 'amount',
+    destinationClosingBal: 'amount',
+    netVariance: 'amount',
   };
 
   private readonly moduleCards: Record<string, () => Card[]> = {
@@ -256,8 +262,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   checkedExists: boolean = false;
   checkExistsDate: string;
-
-
 
   // Define variables to hold data
   reconType: string | undefined;
@@ -288,18 +292,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   //Single GL Recon View for Modules containing multiple GLs
   isGlReconView: boolean = false;
 
-
   ngOnInit(): void {
-
-
     const navigation = this.router.getCurrentNavigation();
     const state = (navigation?.extras?.state || window.history.state) as ReconNavigationState;
     console.log("State", state)
     this.isManagementView = state?.isManagementView ?? false
     this.isGlReconView = state?.isGlReconView ?? false
     this.pendingViewState = state;
-
-
 
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
@@ -324,7 +323,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.applyViewOnlyState();
     }
 
-
     // Watch for module changes to update session validator dynamically
     this.dateForm.get('moduleTypeId')?.valueChanges.subscribe((moduleId) => {
       const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
@@ -340,7 +338,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
       this.dateForm.get('sessionId')?.updateValueAndValidity();
     });
-
   }
 
   get placeholder(): string {
@@ -348,7 +345,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return `Search ${this.selectedModuleType.name} GLs...`
     }
   }
-
 
   get viewOnlyModuleName(): string {
     if (this.isGlReconView) {
@@ -365,7 +361,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const sessionName = this.sessions.find(session => session.id === sessionId)?.sessionName;
       return ` | ${sessionName} Session`;
     } else return ''
-
   }
 
   get formattedViewOnlyDate(): string {
@@ -390,12 +385,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
     this.selectedReconType = this.pendingViewState.reconType || '';
 
-
     const resolvedSessionId = this.pendingViewState.sessionId || matchingModule.sessions[0]?.id;
     if (resolvedSessionId) {
       this.selectedSessionId = resolvedSessionId;
     }
-
 
     this.dateForm.patchValue({
       reconType: this.pendingViewState.reconType || '',
@@ -404,8 +397,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       sessionId: this.pendingViewState.sessionId || (matchingModule.sessions[0]?.id ?? null)
     }, { emitEvent: false });
 
-    // this.dateForm.disable({ emitEvent: false });
-    // this.getGLs()
     this.runPostReconLoad();
   }
 
@@ -449,8 +440,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params
   }
 
-
-
   private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
     return entry ? entry[0] : null;
@@ -475,7 +464,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     // If source selected
     if (hasSource) {
-
       // If search value also exists → use global search
       if (hasSearchValue) {
         this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
@@ -522,7 +510,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     await this.getCheckedExists();
     this.getTransactionAnalytics();
-    // this.getTransactionsByStatus('All Records');
 
     // Determine number of GLs in selected module
     this.selectedModuleType = this.moduleTypes.find(
@@ -546,14 +533,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.rebuildTabs()
       await this.getTablePreferences();
       if (fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
-
     }
   }
 
   selectedModuleFields: string[] = [];
   //In Multi GL Mode, parse the columns to the method
   updateColumns(selectedModuleFields?: string[]) {
-
     this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
 
     // Remove 'select' column in view-only mode
@@ -570,7 +555,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     console.log('Displayed columns:', this.displayedColumns);
   }
-
 
   toTitleCase(value: string): string {
     return value
@@ -590,7 +574,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.sessions = [];
     this.moduleTypes = [];
     this.resetUIForNewSelection();
-
 
     // Reload modules filtered by this recon type
     const enumKey = this.getReconTypeEnumKey(value);
@@ -671,9 +654,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
   }
-
-
-
 
   private openFileMissingDialog(responseBody: any): void {
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
@@ -774,7 +754,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             this.resetAnalytics();
             return;
           }
-
 
           const distinctStatuses = Object.keys(analytics?.statusBreakdown) || [];
           console.log("Distinct Statuses:", distinctStatuses);
@@ -1275,7 +1254,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             a.download = `${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
           } else {
             a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
-
           }
           a.click();
           window.URL.revokeObjectURL(url);
@@ -1297,7 +1275,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   generateSummaryExcelReport(card: Card): void {
-
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       disableClose: true,
@@ -1366,7 +1343,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   viewVarianceProfile(varianceDetails: any) {
-
     if (varianceDetails == null) return
     const dialogRef = this.dialog.open(VarianceProfileComponent, {
       width: '75vw',
@@ -1378,7 +1354,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       console.log('Dialog closed', result);
     });
   }
-
 
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
@@ -1467,7 +1442,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const selectedSession = this.sessions.find(s => s.id === sessionId);
     this.selectedSessionId = sessionId;
 
-
     this.resetUIForNewSelection();
     this.runPostReconLoad();
   }
@@ -1493,6 +1467,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     // Reset selectedSessionId when module changes
     this.selectedSessionId = 0; // or undefined
+
+    //Rest reconTabColumns when module changes
+    this.reconTabColumns = ['glName','glNumber']
 
     // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
@@ -1573,7 +1550,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
-              currency: item.currency,
+              currency: item.currency,    
               glMaintenances: item.glMaintenances,
               varianceCheck: item.varianceCheck,
               hasSessions: !!item.hasSessions,
@@ -1627,6 +1604,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           const rows = res?.entity?.content ?? [];
           this.tableData = rows;
           this.totalElements = res?.entity?.totalItems ?? 0;
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
         },
       });
   }
@@ -1655,7 +1633,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.getTransactionsBySource(this.activeTab);
     }
   }
-
 
   //MODULE WITH MULTIPLE GLs
   getMultiGLPageTitle(): string {
@@ -1688,7 +1665,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-
   selectedMultiGLTab: string = 'Variance';
   onMultiGLTabChange(tab: string) {
     this.selectedMultiGLTab = tab;
@@ -1706,7 +1682,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Variance Details
   async computeVariance() {
-
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
@@ -1715,7 +1690,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []
     this.actions = this.varianceActions
-
 
     if (this.checkedExists) {
       const params = {
@@ -1743,7 +1717,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     //If Recon was already done, GET Variance Don't Compute
     else {
-
       try {
         const params = {
           moduleTypeId: this.selectedModuleTypeId,
@@ -1757,14 +1730,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         const rows = response?.entity ?? [];
         this.tableData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
         this.totalElements = response?.entity?.totalElements ?? 0;
-
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;
       } finally {
       }
     }
-
   }
 
   //Fetch List of GLs with recon summary
@@ -1772,8 +1743,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-    const reconTabCols = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount']
-    this.updateColumns(reconTabCols)
+
+    //If Module has StatementAccNumber & column doesn't exist yet, Create it 
+    if(this.selectedModuleType.statementAccountNumber !== null && !this.reconTabColumns.includes('stmtAcctNumber')){
+      this.reconTabColumns.push('stmtAcctNumber')
+    }
+
+    //If Module has varianceCheck, add Variance Columns only if they don't exist already
+    if(this.selectedModuleType.varianceCheck) {
+      if(!this.reconTabColumns.includes('netVariance')){
+        this.reconTabColumns  = [...this.reconTabColumns,'currency','sourceClosingBal','destinationClosingBal','netVariance']
+      }
+
+    //Display Recon Summary
+    }else {
+      this.reconTabColumns = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount']
+    }
+
+    this.updateColumns(this.reconTabColumns)
     this.actions = this.glTableActions
     this.tableData = this.multiGLModuleAnalytics?.map((glBreakDown: any) => {
       const row: any = {
@@ -1783,8 +1770,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         reconDate: glBreakDown?.reconDate,
       };
 
-      reconTabCols.forEach((col: string) => {
-
+      this.reconTabColumns.forEach((col: string) => {
         // Skip base fields
         if (col === 'glName' || col === 'glNumber') return;
 
@@ -1793,12 +1779,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       return row;
     });
-
   }
 
   //Route User to GL Recon Analytics Page
   viewGLReconDetails(row: any) {
-
     const stateData: ReconNavigationState = {
       isManagementView: this.isManagementView,
       isGlReconView: true,
@@ -1812,8 +1796,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     };
     this.router.navigate(['/users/reconciliation-dashboard/gl-reconciliation-analytics'], { state: stateData });
   }
-
-  //
 
   multiGLMode(): boolean {
     //Disable multiGLMode if in GL-Recon View even if the Module in question has multiple GLs
@@ -1839,7 +1821,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       status: true,
     }
 
-
     this.configService.searchAllGlmaintenance(params).subscribe({
       next: (result) => {
         console.log("GL SEARCH", result.data)
@@ -1858,7 +1839,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onGLFocus(): void {
     this.filteredGLs = this.filteredGLs
   }
-
 
   onGLKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && this.filteredGLs.length > 0) {

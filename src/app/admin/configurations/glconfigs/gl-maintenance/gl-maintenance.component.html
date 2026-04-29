@@ -19,7 +19,7 @@
     (add)="addGLAccount()" 
     (search)="onSearchGLs($event)"
     [pageSize]="pageSize"
-    [totalDataCount]="totalElements"
+    [totalDataCount]="totalItemsForSelectedStatus"
     (paginationChange)="pageChangeEvent($event)"
     [serverSideSearch]="true">
       <div page-widgets class="kpi-grid mb-4">

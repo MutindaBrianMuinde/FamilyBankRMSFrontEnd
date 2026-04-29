@@ -74,22 +74,25 @@
     </button>
     
     <button 
-      *ngIf="data.showFileOption"
+      *ngIf="data.showFileOption && data.hasDateFormat"
       mat-raised-button 
       class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button"
       style="background-color: #00a5e4"
-      [disabled]="!isDateValid()"
+      [disabled]="!isDateValid() || isLoading"
       (click)="onConfirmFile()">
-      {{ data.fileButtonText || 'Move File' }}
+      <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+      <span *ngIf="!isLoading">{{ data.fileButtonText || 'Move File' }}</span>
     </button>
     
     <button 
+      *ngIf="!data.hasDateFormat"
       mat-raised-button 
       class="w-40 h-10 text-sm font-medium text-white rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 action-button"
       style="background-color: #2a5caa"  
-      [disabled]="!isDateValid()"
+      [disabled]="!isDateValid() || isLoading"
       (click)="onConfirmFolder()">
-      {{ data.confirmText }}
+      <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+      <span *ngIf="!isLoading">{{ data.confirmText }}</span>
     </button>
   </div>
 </div>

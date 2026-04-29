@@ -103,6 +103,7 @@ export class ViewAccessPolicyProfileComponent {
 
 
   buildView(accessPolicy: any) {
+
     this.leftColumnFields = [
       { label: 'Access Policy Name', value: accessPolicy?.policyDetails?.policyName },
     ]
@@ -112,7 +113,7 @@ export class ViewAccessPolicyProfileComponent {
     ]
 
     this.entityActions = [
-      { label: 'Edit', icon: 'edit', onClick: () => { this.editAccessPolicy(accessPolicy?.id) } },
+      { label: 'Edit', icon: 'edit.svg', onClick: () => { this.editAccessPolicy(accessPolicy?.policyDetails?.id) } },
     ]
 
     this.tabs = [

@@ -423,11 +423,28 @@
                             </div>
 
                             <div class="mt-4" *ngIf="summaryDisplayColumns.length > 0">
-                                <div class="flex flex-wrap gap-2">
+                                <div class="flex flex-wrap gap-2"
+                                     cdkDropList
+                                     cdkDropListOrientation="horizontal"
+                                     [cdkDropListData]="summaryDisplayColumns"
+                                     (cdkDropListDropped)="onSummaryDisplayColumnsDrop($event)">
                                 <div *ngFor="let column of summaryDisplayColumns; let i = index"
-                                    class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700">
+                                    cdkDrag
+                                    class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                     <span class="font-medium text-gray-900">{{ column.label }}</span>
                                     <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
+                                    <button type="button" (click)="moveSummaryDisplayColumnUp(i)"
+                                        [disabled]="i === 0"
+                                        class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                                        title="Move left">
+                                        ↑
+                                    </button>
+                                    <button type="button" (click)="moveSummaryDisplayColumnDown(i)"
+                                        [disabled]="i === summaryDisplayColumns.length - 1"
+                                        class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                                        title="Move right">
+                                        ↓
+                                    </button>
                                     <button type="button" (click)="removeSummaryDisplayColumn(i)"
                                         class="text-red-500 hover:text-red-700">
                                         ×

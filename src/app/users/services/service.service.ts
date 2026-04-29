@@ -462,17 +462,23 @@ export class ServiceService {
   getTransactionsForManualMatching(
     reconDate: string,
     moduleId: number,
-    page: number = 0,
-    size: number = 200,
+    page?: number,
+    size?: number,
     glMaintenanceId?: number,
     sessionId?: number
   ): Observable<any> {
     const params: any = {
       reconDate,
-      moduleId: moduleId.toString(),
-      page: page.toString(),
-      size: size.toString()
+      moduleId: moduleId.toString()
     };
+
+    if (page != null) {
+      params.page = page.toString();
+    }
+
+    if (size != null) {
+      params.size = size.toString();
+    }
 
     if (glMaintenanceId != null) {
       params.glMaintenanceId = glMaintenanceId.toString();
@@ -491,10 +497,26 @@ export class ServiceService {
     return this._http.get(`${environment.baseUrl}/api/v1/gl-maintenance/module-type/${moduleTypeId}`);
   }
 
+  getLatestSuccessfulReconDate(moduleTypeId: number, sessionId?: number): Observable<any> {
+    const params: any = {
+      moduleTypeId: moduleTypeId.toString()
+    };
+
+    if (sessionId != null) {
+      params.sessionId = sessionId.toString();
+    }
+
+    return this._http.get(`${environment.baseUrl}/api/v1/recon-management/latest-successful-recon-date`, {
+      params
+    });
+  }
+
   manualMatch(body: {
-    transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
+    transactionPairs?: { leftTransactionId: number; rightTransactionId: number }[];
+    transactionIds?: number[];
     reason: string;
     manualMatchAction: 'MATCH' | 'UNMATCH';
+    manualMatchReconDate?: string;
   }) {
     return this._http.post<any>(
       `${environment.baseUrl}/api/v1/manual-execution/manual-match`,

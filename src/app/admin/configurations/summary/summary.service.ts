@@ -65,4 +65,8 @@ export class SummaryService {
             responseType: 'blob'
         });
     }
+
+    getTransactionAvailableColumns(): Observable<any> {
+        return this.http.get<any>(`${environment.baseUrl}/api/httum-config/available-columns`);
+    }
 }

@@ -174,4 +174,8 @@ export class OtpComponent implements OnInit {
       },
     });
   }
+
+  backToLogin(){
+    window.location.href = '/authentication/signin'
+  }
 }
