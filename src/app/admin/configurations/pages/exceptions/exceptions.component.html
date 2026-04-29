@@ -10,7 +10,6 @@
         ← Back
       </button> -->
     </div>
-
     <!-- ONBOARDING FORM CARD -->
     <div class="bg-white rounded-lg border border-blue-200 mb-6">
       <div class="px-4 pt-4 pb-2">
@@ -21,6 +20,18 @@
         <form [formGroup]="onboardForm" class="space-y-0.5">
           <!-- ROW 1: Module Type and GL Account -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- ACTION BUTTONS -->
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Download Template</label>
+              <div class="relative w-full">
+                <button type="button" (click)="downloadTemplate()" class="w-full h-10 px-2 text-center pr-10 text-left text-sm font-medium text-[#2A5CAA]
+                   border border-blue-600 rounded-md hover:bg-blue-50
+                   truncate overflow-hidden whitespace-nowrap">
+
+                  {{ downloadingTemplate ? 'Downloading...' : 'Download Template' }}
+                </button>
+              </div>
+            </div>
             <div class="mb-4">
               <label class="block text-xs font-medium text-gray-600 mb-1">Upload File*</label>
               <div class="relative w-full">
@@ -37,102 +48,102 @@
                 </button>
               </div>
             </div>
-          <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
-            <label class="block text-xs font-medium text-gray-600 mb-1">Module Type*</label>
-            <div class="relative flex items-center">
-              <mat-select formControlName="moduleTypeId" placeholder="Select module type"
-                class="w-full h-10 text-sm text-gray-600 border border-gray-300 rounded-md">
-                <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
-                  {{ module.name }}
-                </mat-option>
-              </mat-select>
+            <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type*</label>
+              <div class="relative flex items-center">
+                <mat-select formControlName="moduleTypeId" placeholder="Select module type"
+                  class="w-full h-10 text-sm text-gray-600 border border-gray-300 rounded-md">
+                  <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
+                    {{ module.name }}
+                  </mat-option>
+                </mat-select>
+              </div>
+            </div>
+
+            <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
+              <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
+              <div class="relative flex items-center">
+                <mat-select formControlName="glMaintenanceId" placeholder="Select GL account"
+                  class="w-full h-10 text-sm text-gray-600 border border-gray-300 rounded-md">
+                  <mat-option *ngFor="let gl of glAccounts" [value]="gl.id">
+                    {{ gl.name }} <span *ngIf="gl.code" class="text-gray-400">({{ gl.code }})</span>
+                  </mat-option>
+                </mat-select>
+              </div>
             </div>
           </div>
 
-          <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
-            <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
-            <div class="relative flex items-center">
-              <mat-select formControlName="glMaintenanceId" placeholder="Select GL account"
-                class="w-full h-10 text-sm text-gray-600 border border-gray-300 rounded-md">
-                <mat-option *ngFor="let gl of glAccounts" [value]="gl.id">
-                  {{ gl.name }} <span *ngIf="gl.code" class="text-gray-400">({{ gl.code }})</span>
-                </mat-option>
-              </mat-select>
-            </div>
-          </div>
-      </div>
 
-
-      <!-- ACTION BUTTONS -->
-      <div class="flex justify-end gap-4 pt-4">
-        <!-- <button type="button" (click)="onCancel()"
+          <!-- ACTION BUTTONS -->
+          <div class="flex justify-end gap-4 pt-4">
+            <!-- <button type="button" (click)="onCancel()"
                     class="w-32 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 transition">
               Cancel
             </button> -->
-        <button type="button" (click)="onTest()" [disabled]="loading || !onboardForm.valid || !selectedFile"
-          class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 transition">
-          {{ loading && !saveToDb ? "Testing..." : "Test" }}
-        </button>
-        <button type="button" (click)="onSubmit()"
-          [disabled]="loading || !onboardForm.valid || !selectedFile || !testPassed"
-          class="w-32 h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50 transition">
-          {{ loading && saveToDb ? "Submitting..." : "Submit" }}
-        </button>
+            <button type="button" (click)="onTest()" [disabled]="loading || !onboardForm.valid || !selectedFile"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 transition">
+              {{ loading && !saveToDb ? "Testing..." : "Test" }}
+            </button>
+            <button type="button" (click)="onSubmit()"
+              [disabled]="loading || !onboardForm.valid || !selectedFile || !testPassed"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50 transition">
+              {{ loading && saveToDb ? "Submitting..." : "Submit" }}
+            </button>
+          </div>
+          <div *ngIf="testResultMessage" class="mt-4 p-3 rounded-md"
+            [ngClass]="testPassed ? 'bg-blue-50 border border-blue-200' : 'bg-red-50 border border-red-200'">
+            <p class="text-xs" [ngClass]="testPassed ? 'text-blue-700' : 'text-red-700'">
+              {{ testResultMessage }}
+            </p>
+          </div>
+
+          <div *ngIf="summary" class="mt-6 border rounded-lg overflow-hidden">
+
+            <div class="px-4 py-2 bg-gray-50 font-semibold text-sm text-black">
+              Upload Summary
+            </div>
+
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-gray-100">
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    Total Records
+                  </th>
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    Total Debit
+                  </th>
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    Total Credit
+                  </th>
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    GL Balance
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.totalRecords }}
+                  </td>
+
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.totalDebit | number:'1.2-2' }}
+                  </td>
+
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.totalCredit | number:'1.2-2' }}
+                  </td>
+
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.glBalance | number:'1.2-2' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </form>
       </div>
-      <div *ngIf="testResultMessage" class="mt-4 p-3 rounded-md"
-        [ngClass]="testPassed ? 'bg-blue-50 border border-blue-200' : 'bg-red-50 border border-red-200'">
-        <p class="text-xs" [ngClass]="testPassed ? 'text-blue-700' : 'text-red-700'">
-          {{ testResultMessage }}
-        </p>
-      </div>
-
-      <div *ngIf="summary" class="mt-6 border rounded-lg overflow-hidden">
-
-        <div class="px-4 py-2 bg-gray-50 font-semibold text-sm text-black">
-          Upload Summary
-        </div>
-
-        <table class="w-full text-xs border-collapse">
-          <thead>
-            <tr class="bg-gray-100">
-              <th class="px-4 py-2 text-left border font-semibold text-black">
-                Total Records
-              </th>
-              <th class="px-4 py-2 text-left border font-semibold text-black">
-                Total Debit
-              </th>
-              <th class="px-4 py-2 text-left border font-semibold text-black">
-                Total Credit
-              </th>
-              <th class="px-4 py-2 text-left border font-semibold text-black">
-                GL Balance
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td class="px-4 py-2 border font-semibold text-black">
-                {{ summary.totalRecords }}
-              </td>
-
-              <td class="px-4 py-2 border font-semibold text-black">
-                {{ summary.totalDebit | number:'1.2-2' }}
-              </td>
-
-              <td class="px-4 py-2 border font-semibold text-black">
-                {{ summary.totalCredit | number:'1.2-2' }}
-              </td>
-
-              <td class="px-4 py-2 border font-semibold text-black">
-                {{ summary.glBalance | number:'1.2-2' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      </form>
     </div>
-  </div>
   </div>
 </section>
