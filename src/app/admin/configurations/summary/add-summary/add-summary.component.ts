@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { SummaryService } from '../summary.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
@@ -25,6 +26,32 @@ interface StatusDisplayColumnConfig {
     label: string;
     template?: string;
 }
+
+const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
+    { field: 'reconDate', label: 'Date' },
+    { field: 'tranDate', label: 'Transaction Date' },
+    { field: 'valueDate', label: 'Value Date' },
+    { field: 'rrn', label: 'Ref No' },
+    { field: 'refNum', label: 'Reference' },
+    { field: 'tranId', label: 'Transaction ID' },
+    { field: 'tranParticular', label: 'Narration' },
+    { field: 'tranRemarks', label: 'Remarks' },
+    { field: 'status', label: 'Status' },
+    { field: 'tranType', label: 'Type' },
+    { field: 'tranAmount', label: 'Amount' },
+    { field: 'totalAmount', label: 'Total Amount' },
+    { field: 'commissionAmount', label: 'Commission' },
+    { field: 'feeAmount', label: 'Fee' },
+    { field: 'exceptionReason', label: 'Exception Reason' },
+    { field: 'uniqueRef', label: 'Unique Ref' },
+    { field: 'correspondingRef', label: 'Corresponding Ref' },
+    { field: 'phoneNumber', label: 'Phone Number' },
+    { field: 'customerAccount', label: 'Customer Account' },
+    { field: 'solId', label: 'Sol ID' },
+    { field: 'sessionName', label: 'Session Name' },
+    { field: 'aging', label: 'Aging' },
+    { field: 'description', label: 'Description' }
+];
 
 type CalculationOperatorValue = 'plus' | 'minus' | 'multiple' | 'divide';
 
@@ -140,30 +167,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'Currency', value: 'transactionCurrency' }
     ];
 
-    availableStatusColumnOptions: Array<{ field: string; label: string }> = [
-        { field: 'reconDate', label: 'Date' },
-        { field: 'tranDate', label: 'Transaction Date' },
-        { field: 'valueDate', label: 'Value Date' },
-        { field: 'rrn', label: 'Ref No' },
-        { field: 'refNum', label: 'Reference' },
-        { field: 'tranId', label: 'Transaction ID' },
-        { field: 'tranParticular', label: 'Narration' },
-        { field: 'tranRemarks', label: 'Remarks' },
-        { field: 'status', label: 'Status' },
-        { field: 'tranType', label: 'Type' },
-        { field: 'tranAmount', label: 'Amount' },
-        { field: 'totalAmount', label: 'Total Amount' },
-        { field: 'commissionAmount', label: 'Commission' },
-        { field: 'feeAmount', label: 'Fee' },
-        { field: 'exceptionReason', label: 'Exception Reason' },
-        { field: 'uniqueRef', label: 'Unique Ref' },
-        { field: 'correspondingRef', label: 'Corresponding Ref' },
-        { field: 'phoneNumber', label: 'Phone Number' },
-        { field: 'customerAccount', label: 'Customer Account' },
-        { field: 'solId', label: 'Sol ID' },
-        { field: 'aging', label: 'Aging' },
-        { field: 'description', label: 'Description' }
-    ];
+    availableStatusColumnOptions: Array<{ field: string; label: string }> = [...DEFAULT_STATUS_COLUMN_OPTIONS];
 
     operators: Array<{ label: string; value: CalculationOperatorValue }> = [
         { label: '+', value: 'plus' },
@@ -353,6 +357,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        this.loadTransactionFieldOptions();
         this.loadModuleTypes();
         this.loadGlMaintenances();
         this.route.params.subscribe(params => {
@@ -1642,6 +1647,36 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    moveSummaryDisplayColumnUp(index: number): void {
+        if (index <= 0 || index >= this.summaryDisplayColumns.length) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        [columns[index - 1], columns[index]] = [columns[index], columns[index - 1]];
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
+    moveSummaryDisplayColumnDown(index: number): void {
+        if (index < 0 || index >= this.summaryDisplayColumns.length - 1) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        [columns[index], columns[index + 1]] = [columns[index + 1], columns[index]];
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
+    onSummaryDisplayColumnsDrop(event: CdkDragDrop<StatusDisplayColumnConfig[]>): void {
+        if (event.previousIndex === event.currentIndex) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        moveItemInArray(columns, event.previousIndex, event.currentIndex);
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
     onSummaryDisplayColumnSelected(column: StatusDisplayColumnConfig): void {
         if (!column) {
             return;
@@ -1737,6 +1772,51 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private getDefaultStatusColumnLabel(field: string): string {
         return this.availableStatusColumnOptions.find((option) => option.field === field)?.label || field;
+    }
+
+    private loadTransactionFieldOptions(): void {
+        this.summaryService.getTransactionAvailableColumns().subscribe({
+            next: (response: any) => {
+                const apiColumns = Array.isArray(response?.columns) ? response.columns : [];
+                const mapped = apiColumns
+                    .filter((field: any) => typeof field === 'string' && field.trim().length > 0)
+                    .map((field: string) => {
+                        const cleaned = field.trim();
+                        const existing = DEFAULT_STATUS_COLUMN_OPTIONS.find((option) => option.field === cleaned);
+                        return {
+                            field: cleaned,
+                            label: existing?.label || this.toDisplayLabel(cleaned)
+                        };
+                    });
+
+                const withSessionName = mapped.some((option) => option.field === 'sessionName')
+                    ? mapped
+                    : [...mapped, { field: 'sessionName', label: 'Session Name' }];
+
+                const withComputedAging = withSessionName.some((option) => option.field === 'aging')
+                    ? withSessionName
+                    : [...withSessionName, { field: 'aging', label: 'Aging' }];
+
+                if (withComputedAging.length > 0) {
+                    this.availableStatusColumnOptions = withComputedAging;
+                }
+            },
+            error: () => {
+                this.availableStatusColumnOptions = [...DEFAULT_STATUS_COLUMN_OPTIONS];
+            }
+        });
+    }
+
+    private toDisplayLabel(field: string): string {
+        const withSpaces = field
+            .replace(/_/g, ' ')
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .trim();
+
+        return withSpaces
+            .split(/\s+/)
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
     }
 
     formatStatusColumns(columns: any[]): string {

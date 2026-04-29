@@ -1,6 +1,6 @@
 import { Injectable } from "@angular/core";
 import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse } from "@angular/common/http";
-import { BehaviorSubject, catchError, filter, Observable, switchMap, take, throwError } from "rxjs";
+import { BehaviorSubject, catchError, filter, finalize, Observable, switchMap, take, throwError } from "rxjs";
 import { AuthService } from "../service/auth.service";
 import { TokenStorageService } from "../service/token-storage.service";
 import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
@@ -50,26 +50,50 @@ export class JwtInterceptor implements HttpInterceptor {
     request: HttpRequest<any>,
     next: HttpHandler
   ): Observable<HttpEvent<any>> {
-    // if (!this.isRefreshing) {
-    //   this.isRefreshing = true;
-    //   this.refreshTokenSubject.next(null);
+    if (!this.isRefreshing) {
+      this.isRefreshing = true;
+      this.refreshTokenSubject.next(null);
 
-    //   const refreshToken = this.tokenStorage.getRefreshToken();
-    //   if (!refreshToken) {
-    //     this.isRefreshing = false;
-    //     this.authService.logout();
-    //     return throwError(() => new Error("No refresh token available"));
-    //   }
-    // } else {
-    //   return this.refreshTokenSubject.pipe(
-    //     filter((token) => token !== null),
-    //     take(1),
-    //     switchMap((token) => next.handle(this.addTokenHeader(request, token!)))
-    //   );
-    // }
+      const refreshToken = this.tokenStorage.getRefreshToken();
+      if (!refreshToken) {
+        this.isRefreshing = false;
+        this.sessionTimeoutService.stopWatchingThenLogout();
+        return throwError(() => new Error("No refresh token available"));
+      }
 
-    this.sessionTimeoutService.stopWatchingThenLogout();
-    return throwError(() => new Error("Logged out due to Inactivity"));
+      return this.authService.refreshToken().pipe(
+        switchMap((tokenResponse: any) => {
+          const newAccessToken = tokenResponse?.accessToken;
+          const newRefreshToken = tokenResponse?.refreshToken;
+
+          if (!newAccessToken) {
+            this.sessionTimeoutService.stopWatchingThenLogout();
+            return throwError(() => new Error("Token refresh failed"));
+          }
+
+          this.tokenStorage.saveToken(newAccessToken);
+          if (newRefreshToken) {
+            this.tokenStorage.saveRefreshToken(newRefreshToken);
+          }
+
+          this.refreshTokenSubject.next(newAccessToken);
+          return next.handle(this.addTokenHeader(request, newAccessToken));
+        }),
+        catchError((err) => {
+          this.sessionTimeoutService.stopWatchingThenLogout();
+          return throwError(() => err);
+        }),
+        finalize(() => {
+          this.isRefreshing = false;
+        })
+      );
+    }
+
+    return this.refreshTokenSubject.pipe(
+      filter((token) => token !== null),
+      take(1),
+      switchMap((token) => next.handle(this.addTokenHeader(request, token!)))
+    );
   }
 
   private addTokenHeader(request: HttpRequest<any>, token: any): HttpRequest<any> {
