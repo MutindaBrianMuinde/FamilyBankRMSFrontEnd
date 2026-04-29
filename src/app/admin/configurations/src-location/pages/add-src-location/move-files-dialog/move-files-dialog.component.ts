@@ -10,6 +10,7 @@ export interface MoveFilesDialogData {
   showFileOption?: boolean;
   fileButtonText?: string;
   sourceType: string;
+  hasDateFormat?: boolean;
 }
 
 export interface MoveFilesDialogResult {
@@ -30,6 +31,8 @@ export class MoveFilesDialogComponent {
   dateFrom: string = this.formatDateForInput(new Date());
   dateTo: string = this.formatDateForInput(new Date());
   maxDate: string = this.formatDateForInput(new Date());
+
+  isLoading = false;
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
@@ -56,6 +59,8 @@ export class MoveFilesDialogComponent {
       return;
     }
 
+    this.isLoading = true;
+
     this.dialogRef.close({
       confirmed: true,
       dateFrom: this.data.sourceType === 'EMAIL' 
@@ -72,6 +77,8 @@ export class MoveFilesDialogComponent {
     if (!this.isDateValid()) {
       return;
     }
+
+    this.isLoading = true;
 
     this.dialogRef.close({
       confirmed: true,
