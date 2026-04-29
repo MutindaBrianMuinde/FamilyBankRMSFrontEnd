@@ -64,6 +64,7 @@ export class InitiateReconComponent {
   selectedGlTabId: number | null = null;
   isLoadingGlTabs = false;
   isLoadingLatestReconDate = false;
+  private moduleSelectionExplicit = false;
 
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -137,6 +138,16 @@ export class InitiateReconComponent {
       startWith(''),
       map(value => this._filterModuleTypes(value))
     );
+    this.step1Form.get('moduleTypeId')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((moduleTypeId: number | null) => {
+        if (!moduleTypeId) {
+          return;
+        }
+        if (this.model.action === "MATCH" && this.moduleSelectionExplicit) {
+          this.prepopulateReconDateForMatch();
+        }
+      });
     if (state) {
       if (state.transactionIds && Array.isArray(state.transactionIds) && state.transactionIds.length > 0) {
         this.model.transactionIds = [...state.transactionIds];
@@ -167,11 +178,13 @@ export class InitiateReconComponent {
       }
     }
 
-    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.step1Form.value.transactionDate) {
+    this.updateReconDateControlState();
+
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.getSelectedTransactionDate()) {
       this.prepopulateReconDateForMatch();
     }
 
-    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.step1Form.value.transactionDate) {
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.getSelectedTransactionDate()) {
       this.showInlineTransactions = true;
       this.loadGlTabsAndFetchTransactions(this.step1Form.value.moduleTypeId);
     }
@@ -208,6 +221,9 @@ export class InitiateReconComponent {
           moduleTypeId: moduleToRestore.id,
           moduleTypeSearch: moduleToRestore 
         });
+        if (this.model.action === "MATCH" && !!state?.moduleTypeId) {
+          this.prepopulateReconDateForMatch();
+        }
       }
       this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
         startWith(this.step1Form.get('moduleTypeSearch')!.value || ''),  
@@ -236,7 +252,7 @@ export class InitiateReconComponent {
         return;
       }
     }
-    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const transactionDate: Date | null = this.getSelectedTransactionDate();
     const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
@@ -284,7 +300,7 @@ export class InitiateReconComponent {
 
   transactionLookup() {
     const moduleTypeId = this.step1Form.value.moduleTypeId;
-    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const transactionDate: Date | null = this.getSelectedTransactionDate();
 
     if (!moduleTypeId) {
       this.snackbar.alertError('Please select a module type');
@@ -310,9 +326,35 @@ export class InitiateReconComponent {
   }
 
   onActionChange(): void {
+    this.updateReconDateControlState();
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
-    this.prepopulateReconDateForMatch();
+    if (this.moduleSelectionExplicit) {
+      this.prepopulateReconDateForMatch();
+    }
+  }
+
+  private updateReconDateControlState(): void {
+    const control = this.step1Form?.get('transactionDate');
+    if (!control) {
+      return;
+    }
+
+    if (this.model.action === "UNMATCH") {
+      control.enable({ emitEvent: false });
+      return;
+    }
+
+    control.disable({ emitEvent: false });
+  }
+
+  getSelectedTransactionDate(): Date | null {
+    const value = this.step1Form?.get('transactionDate')?.value;
+    if (!value) {
+      return null;
+    }
+    const parsed = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
 
   onLookupContextChanged(): void {
@@ -359,7 +401,7 @@ export class InitiateReconComponent {
 
   fetchTransactionsForManualMatching(): void {
     const moduleTypeId = this.step1Form.value.moduleTypeId;
-    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const transactionDate: Date | null = this.getSelectedTransactionDate();
 
     if (!moduleTypeId || !transactionDate) {
       return;
@@ -970,6 +1012,7 @@ export class InitiateReconComponent {
 
   onModuleTypeSelected(event: any): void {
     const moduleType = event.option.value as LookupItem;
+    this.moduleSelectionExplicit = true;
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
       moduleTypeSearch: this.displayModuleType(moduleType)
