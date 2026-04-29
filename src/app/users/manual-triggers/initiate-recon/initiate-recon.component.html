@@ -153,10 +153,13 @@
             [data]="transactions"
             [actions]="singleTableActions"
             [isLoading]="isLoadingTransactions"
-            [pageSize]="20"
+            [pageSize]="transactionsPageSize"
+            [pageIndex]="transactionsPageIndex"
+            [totalDataCount]="transactionsTotalItems"
             [maxVisibleActions]="1"
             [noRecordsMessage]="'No transactions found.'"
             [checkboxDisabled]="isSingleTableCheckboxDisabled"
+            (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"
             (selectionToggle)="onSingleTableSelectionToggle($event)">
           </app-dynamic-tables>

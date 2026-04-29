@@ -65,6 +65,9 @@ export class InitiateReconComponent {
   isLoadingGlTabs = false;
   isLoadingLatestReconDate = false;
   private moduleSelectionExplicit = false;
+  transactionsPageIndex = 0;
+  transactionsPageSize = 20;
+  transactionsTotalItems = 0;
 
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -411,14 +414,23 @@ export class InitiateReconComponent {
     this.isLoadingTransactions = true;
 
     const glMaintenanceId = this.selectedGlTabId ?? undefined;
-    this.reconService.getTransactionsForManualMatching(formattedDate, moduleTypeId, 0, 200, glMaintenanceId).subscribe({
+    this.reconService.getTransactionsForManualMatching(
+      formattedDate,
+      moduleTypeId,
+      this.transactionsPageIndex,
+      this.transactionsPageSize,
+      glMaintenanceId
+    ).subscribe({
       next: (res) => {
-        const content = res?.entity?.content || [];
+        const entity = res?.entity || {};
+        const content = entity?.content || [];
         this.transactions = content.map((tx: any) => ({
           ...tx,
           amount: tx.tranAmount,
           selected: false,
         }));
+        this.transactionsTotalItems = Number(entity?.totalItems ?? this.transactions.length) || 0;
+        this.transactionsPageIndex = Number(entity?.currentPage ?? this.transactionsPageIndex) || 0;
         this.restoreSelectedTransactionPairs();
         this.isLoadingTransactions = false;
       },
@@ -430,6 +442,7 @@ export class InitiateReconComponent {
 
   fetchTransactionsForManualUnmatching(): void {
     this.isLoadingTransactions = true;
+    this.transactionsTotalItems = 0;
     this.reconService.getTransactionPairs(0, 200).subscribe({
       next: (res: any) => {
         const content = res?.entity?.content || [];
@@ -587,10 +600,21 @@ export class InitiateReconComponent {
 
   private resetInlineTransactionState(): void {
     this.transactions = [];
+    this.transactionsPageIndex = 0;
+    this.transactionsTotalItems = 0;
     this.glTabs = [];
     this.selectedGlTabId = null;
     this.unmatchPairLookup.clear();
     this.clearCurrentSelectionState();
+  }
+
+  onTransactionsPaginationChange(event: { pageNumber: number; pageSize: number }): void {
+    if (this.model.action !== "MATCH") {
+      return;
+    }
+    this.transactionsPageIndex = event?.pageNumber ?? 0;
+    this.transactionsPageSize = event?.pageSize ?? this.transactionsPageSize;
+    this.fetchTransactionsForManualMatching();
   }
 
   private clearCurrentSelectionState(): void {
