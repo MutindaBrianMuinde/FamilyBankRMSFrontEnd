@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { PermissionsReference, Permission } from 'src/app/data/types/permissions-reference';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 
@@ -46,6 +46,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() rightColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
 
   @Input() entityName?: string;
+  @Input() showSearch = true;
   @Input() entityStatus?: string | boolean | number;
   @Input() entityImage?: string;
   @Input() entityActions?: { label: string; icon: string; permission?: Permission; onClick: () => void }[] = [];
@@ -57,6 +58,10 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() moduleFeaturesTitle?: string;
 
   @Input() tabs: ViewTab<T>[] = [];
+  searchText: string = '';
+
+  @Output() search = new EventEmitter<string>();
+  @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
 
   activeTabIndex = 0;
 
@@ -66,6 +71,8 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   page = 1;
   pageSize = 5;
   pageIndex = 0;
+  rowsPerPage = 5;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
 
   constructor(
     private tokenStorage: TokenStorageService,
@@ -107,6 +114,15 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     this.updatePagedData();
   }
 
+  onSearch(): void {
+    this.search.emit(this.searchText);
+  }
+
+  clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
+  }
+
   get totalPages(): number[] {
     return Array.from(
       { length: Math.ceil(this.filteredData.length / this.pageSize) },
@@ -120,6 +136,13 @@ export class ViewDetailsComponent<T = any> implements OnInit {
 
   get pageEnd(): number {
     return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
   }
 
   goToPage(index: number): void {
