@@ -705,6 +705,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             : `${sourceType} Source created successfully!`;
 
           this.snackbar.showNotification(successMessage, 'snackbar-success');
+          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
 
           // AUTO-OPEN MOVE FILES DIALOG for all source types
           // setTimeout(() => {
