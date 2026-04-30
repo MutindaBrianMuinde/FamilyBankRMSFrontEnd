@@ -115,7 +115,7 @@ export class TransactionsLookupComponent implements OnInit {
     this.pairLookup.clear();
 
     if (this.isSingleTableMode) {
-      this.reconService.getTransactionsForManualMatching(date, moduleId, 0, 200).subscribe({
+      this.reconService.getTransactionsForManualMatching(date, moduleId).subscribe({
         next: (res) => {
           const content = res?.entity?.content || [];
           this.transactions = content.map((tx: any) => ({
