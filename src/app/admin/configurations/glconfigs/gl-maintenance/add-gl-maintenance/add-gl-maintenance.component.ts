@@ -12,6 +12,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ModuleTypeHandlerService } from "../../services/module-type-handler.service";
 import { ReconService } from "../../../recon-status/recon.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 
 
@@ -44,6 +45,7 @@ interface GLAccountData {
   styleUrls: ['./add-gl-maintenance.component.scss']
 })
 export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;

@@ -69,4 +69,12 @@ export class SummaryService {
     getTransactionAvailableColumns(): Observable<any> {
         return this.http.get<any>(`${environment.baseUrl}/api/httum-config/available-columns`);
     }
+
+    getFileConfigsByGlMaintenanceId(glMaintenanceId: number): Observable<any[]> {
+        return this.http.get<any[]>(`${environment.apiUrl}/api/v1/file-configs/gl-maintenance/${glMaintenanceId}`);
+    }
+
+    getFileConfigsByModuleTypeId(moduleTypeId: number): Observable<any[]> {
+        return this.http.get<any[]>(`${environment.apiUrl}/api/v1/file-configs/module-type/${moduleTypeId}`);
+    }
 }
