@@ -1,27 +1,9 @@
-import {
-  Component,
-  OnInit,
-  OnDestroy,
-  Inject,
-  ChangeDetectorRef,
-} from "@angular/core";
-import {
-  UntypedFormBuilder,
-  UntypedFormGroup,
-  FormArray,
-  FormGroup,
-  Validators,
-} from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
-import { Subject, interval } from "rxjs";
-import { takeUntil, switchMap, takeWhile } from "rxjs/operators";
-import {
-  MatDialog,
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-} from "@angular/material/dialog";
-import { MatSnackBar } from "@angular/material/snack-bar";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { UntypedFormBuilder, UntypedFormGroup, FormArray, FormGroup, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+import { Subject } from "rxjs";
+import { takeUntil } from "rxjs/operators";
+import { MatDialog } from "@angular/material/dialog";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -148,7 +130,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   configStep = 1;
 
-    showCustomHostname = false; 
+  showCustomHostname = false; 
 
 
   // Field configurations for each source type - removed reconFileConfigId from arrays
@@ -219,18 +201,15 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   constructor(
     private fb: UntypedFormBuilder,
     private router: Router,
-    private route: ActivatedRoute,
-    private notificationService: NotificationService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
     private snackbar: SnackbarService,
-    private snackBar: MatSnackBar,
     private http: HttpClient,
-    private cd: ChangeDetectorRef,
     private dialog: MatDialog,
     private moveService: MoverService 
+  ) 
 
-  ) {
+  {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
     this.apiConfigForm = this.createApiConfigForm();
@@ -320,7 +299,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-onEmailProviderChange(provider: EmailAccountType): void {
+  onEmailProviderChange(provider: EmailAccountType): void {
     if (provider === EmailAccountType.OTHERS) {  
       // Show custom hostname input
       this.showCustomHostname = true;  
@@ -598,25 +577,24 @@ onEmailProviderChange(provider: EmailAccountType): void {
 
 
   private loadReconFileConfigs(): void {
-  this.configService
-    .getAllFileConfigurationsForDropdown()
-    .pipe(takeUntil(this.destroy$))
-    .subscribe({
-      next: (res: any) => {
-        const configs = res.result?.data || res;
+    this.configService
+      .getAllFileConfigurationsForDropdown()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const configs = res.result?.data || res;
 
-        this.reconFileConfigs = configs.map((config: any) => ({
-          id: config.id,
-          fileName: config.fileName,
-          glMaintenanceName: config.glMaintenanceName,
-        }));
-      },
-      error: (error: any) => {
-        console.error("Failed to load recon file configs:", error);
-        this.snackbar.alertError("Failed to load recon file configs");
-      },
-    });
-}
+          this.reconFileConfigs = configs.map((config: any) => ({
+            id: config.id,
+            fileName: config.fileName,
+          }));
+        },
+        error: (error: any) => {
+          console.error("Failed to load recon file configs:", error);
+          this.snackbar.alertError("Failed to load recon file configs");
+        },
+      });
+  }
 
   private createForm(): UntypedFormGroup {
     const formConfig: any = {
@@ -662,269 +640,269 @@ onEmailProviderChange(provider: EmailAccountType): void {
   }
 
 
-connectionTested = false; 
+  connectionTested = false; 
 
-// Update onSubmit method - Auto-opens dialog after successful submission
-onSubmit(): void {
-  if (this.showApiConfiguration) {
-    if (!this.apiConfigForm.valid) {
-      this.snackbar.alertError("Please complete all required fields");
-      this.apiConfigForm.markAllAsTouched();
-      return;
+  // Update onSubmit method - Auto-opens dialog after successful submission
+  onSubmit(): void {
+    if (this.showApiConfiguration) {
+      if (!this.apiConfigForm.valid) {
+        this.snackbar.alertError("Please complete all required fields");
+        this.apiConfigForm.markAllAsTouched();
+        return;
+      }
+
+      this.apiConfigCache = {
+        ...this.apiConfigForm.value,
+        apiAttributes: this.apiAttributes.value,
+        configHeaders: this.configHeaders.value,
+      };
+
+      this.goToTester();
+      Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
+    } else {
+      const sourceType = this.mainForm.get("sourceType")?.value;
+      
+      if (!this.mainForm.valid) {
+        this.snackbar.alertError("Please complete all required fields");
+        Object.keys(this.mainForm.controls).forEach((key) =>
+          this.mainForm.get(key)?.markAsTouched()
+        );
+        return;
+      }
+
+      // SFTP/DATABASE: Check if connection tested
+      if ((sourceType === SourceType.SFTP || sourceType === SourceType.DATABASE) && !this.connectionTested) {
+        this.snackbar.alertError("Please test the connection first before submitting");
+        return;
+      }
+
+      this.loading = true;
+      const fileSourceData: FileSourceData = { ...this.mainForm.value };
+
+      // Map hostname for EMAIL source type
+      if (fileSourceData.sourceType === SourceType.EMAIL && fileSourceData.hostname) {
+        if (this.showCustomHostname) {
+          // hostname is already the custom value - no mapping needed
+        } else {
+          const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
+          fileSourceData.hostname = EmailServerMap[emailProvider];
+        }
+      }
+
+      if (!this.isEditMode) delete fileSourceData.status;
+
+      const apiCall = this.isEditMode
+        ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
+        : this.configService.createFileSource(fileSourceData);
+
+      apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+        next: (response: any) => {
+          this.loading = false;
+          this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
+          this.configurationSaved = true;
+
+          const successMessage = this.isEditMode 
+            ? `${sourceType} Source updated successfully!`
+            : `${sourceType} Source created successfully!`;
+
+          this.snackbar.showNotification(successMessage, 'snackbar-success');
+          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+
+          // AUTO-OPEN MOVE FILES DIALOG for all source types
+          // setTimeout(() => {
+          //   this.openMoveFilesDialog(sourceType);
+          // }, 500);
+        },
+        error: (error: any) => {
+          this.loading = false;
+          console.error("Failed to save File Source:", error);
+          this.snackbar.alertError(
+            error.error?.message || "Failed to save File Source"
+          );
+        },
+      });
     }
+  }
 
-    this.apiConfigCache = {
-      ...this.apiConfigForm.value,
-      apiAttributes: this.apiAttributes.value,
-      configHeaders: this.configHeaders.value,
-    };
-
-    this.goToTester();
-    Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
-  } else {
+  // Update testConfiguration method - Only for SFTP/DATABASE
+  testConfiguration(): void {
     const sourceType = this.mainForm.get("sourceType")?.value;
     
     if (!this.mainForm.valid) {
-      this.snackbar.alertError("Please complete all required fields");
+      this.snackbar.alertError("Please fill in all required fields before testing");
       Object.keys(this.mainForm.controls).forEach((key) =>
         this.mainForm.get(key)?.markAsTouched()
       );
       return;
     }
 
-    // SFTP/DATABASE: Check if connection tested
-    if ((sourceType === SourceType.SFTP || sourceType === SourceType.DATABASE) && !this.connectionTested) {
-      this.snackbar.alertError("Please test the connection first before submitting");
-      return;
+    this.testingConnection = true;
+
+    if (sourceType === SourceType.SFTP) {
+      const testPayload = {
+        hostname: this.mainForm.get("hostname")?.value,
+        port: Number(this.mainForm.get("port")?.value),
+        username: this.mainForm.get("username")?.value,
+        password: this.mainForm.get("password")?.value,
+        remotePath: this.mainForm.get("remotePath")?.value,
+        localPath: this.mainForm.get("localPath")?.value,
+      };
+
+      this.reconService
+        .testSftpConnection(testPayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response: any) => {
+            this.testingConnection = false;
+            this.connectionTested = true;
+            this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
+          },
+          error: (error: any) => {
+            this.testingConnection = false;
+            this.connectionTested = false;
+            this.snackbar.alertError(
+              error.error?.message || "Connection test failed"
+            );
+          },
+        });
+    } else if (sourceType === SourceType.DATABASE) {
+      const testPayload = {
+        hostname: this.mainForm.get("hostname")?.value,
+        port: Number(this.mainForm.get("port")?.value),
+        username: this.mainForm.get("username")?.value,
+        password: this.mainForm.get("password")?.value,
+        databaseType: this.mainForm.get("databaseType")?.value,
+        databaseName: this.mainForm.get("databaseName")?.value,
+        authDatabase: this.mainForm.get("authDatabase")?.value || "",
+      };
+
+      this.reconService
+        .testDatabaseConnection(testPayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response: any) => {
+            this.testingConnection = false;
+            this.connectionTested = true;
+            this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
+          },
+          error: (error: any) => {
+            this.testingConnection = false;
+            this.connectionTested = false;
+            this.snackbar.alertError(
+              error.error?.message || "Connection test failed"
+            );
+          },
+        });
     }
-
-    this.loading = true;
-    const fileSourceData: FileSourceData = { ...this.mainForm.value };
-
-    // Map hostname for EMAIL source type
-    if (fileSourceData.sourceType === SourceType.EMAIL && fileSourceData.hostname) {
-      if (this.showCustomHostname) {
-        // hostname is already the custom value - no mapping needed
-      } else {
-        const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
-        fileSourceData.hostname = EmailServerMap[emailProvider];
-      }
-    }
-
-    if (!this.isEditMode) delete fileSourceData.status;
-
-    const apiCall = this.isEditMode
-      ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
-      : this.configService.createFileSource(fileSourceData);
-
-    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response: any) => {
-        this.loading = false;
-        this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
-        this.configurationSaved = true;
-
-        const successMessage = this.isEditMode 
-          ? `${sourceType} Source updated successfully!`
-          : `${sourceType} Source created successfully!`;
-
-        this.snackbar.showNotification(successMessage, 'snackbar-success');
-
-        // AUTO-OPEN MOVE FILES DIALOG for all source types
-        setTimeout(() => {
-          this.openMoveFilesDialog(sourceType);
-        }, 500);
-      },
-      error: (error: any) => {
-        this.loading = false;
-        console.error("Failed to save File Source:", error);
-        this.snackbar.alertError(
-          error.error?.message || "Failed to save File Source"
-        );
-      },
-    });
   }
-}
-
-// Update testConfiguration method - Only for SFTP/DATABASE
-testConfiguration(): void {
-  const sourceType = this.mainForm.get("sourceType")?.value;
-  
-  if (!this.mainForm.valid) {
-    this.snackbar.alertError("Please fill in all required fields before testing");
-    Object.keys(this.mainForm.controls).forEach((key) =>
-      this.mainForm.get(key)?.markAsTouched()
-    );
-    return;
-  }
-
-  this.testingConnection = true;
-
-  if (sourceType === SourceType.SFTP) {
-    const testPayload = {
-      hostname: this.mainForm.get("hostname")?.value,
-      port: Number(this.mainForm.get("port")?.value),
-      username: this.mainForm.get("username")?.value,
-      password: this.mainForm.get("password")?.value,
-      remotePath: this.mainForm.get("remotePath")?.value,
-      localPath: this.mainForm.get("localPath")?.value,
-    };
-
-    this.reconService
-      .testSftpConnection(testPayload)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response: any) => {
-          this.testingConnection = false;
-          this.connectionTested = true;
-          this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
-        },
-        error: (error: any) => {
-          this.testingConnection = false;
-          this.connectionTested = false;
-          this.snackbar.alertError(
-            error.error?.message || "Connection test failed"
-          );
-        },
-      });
-  } else if (sourceType === SourceType.DATABASE) {
-    const testPayload = {
-      hostname: this.mainForm.get("hostname")?.value,
-      port: Number(this.mainForm.get("port")?.value),
-      username: this.mainForm.get("username")?.value,
-      password: this.mainForm.get("password")?.value,
-      databaseType: this.mainForm.get("databaseType")?.value,
-      databaseName: this.mainForm.get("databaseName")?.value,
-      authDatabase: this.mainForm.get("authDatabase")?.value || "",
-    };
-
-    this.reconService
-      .testDatabaseConnection(testPayload)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response: any) => {
-          this.testingConnection = false;
-          this.connectionTested = true;
-          this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
-        },
-        error: (error: any) => {
-          this.testingConnection = false;
-          this.connectionTested = false;
-          this.snackbar.alertError(
-            error.error?.message || "Connection test failed"
-          );
-        },
-      });
-  }
-}
 
   openMoveFilesDialog(sourceType: SourceType): void {
-     this.moveService.openMoveFilesDialog(
-       sourceType,
-       () => {
-         this.router.navigate(["/admin/configurations/src-location/file-sources"]);
-       },
-       this.savedSourceLocationId!,
-       this.mainForm.get("username")?.value  // ← Passed from the form
-     );
-   }
+    this.moveService.openMoveFilesDialog(
+      sourceType,
+      () => {
+        this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+      },
+      this.savedSourceLocationId!,
+      this.mainForm.get("username")?.value  // ← Passed from the form
+    );
+  }
 
 
 
-private populateForm(fileSource: any): void {
-  this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
-    this.connectionTested = false; 
+  private populateForm(fileSource: any): void {
+    this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
+      this.connectionTested = false; 
 
 
-  const patchForm = () => {
-    console.log("Patching form with data:", fileSource);
+    const patchForm = () => {
+      console.log("Patching form with data:", fileSource);
 
-    this.onSourceTypeChange();
+      this.onSourceTypeChange();
 
-    const formData = {
-      ...fileSource,
-      reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
+      const formData = {
+        ...fileSource,
+        reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
+      };
+
+      // Reverse map hostname for EMAIL source type when editing
+      if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
+        const reverseMap = Object.entries(EmailServerMap).find(
+          ([_, value]) => value === fileSource.hostname
+        );
+        
+        if (reverseMap) {
+          // Known provider - use the mapped value
+          formData.hostname = reverseMap[0];
+          this.showCustomHostname = false;
+        } else {
+          // Custom hostname - set to "Others" in select and show custom input
+          // First, set the dropdown to "Others"
+          this.mainForm.get("hostname")?.setValue(EmailAccountType.OTHERS);
+          this.showCustomHostname = true;
+          // Then set the actual custom hostname value
+          setTimeout(() => {
+            this.mainForm.get("hostname")?.setValue(fileSource.hostname);
+          }, 100);
+        }
+      }
+
+      console.log("Prepared form data for patching:", formData);
+      this.mainForm.patchValue(formData);
+
+      // Set saved state for edit mode
+      if (this.isEditMode || this.isViewMode) {
+        // this.configurationSaved = true;
+        this.savedSourceLocationId = fileSource.id;
+      }
+
+      if (fileSource.sourceType === SourceType.API) {
+        this.apiConfigForm.patchValue(fileSource);
+
+        this.testerHeaders.clear();
+        (fileSource.configHeaders || []).forEach((h: any) => {
+          this.testerHeaders.push(
+            this.fb.group({ key: h.key, value: h.value })
+          );
+        });
+
+        this.testerParams.clear();
+        (fileSource.apiAttributes || []).forEach((attr: any) => {
+          this.testerParams.push(
+            this.fb.group({
+              key: attr.attributeName,
+              value: attr.attributeValue,
+            })
+          );
+        });
+
+        this.prefillApiTester(fileSource);
+      }
+
+      if (this.isViewMode) {
+        this.mainForm.disable();
+        this.apiConfigForm.disable();
+      }
     };
 
-    // Reverse map hostname for EMAIL source type when editing
-    if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
-      const reverseMap = Object.entries(EmailServerMap).find(
-        ([_, value]) => value === fileSource.hostname
-      );
-      
-      if (reverseMap) {
-        // Known provider - use the mapped value
-        formData.hostname = reverseMap[0];
-        this.showCustomHostname = false;
-      } else {
-        // Custom hostname - set to "Others" in select and show custom input
-        // First, set the dropdown to "Others"
-        this.mainForm.get("hostname")?.setValue(EmailAccountType.OTHERS);
-        this.showCustomHostname = true;
-        // Then set the actual custom hostname value
-        setTimeout(() => {
-          this.mainForm.get("hostname")?.setValue(fileSource.hostname);
-        }, 100);
-      }
+    if (this.reconFileConfigs.length === 0) {
+      this.configService
+        .getAllFileConfigurations()
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (res: any) => {
+            const configs = res.result?.data || [];
+            this.reconFileConfigs = configs.map((c: any) => ({
+              id: c.id,
+              fileName: c.fileName,
+            }));
+            patchForm();
+          },
+          error: () => patchForm(),
+        });
+    } else {
+      patchForm();
     }
-
-    console.log("Prepared form data for patching:", formData);
-    this.mainForm.patchValue(formData);
-
-    // Set saved state for edit mode
-    if (this.isEditMode || this.isViewMode) {
-      // this.configurationSaved = true;
-      this.savedSourceLocationId = fileSource.id;
-    }
-
-    if (fileSource.sourceType === SourceType.API) {
-      this.apiConfigForm.patchValue(fileSource);
-
-      this.testerHeaders.clear();
-      (fileSource.configHeaders || []).forEach((h: any) => {
-        this.testerHeaders.push(
-          this.fb.group({ key: h.key, value: h.value })
-        );
-      });
-
-      this.testerParams.clear();
-      (fileSource.apiAttributes || []).forEach((attr: any) => {
-        this.testerParams.push(
-          this.fb.group({
-            key: attr.attributeName,
-            value: attr.attributeValue,
-          })
-        );
-      });
-
-      this.prefillApiTester(fileSource);
-    }
-
-    if (this.isViewMode) {
-      this.mainForm.disable();
-      this.apiConfigForm.disable();
-    }
-  };
-
-  if (this.reconFileConfigs.length === 0) {
-    this.configService
-      .getAllFileConfigurations()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          const configs = res.result?.data || [];
-          this.reconFileConfigs = configs.map((c: any) => ({
-            id: c.id,
-            fileName: c.fileName,
-            glMaintenanceName: c.glMaintenanceName,
-          }));
-          patchForm();
-        },
-        error: () => patchForm(),
-      });
-  } else {
-    patchForm();
   }
-}
 
   saveApiConfiguration(): void {
     if (!this.apiConfigForm.valid) {

@@ -41,6 +41,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
@@ -138,7 +139,8 @@ import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch
         MatButtonModule,
         MatSnackBarModule,
         MatDialogModule,
-        NgxMatSelectSearchModule
+        NgxMatSelectSearchModule,
+        DragDropModule
     ]
 })
 export class ConfigurationsModule {

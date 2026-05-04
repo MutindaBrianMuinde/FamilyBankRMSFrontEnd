@@ -64,6 +64,10 @@ export class InitiateReconComponent {
   selectedGlTabId: number | null = null;
   isLoadingGlTabs = false;
   isLoadingLatestReconDate = false;
+  private moduleSelectionExplicit = false;
+  transactionsPageIndex = 0;
+  transactionsPageSize = 20;
+  transactionsTotalItems = 0;
 
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -137,6 +141,16 @@ export class InitiateReconComponent {
       startWith(''),
       map(value => this._filterModuleTypes(value))
     );
+    this.step1Form.get('moduleTypeId')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((moduleTypeId: number | null) => {
+        if (!moduleTypeId) {
+          return;
+        }
+        if (this.model.action === "MATCH" && this.moduleSelectionExplicit) {
+          this.prepopulateReconDateForMatch();
+        }
+      });
     if (state) {
       if (state.transactionIds && Array.isArray(state.transactionIds) && state.transactionIds.length > 0) {
         this.model.transactionIds = [...state.transactionIds];
@@ -167,11 +181,13 @@ export class InitiateReconComponent {
       }
     }
 
-    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.step1Form.value.transactionDate) {
+    this.updateReconDateControlState();
+
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.getSelectedTransactionDate()) {
       this.prepopulateReconDateForMatch();
     }
 
-    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.step1Form.value.transactionDate) {
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.getSelectedTransactionDate()) {
       this.showInlineTransactions = true;
       this.loadGlTabsAndFetchTransactions(this.step1Form.value.moduleTypeId);
     }
@@ -208,6 +224,9 @@ export class InitiateReconComponent {
           moduleTypeId: moduleToRestore.id,
           moduleTypeSearch: moduleToRestore 
         });
+        if (this.model.action === "MATCH" && !!state?.moduleTypeId) {
+          this.prepopulateReconDateForMatch();
+        }
       }
       this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
         startWith(this.step1Form.get('moduleTypeSearch')!.value || ''),  
@@ -236,8 +255,8 @@ export class InitiateReconComponent {
         return;
       }
     }
-    const transactionDate: Date = this.step1Form.value.transactionDate;
-    const formattedDate = transactionDate ? transactionDate.toISOString().split("T")[0] : null;
+    const transactionDate: Date | null = this.getSelectedTransactionDate();
+    const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
       reason: this.model.reason || 'Manual match',
@@ -284,7 +303,7 @@ export class InitiateReconComponent {
 
   transactionLookup() {
     const moduleTypeId = this.step1Form.value.moduleTypeId;
-    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const transactionDate: Date | null = this.getSelectedTransactionDate();
 
     if (!moduleTypeId) {
       this.snackbar.alertError('Please select a module type');
@@ -310,9 +329,35 @@ export class InitiateReconComponent {
   }
 
   onActionChange(): void {
+    this.updateReconDateControlState();
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
-    this.prepopulateReconDateForMatch();
+    if (this.moduleSelectionExplicit) {
+      this.prepopulateReconDateForMatch();
+    }
+  }
+
+  private updateReconDateControlState(): void {
+    const control = this.step1Form?.get('transactionDate');
+    if (!control) {
+      return;
+    }
+
+    if (this.model.action === "UNMATCH") {
+      control.enable({ emitEvent: false });
+      return;
+    }
+
+    control.disable({ emitEvent: false });
+  }
+
+  getSelectedTransactionDate(): Date | null {
+    const value = this.step1Form?.get('transactionDate')?.value;
+    if (!value) {
+      return null;
+    }
+    const parsed = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
 
   onLookupContextChanged(): void {
@@ -359,24 +404,33 @@ export class InitiateReconComponent {
 
   fetchTransactionsForManualMatching(): void {
     const moduleTypeId = this.step1Form.value.moduleTypeId;
-    const transactionDate: Date = this.step1Form.value.transactionDate;
+    const transactionDate: Date | null = this.getSelectedTransactionDate();
 
     if (!moduleTypeId || !transactionDate) {
       return;
     }
 
-    const formattedDate = transactionDate.toISOString().split("T")[0];
+    const formattedDate = new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0];
     this.isLoadingTransactions = true;
 
     const glMaintenanceId = this.selectedGlTabId ?? undefined;
-    this.reconService.getTransactionsForManualMatching(formattedDate, moduleTypeId, 0, 200, glMaintenanceId).subscribe({
+    this.reconService.getTransactionsForManualMatching(
+      formattedDate,
+      moduleTypeId,
+      this.transactionsPageIndex,
+      this.transactionsPageSize,
+      glMaintenanceId
+    ).subscribe({
       next: (res) => {
-        const content = res?.entity?.content || [];
+        const entity = res?.entity || {};
+        const content = entity?.content || [];
         this.transactions = content.map((tx: any) => ({
           ...tx,
           amount: tx.tranAmount,
           selected: false,
         }));
+        this.transactionsTotalItems = Number(entity?.totalItems ?? this.transactions.length) || 0;
+        this.transactionsPageIndex = Number(entity?.currentPage ?? this.transactionsPageIndex) || 0;
         this.restoreSelectedTransactionPairs();
         this.isLoadingTransactions = false;
       },
@@ -388,6 +442,7 @@ export class InitiateReconComponent {
 
   fetchTransactionsForManualUnmatching(): void {
     this.isLoadingTransactions = true;
+    this.transactionsTotalItems = 0;
     this.reconService.getTransactionPairs(0, 200).subscribe({
       next: (res: any) => {
         const content = res?.entity?.content || [];
@@ -545,10 +600,21 @@ export class InitiateReconComponent {
 
   private resetInlineTransactionState(): void {
     this.transactions = [];
+    this.transactionsPageIndex = 0;
+    this.transactionsTotalItems = 0;
     this.glTabs = [];
     this.selectedGlTabId = null;
     this.unmatchPairLookup.clear();
     this.clearCurrentSelectionState();
+  }
+
+  onTransactionsPaginationChange(event: { pageNumber: number; pageSize: number }): void {
+    if (this.model.action !== "MATCH") {
+      return;
+    }
+    this.transactionsPageIndex = event?.pageNumber ?? 0;
+    this.transactionsPageSize = event?.pageSize ?? this.transactionsPageSize;
+    this.fetchTransactionsForManualMatching();
   }
 
   private clearCurrentSelectionState(): void {
@@ -970,6 +1036,7 @@ export class InitiateReconComponent {
 
   onModuleTypeSelected(event: any): void {
     const moduleType = event.option.value as LookupItem;
+    this.moduleSelectionExplicit = true;
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
       moduleTypeSearch: this.displayModuleType(moduleType)

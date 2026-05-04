@@ -118,7 +118,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
   @Input() checkboxDisabled: (row: any) => boolean = () => false;
-  pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+  pageSizeOptions: number[] = [5, 10, 20, 25, 50, 100];
 
   @Output() rowClick = new EventEmitter<any>();
   @Output() selectionChange = new EventEmitter<any[]>();

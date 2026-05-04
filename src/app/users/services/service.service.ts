@@ -462,17 +462,23 @@ export class ServiceService {
   getTransactionsForManualMatching(
     reconDate: string,
     moduleId: number,
-    page: number = 0,
-    size: number = 200,
+    page?: number,
+    size?: number,
     glMaintenanceId?: number,
     sessionId?: number
   ): Observable<any> {
     const params: any = {
       reconDate,
-      moduleId: moduleId.toString(),
-      page: page.toString(),
-      size: size.toString()
+      moduleId: moduleId.toString()
     };
+
+    if (page != null) {
+      params.page = page.toString();
+    }
+
+    if (size != null) {
+      params.size = size.toString();
+    }
 
     if (glMaintenanceId != null) {
       params.glMaintenanceId = glMaintenanceId.toString();
