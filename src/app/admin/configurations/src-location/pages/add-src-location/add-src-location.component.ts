@@ -84,6 +84,7 @@ interface FileSourceData {
 interface ReconFileConfig {
   id: number;
   fileName: string;
+  glMaintenanceName: string;
 }
 
 @Component({

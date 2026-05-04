@@ -158,7 +158,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
       icon: "logout",
       permission: this.PermissionsReference.KILL_USER_SESSION,
       onClick: (row: User) => this.killSession(row),
-      show: (row: User) => this.getNormalizedStatus(row) === "active",
+      show: (row: User) => this.getNormalizedStatus(row) === "active"
     },
   ];
 
