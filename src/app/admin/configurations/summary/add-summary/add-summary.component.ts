@@ -90,6 +90,11 @@ interface WorksheetCell {
     outputName?: string;
 }
 
+interface BalanceSourceVariant {
+    key: string;
+    label: string;
+}
+
 type CalculationBuilderMode = 'grouped' | 'worksheet';
 
 @Component({
@@ -124,6 +129,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // Dynamic Data
     availableStatuses: any[] = [];
     availableSources: string[] = [];
+    balanceSourceVariants: Record<string, BalanceSourceVariant[]> = {};
     calculationBuilderMode: CalculationBuilderMode = 'worksheet';
     selectedGroupId: string | null = null;
     draftExpression: CalculationGroupNode;
@@ -490,6 +496,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (!this.showSummaryScopeSelector) {
             this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
+            this.loadBalanceSourceVariants();
             return;
         }
 
@@ -499,6 +506,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 this.step1Form.patchValue({ glMaintenanceIds: [fallbackGl.id] }, { emitEvent: false });
             }
         }
+        this.loadBalanceSourceVariants();
     }
 
     toggleSelectAllGl(): void {
@@ -513,6 +521,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     onGlSelectionChange(): void {
         this.syncSelectAllState();
+        console.log('[SummaryConfig] GL selection changed -> reloading balance source variants', {
+            moduleTypeId: this.step1Form.get('moduleTypeId')?.value,
+            glMaintenanceIds: this.step1Form.get('glMaintenanceIds')?.value,
+            glMaintenanceId: this.step1Form.get('glMaintenanceId')?.value
+        });
+        this.loadBalanceSourceVariants();
         this.saveDraft();
     }
 
@@ -913,7 +927,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.availableSources = [];
         this.balances.forEach(b => {
-            this.availableSources.push(this.getBalanceSourceKey(b));
+            const baseKey = this.getBalanceSourceKey(b);
+            const variants = this.balanceSourceVariants[baseKey] || [];
+            if (variants.length > 0) {
+                this.availableSources.push(...variants.map((variant) => variant.key));
+                return;
+            }
+            this.availableSources.push(baseKey);
         });
         this.statuses.forEach(s => {
             this.availableSources.push(...this.getStatusSourceKeys(s));
@@ -929,6 +949,115 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
             this.availableSources.push(c.computed_name);
         });
+    }
+
+    private parseBalanceSourceMetadata(source: string): { baseKey: string; tag: string; type: string } {
+        const [basePart, ...metaParts] = (source || '').split('|');
+        const metadata = { baseKey: basePart || source || '', tag: '', type: '' };
+        metaParts.forEach((part) => {
+            const [k, ...v] = part.split('=');
+            const key = (k || '').trim().toLowerCase();
+            const value = decodeURIComponent((v || []).join('=').trim());
+            if (key === 'tag') metadata.tag = value;
+            if (key === 'type') metadata.type = value;
+        });
+        return metadata;
+    }
+
+    private encodeBalanceSourceVariant(baseKey: string, tag?: string, type?: string): string {
+        const bits: string[] = [baseKey];
+        if (tag) bits.push(`tag=${encodeURIComponent(tag)}`);
+        if (type) bits.push(`type=${encodeURIComponent(type)}`);
+        return bits.join('|');
+    }
+
+    private loadBalanceSourceVariants(): void {
+        const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        const glIds = (this.step1Form.get('glMaintenanceIds')?.value || []) as number[];
+        const fallbackGl = this.step1Form.get('glMaintenanceId')?.value;
+        const selectedGlIds = (glIds.length > 0 ? glIds : (fallbackGl ? [fallbackGl] : []))
+            .map((id) => Number(id))
+            .filter((id) => !!id);
+        const moduleGlIds = (this.moduleGlOptions || [])
+            .map((gl: any) => Number(gl?.id))
+            .filter((id: number) => !!id);
+        const targetGlIds = selectedGlIds.length > 0 ? selectedGlIds : moduleGlIds;
+
+        console.log('[SummaryConfig] loadBalanceSourceVariants called', {
+            moduleTypeId,
+            glIds,
+            fallbackGl,
+            selectedGlIds,
+            moduleGlIds,
+            targetGlIds
+        });
+
+        if (!moduleTypeId) {
+            this.balanceSourceVariants = {};
+            this.updateAvailableSources();
+            console.log('[SummaryConfig] Skipping file-config fetch (missing module selection)');
+            return;
+        }
+
+        console.log('[SummaryConfig] Fetching file configs by module type', {
+            moduleTypeId,
+            endpoint: `/api/v1/file-configs/module-type/${moduleTypeId}`
+        });
+        this.summaryService.getFileConfigsByModuleTypeId(moduleTypeId).subscribe({
+            next: (moduleConfigs) => {
+                console.log('[SummaryConfig] File configs fetched', {
+                    moduleTypeId,
+                    total: (moduleConfigs || []).length,
+                    moduleConfigs
+                });
+                const filtered = (moduleConfigs || []).filter((config) =>
+                    targetGlIds.includes(Number(config?.glMaintenanceId))
+                );
+                console.log('[SummaryConfig] File configs after GL filter', {
+                    targetGlIds,
+                    filteredCount: filtered.length,
+                    filtered
+                });
+                this.balanceSourceVariants = this.buildBalanceSourceVariants(filtered);
+                this.updateAvailableSources();
+            },
+            error: (error) => {
+                console.error('[SummaryConfig] Failed to fetch file configs by module type', {
+                    moduleTypeId,
+                    error
+                });
+                this.balanceSourceVariants = {};
+                this.updateAvailableSources();
+            }
+        });
+    }
+
+    private buildBalanceSourceVariants(fileConfigs: any[]): Record<string, BalanceSourceVariant[]> {
+        const variants: Record<string, BalanceSourceVariant[]> = {};
+        const addVariant = (baseKey: string, tag: string, type: string) => {
+            if (!baseKey || (!tag && !type)) return;
+            if (!variants[baseKey]) variants[baseKey] = [];
+            const key = this.encodeBalanceSourceVariant(baseKey, tag, type);
+            if (variants[baseKey].some((entry) => entry.key === key)) return;
+            variants[baseKey].push({ key, label: this.formatSource(key) });
+        };
+
+        (fileConfigs || []).forEach((config) => {
+            const sourceType = this.normalizeEnumValue(config?.sourceType);
+            const fileType = this.normalizeEnumValue(config?.fileType);
+            const fileName = (config?.fileName || '').toString().trim();
+            if (sourceType !== 'SOURCE' && sourceType !== 'DESTINATION') return;
+
+            if (sourceType === 'SOURCE') {
+                addVariant('balance_closing_balance_source', fileName, fileType);
+                addVariant('balance_opening_balance_source', fileName, fileType);
+            } else {
+                addVariant('balance_closing_balance_destination', fileName, fileType);
+                addVariant('balance_opening_balance_destination', fileName, fileType);
+            }
+        });
+
+        return variants;
     }
 
     get transactionSectionSources(): string[] {
@@ -1075,7 +1204,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
+        const metadata = this.parseBalanceSourceMetadata(source);
+        const baseSource = metadata.baseKey;
+        const withBalanceMetadata = (label: string): string => {
+            if (!baseSource.startsWith('balance_')) {
+                return label;
+            }
+            const extras: string[] = [];
+            if (metadata.tag) extras.push(`from file: ${metadata.tag}`);
+            if (metadata.type) extras.push(`type: ${metadata.type}`);
+            return extras.length > 0 ? `${label} (${extras.join(', ')})` : label;
+        };
         const sourceWithoutPrefix = source
+            .replace(/\|.*$/g, '')
             .replace(/^(balance|status)_/i, '')
             .replace(/_split_credits_debits/ig, '');
         const splitMatch = sourceWithoutPrefix.match(/^(.*)_(credit|debit)_(source|destination)$/i);
@@ -1087,7 +1228,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const creditDebit = (splitMatch[2] || '').toLowerCase();
             const side = (splitMatch[3] || '').toLowerCase();
             const label = `${creditDebit} ${baseName}`.replace(/\b\w/g, l => l.toUpperCase()).trim();
-            return baseName ? `${label} (${side})` : `${creditDebit} (${side})`;
+            return withBalanceMetadata(baseName ? `${label} (${side})` : `${creditDebit} (${side})`);
         }
         const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
 
@@ -1097,10 +1238,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 .replace(/\b\w/g, l => l.toUpperCase())
                 .trim();
             const side = (sourceMatch[2] || '').toLowerCase();
-            return baseName ? `${baseName} (${side})` : side;
+            return withBalanceMetadata(baseName ? `${baseName} (${side})` : side);
         }
 
-        return sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const baseLabel = sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        return withBalanceMetadata(baseLabel);
     }
 
     selectExpressionGroup(groupId: string): void {
