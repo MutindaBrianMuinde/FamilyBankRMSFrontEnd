@@ -1925,6 +1925,33 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Validate balance sheet index for Excel files
+    if (this.isExcelFileType()) {
+      const bsi = this.balanceConfig.balanceSheetIndex;
+      if (bsi === null || bsi === undefined || (bsi as any) === "") {
+        this.balancePreview.status = "FAILED";
+        this.balancePreview.errors.push(
+          "Balance sheet index is required for Excel files. Enter 0 for the first sheet, 1 for the second, etc.",
+        );
+        this.snackBar.showNotification(
+          "Balance sheet index is required for Excel files",
+          "snackbar-error",
+        );
+        return;
+      }
+      if (bsi < 0) {
+        this.balancePreview.status = "FAILED";
+        this.balancePreview.errors.push(
+          `Balance sheet index must be 0 or greater (got ${bsi}). Use 0 for the first sheet, 1 for the second, etc.`,
+        );
+        this.snackBar.showNotification(
+          "Balance sheet index must be 0 or greater",
+          "snackbar-error",
+        );
+        return;
+      }
+    }
+
     const configData = this.buildConfigData();
 
     const params = new HttpParams()
@@ -3306,21 +3333,62 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (selectedConfig) {
       this.basicConfig.fileConfigName = `${selectedConfig.fileName}${selectedConfig.fileExtension}`;
       this.basicConfig.sourceType = selectedConfig.sourceType;
+      this.basicConfig.fileExtension = selectedConfig.fileExtension ?? "";
 
       // Auto-select appropriate delimiter for Excel files
       const fileExtension = selectedConfig.fileExtension?.toLowerCase();
       if (fileExtension === ".xls" || fileExtension === ".xlsx") {
         this.basicConfig.delimiter = "\u001F"; // ASCII Unit Separator for Excel
+        // Keep existing dataSheetIndexes; default to [0] if not yet set
+        if (
+          !this.basicConfig.dataSheetIndexes ||
+          this.basicConfig.dataSheetIndexes.length === 0
+        ) {
+          this.basicConfig.dataSheetIndexes = [0];
+        }
         this.showAlert(
           "Excel file detected - using safe delimiter for data extraction",
           "info",
         );
+      } else {
+        // Non-Excel file: reset sheet indexes to default
+        this.basicConfig.dataSheetIndexes = [0];
       }
     } else {
       this.basicConfig.fileConfigName = "";
       this.basicConfig.sourceType = "";
+      this.basicConfig.fileExtension = "";
+      this.basicConfig.dataSheetIndexes = [0];
     }
     this.onBasicConfigChange();
+  }
+
+  isExcelFileType(): boolean {
+    const ext = this.basicConfig.fileExtension?.toLowerCase();
+    return ext === ".xls" || ext === ".xlsx";
+  }
+
+  addDataSheet(): void {
+    if (!this.basicConfig.dataSheetIndexes) {
+      this.basicConfig.dataSheetIndexes = [0];
+    }
+    this.basicConfig.dataSheetIndexes = [
+      ...this.basicConfig.dataSheetIndexes,
+      0,
+    ];
+    this.triggerAutosave();
+  }
+
+  removeDataSheet(index: number): void {
+    if (
+      !this.basicConfig.dataSheetIndexes ||
+      this.basicConfig.dataSheetIndexes.length <= 1
+    ) {
+      return;
+    }
+    this.basicConfig.dataSheetIndexes =
+      this.basicConfig.dataSheetIndexes.filter((_, i) => i !== index);
+    this.triggerAutosave();
   }
 
   getFilteredGLMaintenances(): LookupItem[] {
@@ -3455,6 +3523,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           customDelimiter: fileTypeObj?.customDelimiter ?? "",
           amountFormat: fileTypeObj?.amountFormat ?? "single_column",
           totalColumns: fileTypeObj?.totalColumns ?? 0,
+          // Excel-specific: parse comma-separated string from backend
+          dataSheetIndexes: fileTypeObj?.dataSheetIndexes
+            ? String(fileTypeObj.dataSheetIndexes)
+                .split(",")
+                .map((s: string) => parseInt(s.trim(), 10))
+                .filter((n: number) => !isNaN(n))
+            : [0],
+          fileExtension: "", // will be set from fileConfig after loading
         };
 
         // Set file config name and sourceType after file configs are loaded
@@ -3467,6 +3543,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               this.basicConfig.fileConfigName = `${fileConfig.fileName}${fileConfig.fileExtension}`;
               // Always set sourceType from file config (source of truth)
               this.basicConfig.sourceType = fileConfig.sourceType;
+              this.basicConfig.fileExtension = fileConfig.fileExtension ?? "";
             }
           }, 500);
         }
@@ -3658,6 +3735,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.balanceConfig = {
             id: balanceConfigObj.id ?? null,
             enabled: balanceConfigObj.enabled ?? false,
+            balanceSheetIndex: balanceConfigObj.balanceSheetIndex ?? null,
             openingBalanceRule: balanceConfigObj.openingBalanceRule
               ? {
                   id: balanceConfigObj.openingBalanceRule.id ?? null,
@@ -4153,6 +4231,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       ? {
           id: this.balanceConfig.id ?? null,
           enabled: this.balanceConfig.enabled,
+          balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
           openingBalanceRule: this.balanceConfig.openingBalanceRule?.enabled
             ? {
                 id: this.balanceConfig.openingBalanceRule.id ?? null,
@@ -4694,6 +4773,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     customDelimiter: "",
     amountFormat: "split_columns",
     totalColumns: 0,
+    // Excel-specific
+    dataSheetIndexes: [0],
+    fileExtension: "",
     // XML-specific
     recordPath: "",
     namespace: "",
@@ -6398,6 +6480,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         customDelimiter: "",
         amountFormat: "split_columns",
         totalColumns: 0,
+        dataSheetIndexes: [0],
+        fileExtension: "",
         recordPath: "",
         namespace: "",
         useNamespace: false,
@@ -6670,6 +6754,7 @@ interface BalanceCondition {
 interface BalanceConfig {
   id?: number;
   enabled: boolean;
+  balanceSheetIndex?: number | null;
   openingBalanceRule?: BalanceRule;
   closingBalanceRule?: BalanceRule;
 }
@@ -6760,6 +6845,9 @@ interface BasicConfig {
   customDelimiter: string;
   amountFormat: string;
   totalColumns: number;
+  // Excel-specific fields
+  dataSheetIndexes?: number[];
+  fileExtension?: string;
   // XML-specific fields
   recordPath?: string;
   namespace?: string;
