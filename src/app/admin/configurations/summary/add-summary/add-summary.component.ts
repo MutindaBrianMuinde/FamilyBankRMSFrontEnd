@@ -14,6 +14,7 @@ import {
     WorksheetCellConfigDialogComponent,
     WorksheetCellConfigDialogResult
 } from './worksheet-cell-config-dialog.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface CalculationOperand {
     source: string;
@@ -99,6 +100,7 @@ type CalculationBuilderMode = 'grouped' | 'worksheet';
     standalone: false
 })
 export class AddSummaryComponent implements OnInit, OnDestroy {
+    protected readonly permissionsReference = PermissionsReference;
     currentStep = 1;
     mode: 'add' | 'edit' | 'view' = 'add';
     summaryId: number | null = null;

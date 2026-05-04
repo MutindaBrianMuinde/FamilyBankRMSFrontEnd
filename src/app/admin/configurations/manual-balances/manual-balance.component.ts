@@ -9,6 +9,7 @@ import {
   ManualBalancePayload,
   ManualBalancesService,
 } from '../manual-balances.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface GlLookupItem {
   id: number;
@@ -29,6 +30,7 @@ interface SessionLookupItem {
   styleUrl: './manual-balance.component.scss',
 })
 export class ManualBalanceComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   protected readonly sourceTypes = Object.values(BalanceSourceType);
 
   form!: FormGroup;

@@ -18,6 +18,7 @@ import {
 } from "../../recon.service";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -45,6 +46,7 @@ interface ConditionDisplay extends Condition {
   standalone: false,
 })
 export class AddStatusConditionsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   statusConditionForm: FormGroup;
   conditionForm: FormGroup;
   operators: string[] = [">", ">=", "<", "<=", "==", "!=", "=", "<>"];

@@ -136,7 +136,7 @@
 
             <!-- GL Statement & Recon Type -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="mb-1">
+              <div class="mb-1" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   Module Type *
                 </label>
