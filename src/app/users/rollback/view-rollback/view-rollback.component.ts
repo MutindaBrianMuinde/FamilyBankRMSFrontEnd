@@ -223,7 +223,7 @@ export class ViewRollbackComponent {
 
   openRollbackDialog(actionType: 'UPDATE', rollback?: any) {
     const dialogRef = this.dialog.open(AddRollbackComponent, {
-      width: '700px',
+      width: '900px',
       autoFocus: true,
       data: { actionType, rollback },
     });
