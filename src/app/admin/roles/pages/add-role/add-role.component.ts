@@ -52,7 +52,7 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
   filteredAccessPolicies: any[]=[]
     //Pagination & Sorting
   page: number = 0;
-  size: number = 100;
+  size: number = 10;
   totalItems: number = 0;
   direction: string = 'asc';
   sortBy: string = 'id';

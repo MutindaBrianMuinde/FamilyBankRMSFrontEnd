@@ -10,6 +10,8 @@ import {
   ManualBalancesService,
 } from '../manual-balances.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 interface GlLookupItem {
   id: number;
@@ -57,6 +59,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
     private route: ActivatedRoute,
+    private dialog: MatDialog,
     private router: Router,
   ) {}
 
@@ -126,7 +129,30 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   }
 
   close(): void {
-    this.router.navigate(['/admin/configurations/manual-balances']);
+    if (this.form.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/manual-balances"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/configurations/manual-balances"]);
+    }
   }
 
   showCustomNameField(): boolean {
@@ -234,7 +260,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
     this.configService
-      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .getAllModuleTypes(0, 1000, 'id', 'desc')
       .pipe(
         finalize(() => {
           this.loadingModuleTypes = false;

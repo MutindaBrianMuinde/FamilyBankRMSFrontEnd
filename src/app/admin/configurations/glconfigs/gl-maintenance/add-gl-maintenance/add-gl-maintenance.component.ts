@@ -332,7 +332,7 @@ private toggleStatementField(moduleTypeId: number) {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
+    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
       finalize(() => this.loadingCurrencies = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -359,7 +359,7 @@ private toggleStatementField(moduleTypeId: number) {
 private loadModuleTypes(): void {
   this.loadingModuleTypes = true;
   // Using configservice consistently as requested
-  this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
     .pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)

@@ -440,7 +440,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadModuleTypes(): void {
         this.moduleTypesLoading = true;
-        this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
+        this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
             next: (types) => {
                 this.moduleTypes = types;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
@@ -458,7 +458,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadGlMaintenances(): void {
         this.glsLoading = true;
-        this.matchingService.getAllGlMaintenances(0, 2000, "id", "asc").subscribe({
+        this.matchingService.getAllGlMaintenances(0, 2000, "id", "desc").subscribe({
             next: (gls) => {
                 this.allGlMaintenances = gls || [];
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
@@ -1340,8 +1340,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     onCancel(): void {
-        this.clearDraft();
-        this.router.navigate(['/admin/configurations/summary']);
+        if (this.step1Form.dirty || this.calculationForm.dirty || this.balanceForm.dirty || this.headerForm.dirty || 
+            this.statusForm.dirty || this.balances.length > 0 || this.statuses.length > 0 || 
+            this.calculations.length > 0 || this.headerRows.length > 0) {
+            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+                disableClose: true,
+                width: "520px",
+                maxWidth: "90vw",
+                panelClass: "app-confirm-dialog",
+                data: {
+                    title: "Unsaved Changes",
+                    message: "You have unsaved changes. If you leave now, your changes will be lost.",
+                    confirmText: "Leave",
+                    cancelText: "Stay",
+                },
+            });
+        
+            dialogRef.afterClosed().subscribe((confirmed) => {
+                if (confirmed) {
+                    this.router.navigate(["/admin/configurations/summary"]);
+                }
+            });
+        } else {
+            this.router.navigate(["/admin/configurations/summary"]);
+        }
     }
 
     private updateCustomBalanceValidators(type: string): void {

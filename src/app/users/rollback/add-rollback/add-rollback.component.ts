@@ -147,7 +147,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('direction', 'desc');
 
     this.rollbackservice.fetchModules(params, true).pipe(
       finalize(() => {

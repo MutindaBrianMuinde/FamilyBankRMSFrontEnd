@@ -36,7 +36,7 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   currentPage = 0;
   pageSize = 10;
   sortBy = "id";
-  sortDirection = "asc";
+  sortDirection = "desc";
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Rule Name", field: "matchingConfigName", width: "10ch" },
@@ -120,7 +120,7 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   }
 
   private loadModuleTypes(): void {
-    this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
+    this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
       next: (moduleTypes) => {
         this.moduleTypes = moduleTypes;
         this.loadMatchingConfigs();

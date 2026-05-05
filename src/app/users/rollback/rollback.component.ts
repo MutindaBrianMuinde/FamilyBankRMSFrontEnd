@@ -236,7 +236,7 @@ export class RollbackComponent implements OnInit{
         .set('size', this.pageSize.toString());
 
       params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'asc');
+      params = params.append('sortBy', 'desc');
 
       return params;
     };
