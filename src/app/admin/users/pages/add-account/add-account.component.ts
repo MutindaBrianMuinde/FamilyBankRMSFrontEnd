@@ -11,6 +11,7 @@ import { RolesLookupComponent } from "../dialogs/roles-lookup/roles-lookup.compo
 import { UserError } from "../../../../shared/data/error";
 import { RoleService } from "src/app/admin/roles/data/services/role.service";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 @Component({
   selector: "app-add-account",
@@ -33,7 +34,6 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
     private router: Router,
     private userService: UserService,
     private roleService: RoleService,
-    private snackbar: SnackbarService,
     private route: ActivatedRoute,
   ) {
     super();
@@ -127,8 +127,29 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
     );
   }
 
-  onCancel() {
-    this.router.navigate([`/admin/user-accounts/all`]);
+  onCancel(): void {
+    if (this.userForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message: "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/user-accounts/all"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/user-accounts/all"]);
+    }
   }
 
   roleLookup() {

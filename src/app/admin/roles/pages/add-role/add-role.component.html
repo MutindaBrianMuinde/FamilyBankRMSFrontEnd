@@ -10,7 +10,7 @@
         </p>
       </div>
 
-      <button routerLink="/admin/roles/view"
+      <button (click)="onCancel()"
         class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
         ← Back
       </button>
@@ -19,7 +19,7 @@
       <mat-progress-bar *ngIf="isLoading" mode="indeterminate" class="h-1"></mat-progress-bar>
       <div class="px-4 pt-4">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ function_type === 'ADD' ? 'New Role' : 'Update Role' }}
+          {{ function_type === 'ADD' ? 'Create Role' : 'Update Role' }}
         </h3>
         <p class="text-xs text-gray-500">
           Define role name and assign privileges
@@ -59,18 +59,17 @@
         </div>
 
         <div class="flex justify-end gap-4 pt-4">
-          <button routerLink="/admin/roles/view" class="w-32 h-10 text-sm font-medium
+          <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium
                    text-red-500 border border-blue-600
                    rounded-md hover:bg-red-50 transition">
             Cancel
           </button>
-
           <button *ngIf="function_type !== 'VIEW'" (click)="onSubmit()"
             [disabled]="roleForm.invalid || loading" class="w-32 h-10 text-sm font-medium text-white
                    bg-[#00A5E4] rounded-md
                    hover:bg-[#2A5CAA]
                    disabled:opacity-50 disabled:cursor-not-allowed transition">
-            {{ function_type }}
+            {{ function_type === 'ADD' ? 'Submit' : 'Update' }}
           </button>
         </div>
 

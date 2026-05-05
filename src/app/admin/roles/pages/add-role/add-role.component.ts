@@ -13,6 +13,8 @@ import { MatTreeNestedDataSource } from "@angular/material/tree";
 import { SelectionModel } from "@angular/cdk/collections";
 import { UserError } from "../../../../shared/data/error";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
+import { MatDialog } from "@angular/material/dialog";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface Node {
   name: string;
@@ -60,6 +62,7 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
 constructor(
   private route: ActivatedRoute,
   private router: Router,
+  private dialog: MatDialog,
   private notificationAPI: NotificationService,
   private accessPolicyService: AccessPolicy,
   private roleService: RoleService,
@@ -203,5 +206,28 @@ ngOnInit() {
     }
   }
 
-  
+  onCancel(): void {
+    if (this.roleForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message: "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/roles/view"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/roles/view"]);
+    }
+  }
 }
