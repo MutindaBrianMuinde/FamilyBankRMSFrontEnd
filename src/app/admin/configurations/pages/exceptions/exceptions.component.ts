@@ -56,7 +56,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   page = 0;
   size = 1000;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   moduleTypes: LookupItem[] = [];
   glAccounts: LookupItem[] = [];
@@ -178,7 +178,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc')
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)

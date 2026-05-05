@@ -130,7 +130,7 @@ export class ReconService {
 
   constructor(private http: HttpClient) { }
 
-  getAllStatusConditions(page: number = 0, size: number = 10, sortBy: string = 'id', direction: string = 'asc'): Observable<StatusCondition[]> {
+  getAllStatusConditions(page: number = 0, size: number = 10, sortBy: string = 'id', direction: string = 'desc'): Observable<StatusCondition[]> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
@@ -269,7 +269,7 @@ getAllRecons(page: number, size: number): Observable<any> {
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
-    direction: string = 'asc'
+    direction: string = 'desc'
   ): Observable<ModuleType[]> {
     const params = new HttpParams()
       .set('page', page.toString())
