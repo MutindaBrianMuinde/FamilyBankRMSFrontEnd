@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, take } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
@@ -32,8 +32,8 @@ export class HttumConfigComponent implements OnInit {
   pendingDeletionSearchResults: any[] = [];
 
   isLoading = true;
-  page = 0;
-  size = 10;
+  currentPage = 0;
+  pageSize = 10;
 
   statusOptions = [
     { id: 'APPROVED', name: 'APPROVED' },
@@ -254,8 +254,13 @@ export class HttumConfigComponent implements OnInit {
     });
   }
 
-  updateSearch(event: any[]) {
-    this.searchGen(event[0], event[1], event[2]);
+  updateSearch(event: any[] | string) {
+    // Handle both array and string inputs
+    if (typeof event === 'string') {
+      this.searchGen(this.currentPage, this.pageSize, event);
+    } else {
+      this.searchGen(event[0], event[1], event[2]);
+    }
   }
 
   searchGen(page: number, size: number, value: string) {
@@ -273,8 +278,8 @@ export class HttumConfigComponent implements OnInit {
 
     const baseParams = (status: string) => {
       return new HttpParams()
-        .set("page", page)
-        .set("size", size)
+        .set('page', this.currentPage.toString())
+        .set('size', this.pageSize.toString())
         .set("status", status)
         .set("searchValue", value);
     };
@@ -304,6 +309,7 @@ export class HttumConfigComponent implements OnInit {
     if (data.approvalStatus === 'PENDING_DELETE') {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '600px',
+        disableClose: true,
         data: {
           title: 'Delete Upload File Configuration',
           message: `Are you sure you want to delete this configuration "${data.moduleName}"?`,
@@ -312,27 +318,31 @@ export class HttumConfigComponent implements OnInit {
         }
       });
     
-      dialogRef.afterClosed().subscribe(result => {
-        if (result) {
-          this.httumService.verifyHTTUMConfig(data.id).subscribe({
-            next: (res) => {
-              this.snackbar.alertSuccess(`Successfully deleted Upload File Configuration: "${data.moduleName}"`);
-              this.loadAllHTTUMConfig(); 
-            },
-            error: (err) => {
-              console.error('Delete failed:', err);
-              const errorMessage =
-                err?.error?.error ||  
-                err?.error?.message ||
-                'Approval failed';
-              this.snackbar.alertError(errorMessage);
-            }
-          });
-        }
+      dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(result => {
+        this.isLoading = true;
+        this.httumService.verifyHTTUMConfig(data.id).subscribe({
+          next: (data) => {
+            this.isLoading = false;
+            dialogRef.close(true);
+            this.snackbar.alertSuccess(`Successfully deleted Upload File Configuration: "${data.moduleName}"`);
+            this.loadAllHTTUMConfig(); 
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||  
+              err?.error?.message ||
+              'Approval failed';
+            this.isLoading = false;
+            dialogRef.close(true);
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       });
     } else if (data.approvalStatus === 'PENDING') {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '600px',
+        disableClose: true,
         data: {
           title: 'Approve Upload File Configuration',
           message: `Are you sure you want to approve this configuration "${data.moduleName}"?`,
@@ -341,23 +351,26 @@ export class HttumConfigComponent implements OnInit {
         }
       });
     
-      dialogRef.afterClosed().subscribe(result => {
-        if (result) {
-          this.httumService.verifyHTTUMConfig(data.id).subscribe({
-            next: (res) => {
-              this.snackbar.alertSuccess(res.message);
-              this.loadAllHTTUMConfig(); 
-            },
-            error: (err) => {
-              console.error('Delete failed:', err);
-              const errorMessage =
-                err?.error?.error ||
-                err?.error?.message ||
-                'Approval failed';
-              this.snackbar.alertError(errorMessage);
-            }
-          });
-        }
+      dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(result => {
+        this.isLoading = true;
+        this.httumService.verifyHTTUMConfig(data.id).subscribe({
+          next: (res) => {
+            this.isLoading = false;
+            dialogRef.close(true);
+            this.snackbar.alertSuccess(res.message);
+            this.loadAllHTTUMConfig(); 
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||
+              err?.error?.message ||
+              'Approval failed';
+            this.isLoading = false;
+            dialogRef.close(true);
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       });
     }
   }
@@ -366,6 +379,7 @@ export class HttumConfigComponent implements OnInit {
     console.log('data', data);
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
+      disableClose: true,
       data: {
         title: 'Delete Upload File Configuration',
         message: `Are you sure you want to delete this configuration "${data.moduleName}"?`,
@@ -374,23 +388,26 @@ export class HttumConfigComponent implements OnInit {
       }
     });
     
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.httumService.deleteHTTUMConfig(data.id).subscribe({
-          next: (res) => {
-            this.snackbar.alertSuccess(res.message);
-            this.loadAllHTTUMConfig(); 
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            const errorMessage =
-              err?.error?.error || 
-              err?.error?.message ||
-              'Delete failed';
-            this.snackbar.alertError(errorMessage);
-          }
-        });
-      }
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(result => {
+      this.isLoading = true;
+      this.httumService.deleteHTTUMConfig(data.id).subscribe({
+        next: (res) => {
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertSuccess(res.message);
+          this.loadAllHTTUMConfig(); 
+        },
+        error: (err) => {
+          console.error('Delete failed:', err);
+          const errorMessage =
+            err?.error?.error || 
+            err?.error?.message ||
+            'Delete failed';
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertError(errorMessage);
+        }
+      });
     });
   }
 }

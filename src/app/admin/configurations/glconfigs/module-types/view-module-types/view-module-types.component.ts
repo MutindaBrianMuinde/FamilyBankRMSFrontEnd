@@ -75,7 +75,7 @@ export class ViewModuleTypesComponent {
       module: this.configService.getModuleTypeById(id),
       gls: this.configService.getAllGLAccounts(),
       matching: this.matchingService.getAll(),
-      statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'asc')
+      statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'desc')
     }).pipe(takeUntil(this.subject))
       .subscribe({
         next: ({ module, gls, matching, statuses }) => {
@@ -89,11 +89,11 @@ export class ViewModuleTypesComponent {
               { label: 'Many-to-Many (Manual)', value: module.hasManyToManyManualMatching ? 'True' : 'False' },
               { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
               { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},
-              { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
             ],
             rightColumn: [
               { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
               { label: 'Has Destination Balance', value: module.hasDestBalance ? 'True' : 'False' },
+              { label: 'Variance Check', value: module.hasVarianceCheck ? 'True' : 'False' },
               { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
               { label: 'Posting File', value: module.postingFile ? 'True' : 'False' },
               { label: 'Has Sessions', value: module.hasSessions ? 'True' : 'False' },

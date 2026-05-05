@@ -38,6 +38,17 @@ export interface TableAction<T = any> {
   onClick: (row: T) => void;
 }
 
+export interface HeaderAction {
+  icon: string;
+  label?: string;
+  permission?: string;
+  onClick: () => void;
+  tooltip?: string;
+  className?: string;
+  disabled?: () => boolean;
+  show?: () => boolean;
+}
+
 @Component({
   selector: 'app-dynamic-tables',
   standalone: false,
@@ -47,6 +58,7 @@ export interface TableAction<T = any> {
 export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference
   @Input() actions: TableAction[] = [];
+  @Input() headerActions: HeaderAction[] = [];
   @Input() userPermissions: Permissions[] = [];
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
@@ -106,7 +118,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
   @Input() checkboxDisabled: (row: any) => boolean = () => false;
-  pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+  pageSizeOptions: number[] = [5, 10, 20, 25, 50, 100];
 
   @Output() rowClick = new EventEmitter<any>();
   @Output() selectionChange = new EventEmitter<any[]>();
@@ -500,7 +512,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         class: 'text-white bg-[#2A5CAA]'
       };
     }
-
+    if (value === 'pending_delete') {
+      return {
+        text: 'Pending Delete',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
     if (value === 'rejected') {
       return {
         text: 'Rejected',
@@ -572,6 +589,18 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     return this.actions.some(action =>
       !action.permission || userPermissionNames.includes(action.permission)
     );
+  }
+
+  getVisibleHeaderActions(): HeaderAction[] {
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+
+    return (this.headerActions || []).filter((action) => {
+      const passesShow = !action.show || action.show();
+      const passesPermission = !action.permission || userPermissionNames.includes(action.permission);
+      return passesShow && passesPermission;
+    });
   }
 
   exportToExcel(): void {

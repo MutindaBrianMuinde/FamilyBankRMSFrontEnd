@@ -107,12 +107,17 @@
                         [totalDataCount]="totalDataCount" (selectionChange)="handlePermissionSelection($event)"
                         [selectedData]="selectedPermissions" [data]="permissions" [actions]="[]" [showSearch]="true"
                         (search)="searchPermissions($event)" [buttons]="[]" [showExcel]="false" [showPdf]="false"
-                        [showAddButton]="false" [showPermissionFilter]="true"
+                        [showAddButton]="false" [showPermissionFilter]="true" [isLoading]="loading"
                         (permissionCategoryChanged)="filterByPermissionCategory($event)"
                         (paginationChange)="pageChangeEvent($event)"></app-dynamic-tables-inbuilt-search>
                 </div>
 
-                <div class="flex justify-end mt-4">
+                <div class="flex justify-end gap-3 mt-4">
+                    <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium text-red-400
+                        border border-red-600 rounded-md
+                        hover:bg-red-50 transition">
+                        Cancel
+                    </button>
                     <button (click)="submitForm()"
                         [disabled]="loading || accessPolicyForm.invalid || selectedPermissions.length === 0"
                         class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">

@@ -7,11 +7,11 @@ import { SettlementService } from '../../../services/settlement-service';
 
 @Component({
   selector: 'app-view-participant',
-  standalone: false,
   templateUrl: './view-participant.component.html',
-  styleUrl: './view-participant.component.sass',
+  styleUrls: ['./view-participant.component.sass'],
+  standalone: false
 })
-export class ViewParticipantComponent {
+export class ViewParticipantComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   participant!: any;
@@ -25,22 +25,27 @@ export class ViewParticipantComponent {
   entityActions:     any[] = [];
   tabs: ViewTab<any>[] = [];
 
+  moduleFeatures?: {
+    leftColumn:  { label: string; value: string; clickable?: boolean }[];
+    rightColumn: { label: string; value: string; clickable?: boolean }[];
+  };
+
   @ViewChild(ViewDetailsComponent)
   viewDetailsComponent!: ViewDetailsComponent;
 
   constructor(
-    private route: ActivatedRoute,
-    private router: Router,
+    private route:             ActivatedRoute,
+    private router:            Router,
     private settlementService: SettlementService,
-    private snackbar: SnackbarService,
+    private snackbar:          SnackbarService,
   ) {}
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (id) this.loadBranch(id);
+    if (id) this.loadParticipant(id);
   }
 
-  loadBranch(id: number): void {
+  loadParticipant(id: number): void {
     this.loading = true;
     this.settlementService.getBranchById(id)
       .pipe(takeUntil(this.destroy$))
@@ -62,20 +67,58 @@ export class ViewParticipantComponent {
     // ── Main columns ────────────────────────────────────────────────
     this.leftColumnFields = [
       { label: 'Participant Name',  value: data.name           || '-' },
+      { label: 'Participant Code',  value: data.branchCode     || '-' },
       { label: 'Legacy Code',  value: data.legacyCode     || '-' },
     ];
 
     this.rightColumnFields = [
+      { label: 'Currency',     value: data.currency       || '-' },
       { label: 'Subsidiary',   value: data.subsidiaryName || '-' },
       { label: 'Module Type',  value: data.moduleTypeName || '-' },
     ];
+
+    // ── Participant Features (moduleFeatures panel) ───────────────────────
+    this.moduleFeatures = {
+      leftColumn: [
+        {
+          label: 'Special Rate',
+          value: data.isSpecialRate === 'Y' ? 'Yes' : 'No',
+        },
+        {
+          label: 'Special Rate Code',
+          value: data.isSpecialRate === 'Y' ? (data.specialRateCode || '-') : '-',
+        },
+        {
+          label: 'Settlement Account',
+          value: data.settlementAccount  || '-',
+        },
+        {
+          label: 'Commission Account',
+          value: data.commissionAccount  || '-',
+        },
+      ],
+      rightColumn: [
+        {
+          label: 'FX Gain Account',
+          value: data.fxgainAccount      || '-',
+        },
+        {
+          label: 'Shared Account',
+          value: data.sharedAccount      || '-',
+        },
+      { label: 'Type',         value: data.type           || '-' },
+
+      { label: 'Status',       value: data.status         || '-' },
+
+      ],
+    };
 
     // ── Actions ──────────────────────────────────────────────────────
     this.entityActions = [
       {
         label:   'Edit',
         icon:    'edit.svg',
-        onClick: () => this.editBranch(),
+        onClick: () => this.editParticipant(),
       }
     ];
 
@@ -131,7 +174,7 @@ export class ViewParticipantComponent {
     this.router.navigate(['/admin/configurations/settlement/participants']);
   }
 
-  editBranch(): void {
+  editParticipant(): void {
     this.router.navigate([
       '/admin/configurations/settlement/participants/edit',
       this.participant.id

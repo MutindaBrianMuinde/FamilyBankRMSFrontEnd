@@ -1,22 +1,37 @@
 <app-view-details
-  *ngIf="!loading"
+  *ngIf="!loading && participant"
+
   [headerTitle]="headerTitle"
   [headerSubtitle]="headerSubtitle"
+
   backButtonLabel="Back"
   [backButtonClick]="back.bind(this)"
 
-  [entityName]="participant.name"
-  [entityStatus]="participant.status"
-  entityImage="assets/images/icons/active_icon.svg"
+  [entityName]="participant?.name"
+  [entityStatus]="participant?.status"
+
+  entityImage="assets/images/icons/gl_icon.svg"
 
   [leftColumnFields]="leftColumnFields"
   [rightColumnFields]="rightColumnFields"
+
   [entityActions]="entityActions"
+
+  [moduleFeatures]="moduleFeatures"
+  moduleFeaturesTitle="Participant Features"
 
   [tabs]="tabs">
 </app-view-details>
 
-<!-- Loading State -->
+<!-- Error state -->
+<div *ngIf="!loading && !participant" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <p class="text-gray-500">Could not load participant details.</p>
+    <button (click)="back()" class="mt-4 text-blue-600 underline">Go Back</button>
+  </div>
+</div>
+
+<!-- Loading state -->
 <div *ngIf="loading" class="flex items-center justify-center min-h-screen">
   <div class="text-center">
     <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>

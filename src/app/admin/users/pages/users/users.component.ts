@@ -153,12 +153,13 @@ export class UsersComponent extends BaseComponent implements OnInit {
       permission: this.PermissionsReference.FORCE_RESET_USER_PASSWORD,
       onClick: (row: User) => this.resetPassword(row),
     },
-    // {
-    //   label: "Kill Session",
-    //   icon: "logout",
-    //   permission: this.PermissionsReference.KILL_USER_SESSION,
-    //   onClick: (row: User) => this.killSession(row),
-    // },
+    {
+      label: "Kill Session",
+      icon: "logout",
+      permission: this.PermissionsReference.KILL_USER_SESSION,
+      onClick: (row: User) => this.killSession(row),
+      show: (row: User) => this.getNormalizedStatus(row) === "active"
+    },
   ];
 
   approvalActions = [

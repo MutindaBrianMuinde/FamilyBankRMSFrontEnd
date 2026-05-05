@@ -87,6 +87,19 @@
       </div>
 
       <div class="flex items-center gap-3">
+        <ng-container *ngFor="let action of getVisibleHeaderActions()">
+          <button
+            type="button"
+            [disabled]="action.disabled ? action.disabled() : false"
+            [matTooltip]="action.tooltip || action.label || ''"
+            (click)="action.onClick()"
+            class="flex items-center justify-center w-8 h-8 rounded-full border transition disabled:opacity-50 disabled:cursor-not-allowed"
+            [ngClass]="action.className || 'border-[#2A5CAA] text-[#2A5CAA] hover:bg-[#2A5CAA]/10'"
+          >
+            <mat-icon class="!text-[16px]">{{ action.icon }}</mat-icon>
+          </button>
+        </ng-container>
+
         <button *ngIf="showExcel" type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel"
           (click)="exportToExcel()">

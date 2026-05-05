@@ -82,7 +82,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.actionType = this.dialogData.actionType;
-    this.selectedRollback = this.dialogData.rollback; // ✅ FIXED SOURCE OF TRUTH
+    this.selectedRollback = this.dialogData.rollback;
 
     this.rollbackForm = this.fb.group({
       id: [this.selectedRollback?.id],
@@ -93,14 +93,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       remarks: ['']
     });
 
-    // ✅ VALIDATIONS
+    // VALIDATIONS
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
-      this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
       this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'UPDATE') {
+      this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
@@ -110,7 +110,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     this.rollbackForm.updateValueAndValidity();
 
-    // ✅ PATCH DATA (IMPORTANT FOR VERIFY)
+    // PATCH DATA (IMPORTANT FOR VERIFY)
     if (this.dialogData?.rollback) {
       const data = this.dialogData.rollback;
 
@@ -148,7 +148,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('direction', 'desc');
 
     this.rollbackservice.fetchModules(params, true).pipe(
       finalize(() => {
@@ -158,7 +158,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: any) => {
         this.modules = (res.result?.data || [])
-          .filter((m: any) => m.status)
+          .filter((m: any) => m.status === true)
           .map((m: any) => ({
             id: m.id,
             moduleName: m.moduleName,
@@ -171,6 +171,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         // For UPDATE/VERIFY actions, find and set the selected module
         if (this.selectedRollback?.moduleTypeId && this.actionType !== 'ADD') {
           this.selectedModule = this.modules.find(m => m.id === this.selectedRollback.moduleTypeId) || null;
+
+          // After setting selected module, update session validators for UPDATE action
+          if (this.actionType === 'UPDATE' && this.selectedModule) {
+            if (this.selectedModule.hasSessions) {
+              this.rollbackForm.get('sessionId')?.setValidators([Validators.required]);
+            } else {
+              this.rollbackForm.get('sessionId')?.clearValidators();
+            }
+            this.rollbackForm.get('sessionId')?.updateValueAndValidity();
+          }
         }
 
         this.loading = false;
@@ -191,8 +201,18 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     this.rollbackForm.get('sessionId')?.updateValueAndValidity();
 
-    // Fetch available recon dates for completed reconciliations
-    this.loadAvailableReconDates(moduleId);
+    // Set validators and load data based on process type
+    const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+    this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
+    this.rollbackForm.get('reconDate')?.updateValueAndValidity();
+
+    if (isReconciliation) {
+      // Fetch available recon dates for completed reconciliations
+      this.loadAvailableReconDates(moduleId);
+    } else {
+      // Settlement process type - no need to load recon dates
+      this.availableReconDates = [];
+    }
   }
 
   private loadAvailableReconDates(moduleTypeId: number): void {
@@ -250,12 +270,13 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       };
 
       if (this.actionType === 'ADD') {
-        const request$ = this.selectedModule?.processType === 'RECONCILIATION'
+        const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+        const request$ = isReconciliation
           ? this.rollbackservice.createReconRollback(rollbackData)
           : this.rollbackservice.createSettlementRollback(rollbackData);
         this.handleRequest(request$);
       } else {
-        const request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
+        const request$ = this.rollbackservice.updateRollback(formValue.id, rollbackData);
         this.handleRequest(request$);
       }
       return;

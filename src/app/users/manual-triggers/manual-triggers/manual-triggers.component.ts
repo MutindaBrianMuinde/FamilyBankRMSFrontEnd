@@ -4,9 +4,7 @@ import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, forkJoin } from 'rxjs';
 import { ServiceService } from '../../services/service.service';
-import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
-import { Transaction, ViewTransactionComponent } from '../view-transaction/view-transaction.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 export interface ManualReconInitPayload {
@@ -19,6 +17,7 @@ export interface ManualReconInitPayload {
 
 interface ManualRequest {
   id: number;
+  batchId?: string;
   transactions: string;
   moduleName: string;
   reconDate: string;
@@ -119,7 +118,7 @@ export class ManualTriggersComponent implements OnInit {
     {
       label: 'Reject',
       icon: 'cancel',
-      permission: this.PermissionsReference.REJECT_MANUAL_MATCHING,
+      permission: this.PermissionsReference.APPROVE_MANUAL_MATCHING,
       onClick: (row) => this.openMakerCheckerDialog(row, 'REJECTED')
     }
   ];
@@ -257,6 +256,7 @@ export class ManualTriggersComponent implements OnInit {
         title: actionType === 'APPROVED' ? 'Approve Request' : 'Reject Request',
         subtitle: 'Review transactions before confirming action',
         requestId: row.id,
+        batchId: row.batchId,
         preSelectedAction: actionType,
         onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
           this.refresh();
@@ -266,19 +266,13 @@ export class ManualTriggersComponent implements OnInit {
     });
   }
 
-  viewTransactionDialog(row: any) {
-    const dialogRef = this.dialog.open(ViewTransactionComponent, {
-      width: '33%',
-      height: '100vh',
-      maxHeight: '100vh',
-      position: {
-        top: '0',
-        right: '0',
-      },
-      panelClass: 'right-side-dialog',
-      data: {
-        transaction: row
-      }
+  viewTransactionDialog(row: ManualRequest) {
+    if (!row?.batchId) {
+      this.snackbar.alertError('Batch id missing for this request');
+      return;
+    }
+    this.router.navigate(['users/manual-triggers/view', row.batchId], {
+      state: { request: row }
     });
   }
 }

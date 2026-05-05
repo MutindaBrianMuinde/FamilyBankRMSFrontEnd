@@ -1,13 +1,10 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
-import {
-  MatDialog,
-} from "@angular/material/dialog";
+import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService, SourceLocationSearchResult } from "../../../glconfigs/services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
 import { MoverService } from "../mover.service";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
@@ -27,6 +24,11 @@ interface FileSource {
   query?: string;
   status: boolean;
   reconFileConfigId: number;
+  reconFileConfig?: {
+    id: number;
+    fileName: string;
+    hasDateFormat: boolean;
+  };
   databaseType?: string;
   databaseName?: string;
   collectionName?: string;
@@ -48,12 +50,12 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "#",
       field: "index",
-      width: "5ch"
+      width: "2ch"
     },
     {
       label: "Source Type",
       field: "sourceType",
-      width: "10ch"
+      width: "4ch"
     },
     {
       label: "Hostname",
@@ -65,7 +67,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       label: "Port",
       field: "port",
       fallback: "N/A",
-      width: "5ch"
+      width: "2ch"
     },
     {
       label: "File Name",
@@ -73,9 +75,15 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       width: "10ch"
     },
     {
+      label: "GL Name",
+      field: "glName",
+      width: "20ch"
+    },
+    {
       label: "Status",
       field: "status",
       type: "badge",
+      width: "3ch"
     },
   ];
 
@@ -90,7 +98,6 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
           "/admin/configurations/src-location/file-sources/view",
           row.id,
         ]),
-
     },
     {
       label: "Edit",
@@ -116,6 +123,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isLoading = true;
+  isDownloading = false;
   totalDataCount = 0;
 
   private searchSubject = new Subject<string>();
@@ -134,7 +142,6 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private snackbar: SnackbarService,
     private moverService: MoverService
-
   ) { }
 
   ngOnInit(): void {
@@ -160,9 +167,11 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
 
         this.fileSources = rawData.map((item: any) => ({
           ...item,
+          reconFileConfig: item.reconFileConfig,
           reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
           reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
           sourceType: item.sourceType ?? "N/A",
+          glName: item?.reconFileConfig?.glMaintenance?.glName,
           status:
             item.status === true || item.status === false ? item.status : false,
         }));
@@ -238,6 +247,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
           reconFileConfigId: item.reconFileConfig?.id ?? 'N/A',
           reconFileConfigName: item.reconFileConfig?.fileName ?? 'N/A',
           sourceType: item.sourceType ?? 'N/A',
+          glName: item?.reconFileConfig?.glMaintenance?.glName,
           status: item.status === true || item.status === false ? item.status : false,
         }));
         this.filteredFileSources = [...this.fileSources];
@@ -279,11 +289,17 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   downloadFiles(row: FileSource): void {
+    this.isDownloading = true;
+
     this.moverService.openMoveFilesDialog(
       row.sourceType,
-      () => this.refresh(),
+      () => {
+        this.isDownloading = false;
+        this.refresh();
+      },
       row.id,             
-      row.username
+      row.username,
+      row.reconFileConfig?.hasDateFormat
     );
   }
 

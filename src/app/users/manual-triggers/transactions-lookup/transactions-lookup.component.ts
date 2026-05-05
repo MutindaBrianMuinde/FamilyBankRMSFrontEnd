@@ -27,6 +27,7 @@ export class TransactionsLookupComponent implements OnInit {
   singleTableSelectionInstruction = '';
   pendingSingleSelection: any = null;
   pairedSingleSelections = new Map<number, number>();
+  private suppressMatchSelectionChange = false;
 
   viewedTransaction: any = null;
 
@@ -56,6 +57,7 @@ export class TransactionsLookupComponent implements OnInit {
   pagedSources: any[] = [];
   pagedDestinations: any[] = [];
   pagedTransactions: any[] = [];
+  private pairLookup = new Map<number, number>();
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
@@ -110,9 +112,10 @@ export class TransactionsLookupComponent implements OnInit {
 
   fetchTransactions(moduleId: number, date: string, status: string) {
     this.isLoading = true;
+    this.pairLookup.clear();
 
     if (this.isSingleTableMode) {
-      this.reconService.getTransactionsForManualMatching(date, moduleId, 0, 200).subscribe({
+      this.reconService.getTransactionsForManualMatching(date, moduleId).subscribe({
         next: (res) => {
           const content = res?.entity?.content || [];
           this.transactions = content.map((tx: any) => ({
@@ -132,18 +135,42 @@ export class TransactionsLookupComponent implements OnInit {
     if (status === 'Match') { // assuming UNMATCH is mapped to 'Match'
       this.reconService.getTransactionPairs(0, 200).subscribe({
         next: (res) => {
-          const pairs = res.entity.content;
+          const pairs = res.entity.content || [];
+          this.pairLookup.clear();
+          const flattenedRows: any[] = [];
 
           this.sources = pairs.map((p: any) => ({
             ...p.left,
+            source: p.left?.source || 'SOURCE',
+            amount: p.left?.tranAmount,
             selected: false
           }));
 
           this.destinations = pairs.map((p: any) => ({
             ...p.right,
+            source: p.right?.source || 'DESTINATION',
+            amount: p.right?.tranAmount,
             selected: false
           }));
 
+          pairs.forEach((pair: any) => {
+            const left = this.sources.find((s) => Number(s.id) === Number(pair?.left?.id));
+            const right = this.destinations.find((d) => Number(d.id) === Number(pair?.right?.id));
+            const leftId = Number(left?.id);
+            const rightId = Number(right?.id);
+            if (!Number.isNaN(leftId) && !Number.isNaN(rightId)) {
+              this.pairLookup.set(leftId, rightId);
+              this.pairLookup.set(rightId, leftId);
+            }
+            if (left) {
+              flattenedRows.push(left);
+            }
+            if (right) {
+              flattenedRows.push(right);
+            }
+          });
+
+          this.transactions = flattenedRows;
           this.resetFilteredTransactions();
           this.isLoading = false;
         },
@@ -186,7 +213,7 @@ export class TransactionsLookupComponent implements OnInit {
 
 
   private resetFilteredTransactions(): void {
-    if (this.isSingleTableMode) {
+    if (this.isSingleTableMode || this.isMatchMode) {
       this.filteredTransactions = [...this.transactions];
       this.pageIndex = 0;
       this.updatePagedTransactions();
@@ -205,7 +232,7 @@ export class TransactionsLookupComponent implements OnInit {
       .toLowerCase()
       .trim();
 
-    if (this.isSingleTableMode) {
+    if (this.isSingleTableMode || this.isMatchMode) {
       this.filteredTransactions = raw
         ? this.transactions.filter(tx => this.matchesSingleTable(tx, raw))
         : [...this.transactions];
@@ -272,21 +299,27 @@ export class TransactionsLookupComponent implements OnInit {
 
   onTransactionCheck(tx: any, type: 'source' | 'destination') {
     if (this.isMatchMode) {
-      const source = type === 'source' ? tx : null;
-      const destination = type === 'destination' ? tx : null;
       const isChecked = !!tx?.selected;
+      const txId = Number(tx?.id);
+      const partnerId = this.pairLookup.get(txId);
+      const partner = partnerId != null ? this.findTransactionById(partnerId) : null;
 
-      if (source) source.selected = isChecked;
-      if (destination) destination.selected = isChecked;
-
-      if (isChecked && source?.id && destination?.id) {
-        this.addOrUpdatePair(source.id, destination.id);
-      } else if (source?.id || destination?.id) {
-        this.removePairByTransactionIds(source?.id, destination?.id);
+      if (partner) {
+        partner.selected = isChecked;
       }
 
-      this.selectedSource = isChecked ? source : null;
-      this.selectedDestination = isChecked ? destination : null;
+      if (isChecked && partnerId != null) {
+        const leftId = type === 'source' ? txId : partnerId;
+        const rightId = type === 'source' ? partnerId : txId;
+        this.addOrUpdatePair(leftId, rightId);
+      } else if (partnerId != null) {
+        this.removePairByTransactionIds(txId, partnerId);
+      } else {
+        this.removePairByTransactionIds(txId);
+      }
+
+      this.selectedSource = null;
+      this.selectedDestination = null;
       return;
     }
 
@@ -366,8 +399,56 @@ export class TransactionsLookupComponent implements OnInit {
     );
   }
 
+  private findTransactionById(id: number): any | undefined {
+    return this.transactions.find(tx => Number(tx.id) === Number(id))
+      || this.sources.find(tx => Number(tx.id) === Number(id))
+      || this.destinations.find(tx => Number(tx.id) === Number(id));
+  }
+
+  onMatchTableSelectionToggle(event: { row: any; selected: boolean }): void {
+    if (!this.isMatchMode || !event?.row || this.suppressMatchSelectionChange) {
+      return;
+    }
+
+    const target = this.findTransactionById(event.row.id);
+    if (!target) {
+      return;
+    }
+
+    target.selected = !!event.selected;
+    const type: 'source' | 'destination' =
+      this.normalizeSource(target.source) === 'SOURCE' ? 'source' : 'destination';
+    this.onTransactionCheck(target, type);
+
+    const partnerId = this.pairLookup.get(Number(target.id));
+    if (partnerId != null && this.transactionsTable) {
+      const partner = this.findTransactionById(partnerId);
+      if (partner) {
+        this.suppressMatchSelectionChange = true;
+        if (event.selected) {
+          this.transactionsTable.selection.select(partner);
+        } else {
+          this.transactionsTable.selection.deselect(partner);
+        }
+        this.transactionsTable.syncSelectionState();
+        this.suppressMatchSelectionChange = false;
+      }
+    }
+  }
+
+  onMatchTableSelectionChange(selectedRows: any[]): void {
+    if (!this.isMatchMode || this.suppressMatchSelectionChange) {
+      return;
+    }
+
+    const selectedIds = new Set((selectedRows || []).map((row) => Number(row?.id)));
+    this.transactions.forEach((tx) => {
+      tx.selected = selectedIds.has(Number(tx.id));
+    });
+  }
+
   updatePagedTransactions(): void {
-    if (this.isSingleTableMode) {
+    if (this.isSingleTableMode || this.isMatchMode) {
       const start = this.pageIndex * this.pageSize;
       this.pagedTransactions = this.filteredTransactions.slice(start, start + this.pageSize);
       return;
@@ -389,7 +470,7 @@ export class TransactionsLookupComponent implements OnInit {
   }
 
   prevPage(type: 'source' | 'destination'): void {
-    if (this.isSingleTableMode) {
+    if (this.isSingleTableMode || this.isMatchMode) {
       if (this.pageIndex > 0) {
         this.pageIndex--;
         this.updatePagedTransactions();
@@ -409,7 +490,7 @@ export class TransactionsLookupComponent implements OnInit {
   }
 
   nextPage(type: 'source' | 'destination'): void {
-    if (this.isSingleTableMode) {
+    if (this.isSingleTableMode || this.isMatchMode) {
       if (this.pageIndex < this.totalPages - 1) {
         this.pageIndex++;
         this.updatePagedTransactions();

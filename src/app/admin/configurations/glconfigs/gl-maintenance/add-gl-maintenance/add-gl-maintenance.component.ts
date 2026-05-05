@@ -12,6 +12,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ModuleTypeHandlerService } from "../../services/module-type-handler.service";
 import { ReconService } from "../../../recon-status/recon.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 
 
@@ -19,6 +20,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 interface LookupItem {
   id: number;
   name: string;
+  moduleName?: string; // Add this to handle service mismatch
   code?: string;
   glNumberMatchWithStatementAccount?: boolean;
 }
@@ -43,6 +45,7 @@ interface GLAccountData {
   styleUrls: ['./add-gl-maintenance.component.scss']
 })
 export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;
@@ -74,6 +77,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
   private destroy$ = new Subject<void>();
+  private moduleTypes$ = new Subject<LookupItem[]>(); // Subject to trigger autocomplete refresh
   mode: 'create' | 'edit' | 'view' = 'create';
   private glAccountId: number | null = null;
 
@@ -242,20 +246,14 @@ private populateForm(gl: any): void {
     allowFileMiss: gl.allowFileMiss,
   });
 
+  // If module types are already loaded, patch the search field immediately
   if (this.moduleTypes.length > 0) {
     this.toggleStatementField(gl.moduleTypeId);
     this.patchModuleTypeSearch(gl.moduleTypeId);
   } else {
-    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (moduleTypes: LookupItem[]) => {
-          this.moduleTypes = moduleTypes;
-          this.toggleStatementField(gl.moduleTypeId);
-          this.patchModuleTypeSearch(gl.moduleTypeId);
-        },
-        error: (err) => console.error('Error loading module types:', err)
-      });
+    // If not loaded, loadModuleTypes() (called in ngOnInit) will handle patching
+    // because it now checks for existing moduleTypeId value
+    console.log('Module types not yet loaded, waiting for loadModuleTypes...');
   }
 
   // Patch currency search separately
@@ -285,7 +283,6 @@ private toggleStatementField(moduleTypeId: number) {
 }
 
   private setupAutocomplete(): void {
-
     this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
@@ -293,12 +290,27 @@ private toggleStatementField(moduleTypeId: number) {
       map(value => this._filterCurrencies(value || ''))
     );
 
-    this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterModuleTypes(value || ''))
-    );
+    // Combine value changes with moduleTypes$ to ensure refresh when data arrives
+    this.filteredModuleTypes = Observable.create((observer: any) => {
+      const trigger$ = new Subject<void>();
+      
+      const sub1 = this.step1Form.get('moduleTypeSearch')!.valueChanges.subscribe(() => trigger$.next());
+      const sub2 = this.moduleTypes$.subscribe(() => trigger$.next());
+      
+      const combined = trigger$.pipe(
+        startWith(null),
+        map(() => {
+          const value = this.step1Form.get('moduleTypeSearch')!.value;
+          return this._filterModuleTypes(value || '');
+        })
+      ).subscribe(observer);
+
+      return () => {
+        sub1.unsubscribe();
+        sub2.unsubscribe();
+        combined.unsubscribe();
+      };
+    });
   }
 
   private setupFormSubscriptions(): void {
@@ -320,7 +332,7 @@ private toggleStatementField(moduleTypeId: number) {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
+    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
       finalize(() => this.loadingCurrencies = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -346,7 +358,8 @@ private toggleStatementField(moduleTypeId: number) {
 
 private loadModuleTypes(): void {
   this.loadingModuleTypes = true;
-  this.reconservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+  // Using configservice consistently as requested
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
     .pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
@@ -354,12 +367,14 @@ private loadModuleTypes(): void {
     .subscribe({
       next: (moduleTypes: LookupItem[]) => {
         this.moduleTypes = moduleTypes;
+        this.moduleTypes$.next(moduleTypes);
         console.log('Loaded module types:', this.moduleTypes);
 
-         const selectedId = this.step1Form.get('moduleTypeId')?.value;
-  if (selectedId) {
-    this.toggleStatementField(selectedId);
-  }
+        const selectedId = this.step1Form.get('moduleTypeId')?.value;
+        if (selectedId) {
+          this.toggleStatementField(selectedId);
+          this.patchModuleTypeSearch(selectedId);
+        }
       },
       error: (error) => {
         console.error('Error loading module types:', error);
@@ -370,18 +385,39 @@ private loadModuleTypes(): void {
 
 
   private _filterCurrencies(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.currencies;
+    if (typeof value !== 'string' || !value) return this.currencies;
+    
     const filterValue = value.toLowerCase();
-    return this.currencies.filter(c =>
+    const filtered = this.currencies.filter(c =>
       c.name.toLowerCase().includes(filterValue) ||
       (c.code && c.code.toLowerCase().includes(filterValue))
     );
+
+    // If the input exactly matches a selection, and we only have one result, 
+    // it's likely the user just clicked/focused a selected field.
+    // In this case, show all options.
+    if (filtered.length === 1 && this.displayCurrency(filtered[0]).toLowerCase() === filterValue) {
+      return this.currencies;
+    }
+
+    return filtered;
   }
 
   private _filterModuleTypes(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.moduleTypes;
+    if (typeof value !== 'string' || !value) return this.moduleTypes;
+    
     const filterValue = value.toLowerCase();
-    return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
+    const filtered = this.moduleTypes.filter(m => 
+      (m.name && m.name.toLowerCase().includes(filterValue)) || 
+      (m.moduleName && m.moduleName.toLowerCase().includes(filterValue))
+    );
+
+    // Show all if the exact match is the current value (user focused the field)
+    if (filtered.length === 1 && this.displayModuleType(filtered[0]).toLowerCase() === filterValue) {
+      return this.moduleTypes;
+    }
+
+    return filtered;
   }
 
   // Display functions for autocomplete
@@ -392,7 +428,7 @@ private loadModuleTypes(): void {
   }
 
   displayModuleType = (item: LookupItem): string => {
-    return item?.name || '';
+    return item?.name || item?.moduleName || '';
   }
 
 

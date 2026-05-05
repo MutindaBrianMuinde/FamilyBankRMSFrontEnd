@@ -6,6 +6,8 @@ import { SettlementService } from '../../../services/settlement-service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 interface LookupItem {
   id: number;
@@ -42,6 +44,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     private configservice: ConfigshandlerService,
     private router: Router,
+    private dialog: MatDialog,
     private route: ActivatedRoute
   ) { }
 
@@ -429,6 +432,27 @@ private percentageSumValidator(): ValidatorFn {
   }
 
   onCancel(): void {
-    this.router.navigate(['/admin/configurations/settlement/tariff-configs']);
+    if (this.tariffForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message: "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/settlement/tariff-configs"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/configurations/settlement/tariff-configs"]);
+    }
   }
 }

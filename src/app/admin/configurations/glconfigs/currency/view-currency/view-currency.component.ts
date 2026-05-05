@@ -35,7 +35,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
   page = 0;
   size = 10;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   headerTitle = 'Currency Details';
   headerSubtitle = 'View currency configuration';
@@ -86,7 +86,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
     this.isLoading = true;
 
     this.matchingService
-      .getAllGlMaintenances(0, 1000, 'id', 'asc')
+      .getAllGlMaintenances(0, 1000, 'id', 'desc')
       .subscribe({
         next: (res: any) => {
           console.log('res', res)

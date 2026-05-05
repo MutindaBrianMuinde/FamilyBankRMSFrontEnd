@@ -189,7 +189,7 @@ export class ManualBalancesService {
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
-    direction: string = 'asc'
+    direction: string = 'desc'
   ): Observable<ModuleTypeLookup[]> {
     const params = new HttpParams()
       .set('page', page.toString())

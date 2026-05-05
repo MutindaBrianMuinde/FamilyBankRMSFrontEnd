@@ -37,7 +37,8 @@ export class MoverService {
     sourceType: string, 
     onSuccess?: () => void,
     sourceLocationId?: number,
-    username?: string
+    username?: string,
+    hasDateFormat?: boolean
   ): void {
     const dialogData: MoveFilesDialogData = {
       title: 'Move Files',
@@ -48,7 +49,8 @@ export class MoverService {
       cancelText: 'Cancel',
       showFileOption: sourceType === SourceType.SFTP,
       fileButtonText: 'Move File',
-      sourceType: sourceType
+      sourceType: sourceType,
+      hasDateFormat: hasDateFormat
     };
 
     const dialogRef = this.dialog.open(MoveFilesDialogComponent, {

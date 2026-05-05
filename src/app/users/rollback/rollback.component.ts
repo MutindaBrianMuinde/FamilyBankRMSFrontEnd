@@ -6,6 +6,7 @@ import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
 import { NavigationExtras, Router } from '@angular/router';
 import { PermissionsReference } from '../../data/types/permissions-reference';  
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 @Component({
   selector: 'app-rollback',
@@ -19,12 +20,12 @@ export class RollbackComponent implements OnInit{
   approvedRollbacks: any[] = [];
   rejectedRollbacks: any[] = [];
   filteredRollbacks: any[] = [];
+  totalApprovedCount = 0;
+  totalPendingCount = 0;
+  totalRejectedCount = 0;
   isLoading = true;
   currentPage = 0;
-  pageSize = 10;
-  searchReconDate: string | null = null;
-  searchRequestedBy: string | null = null;
-  searchDateFrom: string | null = null;
+  pageSize = 100;
   searchTerm: any;
 
   statusOptions = [
@@ -112,19 +113,19 @@ export class RollbackComponent implements OnInit{
     {
       key: 'PENDING_APPROVAL',
       title: 'Pending',
-      count: () => this.pendingRollbacks.length,
+      count: () => this.totalPendingCount,
       icon: 'pending.svg'
     },
     {
       key: 'APPROVED',
       title: 'Approved',
-      count: () => this.approvedRollbacks.length,
+      count: () => this.totalApprovedCount,
       icon: 'approved.svg'
     },
     {
       key: 'REJECTED',
       title: 'Rejected',
-      count: () => this.rejectedRollbacks.length,
+      count: () => this.totalRejectedCount,
       icon: 'rejected.svg'
     }
   ];
@@ -132,6 +133,7 @@ export class RollbackComponent implements OnInit{
   constructor(
     private router: Router,
     private dialog: MatDialog,
+    private snackbar: SnackbarService,
     private rollbackService: ServiceService,
   ) {}
 
@@ -142,8 +144,6 @@ export class RollbackComponent implements OnInit{
   onRollbackPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
-    // Don't reload data here - pagination is handled client-side by the child component
-    // which has access to the full dataset already
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
@@ -156,18 +156,20 @@ export class RollbackComponent implements OnInit{
     switch (statusId) {
       case 'APPROVED':
         this.allColumns = this.approvedColumns;
-        this.filteredRollbacks = [...this.approvedRollbacks];
       break;
 
       case 'PENDING_APPROVAL':
         this.allColumns = this.pendingColumns;
-        this.filteredRollbacks = [...this.pendingRollbacks];
       break;
 
       case 'REJECTED':
         this.allColumns = this.rejectedColumns;
-        this.filteredRollbacks = [...this.rejectedRollbacks];
       break;
+    }
+
+    // Only filter locally if NOT searching
+    if (!this.searchTerm) {
+      this.applyFilter();
     }
   }
 
@@ -191,76 +193,28 @@ export class RollbackComponent implements OnInit{
   }
 
   onSearchRollbacks(searchTerm: string): void {
-    if (!searchTerm || searchTerm.trim() === '') {
-      // Clear search parameters
-      this.searchTerm = null;
-      this.searchReconDate = null;
-      this.searchRequestedBy = null;
-      this.searchDateFrom = null;
-    } else {
-      // Set the search term for the API endpoint
-      this.searchTerm = searchTerm.trim();
-      
-      // Parse search term to extract dates and requestedBy if provided
-      const trimmedTerm = searchTerm.trim();
-      
-      // Clear previous search parameters
-      this.searchReconDate = null;
-      this.searchRequestedBy = null;
-      this.searchDateFrom = null;
-      
-      // Check for 'MMM dd, yyyy, HH:mm' format first (more specific pattern)
-      const mmmDdyyyyHhMmPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})/;
-      const mmmHhMmMatch = trimmedTerm.match(mmmDdyyyyHhMmPattern);
-      
-      if (mmmHhMmMatch) {
-        // Convert 'MMM dd, yyyy, HH:mm' to 'yyyy-MM-dd' for dateFrom
-        const [_, month, day, year] = mmmHhMmMatch;
-        const monthObj = new Date(`${month} 1, 2000`);
-        const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
-        const dayNum = String(day).padStart(2, '0');
-        this.searchDateFrom = `${year}-${monthNum}-${dayNum}`;
-        
-        // Remove the date from search term to get requestedBy
-        const remainingTerm = trimmedTerm.replace(mmmDdyyyyHhMmPattern, '').trim();
-        this.searchRequestedBy = remainingTerm || null;
-      } else {
-        // Check for 'MMM dd, yyyy' format
-        const mmmDdyyyyPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})/;
-        const mmmMatch = trimmedTerm.match(mmmDdyyyyPattern);
-        
-        if (mmmMatch) {
-          // Convert 'MMM dd, yyyy' to 'yyyy-MM-dd' for reconDate
-          const [_, month, day, year] = mmmMatch;
-          const monthObj = new Date(`${month} 1, 2000`);
-          const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
-          const dayNum = String(day).padStart(2, '0');
-          this.searchReconDate = `${year}-${monthNum}-${dayNum}`;
-          
-          // Remove the date from search term to get requestedBy
-          const remainingTerm = trimmedTerm.replace(mmmDdyyyyPattern, '').trim();
-          this.searchRequestedBy = remainingTerm || null;
-        } else {
-          // Check for other date patterns (YYYY-MM-DD or MM/DD/YYYY)
-          const datePattern = /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/;
-          const dateMatch = trimmedTerm.match(datePattern);
-          
-          if (dateMatch) {
-            this.searchReconDate = dateMatch[0];
-            // Remove the date from search term to get requestedBy
-            const remainingTerm = trimmedTerm.replace(datePattern, '').trim();
-            this.searchRequestedBy = remainingTerm || null;
-          } else {
-            // No date found, use as requestedBy
-            this.searchRequestedBy = trimmedTerm;
-          }
-        }
-      }
-    }
-    
-    // Reset to first page and load data
+    this.searchTerm = searchTerm && searchTerm.trim() !== '' 
+      ? searchTerm.trim() 
+      : null;
+
     this.currentPage = 0;
+
+    // Call backend search instead of local filtering
     this.searchRollbacks();
+  }
+
+  applyFilter(): void {
+    switch (this.selectedStatus) {
+      case 'APPROVED':
+        this.filteredRollbacks = [...this.approvedRollbacks];
+        break;
+      case 'PENDING_APPROVAL':
+        this.filteredRollbacks = [...this.pendingRollbacks];
+        break;
+      case 'REJECTED':
+        this.filteredRollbacks = [...this.rejectedRollbacks];
+        break;
+    }
   }
 
   private normalizeRollback(row: any): any {
@@ -282,7 +236,7 @@ export class RollbackComponent implements OnInit{
         .set('size', this.pageSize.toString());
 
       params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'asc');
+      params = params.append('sortBy', 'desc');
 
       return params;
     };
@@ -296,6 +250,10 @@ export class RollbackComponent implements OnInit{
         this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
         this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
         this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
+
+        this.totalApprovedCount = this.approvedRollbacks.length;
+        this.totalPendingCount = this.pendingRollbacks.length;
+        this.totalRejectedCount = this.rejectedRollbacks.length;
 
         this.updateFilteredRollbacks();
         this.isLoading = false;
@@ -380,12 +338,53 @@ export class RollbackComponent implements OnInit{
         this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
         this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
 
-        this.updateFilteredRollbacks();
+        this.totalApprovedCount = this.approvedRollbacks.length;
+        this.totalPendingCount = this.pendingRollbacks.length;
+        this.totalRejectedCount = this.rejectedRollbacks.length;
+
+        // Combine all results when searching
+        if (this.searchTerm) {
+          this.filteredRollbacks = [
+            ...this.pendingRollbacks,
+            ...this.approvedRollbacks,
+            ...this.rejectedRollbacks
+          ];
+        } else {
+          this.updateFilteredRollbacks();
+        }
+
         this.isLoading = false;
+
+        // SHOW MESSAGE BASED ON SELECTED STATUS
+        let message = '';
+
+        if (this.searchTerm) {
+          // When searching → depend on selected card
+          switch (this.selectedStatus) {
+            case 'APPROVED':
+              message = approved.message;
+              break;
+            case 'PENDING_APPROVAL':
+              message = pending.message;
+              break;
+            case 'REJECTED':
+              message = rejected.message;
+              break;
+            default:
+              // If no specific status → generic
+              message = 'Search completed successfully';
+          }
+        } else {
+          // Normal load
+          message = 'Data loaded successfully';
+        }
+
+        this.snackbar.alertSuccess(message);
       },
       error: (err) => {
-        console.error('Error loading rollbacks', err);
+        console.error('Error searching rollbacks', err);
         this.isLoading = false;
+        this.snackbar.alertError(err.error?.message || 'Search failed');
       }
     });
   }

@@ -56,7 +56,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   page = 0;
   size = 1000;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   moduleTypes: LookupItem[] = [];
   glAccounts: LookupItem[] = [];
@@ -104,6 +104,9 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   exceptions: ExceptionRecord[] = [];
 
   private destroy$ = new Subject<void>();
+
+  downloadingTemplate = false;
+  templateDownloaded = false;
 
   constructor(
     private fb: FormBuilder,
@@ -175,7 +178,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc')
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)
@@ -259,6 +262,32 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         this.selectedFile = null;
       }
     }
+  }
+
+  
+  // Template download
+  downloadTemplate(): void {
+    this.downloadingTemplate = true;
+    this.configservice.downloadExceptionsTemplate().pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Exceptions_Template_${new Date().getTime()}.xlsx`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+        this.templateDownloaded = true;
+        this.downloadingTemplate = false;
+        this.snackbar.showNotification('Template downloaded successfully', 'snackbar-success');
+      },
+      error: (error) => {
+        console.error('Failed to download template:', error);
+        this.downloadingTemplate = false;
+        this.snackbar.alertError('Failed to download template');
+      }
+    });
   }
 
   onTest(): void {

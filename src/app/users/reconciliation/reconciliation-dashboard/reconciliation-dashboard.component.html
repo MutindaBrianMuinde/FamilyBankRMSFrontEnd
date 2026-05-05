@@ -1,7 +1,5 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
-
-
     <!-- CUSTOM HEADER DURING MGMT VIEW || GL RECON VIEW-->
     @if(isGlReconView || isManagementView){
     <!-- Page Header -->
@@ -126,8 +124,7 @@
     @if(!isManagementView && !isGlReconView){
     <div class="bg-white rounded-xl border p-4 mb-6">
         <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
             <div class="md:col-span-1">
               <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
               <mat-select formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)"
@@ -138,7 +135,7 @@
               </mat-select>
             </div>
 
-            <div class="md:col-span-1 relative flex flex-col"
+            <div class="md:col-span-1 relative flex flex-col" 
               *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
               <mat-select formControlName="moduleTypeId" (selectionChange)="onModuleTypeChange($event.value)"
@@ -147,6 +144,9 @@
                   {{ moduleType.name }}
                 </mat-option>
               </mat-select>
+              <div *ngIf="loadingModules" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
+                Loading modules...
+              </div>
             </div>
 
             <div class="md:col-span-1 relative">
@@ -167,16 +167,15 @@
             </div>
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-              <div class="md:col-span-1 flex justify-start md:justify-end">
-                <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
+              <div class="md:col-span-1 flex justify-start md:justify-end" style="margin-top: 24px;">
+                <button type="submit" [disabled]="loadingRecon || dateForm.invalid || checkedExists"
                   class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   style="background-color: #2a5caa">
-                  <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
-                  {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
+                  <span *ngIf="loadingRecon" class="spinner-border spinner-border-sm mr-2"></span>
+                  {{ loadingRecon ? 'Loading...' : 'Initiate Recon' }}
                 </button>
               </div>
             </ng-container>
-
           </div>
         </form>
     </div>

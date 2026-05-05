@@ -13,6 +13,8 @@ import { MatTreeNestedDataSource } from "@angular/material/tree";
 import { SelectionModel } from "@angular/cdk/collections";
 import { UserError } from "../../../../shared/data/error";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
+import { MatDialog } from "@angular/material/dialog";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface Node {
   name: string;
@@ -53,12 +55,14 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     //Pagination & Sorting
   page: number = 0;
   size: number = 10;
+  totalItems: number = 0;
   direction: string = 'asc';
   sortBy: string = 'id';
 
 constructor(
   private route: ActivatedRoute,
   private router: Router,
+  private dialog: MatDialog,
   private notificationAPI: NotificationService,
   private accessPolicyService: AccessPolicy,
   private roleService: RoleService,
@@ -98,6 +102,7 @@ ngOnInit() {
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
+        this.totalItems = response.result?.totalElements || 0;
         this.remapAccessPolicies();
         this.isLoading = false;
       },
@@ -122,6 +127,11 @@ ngOnInit() {
     console.log("this.filteredAccessPolicies", this.filteredAccessPolicies);
   }
   
+  onPageChange(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
+    this.searchAccessPolicies();
+  }
 
   handleAccessPolicySelection(selectedPolicies: Set<string>) {
     if (selectedPolicies) {
@@ -131,21 +141,21 @@ ngOnInit() {
     }
   }
 
-loadRole(id: string) {
-  this.roleService.getRoleById(id, true).subscribe({
-    next: (response: any) => {
-      this.rolesData = response?.role
-      this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
-      this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
-      this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
-      this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
-    },
-    error: (err) => {
-      this.notificationAPI.alertError(err.error?.message || 'Failed to load role');
-      this.router.navigate(['/admin/roles/view']);
-    }
-  });
-}
+  loadRole(id: string) {
+    this.roleService.getRoleById(id, true).subscribe({
+      next: (response: any) => {
+        this.rolesData = response?.role
+        this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
+        this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
+        this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
+        this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
+      },
+      error: (err) => {
+        this.notificationAPI.alertError(err.error?.message || 'Failed to load role');
+        this.router.navigate(['/admin/roles/view']);
+      }
+    });
+  }
 
 
   onSubmit() {``
@@ -196,5 +206,28 @@ loadRole(id: string) {
     }
   }
 
-  
+  onCancel(): void {
+    if (this.roleForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message: "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/roles/view"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/roles/view"]);
+    }
+  }
 }

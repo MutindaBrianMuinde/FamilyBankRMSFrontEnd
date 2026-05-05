@@ -41,6 +41,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
@@ -52,6 +53,7 @@ import { ViewMatchingConfigurationComponent } from './view-matching-configuratio
 
 import { SummaryListComponent } from './summary/summary-list/summary-list.component';
 import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
+import { WorksheetCellConfigDialogComponent } from './summary/add-summary/worksheet-cell-config-dialog.component';
 import { ViewSummaryComponent } from './summary/view-summary/view-summary.component';
 import { SchedulerComponent } from './glconfigs/scheduler/scheduler/scheduler.component';
 import { AddSchedulerComponent } from './glconfigs/scheduler/add-scheduler/add-scheduler.component';
@@ -95,6 +97,7 @@ import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch
 
         SummaryListComponent,
         AddSummaryComponent,
+        WorksheetCellConfigDialogComponent,
         ViewSummaryComponent,
         SchedulerComponent,
         AddSchedulerComponent,
@@ -136,7 +139,8 @@ import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch
         MatButtonModule,
         MatSnackBarModule,
         MatDialogModule,
-        NgxMatSelectSearchModule
+        NgxMatSelectSearchModule,
+        DragDropModule
     ]
 })
 export class ConfigurationsModule {

@@ -38,10 +38,10 @@ export class MaintainGfrConfigurationComponent implements OnInit {
       label: 'Amount Format',
       field: 'amountFormat',
       width: '15ch',
-      formatter: (value: string) =>
-        value === 'split_columns'
-          ? 'Split Columns (Debit & Credit)'
-          : 'Single Column (Signed Amounts)',
+      // formatter: (value: string) =>
+      //   value === 'split_columns'
+      //     ? 'Split Columns (Debit & Credit)'
+      //     : 'Single Column (Signed Amounts)',
     },
   ];
 

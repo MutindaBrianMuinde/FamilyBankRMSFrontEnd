@@ -43,7 +43,8 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   columns: Column[] = [];
   selectedGLNumber: string | null = null;
   loadingGlMaintenances = false;
-  loadingModuleTypes = false;
+  loadingModules = false;
+  loadingCurrencies = false;
   loadingColumns = false;
   loading = false;
 
@@ -336,7 +337,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   }
 
   loadModuleTypes(): void {
-    this.loading = true;
+    this.loadingModules = true;
 
     const params = new HttpParams()
       .set('page', 0)
@@ -344,7 +345,11 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       .set('sortBy', "id")
       .set('direction', "asc");
     this.httumService
-      .fetchModules(params)
+      .fetchModules(params).pipe(
+        finalize(() => {
+          this.loadingModules = false;
+        }),
+      )
       .subscribe({
         next: (res: any) => { 
           this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
@@ -421,18 +426,22 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   }
 
   loadCurrencies(): void {
-    this.loading = true;
+    this.loadingCurrencies = true;
 
-    this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction).subscribe({
+    this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
+    .pipe(
+      finalize(() => {
+        this.loadingCurrencies = false;
+      })
+    )
+    .subscribe({
       next: (res: any) => {
         const allCurr =  res.result?.data || [];
         console.log('currencies', allCurr);
         this.currencies = allCurr.filter(sub => sub.status === true);
-        this.loading = false;
       },
       error: (err) => {
         console.error("Error loading currencies:", err);
-        this.loading = false;
       },
     });
   }
@@ -517,7 +526,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private loadHttumConfig(id: number): void {
     this.loading = true;
-    this.httumService.fetchHTTUMConfig(id).pipe(
+    this.httumService.fetchHTTUMConfigById(id).pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({

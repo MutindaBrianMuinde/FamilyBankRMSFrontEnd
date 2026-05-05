@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { SummaryService } from '../summary.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
@@ -9,6 +10,11 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ReconService } from '../../recon-status/recon.service';
+import {
+    WorksheetCellConfigDialogComponent,
+    WorksheetCellConfigDialogResult
+} from './worksheet-cell-config-dialog.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface CalculationOperand {
     source: string;
@@ -21,6 +27,32 @@ interface StatusDisplayColumnConfig {
     label: string;
     template?: string;
 }
+
+const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
+    { field: 'reconDate', label: 'Date' },
+    { field: 'tranDate', label: 'Transaction Date' },
+    { field: 'valueDate', label: 'Value Date' },
+    { field: 'rrn', label: 'Ref No' },
+    { field: 'refNum', label: 'Reference' },
+    { field: 'tranId', label: 'Transaction ID' },
+    { field: 'tranParticular', label: 'Narration' },
+    { field: 'tranRemarks', label: 'Remarks' },
+    { field: 'status', label: 'Status' },
+    { field: 'tranType', label: 'Type' },
+    { field: 'tranAmount', label: 'Amount' },
+    { field: 'totalAmount', label: 'Total Amount' },
+    { field: 'commissionAmount', label: 'Commission' },
+    { field: 'feeAmount', label: 'Fee' },
+    { field: 'exceptionReason', label: 'Exception Reason' },
+    { field: 'uniqueRef', label: 'Unique Ref' },
+    { field: 'correspondingRef', label: 'Corresponding Ref' },
+    { field: 'phoneNumber', label: 'Phone Number' },
+    { field: 'customerAccount', label: 'Customer Account' },
+    { field: 'solId', label: 'Sol ID' },
+    { field: 'sessionName', label: 'Session Name' },
+    { field: 'aging', label: 'Aging' },
+    { field: 'description', label: 'Description' }
+];
 
 type CalculationOperatorValue = 'plus' | 'minus' | 'multiple' | 'divide';
 
@@ -59,6 +91,11 @@ interface WorksheetCell {
     outputName?: string;
 }
 
+interface BalanceSourceVariant {
+    key: string;
+    label: string;
+}
+
 type CalculationBuilderMode = 'grouped' | 'worksheet';
 
 @Component({
@@ -68,6 +105,7 @@ type CalculationBuilderMode = 'grouped' | 'worksheet';
     standalone: false
 })
 export class AddSummaryComponent implements OnInit, OnDestroy {
+    protected readonly permissionsReference = PermissionsReference;
     currentStep = 1;
     mode: 'add' | 'edit' | 'view' = 'add';
     summaryId: number | null = null;
@@ -93,6 +131,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // Dynamic Data
     availableStatuses: any[] = [];
     availableSources: string[] = [];
+    balanceSourceVariants: Record<string, BalanceSourceVariant[]> = {};
     calculationBuilderMode: CalculationBuilderMode = 'worksheet';
     selectedGroupId: string | null = null;
     draftExpression: CalculationGroupNode;
@@ -136,29 +175,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'Currency', value: 'transactionCurrency' }
     ];
 
-    availableStatusColumnOptions: Array<{ field: string; label: string }> = [
-        { field: 'reconDate', label: 'Date' },
-        { field: 'tranDate', label: 'Transaction Date' },
-        { field: 'valueDate', label: 'Value Date' },
-        { field: 'rrn', label: 'Ref No' },
-        { field: 'refNum', label: 'Reference' },
-        { field: 'tranId', label: 'Transaction ID' },
-        { field: 'tranParticular', label: 'Narration' },
-        { field: 'tranRemarks', label: 'Remarks' },
-        { field: 'status', label: 'Status' },
-        { field: 'tranType', label: 'Type' },
-        { field: 'tranAmount', label: 'Amount' },
-        { field: 'totalAmount', label: 'Total Amount' },
-        { field: 'commissionAmount', label: 'Commission' },
-        { field: 'feeAmount', label: 'Fee' },
-        { field: 'exceptionReason', label: 'Exception Reason' },
-        { field: 'uniqueRef', label: 'Unique Ref' },
-        { field: 'correspondingRef', label: 'Corresponding Ref' },
-        { field: 'phoneNumber', label: 'Phone Number' },
-        { field: 'customerAccount', label: 'Customer Account' },
-        { field: 'solId', label: 'Sol ID' },
-        { field: 'aging', label: 'Aging' }
-    ];
+    availableStatusColumnOptions: Array<{ field: string; label: string }> = [...DEFAULT_STATUS_COLUMN_OPTIONS];
 
     operators: Array<{ label: string; value: CalculationOperatorValue }> = [
         { label: '+', value: 'plus' },
@@ -348,6 +365,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        this.loadTransactionFieldOptions();
         this.loadModuleTypes();
         this.loadGlMaintenances();
         this.route.params.subscribe(params => {
@@ -428,7 +446,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadModuleTypes(): void {
         this.moduleTypesLoading = true;
-        this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
+        this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
             next: (types) => {
                 this.moduleTypes = types;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
@@ -446,7 +464,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadGlMaintenances(): void {
         this.glsLoading = true;
-        this.matchingService.getAllGlMaintenances(0, 2000, "id", "asc").subscribe({
+        this.matchingService.getAllGlMaintenances(0, 2000, "id", "desc").subscribe({
             next: (gls) => {
                 this.allGlMaintenances = gls || [];
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
@@ -480,6 +498,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (!this.showSummaryScopeSelector) {
             this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
+            this.loadBalanceSourceVariants();
             return;
         }
 
@@ -489,6 +508,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 this.step1Form.patchValue({ glMaintenanceIds: [fallbackGl.id] }, { emitEvent: false });
             }
         }
+        this.loadBalanceSourceVariants();
     }
 
     toggleSelectAllGl(): void {
@@ -503,6 +523,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     onGlSelectionChange(): void {
         this.syncSelectAllState();
+        console.log('[SummaryConfig] GL selection changed -> reloading balance source variants', {
+            moduleTypeId: this.step1Form.get('moduleTypeId')?.value,
+            glMaintenanceIds: this.step1Form.get('glMaintenanceIds')?.value,
+            glMaintenanceId: this.step1Form.get('glMaintenanceId')?.value
+        });
+        this.loadBalanceSourceVariants();
         this.saveDraft();
     }
 
@@ -777,13 +803,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         if (canUpdateExisting) {
+            const previousItem = this.balances[this.editedBalanceIndex];
             this.balances[this.editedBalanceIndex] = this.withBalanceDisplay(val);
             this.balances = [...this.balances];
+            this.propagateEditedSourceReferences(
+                previousItem ? [this.getBalanceSourceKey(previousItem)] : [],
+                [this.getBalanceSourceKey(val)]
+            );
             this.isEditingBalance = false;
             this.editedBalanceIndex = -1;
         } else {
             this.balances = [...this.balances, this.withBalanceDisplay(val)];
         }
+        this.updateAvailableSources();
         this.balanceForm.reset({ type: '', from: '', balanceName: '', calculation: '' });
         this.saveDraft();
     }
@@ -808,6 +840,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (actualIndex > -1) {
             this.balances.splice(actualIndex, 1);
             this.balances = [...this.balances];
+            this.updateAvailableSources();
             this.saveDraft();
         }
     }
@@ -843,13 +876,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         };
 
         if (canUpdateExisting) {
+            const previousItem = this.statuses[this.editedStatusIndex];
             this.statuses[this.editedStatusIndex] = item;
             this.statuses = [...this.statuses];
+            this.propagateEditedSourceReferences(
+                previousItem ? this.getStatusSourceKeys(previousItem) : [],
+                this.getStatusSourceKeys(item)
+            );
             this.isEditingStatus = false;
             this.editedStatusIndex = -1;
         } else {
             this.statuses = [...this.statuses, item];
         }
+        this.updateAvailableSources();
         this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false, splitCreditsDebits: false });
         this.saveDraft();
     }
@@ -874,6 +913,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (actualIndex > -1) {
             this.statuses.splice(actualIndex, 1);
             this.statuses = [...this.statuses];
+            this.updateAvailableSources();
             this.saveDraft();
         }
     }
@@ -889,7 +929,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.availableSources = [];
         this.balances.forEach(b => {
-            this.availableSources.push(this.getBalanceSourceKey(b));
+            const baseKey = this.getBalanceSourceKey(b);
+            const variants = this.balanceSourceVariants[baseKey] || [];
+            if (variants.length > 0) {
+                this.availableSources.push(...variants.map((variant) => variant.key));
+                return;
+            }
+            this.availableSources.push(baseKey);
         });
         this.statuses.forEach(s => {
             this.availableSources.push(...this.getStatusSourceKeys(s));
@@ -907,6 +953,115 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         });
     }
 
+    private parseBalanceSourceMetadata(source: string): { baseKey: string; tag: string; type: string } {
+        const [basePart, ...metaParts] = (source || '').split('|');
+        const metadata = { baseKey: basePart || source || '', tag: '', type: '' };
+        metaParts.forEach((part) => {
+            const [k, ...v] = part.split('=');
+            const key = (k || '').trim().toLowerCase();
+            const value = decodeURIComponent((v || []).join('=').trim());
+            if (key === 'tag') metadata.tag = value;
+            if (key === 'type') metadata.type = value;
+        });
+        return metadata;
+    }
+
+    private encodeBalanceSourceVariant(baseKey: string, tag?: string, type?: string): string {
+        const bits: string[] = [baseKey];
+        if (tag) bits.push(`tag=${encodeURIComponent(tag)}`);
+        if (type) bits.push(`type=${encodeURIComponent(type)}`);
+        return bits.join('|');
+    }
+
+    private loadBalanceSourceVariants(): void {
+        const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        const glIds = (this.step1Form.get('glMaintenanceIds')?.value || []) as number[];
+        const fallbackGl = this.step1Form.get('glMaintenanceId')?.value;
+        const selectedGlIds = (glIds.length > 0 ? glIds : (fallbackGl ? [fallbackGl] : []))
+            .map((id) => Number(id))
+            .filter((id) => !!id);
+        const moduleGlIds = (this.moduleGlOptions || [])
+            .map((gl: any) => Number(gl?.id))
+            .filter((id: number) => !!id);
+        const targetGlIds = selectedGlIds.length > 0 ? selectedGlIds : moduleGlIds;
+
+        console.log('[SummaryConfig] loadBalanceSourceVariants called', {
+            moduleTypeId,
+            glIds,
+            fallbackGl,
+            selectedGlIds,
+            moduleGlIds,
+            targetGlIds
+        });
+
+        if (!moduleTypeId) {
+            this.balanceSourceVariants = {};
+            this.updateAvailableSources();
+            console.log('[SummaryConfig] Skipping file-config fetch (missing module selection)');
+            return;
+        }
+
+        console.log('[SummaryConfig] Fetching file configs by module type', {
+            moduleTypeId,
+            endpoint: `/api/v1/file-configs/module-type/${moduleTypeId}`
+        });
+        this.summaryService.getFileConfigsByModuleTypeId(moduleTypeId).subscribe({
+            next: (moduleConfigs) => {
+                console.log('[SummaryConfig] File configs fetched', {
+                    moduleTypeId,
+                    total: (moduleConfigs || []).length,
+                    moduleConfigs
+                });
+                const filtered = (moduleConfigs || []).filter((config) =>
+                    targetGlIds.includes(Number(config?.glMaintenanceId))
+                );
+                console.log('[SummaryConfig] File configs after GL filter', {
+                    targetGlIds,
+                    filteredCount: filtered.length,
+                    filtered
+                });
+                this.balanceSourceVariants = this.buildBalanceSourceVariants(filtered);
+                this.updateAvailableSources();
+            },
+            error: (error) => {
+                console.error('[SummaryConfig] Failed to fetch file configs by module type', {
+                    moduleTypeId,
+                    error
+                });
+                this.balanceSourceVariants = {};
+                this.updateAvailableSources();
+            }
+        });
+    }
+
+    private buildBalanceSourceVariants(fileConfigs: any[]): Record<string, BalanceSourceVariant[]> {
+        const variants: Record<string, BalanceSourceVariant[]> = {};
+        const addVariant = (baseKey: string, tag: string, type: string) => {
+            if (!baseKey || (!tag && !type)) return;
+            if (!variants[baseKey]) variants[baseKey] = [];
+            const key = this.encodeBalanceSourceVariant(baseKey, tag, type);
+            if (variants[baseKey].some((entry) => entry.key === key)) return;
+            variants[baseKey].push({ key, label: this.formatSource(key) });
+        };
+
+        (fileConfigs || []).forEach((config) => {
+            const sourceType = this.normalizeEnumValue(config?.sourceType);
+            const fileType = this.normalizeEnumValue(config?.fileType);
+            const fileName = (config?.fileName || '').toString().trim();
+            if (sourceType !== 'SOURCE' && sourceType !== 'DESTINATION') return;
+
+            if (sourceType === 'SOURCE') {
+                addVariant('balance_closing_balance_source', fileName, fileType);
+                addVariant('balance_opening_balance_source', fileName, fileType);
+            } else {
+                addVariant('balance_closing_balance_destination', fileName, fileType);
+                addVariant('balance_opening_balance_destination', fileName, fileType);
+            }
+        });
+
+        return variants;
+    }
+
     get transactionSectionSources(): string[] {
         if (!this.statuses || this.statuses.length === 0) {
             return [];
@@ -921,6 +1076,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         this.applySelectedCellOutputName();
+        if (!this.validateNoDuplicateWorksheetOutputNames()) {
+            return;
+        }
         this.refreshCalculationsFromWorksheet();
 
         this.updateAvailableSources();
@@ -952,6 +1110,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const computedName = (this.calculationForm.get('computed_name')?.value || '').trim();
         if (!computedName || !this.isValidExpressionGroup(this.draftExpression)) {
             this.notificationService.alertError('Build a valid grouped expression and assign a result name');
+            return;
+        }
+        const duplicateIndex = this.calculations.findIndex((calc, index) =>
+            index !== this.editedCalculationIndex && this.normalizeOutputNameKey(calc.computed_name) === this.normalizeOutputNameKey(computedName)
+        );
+        if (duplicateIndex > -1) {
+            this.notificationService.alertError(`Duplicate output name detected: ${computedName}`);
             return;
         }
 
@@ -1041,7 +1206,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
+        const metadata = this.parseBalanceSourceMetadata(source);
+        const baseSource = metadata.baseKey;
+        const withBalanceMetadata = (label: string): string => {
+            if (!baseSource.startsWith('balance_')) {
+                return label;
+            }
+            const extras: string[] = [];
+            if (metadata.tag) extras.push(`from file: ${metadata.tag}`);
+            if (metadata.type) extras.push(`type: ${metadata.type}`);
+            return extras.length > 0 ? `${label} (${extras.join(', ')})` : label;
+        };
         const sourceWithoutPrefix = source
+            .replace(/\|.*$/g, '')
             .replace(/^(balance|status)_/i, '')
             .replace(/_split_credits_debits/ig, '');
         const splitMatch = sourceWithoutPrefix.match(/^(.*)_(credit|debit)_(source|destination)$/i);
@@ -1053,7 +1230,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const creditDebit = (splitMatch[2] || '').toLowerCase();
             const side = (splitMatch[3] || '').toLowerCase();
             const label = `${creditDebit} ${baseName}`.replace(/\b\w/g, l => l.toUpperCase()).trim();
-            return baseName ? `${label} (${side})` : `${creditDebit} (${side})`;
+            return withBalanceMetadata(baseName ? `${label} (${side})` : `${creditDebit} (${side})`);
         }
         const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
 
@@ -1063,10 +1240,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 .replace(/\b\w/g, l => l.toUpperCase())
                 .trim();
             const side = (sourceMatch[2] || '').toLowerCase();
-            return baseName ? `${baseName} (${side})` : side;
+            return withBalanceMetadata(baseName ? `${baseName} (${side})` : side);
         }
 
-        return sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const baseLabel = sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        return withBalanceMetadata(baseLabel);
     }
 
     selectExpressionGroup(groupId: string): void {
@@ -1187,6 +1365,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (this.calculationBuilderMode === 'worksheet') {
             this.applySelectedCellOutputName();
+            if (!this.validateNoDuplicateWorksheetOutputNames()) {
+                return;
+            }
             this.refreshCalculationsFromWorksheet();
 
             if (!this.hasWorksheetContent()) {
@@ -1194,6 +1375,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 return;
             }
         } else {
+            const duplicateGroupedNames = this.findDuplicateNames(this.calculations.map((calc) => calc.computed_name));
+            if (duplicateGroupedNames.length > 0) {
+                this.notificationService.alertError(`Duplicate output names detected: ${duplicateGroupedNames.join(', ')}`);
+                return;
+            }
             if (this.calculations.length === 0) {
                 this.notificationService.alertError('At least one calculation is required');
                 return;
@@ -1296,8 +1482,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     onCancel(): void {
-        this.clearDraft();
-        this.router.navigate(['/admin/configurations/summary']);
+        if (this.step1Form.dirty || this.calculationForm.dirty || this.balanceForm.dirty || this.headerForm.dirty || 
+            this.statusForm.dirty || this.balances.length > 0 || this.statuses.length > 0 || 
+            this.calculations.length > 0 || this.headerRows.length > 0) {
+            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+                disableClose: true,
+                width: "520px",
+                maxWidth: "90vw",
+                panelClass: "app-confirm-dialog",
+                data: {
+                    title: "Unsaved Changes",
+                    message: "You have unsaved changes. If you leave now, your changes will be lost.",
+                    confirmText: "Leave",
+                    cancelText: "Stay",
+                },
+            });
+        
+            dialogRef.afterClosed().subscribe((confirmed) => {
+                if (confirmed) {
+                    this.router.navigate(["/admin/configurations/summary"]);
+                }
+            });
+        } else {
+            this.router.navigate(["/admin/configurations/summary"]);
+        }
     }
 
     private updateCustomBalanceValidators(type: string): void {
@@ -1384,6 +1592,109 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private getStatusSourceKey(status: any): string {
         return this.getStatusSourceKeyWithSplit(status);
+    }
+
+    private propagateEditedSourceReferences(oldSources: string[], newSources: string[]): void {
+        const renameMap = this.buildSourceRenameMap(oldSources, newSources);
+        if (renameMap.size === 0) {
+            return;
+        }
+
+        this.renameWorksheetCellSources(renameMap);
+        this.renameCalculationSources(renameMap);
+        this.renameDraftExpressionSources(renameMap);
+
+        if (this.selectedWorksheetCellSource) {
+            this.selectedWorksheetCellSource = renameMap.get(this.selectedWorksheetCellSource) || this.selectedWorksheetCellSource;
+        }
+
+        if (this.calculationBuilderMode === 'worksheet') {
+            this.refreshCalculationsFromWorksheet();
+            this.syncSelectedCellEditor();
+        } else {
+            this.buildWorksheetFromCalculations();
+        }
+    }
+
+    private buildSourceRenameMap(oldSources: string[], newSources: string[]): Map<string, string> {
+        const oldList = (oldSources || []).filter(Boolean);
+        const newList = (newSources || []).filter(Boolean);
+        const map = new Map<string, string>();
+
+        if (oldList.length === 0 || newList.length === 0) {
+            return map;
+        }
+
+        if (oldList.length === newList.length) {
+            for (let index = 0; index < oldList.length; index++) {
+                if (oldList[index] !== newList[index]) {
+                    map.set(oldList[index], newList[index]);
+                }
+            }
+            return map;
+        }
+
+        if (newList.length === 1) {
+            oldList.forEach((source) => {
+                if (source !== newList[0]) {
+                    map.set(source, newList[0]);
+                }
+            });
+            return map;
+        }
+
+        if (oldList.length === 1) {
+            if (oldList[0] !== newList[0]) {
+                map.set(oldList[0], newList[0]);
+            }
+            return map;
+        }
+
+        const lastNew = newList[newList.length - 1];
+        oldList.forEach((source, index) => {
+            const mapped = newList[index] || lastNew;
+            if (source !== mapped) {
+                map.set(source, mapped);
+            }
+        });
+        return map;
+    }
+
+    private renameWorksheetCellSources(renameMap: Map<string, string>): void {
+        Object.values(this.worksheetCells).forEach((cell) => {
+            if (!cell?.source) {
+                return;
+            }
+            cell.source = renameMap.get(cell.source) || cell.source;
+        });
+    }
+
+    private renameCalculationSources(renameMap: Map<string, string>): void {
+        this.calculations.forEach((calculation) => {
+            this.renameGroupNodeSources(calculation.expression, renameMap);
+        });
+        this.calculations = [...this.calculations];
+    }
+
+    private renameDraftExpressionSources(renameMap: Map<string, string>): void {
+        this.renameGroupNodeSources(this.draftExpression, renameMap);
+    }
+
+    private renameGroupNodeSources(group: CalculationGroupNode, renameMap: Map<string, string>): void {
+        if (!group?.items?.length) {
+            return;
+        }
+
+        group.items.forEach((item) => {
+            if (item.type === 'source') {
+                item.source = renameMap.get(item.source) || item.source;
+                return;
+            }
+
+            if (item.type === 'group') {
+                this.renameGroupNodeSources(item, renameMap);
+            }
+        });
     }
 
     private getStatusSourceKeys(status: any): string[] {
@@ -1502,6 +1813,36 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    moveSummaryDisplayColumnUp(index: number): void {
+        if (index <= 0 || index >= this.summaryDisplayColumns.length) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        [columns[index - 1], columns[index]] = [columns[index], columns[index - 1]];
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
+    moveSummaryDisplayColumnDown(index: number): void {
+        if (index < 0 || index >= this.summaryDisplayColumns.length - 1) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        [columns[index], columns[index + 1]] = [columns[index + 1], columns[index]];
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
+    onSummaryDisplayColumnsDrop(event: CdkDragDrop<StatusDisplayColumnConfig[]>): void {
+        if (event.previousIndex === event.currentIndex) {
+            return;
+        }
+        const columns = [...this.summaryDisplayColumns];
+        moveItemInArray(columns, event.previousIndex, event.currentIndex);
+        this.summaryDisplayColumns = columns;
+        this.saveDraft();
+    }
+
     onSummaryDisplayColumnSelected(column: StatusDisplayColumnConfig): void {
         if (!column) {
             return;
@@ -1597,6 +1938,51 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private getDefaultStatusColumnLabel(field: string): string {
         return this.availableStatusColumnOptions.find((option) => option.field === field)?.label || field;
+    }
+
+    private loadTransactionFieldOptions(): void {
+        this.summaryService.getTransactionAvailableColumns().subscribe({
+            next: (response: any) => {
+                const apiColumns = Array.isArray(response?.columns) ? response.columns : [];
+                const mapped = apiColumns
+                    .filter((field: any) => typeof field === 'string' && field.trim().length > 0)
+                    .map((field: string) => {
+                        const cleaned = field.trim();
+                        const existing = DEFAULT_STATUS_COLUMN_OPTIONS.find((option) => option.field === cleaned);
+                        return {
+                            field: cleaned,
+                            label: existing?.label || this.toDisplayLabel(cleaned)
+                        };
+                    });
+
+                const withSessionName = mapped.some((option) => option.field === 'sessionName')
+                    ? mapped
+                    : [...mapped, { field: 'sessionName', label: 'Session Name' }];
+
+                const withComputedAging = withSessionName.some((option) => option.field === 'aging')
+                    ? withSessionName
+                    : [...withSessionName, { field: 'aging', label: 'Aging' }];
+
+                if (withComputedAging.length > 0) {
+                    this.availableStatusColumnOptions = withComputedAging;
+                }
+            },
+            error: () => {
+                this.availableStatusColumnOptions = [...DEFAULT_STATUS_COLUMN_OPTIONS];
+            }
+        });
+    }
+
+    private toDisplayLabel(field: string): string {
+        const withSpaces = field
+            .replace(/_/g, ' ')
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .trim();
+
+        return withSpaces
+            .split(/\s+/)
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
     }
 
     formatStatusColumns(columns: any[]): string {
@@ -2050,6 +2436,78 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.syncSelectedCellEditor();
     }
 
+    isWorksheetEditableCell(address: string): boolean {
+        const column = this.extractWorksheetColumn(address);
+        return column === 'A' || column === 'D';
+    }
+
+    openWorksheetCellConfig(address?: string): void {
+        const targetAddress = this.normalizeWorksheetAddress(address || this.selectedCellAddress);
+        this.selectCell(targetAddress);
+
+        if (!this.isWorksheetEditableCell(targetAddress)) {
+            this.notificationService.alertError('Only columns A and D can be configured.');
+            return;
+        }
+
+        const cell = this.getWorksheetCell(targetAddress);
+        const dialogRef = this.dialog.open(WorksheetCellConfigDialogComponent, {
+            disableClose: true,
+            width: '520px',
+            maxWidth: '90vw',
+            data: {
+                address: targetAddress,
+                kind: cell.kind || 'empty',
+                source: cell.source || '',
+                formula: cell.formula || '',
+                outputName: cell.outputName || '',
+                valueOptions: this.availableSources.map((source) => ({
+                    value: source,
+                    label: this.formatSource(source)
+                })),
+                sectionOptions: this.transactionSectionSources.map((source) => ({
+                    value: source,
+                    label: this.formatSource(source)
+                }))
+            }
+        });
+
+        dialogRef.afterClosed().subscribe((result: WorksheetCellConfigDialogResult | null) => {
+            if (!result) {
+                return;
+            }
+
+            this.selectCell(targetAddress);
+            this.selectedWorksheetCellKind = result.kind;
+            this.selectedWorksheetCellSource = result.source || '';
+            this.selectedCellFormula = result.formula || '';
+
+            let applied = true;
+            if (result.kind === 'source') {
+                this.setCellSource(targetAddress, this.selectedWorksheetCellSource);
+            } else if (result.kind === 'section') {
+                this.setCellSection(targetAddress, this.selectedWorksheetCellSource);
+            } else if (result.kind === 'formula') {
+                applied = this.applyFormulaToSelectedCell();
+            } else {
+                this.clearSelectedWorksheetCell();
+            }
+
+            if (!applied) {
+                return;
+            }
+
+            this.calculationForm.patchValue(
+                { computed_name: result.outputName || '' },
+                { emitEvent: false }
+            );
+            this.applySelectedCellOutputName();
+            this.refreshCalculationsFromWorksheet();
+            this.updateAvailableSources();
+            this.saveDraft();
+        });
+    }
+
     allowWorksheetDrop(event: DragEvent): void {
         event.preventDefault();
         if (event.dataTransfer) {
@@ -2100,23 +2558,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
-    applyFormulaToSelectedCell(): void {
-        const formula = (this.selectedCellFormula || '').trim();
-        if (!formula) {
+    applyFormulaToSelectedCell(): boolean {
+        const rawFormula = (this.selectedCellFormula || '').trim();
+        if (!rawFormula) {
             this.notificationService.alertError('Enter a formula such as =A1-(B1+C1)');
-            return;
+            return false;
         }
 
-        if (!formula.startsWith('=')) {
-            this.notificationService.alertError('Formulas must start with =');
-            return;
-        }
+        const formula = rawFormula.startsWith('=') ? rawFormula : `=${rawFormula}`;
 
         try {
             this.parseFormulaToExpression(formula, new Set<string>());
         } catch (error: any) {
             this.notificationService.alertError(error?.message || 'Invalid formula');
-            return;
+            return false;
         }
 
         const cell = this.getWorksheetCell(this.selectedCellAddress);
@@ -2126,6 +2581,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.selectedWorksheetCellKind = 'formula';
         this.refreshCalculationsFromWorksheet();
         this.saveDraft();
+        return true;
     }
 
     applySelectedWorksheetCell(): void {
@@ -2372,11 +2828,58 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const outputName = (this.calculationForm.get('computed_name')?.value || '').trim();
         const cell = this.getWorksheetCell(this.selectedCellAddress);
         if (outputName) {
+            const hasDuplicate = Object.values(this.worksheetCells).some((worksheetCell) =>
+                worksheetCell.address !== cell.address
+                && !!worksheetCell.outputName
+                && this.normalizeOutputNameKey(worksheetCell.outputName) === this.normalizeOutputNameKey(outputName)
+            );
+            if (hasDuplicate) {
+                this.notificationService.alertError(`Duplicate output name detected: ${outputName}`);
+                this.calculationForm.patchValue({ computed_name: cell.outputName || '' }, { emitEvent: false });
+                return;
+            }
+        }
+        if (outputName) {
             cell.outputName = outputName;
         } else {
             delete cell.outputName;
         }
         this.selectedCellOutputName = outputName;
+    }
+
+    private validateNoDuplicateWorksheetOutputNames(showError: boolean = true): boolean {
+        const names = Object.values(this.worksheetCells)
+            .map((cell) => (cell.outputName || '').trim())
+            .filter((name) => !!name);
+        const duplicates = this.findDuplicateNames(names);
+        if (duplicates.length > 0) {
+            if (showError) {
+                this.notificationService.alertError(`Duplicate output names detected: ${duplicates.join(', ')}`);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private findDuplicateNames(names: string[]): string[] {
+        const firstSeen = new Map<string, string>();
+        const duplicates = new Set<string>();
+        names.forEach((name) => {
+            const normalized = this.normalizeOutputNameKey(name);
+            if (!normalized) {
+                return;
+            }
+            if (firstSeen.has(normalized)) {
+                duplicates.add(firstSeen.get(normalized) || name);
+            } else {
+                firstSeen.set(normalized, name);
+            }
+        });
+        return Array.from(duplicates);
+    }
+
+    private normalizeOutputNameKey(name: string): string {
+        return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
 
     private serializeWorksheet(): any {
@@ -2563,6 +3066,21 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const token = tokens[index++];
             if (!token) throw new Error('Unexpected end of formula');
 
+            if (token === '+' || token === '-') {
+                const operand = parseFactor();
+                if (token === '+') {
+                    return operand;
+                }
+                const simplifiedOperand = operand.items.length === 1 && operand.items[0].type === 'source'
+                    ? operand.items[0]
+                    : operand;
+                return this.createGroupNode([
+                    this.createSourceNode('0'),
+                    this.createOperatorNode('minus'),
+                    simplifiedOperand
+                ]);
+            }
+
             if (token === '(') {
                 const expression = parseExpression();
                 if (tokens[index++] !== ')') {
@@ -2648,6 +3166,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const parseFactor = (): number => {
             const token = tokens[index++];
+            if (!token) {
+                return 0;
+            }
+            if (token === '+' || token === '-') {
+                const unaryValue = parseFactor();
+                return token === '-' ? -unaryValue : unaryValue;
+            }
             if (token === '(') {
                 const value = parseExpression();
                 index++;

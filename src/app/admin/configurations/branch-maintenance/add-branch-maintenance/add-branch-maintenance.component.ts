@@ -6,6 +6,8 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { BehaviorSubject, Subject, Observable, combineLatest } from 'rxjs';
 import { takeUntil, startWith, map } from 'rxjs/operators';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { MatDialog } from '@angular/material/dialog';
 
 @Component({
     selector: 'app-add-branch-maintenance',
@@ -30,6 +32,7 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
         private branchService: BranchMaintenanceService,
         private matchingService: MatchingConfigurationsService,
         private router: Router,
+        private dialog: MatDialog,
         private route: ActivatedRoute,
         private notificationService: NotificationService
     ) {
@@ -164,7 +167,30 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
     addSuperAgencyExtEntry(entry?: { extCode: string, extMpesaName: string }): void { this.superAgencyExtEntries.push(this.createExtEntry(entry)); }
     removeSuperAgencyExtEntry(index: number): void { this.superAgencyExtEntries.removeAt(index); }
 
-    onCancel(): void { this.router.navigate(['/admin/configurations/branch-maintenance']); }
+    onCancel(): void {
+        if (this.form.dirty) {
+            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+                disableClose: true,
+                width: "520px",
+                maxWidth: "90vw",
+                panelClass: "app-confirm-dialog",
+                data: {
+                    title: "Unsaved Changes",
+                    message: "You have unsaved changes. If you leave now, your changes will be lost.",
+                    confirmText: "Leave",
+                    cancelText: "Stay",
+                },
+            });
+
+            dialogRef.afterClosed().subscribe((confirmed) => {
+                if (confirmed) {
+                    this.router.navigate(["/admin/configurations/branch-maintenance"]);
+                }
+            });
+        } else {
+            this.router.navigate(["/admin/configurations/branch-maintenance"]);
+        }
+    }
 
     onSubmit(): void {
         if (this.form.invalid) { this.form.markAllAsTouched(); return; }
