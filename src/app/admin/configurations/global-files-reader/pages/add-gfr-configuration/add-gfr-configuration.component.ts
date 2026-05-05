@@ -3696,6 +3696,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                 // XML-specific fields
                 xmlPath: r.xmlPath ?? undefined,
                 attributeName: r.attributeName ?? undefined,
+                // Post-extraction transforms
+                transforms: (r.postProcessSteps as PostTransform[]) || [],
               }) as Rule,
           );
 
@@ -4222,6 +4224,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             value: cond.value,
             caseSensitive: cond.caseSensitive ?? false,
           })),
+          postProcessSteps:
+            rule.transforms && rule.transforms.length > 0
+              ? rule.transforms
+              : null,
         };
       }),
     };
@@ -6818,6 +6824,17 @@ interface Rule {
   // XML-specific fields for RRN extraction
   xmlPath?: string;
   attributeName?: string;
+  // Post-extraction transforms (REGEX rules only)
+  transforms?: PostTransform[];
+}
+
+interface PostTransform {
+  type: "replace" | "split" | "trim" | "uppercase" | "lowercase";
+  from?: string;
+  to?: string;
+  useRegex?: boolean;
+  delimiter?: string;
+  index?: number;
 }
 
 // PreviewResult interface removed - RRN is now embedded in row data from backend
