@@ -137,6 +137,8 @@
                                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                     <mat-option value="text">Text</mat-option>
                                     <mat-option value="field">Field</mat-option>
+                                    <mat-option value="balance">Balance</mat-option>
+                                    <mat-option value="calculation">Calculation</mat-option>
                                     <mat-option value="template">Template</mat-option>
                                 </mat-select>
                             </div>
@@ -150,10 +152,53 @@
                                 <mat-select formControlName="field"
                                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                     <mat-option value="">Select field</mat-option>
-                                    <mat-option *ngFor="let option of headerFieldOptions" [value]="option.value">
-                                        {{ option.label }}
+                                    <mat-option *ngFor="let option of headerRegularFieldOptions" [value]="option.value" [matTooltip]="option.label" matTooltipPosition="right">
+                                        <span class="header-field-option-label">{{ option.label }}</span>
                                     </mat-option>
                                 </mat-select>
+                            </div>
+                            <div *ngIf="headerForm.get('type')?.value === 'balance'">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Balance</label>
+                                <mat-select formControlName="field"
+                                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                    <mat-option value="">Select balance</mat-option>
+                                    <mat-option *ngFor="let option of headerBalanceOptions" [value]="option.value" [matTooltip]="option.label" matTooltipPosition="right">
+                                        <span class="header-field-option-label">{{ option.label }}</span>
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <div *ngIf="headerForm.get('type')?.value === 'calculation'">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Calculation</label>
+                                <div class="min-h-[64px] w-full rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900">
+                                    <span *ngIf="!headerCalculationExpression" class="text-gray-400">
+                                        Click balance/value chips and operators to build expression
+                                    </span>
+                                    <span *ngIf="headerCalculationExpression">
+                                        {{ headerCalculationExpression }}
+                                    </span>
+                                </div>
+                                <input formControlName="value" type="hidden" [value]="headerCalculationExpression">
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                    <span class="text-xs text-gray-600">Operators:</span>
+                                    <button type="button" (click)="appendHeaderCalculationOperator('+')"
+                                        class="h-8 min-w-8 rounded border border-blue-300 bg-blue-50 px-2 text-sm font-semibold text-blue-800 hover:border-blue-500 hover:bg-blue-100">+</button>
+                                    <button type="button" (click)="appendHeaderCalculationOperator('-')"
+                                        class="h-8 min-w-8 rounded border border-blue-300 bg-blue-50 px-2 text-sm font-semibold text-blue-800 hover:border-blue-500 hover:bg-blue-100">-</button>
+                                    <button type="button" (click)="appendHeaderCalculationOperator('*')"
+                                        class="h-8 min-w-8 rounded border border-blue-300 bg-blue-50 px-2 text-sm font-semibold text-blue-800 hover:border-blue-500 hover:bg-blue-100">*</button>
+                                    <button type="button" (click)="appendHeaderCalculationOperator('/')"
+                                        class="h-8 min-w-8 rounded border border-blue-300 bg-blue-50 px-2 text-sm font-semibold text-blue-800 hover:border-blue-500 hover:bg-blue-100">/</button>
+                                    <button type="button" (click)="clearHeaderCalculation()"
+                                        class="h-8 rounded border border-red-200 bg-red-50 px-2 text-xs font-medium text-red-600 hover:bg-red-100">Clear</button>
+                                </div>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <button type="button" *ngFor="let option of headerCalculationOptions"
+                                        (mousedown)="onHeaderCalculationTokenMouseDown($event, option.value)"
+                                        (click)="appendHeaderCalculationToken(option.value)"
+                                        class="header-calc-chip rounded-md border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100">
+                                        {{ option.label }}
+                                    </button>
+                                </div>
                             </div>
                             <div *ngIf="headerForm.get('type')?.value === 'template'">
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Template</label>
@@ -174,9 +219,9 @@
                                     class="flex items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2 text-sm">
                                     <div class="text-gray-700">
                                         <span class="font-semibold">{{ row.label }}</span>
-                                        <span class="ml-2 text-xs text-gray-500">({{ row.type }})</span>
+                                        <span class="ml-2 text-xs text-gray-500">({{ getHeaderTypeDisplayLabel(row) }})</span>
                                         <span *ngIf="row.value" class="ml-2 text-xs text-gray-500">: {{ row.value }}</span>
-                                        <span *ngIf="row.field" class="ml-2 text-xs text-gray-500">: {{ row.field }}</span>
+                                        <span *ngIf="row.field" class="ml-2 text-xs text-gray-500">: {{ getHeaderFieldLabel(row.field) }}</span>
                                         <span *ngIf="row.template" class="ml-2 text-xs text-gray-500">: {{ row.template }}</span>
                                     </div>
                                     <button type="button" (click)="removeHeaderRow(i)"
