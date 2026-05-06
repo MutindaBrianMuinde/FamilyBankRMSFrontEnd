@@ -145,7 +145,7 @@ export class Inactivity implements OnDestroy {
     this.stopTokenRefresh();
 
     this.isWarning$.next(false);
-    this.timeUntilLogout$.next(0);
+    this.timeUntilLogout$.next(60);
     this.isActive$.next(true);
     this.isServiceStarted = false;
   }
@@ -221,7 +221,7 @@ export class Inactivity implements OnDestroy {
     this.isActive$.next(true);
     this.isWarning$.next(false);
     this.stopCountdown();
-    this.timeUntilLogout$.next(0);
+    this.timeUntilLogout$.next(60);
   }
 
   /**
@@ -254,7 +254,7 @@ export class Inactivity implements OnDestroy {
     console.log('[Idle Service] Session extended by user');
     this.isWarning$.next(false);
     this.stopCountdown();
-    this.timeUntilLogout$.next(0);
+    this.timeUntilLogout$.next(60);
     this.idle.watch();
     this.refreshTokenSilently();   // also reschedules
   }
