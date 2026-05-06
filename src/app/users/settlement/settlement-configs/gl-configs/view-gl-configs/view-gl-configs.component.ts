@@ -4,6 +4,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-gl-configs',
@@ -12,6 +13,7 @@ import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-de
   standalone: false
 })
 export class ViewGlConfigsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   glConfig!: any;
@@ -77,7 +79,8 @@ export class ViewGlConfigsComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
-        onClick: () => this.editConfig()
+        permission: this.permissionsReference.EDIT_SETTLEMENT_GL,
+        onClick: () => this.editConfig(),
       }
     ];
 

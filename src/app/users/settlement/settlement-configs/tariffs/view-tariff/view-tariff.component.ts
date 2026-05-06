@@ -5,6 +5,7 @@ import { SettlementService } from '../../../services/settlement-service';
 import { Subject } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { AddTariffComponent } from '../add-tariff/add-tariff.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-tariff',
@@ -13,6 +14,7 @@ import { AddTariffComponent } from '../add-tariff/add-tariff.component';
   styleUrl: './view-tariff.component.sass',
 })
 export class ViewTariffComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   tariff: any;
@@ -75,7 +77,8 @@ export class ViewTariffComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
-        onClick: () => this.editTariff()
+        permission: this.permissionsReference.EDIT_RATE_MAINTANANCE,
+        onClick: () => this.editTariff(),
       }
     ];
 

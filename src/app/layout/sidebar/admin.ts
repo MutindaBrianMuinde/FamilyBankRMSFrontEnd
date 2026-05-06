@@ -186,7 +186,8 @@ const admin = [
       permissions.VIEW_FILE_SOURCE,
       permissions.DELETE_FILE_SOURCE,
       permissions.APPROVE_FILE_SOURCE,
-      permissions.REJECT_FILE_SOURCE
+      permissions.REJECT_FILE_SOURCE,
+      permissions.DOWNLOAD_FILE_SOURCE
     ],
 
     submenu: [],

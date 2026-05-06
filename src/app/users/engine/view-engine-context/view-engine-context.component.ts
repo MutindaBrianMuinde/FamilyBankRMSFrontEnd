@@ -7,7 +7,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
-import { Row } from 'jspdf-autotable';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-engine-context',
@@ -16,6 +16,7 @@ import { Row } from 'jspdf-autotable';
   styleUrl: './view-engine-context.component.sass',
 })
 export class ViewEngineContextComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   loading = true;
 
@@ -114,6 +115,7 @@ export class ViewEngineContextComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_ENGINE_CONTEXT,
         onClick: () => this.editEngine(this.engine.id)
       }
     ];
@@ -135,6 +137,7 @@ export class ViewEngineContextComponent {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_MODULE_TYPE,
             onClick: (row: any) => this.router.navigate(["/admin/configurations/module-types/view", row.id]),
           }
         ]
