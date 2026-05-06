@@ -347,6 +347,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         colIndex: colIndex,
         format: col.format,
         mandatory: col.mandatory,
+        startPosition: col.startPosition,
+        endPosition: col.endPosition,
+        defaultValue: col.defaultValue,
+        type: col.type,
+        header: col.header
       };
     });
 
@@ -4090,8 +4095,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           colIndex: colIndex,
           format: col.format,
           mandatory: col.mandatory,
-          startPosition: startPosition,
-          endPosition: endPosition,
+          startPosition: col.startPosition != null ? col.startPosition : null,
+          endPosition: col.endPosition != null ? col.endPosition : null,
           type: col.type,
           header: col.header,
           // XML-specific fields
@@ -4893,6 +4898,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           extractionType: col.extractionType ?? "element",
           attributeName: col.attributeName ?? "", // Keep for reference
           defaultValue: col.defaultValue ?? "",
+          advancedType: (col.startPosition != null || col.endPosition != null || (col.defaultValue && col.defaultValue.trim() !== "")) ? "start-end" : "none"
         };
       });
 
@@ -4913,6 +4919,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         extractionType: "element" as const,
         attributeName: "",
         defaultValue: "",
+        advancedType: "none"
       }));
 
       if (missingColumns.length) {
@@ -6964,6 +6971,7 @@ interface ColumnMapping extends ColumnField {
   extractionType?: "element" | "attribute" | "mixed";
   attributeName?: string;
   defaultValue?: string;
+  advancedType?: string;
 }
 
 interface XMLTreeNode {
