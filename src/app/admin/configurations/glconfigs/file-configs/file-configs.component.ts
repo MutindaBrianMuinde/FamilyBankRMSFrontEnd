@@ -90,7 +90,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   currentPage = 0;
   pageSize = 10;
   sortBy = "id";
-  sortDirection = "asc";
+  sortDirection = "desc";
 
   constructor(
     public dialog: MatDialog,

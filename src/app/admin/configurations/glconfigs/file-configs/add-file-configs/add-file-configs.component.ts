@@ -9,6 +9,8 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { MatDialog } from "@angular/material/dialog";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 export enum FileType {
   CORE = "CORE",
@@ -112,11 +114,10 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
-    private snackBar: MatSnackBar,
+    private dialog: MatDialog,
   ) {
     this.configForm = this.createForm();
   }
@@ -285,7 +286,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
     this.matchingService
-      .getAllGlMaintenances(0, 1000, "id", "asc")
+      .getAllGlMaintenances(0, 1000, "id", "desc")
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$),
@@ -490,12 +491,31 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   }
 
   // Navigation
-  onClose(): void {
-    this.router.navigate(["/admin/configurations/file-configs"]);
-  }
-
   onCancel(): void {
-    this.router.navigate(["/admin/configurations/file-configs"]);
+    if (this.configForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/file-configs"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/configurations/file-configs"]);
+    }
   }
 
   //Utilities

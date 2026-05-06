@@ -114,7 +114,7 @@ export class MatchingConfigurationsService {
       .set('page', '0')
       .set('size', '1000')
       .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('direction', 'desc');
 
     return this.http.get<any>(this.matchingApiUrl, { params }).pipe(
       map(res => {
@@ -177,7 +177,7 @@ export class MatchingConfigurationsService {
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
-    direction: string = 'asc'
+    direction: string = 'desc'
   ): Observable<ModuleType[]> {
     const params = new HttpParams()
       .set('page', page.toString())

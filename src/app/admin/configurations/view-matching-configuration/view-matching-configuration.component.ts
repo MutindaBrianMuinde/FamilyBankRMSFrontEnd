@@ -43,7 +43,7 @@ export class ViewMatchingConfigurationComponent {
   page = 0;
   size = 10;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   dataSource!: MatTableDataSource<any>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;

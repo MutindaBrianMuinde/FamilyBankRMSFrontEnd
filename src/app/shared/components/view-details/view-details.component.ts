@@ -46,7 +46,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() rightColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
 
   @Input() entityName?: string;
-  @Input() showSearch = true;
+  @Input() showSearch = false;
   @Input() entityStatus?: string | boolean | number;
   @Input() entityImage?: string;
   @Input() entityActions?: { label: string; icon: string; permission?: Permission; onClick: () => void }[] = [];
@@ -61,6 +61,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   searchText: string = '';
 
   @Output() search = new EventEmitter<string>();
+  @Output() tabSearch = new EventEmitter<{ tabIndex: number; searchText: string }>();
   @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
 
   activeTabIndex = 0;
@@ -115,12 +116,16 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   }
 
   onSearch(): void {
+    this.pageIndex = 0;
+    // Emit both general search and tab-specific search
     this.search.emit(this.searchText);
+    this.tabSearch.emit({ tabIndex: this.activeTabIndex, searchText: this.searchText });
   }
 
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+    this.tabSearch.emit({ tabIndex: this.activeTabIndex, searchText: '' });
   }
 
   get totalPages(): number[] {

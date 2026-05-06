@@ -10,6 +10,8 @@ import { access } from 'fs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 @Component({
   selector: 'app-manage-access-policy',
   standalone: false,
@@ -33,7 +35,7 @@ export class ManageAccessPolicyComponent {
   //Pagination & Sorting
   page: number = 0;
   size: number = 10;
-  direction: string = 'asc';
+  direction: string = 'desc';
   sortBy: string = 'id';
 
   permissionTableColumns: any[] = [
@@ -50,6 +52,7 @@ export class ManageAccessPolicyComponent {
     private cdr: ChangeDetectorRef,
     private route: ActivatedRoute,
     private snackbar: SnackbarService,
+    private dialog: MatDialog,
     private router: Router
   ) {
     this.accessPolicyForm = this.formBuilder.group({
@@ -310,7 +313,30 @@ patchNewModulesIfAllSelected() {
   }
 
   //Back to View All Policies
-  onCancel() {
-    this.router.navigate(['/admin/access-policies/view'])
+  onCancel(): void {
+    if (this.accessPolicyForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/access-policies/view"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/access-policies/view"]);
+    }
   }
 }

@@ -3120,6 +3120,126 @@
                               />
                             </div>
                           </div>
+
+                          <!-- Post-Extraction Transforms -->
+                          <div class="mt-2">
+                            <div
+                              class="flex items-center justify-between mb-1.5"
+                            >
+                              <label
+                                class="block text-xs font-medium text-gray-600"
+                                >Post-Extraction Transforms
+                                <span class="text-gray-400 font-normal"
+                                  >(optional)</span
+                                ></label
+                              >
+                              <button
+                                type="button"
+                                (click)="
+                                  newRule.transforms = newRule.transforms || [];
+                                  newRule.transforms.push({
+                                    type: 'replace',
+                                    from: '',
+                                    to: '',
+                                    useRegex: false,
+                                  })
+                                "
+                                class="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition-colors"
+                              >
+                                <i
+                                  class="material-icons-two-tone text-sm leading-none"
+                                  >add</i
+                                >
+                                Add Transform
+                              </button>
+                            </div>
+                            <div
+                              *ngIf="
+                                newRule.transforms &&
+                                newRule.transforms.length > 0
+                              "
+                              class="space-y-2"
+                            >
+                              <div
+                                *ngFor="
+                                  let tf of newRule.transforms;
+                                  let ti = index
+                                "
+                                class="flex flex-wrap items-start gap-2 p-2 bg-gray-50 border border-gray-200 rounded-lg"
+                              >
+                                <!-- Type selector -->
+                                <div class="flex-shrink-0">
+                                  <mat-select
+                                    [(ngModel)]="tf.type"
+                                    class="text-xs border border-gray-300 rounded bg-white"
+                                    style="min-width: 110px"
+                                  >
+                                    <mat-option value="replace"
+                                      >replace</mat-option
+                                    >
+                                    <mat-option value="split">split</mat-option>
+                                    <mat-option value="trim">trim</mat-option>
+                                    <mat-option value="uppercase"
+                                      >uppercase</mat-option
+                                    >
+                                    <mat-option value="lowercase"
+                                      >lowercase</mat-option
+                                    >
+                                  </mat-select>
+                                </div>
+                                <!-- replace fields -->
+                                <ng-container *ngIf="tf.type === 'replace'">
+                                  <input
+                                    [(ngModel)]="tf.from"
+                                    placeholder="find"
+                                    class="flex-1 min-w-0 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                  <input
+                                    [(ngModel)]="tf.to"
+                                    placeholder="replace with"
+                                    class="flex-1 min-w-0 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                  <label
+                                    class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap"
+                                    title="Treat 'find' as a regex pattern (removes all matches instead of just the first)"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      [(ngModel)]="tf.useRegex"
+                                      class="rounded"
+                                    />
+                                    regex
+                                  </label>
+                                </ng-container>
+                                <!-- split fields -->
+                                <ng-container *ngIf="tf.type === 'split'">
+                                  <input
+                                    [(ngModel)]="tf.delimiter"
+                                    placeholder="delimiter"
+                                    class="flex-1 min-w-0 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                  <input
+                                    [(ngModel)]="tf.index"
+                                    type="number"
+                                    placeholder="index (0-based)"
+                                    class="w-28 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                </ng-container>
+                                <!-- delete button -->
+                                <button
+                                  type="button"
+                                  (click)="newRule.transforms!.splice(ti, 1)"
+                                  class="ml-auto flex-shrink-0 p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                  title="Remove transform"
+                                >
+                                  <i
+                                    class="material-icons-two-tone text-sm leading-none"
+                                    >delete</i
+                                  >
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
                         <!-- Substring -->

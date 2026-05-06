@@ -29,7 +29,7 @@ export class AccountDetailsComponent {
   page: number = 0;
   size: number = 10;
   sortBy: string = "";
-  direction: string = "asc";
+  direction: string = "desc";
 
   subsidiaries: any[] = [];
   isLoading = true;
@@ -70,7 +70,7 @@ export class AccountDetailsComponent {
   loadAuditsForUser(date: string): void {
     if (!this.user?.email) return;
 
-    this._auditService.getAllByDate(date, 0, 1000, 'id', 'asc')
+    this._auditService.getAllByDate(date, 0, 1000, 'id', 'desc')
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {

@@ -36,7 +36,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   page = 0;
   size = 1000;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   headerTitle = 'Subsidiary Details';
   headerSubtitle = 'View subsidiary configuration';
