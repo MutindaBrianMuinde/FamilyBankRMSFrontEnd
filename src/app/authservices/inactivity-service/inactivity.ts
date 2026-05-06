@@ -1,9 +1,8 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { DEFAULT_INTERRUPTSOURCES, Idle } from '@ng-idle/core';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AuthService } from 'src/app/core/service/auth.service';
-import { Router } from '@angular/router';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 interface TokenResponse {
   accessToken: string;
@@ -20,32 +19,28 @@ interface DecodedToken {
 export class Inactivity implements OnDestroy {
   // Configuration (all in seconds)
   private config = {
-    idleTime: 1 * 60,           // 1 minutes inactivity → warning
-    timeoutDuration: 30,         // 30 seconds to logout after warning
-    refreshBuffer: 60,           // Refresh 60 seconds before token expiry
+    idleTime: 1 * 60,
+    timeoutDuration: 60,
   };
 
   // Public observables for UI
   public isWarning$ = new BehaviorSubject<boolean>(false);
-  public timeUntilLogout$ = new BehaviorSubject<number>(0);
+  public timeUntilLogout$ = new BehaviorSubject<number>(60);
   public isActive$ = new BehaviorSubject<boolean>(true);
 
   // Internal
-  private destroy$ = new Subject<void>();
+  private destroy$: Subject<void> = new Subject<void>();
   private countdownInterval: any;
-  private refreshTimer: any;               // New: proactive refresh timer
+  private refreshTimer: any;
+  private refreshSub: Subscription | null = null;
   private isServiceStarted = false;
-  wasActiveDuringWarning: boolean;
-  warningTimer: any;
-  warningTime: number;
-  decisionTime: number;
-  lifeTime: number;
-  lastActivityTime = Date.now();
+  private warningTime: number;
+  private decisionTime: number;
+  private lifeTime: number;
 
   constructor(
     private idle: Idle,
     private authService: AuthService,
-    private router: Router,
     private tokenStorageService: TokenStorageService,
   ) { }
 
@@ -61,8 +56,8 @@ export class Inactivity implements OnDestroy {
 
       this.lifeTime = exp - iat;
 
-      this.warningTime = Math.max(0, this.lifeTime - 120);
-      this.decisionTime = Math.max(0, this.lifeTime - 60);
+      this.warningTime = Math.max(0, this.lifeTime - 75);
+      this.decisionTime = Math.max(0, this.lifeTime - 15);
 
       //Set idle time as duration from exp-iat-120s
       this.config.idleTime = this.warningTime;
@@ -141,12 +136,16 @@ export class Inactivity implements OnDestroy {
     if (!this.isServiceStarted) return;
 
     console.log('[Idle Service] Stopping idle detection');
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.destroy$ = new Subject<void>();
+
     this.idle.stop();
     this.stopCountdown();
-    this.stopTokenRefresh();       // ← New
+    this.stopTokenRefresh();
 
     this.isWarning$.next(false);
-    this.timeUntilLogout$.next(0);
+    this.timeUntilLogout$.next(60);
     this.isActive$.next(true);
     this.isServiceStarted = false;
   }
@@ -159,23 +158,9 @@ export class Inactivity implements OnDestroy {
     this.stopTokenRefresh();
     this.setConfigs(); // Recalculate timers based on current token
     
-    // ⏱ WARNING TIMER
-    setTimeout(() => {
-      if (!this.isActive$.value) {
-        console.log('[Idle Service] User idle → showing warning');
-        this.wasActiveDuringWarning = false;
-        this.isWarning$.next(true);
-        this.startCountdown();
-      }
-    }, this.warningTime * 1000);
-
     // ⏱ DECISION TIMER
     this.refreshTimer = setTimeout(() => {
       console.log('[Idle Service] Decision point reached');
-      const now = Date.now();
-      const secondsSinceLastActivity = (now - this.lastActivityTime) / 1000;
-
-
       if (this.isActive$.value) {
         console.log('[Idle Service] User was active → refreshing token');
         this.refreshTokenSilently();
@@ -192,10 +177,9 @@ export class Inactivity implements OnDestroy {
       clearTimeout(this.refreshTimer);
       this.refreshTimer = null;
     }
-
-    if (this.warningTimer) {
-      clearTimeout(this.warningTimer);
-      this.warningTimer = null;
+    if (this.refreshSub) {
+      this.refreshSub.unsubscribe();
+      this.refreshSub = null;
     }
   }
 
@@ -203,7 +187,8 @@ export class Inactivity implements OnDestroy {
    * Refresh token and immediately reschedule using the NEW token
    */
   private refreshTokenSilently(): void {
-    this.authService.refreshToken().subscribe({
+    this.refreshSub?.unsubscribe();
+    this.refreshSub = this.authService.refreshToken().subscribe({
       next: (res: TokenResponse) => {
         console.log('Token refresh successful, new expiry:', res);
         this.tokenStorageService.saveToken(res.accessToken);
@@ -234,21 +219,16 @@ export class Inactivity implements OnDestroy {
   private onUserActive(): void {
     console.log('[Idle Service] User activity detected');
     this.isActive$.next(true);
-
-    // Track last activity
-    this.lastActivityTime = Date.now();
-    if (this.isWarning$.value) {
-      this.wasActiveDuringWarning = true;
-    }
     this.isWarning$.next(false);
     this.stopCountdown();
-    this.timeUntilLogout$.next(0);
+    this.timeUntilLogout$.next(60);
   }
 
   /**
    * Start Countdown
    */
   private startCountdown(): void {
+    this.stopCountdown();
     let remainingTime = (this.decisionTime - this.warningTime) * 1000;
     this.countdownInterval = setInterval(() => {
       remainingTime -= 1000;
@@ -274,7 +254,7 @@ export class Inactivity implements OnDestroy {
     console.log('[Idle Service] Session extended by user');
     this.isWarning$.next(false);
     this.stopCountdown();
-    this.timeUntilLogout$.next(0);
+    this.timeUntilLogout$.next(60);
     this.idle.watch();
     this.refreshTokenSilently();   // also reschedules
   }
@@ -300,8 +280,6 @@ export class Inactivity implements OnDestroy {
    * Cleanup
    */
   ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
     this.stop();
   }
 }
