@@ -19,7 +19,7 @@
       </mat-select>
     </div>
     <div class="filter process-type" *ngIf="filterConfig.filterByGlAccount">
-      <mat-select formControlName="glAccount" placeholder="Select GL Account">
+      <mat-select formControlName="glAccount" (click)="checkGlAccountsOnClick()" placeholder="Select GL Account">
         <mat-option *ngFor="let gl of glAccounts" [value]="gl.glName">
           {{ gl.glName }} ({{ gl.glNumber }})
         </mat-option>

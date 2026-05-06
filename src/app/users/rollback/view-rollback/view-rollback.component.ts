@@ -8,6 +8,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from '../../services/service.service';
 import { AddRollbackComponent } from '../add-rollback/add-rollback.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-rollback',
@@ -16,6 +17,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
   styleUrl: './view-rollback.component.sass',
 })
 export class ViewRollbackComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   loading = true;
 
@@ -189,6 +191,7 @@ export class ViewRollbackComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_ROLLBACK,
         onClick: () => this.editRollback()
       }
     ];
@@ -210,6 +213,7 @@ export class ViewRollbackComponent {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.EDIT_GL_MAINTENANCE,
             onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
           }
         ]

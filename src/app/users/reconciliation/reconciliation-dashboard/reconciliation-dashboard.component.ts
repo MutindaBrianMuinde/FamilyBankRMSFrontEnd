@@ -1583,6 +1583,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found for this recon type');
+    }
+  }
+
   updateSearch(event: any[], status: string) {
     const [page, size, value] = event;
     this.currentSearchValue = value?.trim() || '';
