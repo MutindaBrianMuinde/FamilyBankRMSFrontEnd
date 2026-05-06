@@ -134,6 +134,23 @@
                         {{ tabs[activeTabIndex].label }}
                     </h4>
                 </div>
+
+                <div *ngIf="showSearch" class="inbuilt-search  rounded-xl mx-4 mb-2 px-3 gap-4 flex justify-between">
+                    <div class="relative w-full max-w-[600px]">
+                        <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
+                            class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-black-400 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
+
+                        <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
+                            <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
+                        </div>
+
+                        <button *ngIf="searchText" (click)="clearSearch()"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+                            aria-label="Clear search">
+                            <mat-icon class="text-base leading-none">close</mat-icon>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- Table -->
@@ -255,18 +272,29 @@
                     Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
                 </span>
 
-                <div class="flex items-center gap-1">
-                    <button (click)="prevPage()" [disabled]="pageIndex === 0"
-                        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                        ‹
-                    </button>
-                    <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                        {{ pageIndex + 1 }}
-                    </span>
-                    <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
-                        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                        ›
-                    </button>
+                <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+                    <div class="flex items-center gap-2 text-gray-500">
+                        <span class="whitespace-nowrap">Items per page:</span>
+                        <mat-select [(ngModel)]="rowsPerPage" (selectionChange)="setRowsPerPage(rowsPerPage)"
+                        class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+                        style="font-family: Inter, Helvetica, Arial, sans-serif" panelClass="custom-mat-select-panel">
+                        <mat-option *ngFor="let size of rowsPerPageOptions" [value]="size">{{ size }}</mat-option>
+                        </mat-select>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button (click)="prevPage()" [disabled]="pageIndex === 0"
+                            class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                            ‹
+                        </button>
+                        <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+                            {{ pageIndex + 1 }}
+                        </span>
+                        <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
+                            class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                            ›
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

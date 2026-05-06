@@ -1290,7 +1290,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
     this.matchingService
-      .getAllModuleTypes(0, 1000, "id", "asc")
+      .getAllModuleTypes(0, 1000, "id", "desc")
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
@@ -1319,7 +1319,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   private loadGlMaintenances(): void {
     this.loadingGlMaintenances = true;
     this.matchingService
-      .getAllGlMaintenances(0, 1000, 'id', 'asc') // ← start with 'id'
+      .getAllGlMaintenances(0, 1000, 'id', 'desc') // ← start with 'id'
       .pipe(finalize(() => (this.loadingGlMaintenances = false)))
       .subscribe({
         next: (data) => {

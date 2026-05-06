@@ -93,13 +93,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       remarks: ['']
     });
 
-    // ✅ VALIDATIONS
+    // VALIDATIONS
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'UPDATE') {
+      this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
@@ -109,7 +110,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     this.rollbackForm.updateValueAndValidity();
 
-    // ✅ PATCH DATA (IMPORTANT FOR VERIFY)
+    // PATCH DATA (IMPORTANT FOR VERIFY)
     if (this.dialogData?.rollback) {
       const data = this.dialogData.rollback;
 
@@ -147,7 +148,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('direction', 'desc');
 
     this.rollbackservice.fetchModules(params, true).pipe(
       finalize(() => {
@@ -170,6 +171,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         // For UPDATE/VERIFY actions, find and set the selected module
         if (this.selectedRollback?.moduleTypeId && this.actionType !== 'ADD') {
           this.selectedModule = this.modules.find(m => m.id === this.selectedRollback.moduleTypeId) || null;
+
+          // After setting selected module, update session validators for UPDATE action
+          if (this.actionType === 'UPDATE' && this.selectedModule) {
+            if (this.selectedModule.hasSessions) {
+              this.rollbackForm.get('sessionId')?.setValidators([Validators.required]);
+            } else {
+              this.rollbackForm.get('sessionId')?.clearValidators();
+            }
+            this.rollbackForm.get('sessionId')?.updateValueAndValidity();
+          }
         }
 
         this.loading = false;
@@ -265,7 +276,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           : this.rollbackservice.createSettlementRollback(rollbackData);
         this.handleRequest(request$);
       } else {
-        const request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
+        const request$ = this.rollbackservice.updateRollback(formValue.id, rollbackData);
         this.handleRequest(request$);
       }
       return;

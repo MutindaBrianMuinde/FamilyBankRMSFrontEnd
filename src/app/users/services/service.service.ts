@@ -259,7 +259,7 @@ export class ServiceService {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request-settlement-rollback`, body);
   }
 
-  updateRollback(id: number, body: { reason: string }) {
+  updateRollback(id: number, body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
     return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
   }
 
@@ -286,7 +286,7 @@ export class ServiceService {
 
 
 
-  //HTTUM Services
+  //Upload File Services
   postHttum(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/httum/post`;
     return this._http.post<any>(API_URL, {}, { params });
@@ -376,7 +376,7 @@ export class ServiceService {
 
 
 
-  //HTTUM Config Services
+  //Upload File Config Services
   createHTTUMConfig(postDetails: any) {
     const API_URL = `${environment.baseUrl}/api/httum-config`;
     const headers = new HttpHeaders().set("Accept", "application/json");

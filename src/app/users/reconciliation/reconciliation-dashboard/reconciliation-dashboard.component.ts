@@ -4,7 +4,7 @@ import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { firstValueFrom, take, takeUntil } from 'rxjs';
+import { finalize, firstValueFrom, Subject, take, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -104,6 +104,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   });
 
   isLoading: boolean = true;
+  loadingRecon = false;
+  loadingModules = false;
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -268,6 +270,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reconType: string | undefined;
   moduleName: string | undefined;
   reconDate: string | undefined;
+
+  private destroy$ = new Subject<void>();
 
   constructor(
     private router: Router,
@@ -575,6 +579,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.sessions = [];
     this.moduleTypes = [];
     this.resetUIForNewSelection();
+    this.buildCards();
+    this.setDefaultCards();
+    this.runPostReconLoad();
 
     // Reload modules filtered by this recon type
     const enumKey = this.getReconTypeEnumKey(value);
@@ -582,7 +589,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   initReconDate(proceedOnFileMiss: boolean = false): void {
-    this.isLoading = true;
+    this.loadingRecon = true;
 
     if (this.moduleMode === 'multi-gl') {
       this.onMultiGLTabChange('Reconciliation');
@@ -594,7 +601,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
     if (selectedModule?.hasSessions && !sessionId) {
-      this.isLoading = false;
+      this.loadingRecon = false;
       this.snackbar.alertError(
         `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
       );
@@ -624,7 +631,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.reconService.initReconDate(body).subscribe({
       next: (response: any) => {
-        this.isLoading = false;
+        this.loadingRecon = false;
 
         // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
@@ -640,7 +647,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       },
       error: (err) => {
-        this.isLoading = false;
+        this.loadingRecon = false;
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
@@ -1539,13 +1546,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (this.moduleTypeName === '') {
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
-    this.isLoading = true;
+    this.loadingModules = true;
 
     let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', "id")
-      .set('direction', "asc");
+      .set('direction', "desc");
 
     if (reconType) {
       params = params.set('reconType', reconType);
@@ -1553,7 +1560,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     this.reconService
-      .fetchModules(params, true)
+      .fetchModules(params, true).pipe(finalize(() => {
+        this.loadingModules = false;
+      }),
+      takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || [])
@@ -1583,6 +1593,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.isLoading = false;
         }
       });
+  }
+
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found for this recon type');
+    }
   }
 
   updateSearch(event: any[], status: string) {

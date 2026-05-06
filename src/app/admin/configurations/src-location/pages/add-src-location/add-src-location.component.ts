@@ -84,6 +84,7 @@ interface FileSourceData {
 interface ReconFileConfig {
   id: number;
   fileName: string;
+  glMaintenanceName: string;
 }
 
 @Component({
@@ -586,6 +587,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           this.reconFileConfigs = configs.map((config: any) => ({
             id: config.id,
             fileName: config.fileName,
+            glMaintenanceName: config.glMaintenanceName,
           }));
         },
         error: (error: any) => {
@@ -705,6 +707,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             : `${sourceType} Source created successfully!`;
 
           this.snackbar.showNotification(successMessage, 'snackbar-success');
+          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
 
           // AUTO-OPEN MOVE FILES DIALOG for all source types
           // setTimeout(() => {
@@ -892,6 +895,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             this.reconFileConfigs = configs.map((c: any) => ({
               id: c.id,
               fileName: c.fileName,
+              glMaintenanceName: c.glMaintenanceName,
             }));
             patchForm();
           },

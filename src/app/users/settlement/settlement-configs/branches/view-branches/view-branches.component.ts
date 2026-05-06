@@ -4,6 +4,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SettlementService } from '../../../services/settlement-service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-branches',
@@ -12,6 +13,7 @@ import { SettlementService } from '../../../services/settlement-service';
   standalone: false
 })
 export class ViewBranchesComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   branch!: any;
@@ -118,6 +120,7 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
       {
         label:   'Edit',
         icon:    'edit.svg',
+        permission: this.permissionsReference.EDIT_BRANCH_CONFIG,
         onClick: () => this.editBranch(),
       }
     ];

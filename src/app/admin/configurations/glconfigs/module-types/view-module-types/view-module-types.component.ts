@@ -75,7 +75,7 @@ export class ViewModuleTypesComponent {
       module: this.configService.getModuleTypeById(id),
       gls: this.configService.getAllGLAccounts(),
       matching: this.matchingService.getAll(),
-      statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'asc')
+      statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'desc')
     }).pipe(takeUntil(this.subject))
       .subscribe({
         next: ({ module, gls, matching, statuses }) => {

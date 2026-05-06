@@ -592,6 +592,101 @@
                 placeholder="Enter total columns count"
               />
             </div>
+
+            <!-- Excel Sheet Configuration — only for .xlsx/.xls files -->
+            <div *ngIf="isExcelFileType()" class="col-span-2">
+              <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <label class="block text-sm font-semibold text-gray-700"
+                      >Data Sheet Indexes</label
+                    >
+                    <p class="text-xs text-gray-500 mt-0.5">
+                      Specify which sheet(s) to read transaction data from. All
+                      sheets must share the same column structure.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="addDataSheet()"
+                    class="flex items-center gap-1 px-3 py-1.5 bg-[#00A5E4] text-white text-xs font-medium rounded-md hover:bg-[#2A5CAA] transition-colors"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 4v16m8-8H4"
+                      />
+                    </svg>
+                    Add Sheet
+                  </button>
+                </div>
+                <div class="space-y-2">
+                  <div
+                    *ngFor="
+                      let idx of basicConfig.dataSheetIndexes;
+                      let i = index;
+                      trackBy: trackByIndex
+                    "
+                    class="flex items-center gap-3"
+                  >
+                    <span class="text-xs text-gray-500 w-16 flex-shrink-0"
+                      >Sheet {{ i + 1 }}</span
+                    >
+                    <input
+                      type="number"
+                      min="0"
+                      [ngModel]="basicConfig.dataSheetIndexes[i]"
+                      (ngModelChange)="
+                        basicConfig.dataSheetIndexes[i] = +$event;
+                        triggerAutosave()
+                      "
+                      class="w-28 px-3 py-1.5 text-sm text-gray-900 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="0"
+                    />
+                    <button
+                      *ngIf="basicConfig.dataSheetIndexes.length > 1"
+                      type="button"
+                      (click)="removeDataSheet(i)"
+                      class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      title="Remove sheet"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                    </button>
+                    <span
+                      *ngIf="basicConfig.dataSheetIndexes.length === 1"
+                      class="text-xs text-gray-400 italic"
+                      >At least one sheet required</span
+                    >
+                  </div>
+                </div>
+                <p class="mt-3 text-xs text-blue-700 bg-blue-100 rounded p-2">
+                  <strong>Note:</strong> Sheet index is zero-based (0 = first
+                  sheet, 1 = second sheet). All specified sheets must have
+                  identical column structures.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div
@@ -3025,6 +3120,126 @@
                               />
                             </div>
                           </div>
+
+                          <!-- Post-Extraction Transforms -->
+                          <div class="mt-2">
+                            <div
+                              class="flex items-center justify-between mb-1.5"
+                            >
+                              <label
+                                class="block text-xs font-medium text-gray-600"
+                                >Post-Extraction Transforms
+                                <span class="text-gray-400 font-normal"
+                                  >(optional)</span
+                                ></label
+                              >
+                              <button
+                                type="button"
+                                (click)="
+                                  newRule.transforms = newRule.transforms || [];
+                                  newRule.transforms.push({
+                                    type: 'replace',
+                                    from: '',
+                                    to: '',
+                                    useRegex: false,
+                                  })
+                                "
+                                class="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition-colors"
+                              >
+                                <i
+                                  class="material-icons-two-tone text-sm leading-none"
+                                  >add</i
+                                >
+                                Add Transform
+                              </button>
+                            </div>
+                            <div
+                              *ngIf="
+                                newRule.transforms &&
+                                newRule.transforms.length > 0
+                              "
+                              class="space-y-2"
+                            >
+                              <div
+                                *ngFor="
+                                  let tf of newRule.transforms;
+                                  let ti = index
+                                "
+                                class="flex flex-wrap items-start gap-2 p-2 bg-gray-50 border border-gray-200 rounded-lg"
+                              >
+                                <!-- Type selector -->
+                                <div class="flex-shrink-0">
+                                  <mat-select
+                                    [(ngModel)]="tf.type"
+                                    class="text-xs border border-gray-300 rounded bg-white"
+                                    style="min-width: 110px"
+                                  >
+                                    <mat-option value="replace"
+                                      >replace</mat-option
+                                    >
+                                    <mat-option value="split">split</mat-option>
+                                    <mat-option value="trim">trim</mat-option>
+                                    <mat-option value="uppercase"
+                                      >uppercase</mat-option
+                                    >
+                                    <mat-option value="lowercase"
+                                      >lowercase</mat-option
+                                    >
+                                  </mat-select>
+                                </div>
+                                <!-- replace fields -->
+                                <ng-container *ngIf="tf.type === 'replace'">
+                                  <input
+                                    [(ngModel)]="tf.from"
+                                    placeholder="find"
+                                    class="flex-1 min-w-0 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                  <input
+                                    [(ngModel)]="tf.to"
+                                    placeholder="replace with"
+                                    class="flex-1 min-w-0 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                  <label
+                                    class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap"
+                                    title="Treat 'find' as a regex pattern (removes all matches instead of just the first)"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      [(ngModel)]="tf.useRegex"
+                                      class="rounded"
+                                    />
+                                    regex
+                                  </label>
+                                </ng-container>
+                                <!-- split fields -->
+                                <ng-container *ngIf="tf.type === 'split'">
+                                  <input
+                                    [(ngModel)]="tf.delimiter"
+                                    placeholder="delimiter"
+                                    class="flex-1 min-w-0 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                  <input
+                                    [(ngModel)]="tf.index"
+                                    type="number"
+                                    placeholder="index (0-based)"
+                                    class="w-28 px-2 py-1 text-xs text-gray-900 bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  />
+                                </ng-container>
+                                <!-- delete button -->
+                                <button
+                                  type="button"
+                                  (click)="newRule.transforms!.splice(ti, 1)"
+                                  class="ml-auto flex-shrink-0 p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                  title="Remove transform"
+                                >
+                                  <i
+                                    class="material-icons-two-tone text-sm leading-none"
+                                    >delete</i
+                                  >
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
                         <!-- Substring -->
@@ -3893,6 +4108,105 @@
           </div>
 
           <div *ngIf="balanceConfig.enabled">
+            <!-- Excel Balance Sheet Configuration -->
+            <div
+              *ngIf="isExcelFileType()"
+              class="mb-6 bg-amber-50 border border-amber-200 rounded-lg p-4"
+            >
+              <div class="flex items-center gap-2 mb-3">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5 text-amber-600 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
+                  />
+                </svg>
+                <span class="text-sm font-semibold text-gray-800"
+                  >Balance Sheet Configuration</span
+                >
+              </div>
+              <p class="text-xs text-gray-600 mb-3">
+                If your balances are on a different sheet from your transaction
+                data, specify that sheet index here. Leave blank to use the same
+                sheet as data (sheet index 0).
+              </p>
+              <div class="flex items-end gap-4">
+                <div>
+                  <label
+                    class="block text-xs font-medium mb-1"
+                    [ngClass]="
+                      isExcelFileType() &&
+                      (balanceConfig.balanceSheetIndex === null ||
+                        balanceConfig.balanceSheetIndex === undefined ||
+                        balanceConfig.balanceSheetIndex < 0)
+                        ? 'text-red-600'
+                        : 'text-gray-600'
+                    "
+                    >Balance Sheet Index
+                    <span *ngIf="isExcelFileType()" class="text-red-500 ml-0.5"
+                      >*</span
+                    >
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    #bsiInput="ngModel"
+                    name="balanceSheetIndex"
+                    [(ngModel)]="balanceConfig.balanceSheetIndex"
+                    (ngModelChange)="triggerAutosave()"
+                    [required]="isExcelFileType()"
+                    [ngClass]="{
+                      'border-red-400 focus:ring-red-400 focus:border-red-400':
+                        isExcelFileType() &&
+                        (balanceConfig.balanceSheetIndex === null ||
+                          balanceConfig.balanceSheetIndex === undefined ||
+                          balanceConfig.balanceSheetIndex < 0),
+                      'border-gray-300 focus:ring-blue-500 focus:border-blue-500':
+                        !(
+                          isExcelFileType() &&
+                          (balanceConfig.balanceSheetIndex === null ||
+                            balanceConfig.balanceSheetIndex === undefined ||
+                            balanceConfig.balanceSheetIndex < 0)
+                        ),
+                    }"
+                    class="w-32 px-3 py-2 text-sm text-gray-900 border rounded-lg"
+                    placeholder="e.g. 0"
+                  />
+                  <p
+                    *ngIf="
+                      isExcelFileType() &&
+                      (balanceConfig.balanceSheetIndex === null ||
+                        balanceConfig.balanceSheetIndex === undefined)
+                    "
+                    class="text-xs text-red-600 mt-1"
+                  >
+                    Required for Excel files
+                  </p>
+                  <p
+                    *ngIf="
+                      isExcelFileType() &&
+                      balanceConfig.balanceSheetIndex !== null &&
+                      balanceConfig.balanceSheetIndex !== undefined &&
+                      balanceConfig.balanceSheetIndex < 0
+                    "
+                    class="text-xs text-red-600 mt-1"
+                  >
+                    Must be 0 or greater
+                  </p>
+                </div>
+                <p class="text-xs text-amber-700 pb-2">
+                  0 = first sheet, 1 = second sheet, etc.
+                </p>
+              </div>
+            </div>
+
             <!-- Closing Balance Configuration (Mandatory) -->
             <div class="mb-6 border border-gray-300 rounded-lg p-4 bg-white">
               <div class="flex items-center justify-between mb-4">

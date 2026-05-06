@@ -25,9 +25,9 @@ export class DashboardFilterComponent {
   };
 
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   subsidiaries: any[] = [];
   moduleTypes: any[] = [];
@@ -102,7 +102,7 @@ export class DashboardFilterComponent {
     page: number = 0,
     size: number = 50,
     sortBy: string = "",
-    direction: string = "asc",
+    direction: string = "desc",
   ) {
     this.isLoading = true;
 
@@ -159,7 +159,7 @@ export class DashboardFilterComponent {
   loadGLAccounts(): void {
     this.isLoading = true;
 
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc').subscribe({
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc').subscribe({
       next: (res) => {
         const allGLAccounts = res || [];
         this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
@@ -207,6 +207,12 @@ export class DashboardFilterComponent {
     } else {
       // If module not found or has no GL accounts, show empty
       this.glAccounts = [];
+    }
+  }
+
+  checkGlAccountsOnClick() {
+    if (this.glAccounts.length === 0) {
+      this.snackbar.alertError('No GL accounts found for this module type');
     }
   }
 }
