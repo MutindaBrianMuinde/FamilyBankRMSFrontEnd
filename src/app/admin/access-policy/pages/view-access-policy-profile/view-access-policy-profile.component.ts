@@ -8,6 +8,7 @@ import { ViewDetailsComponent } from 'src/app/shared/components/view-details/vie
 import { identity } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 
 export interface ViewColumn {
@@ -39,7 +40,7 @@ export interface ViewTab<T = any> {
   styleUrl: './view-access-policy-profile.component.scss',
 })
 export class ViewAccessPolicyProfileComponent {
-
+  protected readonly permissionsReference = PermissionsReference;
   loading: boolean = false
   accessPolicy: any;
   headerTitle: string = 'Access Policy  Details'
@@ -54,7 +55,7 @@ export class ViewAccessPolicyProfileComponent {
 
   page: number = 0;
   size: number = 10;
-  direction: string = 'asc';
+  direction: string = 'desc';
   sortBy: string = 'id';
 
   // Track search text for each tab
@@ -253,7 +254,14 @@ export class ViewAccessPolicyProfileComponent {
     ]
 
     this.entityActions = [
-      { label: 'Edit', icon: 'edit.svg', onClick: () => { this.editAccessPolicy(accessPolicy?.policyDetails?.id) } },
+      { 
+        label: 'Edit', 
+        icon: 'edit.svg', 
+        permission: this.permissionsReference.EDIT_POLICY,
+        onClick: () => { 
+          this.editAccessPolicy(accessPolicy?.policyDetails?.id) 
+        } 
+      },
     ]
 
     this.tabs = [

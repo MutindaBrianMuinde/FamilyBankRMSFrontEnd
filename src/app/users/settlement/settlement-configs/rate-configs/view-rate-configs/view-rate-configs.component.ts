@@ -5,6 +5,7 @@ import { SettlementService } from '../../../services/settlement-service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { RateConfig } from '../add-rate-configs/add-rate-configs.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-rate-configs',
@@ -12,6 +13,7 @@ import { RateConfig } from '../add-rate-configs/add-rate-configs.component';
   standalone: false
 })
 export class ViewRateConfigsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   rateConfig!: RateConfig;
@@ -76,6 +78,7 @@ export class ViewRateConfigsComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_RATES_CONFIG,
         onClick: () => this.editConfig()
       }
     ];

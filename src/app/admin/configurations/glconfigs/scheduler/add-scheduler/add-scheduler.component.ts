@@ -3,6 +3,8 @@ import { FormGroup, UntypedFormBuilder, UntypedFormGroup, Validators } from '@an
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfigshandlerService } from '../../services/configshandler.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 export enum ScheduleType {
   EMAIL = "EMAIL",
@@ -46,7 +48,7 @@ export class AddSchedulerComponent {
   scheduleTypes = Object.values(ScheduleType);
   sourceLocations: any[] = [];
   showApiConfiguration = false;
-  isLoading = true;
+  isLoading = false;
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isEditMode = false;
@@ -55,6 +57,7 @@ export class AddSchedulerComponent {
   constructor(
     private fb: UntypedFormBuilder,
     private router: Router,
+    private dialog: MatDialog,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
@@ -141,6 +144,12 @@ export class AddSchedulerComponent {
   }
 
   onSubmit(): void {
+    console.log('FORM VALUE:', this.mainForm.value);
+  console.log('VALID:', this.mainForm.valid);
+  console.log('scheduleType errors:', this.mainForm.get('scheduleType')?.errors);
+  console.log('sourceLocationId errors:', this.mainForm.get('sourceLocationId')?.errors);
+  console.log('frequency errors:', this.mainForm.get('frequency')?.errors);
+  console.log('inputTime errors:', this.mainForm.get('inputTime')?.errors);
     if (this.mainForm.invalid) {
       this.mainForm.markAllAsTouched();
       return;
@@ -178,6 +187,27 @@ export class AddSchedulerComponent {
   }
 
   onCancel(): void {
-    this.router.navigate(['/admin/configurations/file-scheduler']);
+    if (this.mainForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message: "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/file-scheduler"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/configurations/file-scheduler"]);
+    }
   }
 }

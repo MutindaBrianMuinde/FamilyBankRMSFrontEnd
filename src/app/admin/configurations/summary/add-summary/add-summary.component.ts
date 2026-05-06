@@ -32,6 +32,8 @@ const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'reconDate', label: 'Date' },
     { field: 'tranDate', label: 'Transaction Date' },
     { field: 'valueDate', label: 'Value Date' },
+    { field: 'glName', label: 'GL Name' },
+    { field: 'glCurrency', label: 'GL Currency' },
     { field: 'rrn', label: 'Ref No' },
     { field: 'refNum', label: 'Reference' },
     { field: 'tranId', label: 'Transaction ID' },
@@ -165,14 +167,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedSummaryDisplayColumnTemplate: string = '';
     headerRows: Array<{ label: string; type: string; value?: string; field?: string; template?: string }> = [];
     headerForm: FormGroup;
+    headerCalculationExpression: string = '';
     headerOrientation: 'HORIZONTAL' | 'VERTICAL' = 'HORIZONTAL';
-    headerFieldOptions: Array<{ label: string; value: string }> = [
+    headerFieldOptions: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [
         { label: 'Recon Date', value: 'reconDate' },
         { label: 'GL Number', value: 'glNumber' },
         { label: 'GL Name', value: 'glName' },
         { label: 'Module Name', value: 'moduleName' },
         { label: 'Statement Account', value: 'statementAccount' },
         { label: 'Currency', value: 'transactionCurrency' }
+    ].map((option) => ({ ...option, kind: 'field' as const }));
+    headerRegularFieldOptionsList: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [];
+    headerCalculationOptionsList: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [];
+    headerCalculationTokenOptionsList: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [];
+    headerBalanceOptionsList: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [
+        { label: 'Closing Balance (Source)', value: 'balance_closing_balance_source', kind: 'balance' },
+        { label: 'Closing Balance (Destination)', value: 'balance_closing_balance_destination', kind: 'balance' },
+        { label: 'Opening Balance (Source)', value: 'balance_opening_balance_source', kind: 'balance' },
+        { label: 'Opening Balance (Destination)', value: 'balance_opening_balance_destination', kind: 'balance' }
     ];
 
     availableStatusColumnOptions: Array<{ field: string; label: string }> = [...DEFAULT_STATUS_COLUMN_OPTIONS];
@@ -446,7 +458,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadModuleTypes(): void {
         this.moduleTypesLoading = true;
-        this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
+        this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
             next: (types) => {
                 this.moduleTypes = types;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
@@ -464,7 +476,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadGlMaintenances(): void {
         this.glsLoading = true;
-        this.matchingService.getAllGlMaintenances(0, 2000, "id", "asc").subscribe({
+        this.matchingService.getAllGlMaintenances(0, 2000, "id", "desc").subscribe({
             next: (gls) => {
                 this.allGlMaintenances = gls || [];
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
@@ -951,6 +963,95 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
             this.availableSources.push(c.computed_name);
         });
+        this.refreshHeaderFieldOptions();
+    }
+
+    private refreshHeaderFieldOptions(): void {
+        const staticOptions: Array<{ label: string; value: string; kind: 'field' }> = [
+            { label: 'Recon Date', value: 'reconDate', kind: 'field' },
+            { label: 'GL Number', value: 'glNumber', kind: 'field' },
+            { label: 'GL Name', value: 'glName', kind: 'field' },
+            { label: 'Module Name', value: 'moduleName', kind: 'field' },
+            { label: 'Statement Account', value: 'statementAccount', kind: 'field' },
+            { label: 'Currency', value: 'transactionCurrency', kind: 'field' }
+        ];
+
+        const dynamicOptions = (this.availableSources || [])
+            .filter((source) => !!(source || '').trim())
+            .map((source) => this.buildHeaderSourceOption(source));
+
+        const byValue = new Map<string, { label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }>();
+        [...staticOptions, ...dynamicOptions].forEach((option) => {
+            if (!byValue.has(option.value)) {
+                byValue.set(option.value, option);
+            }
+        });
+
+        this.headerFieldOptions = Array.from(byValue.values());
+        this.headerRegularFieldOptionsList = this.headerFieldOptions.filter((option) => option.kind === 'field' || option.kind === 'status');
+        this.headerCalculationOptionsList = this.headerFieldOptions.filter((option) => option.kind === 'calculation');
+        this.refreshHeaderCalculationTokenOptions();
+    }
+
+    getHeaderFieldLabel(value?: string): string {
+        if (!value) return '';
+        const option = this.headerFieldOptions.find((item) => item.value === value);
+        return option?.label || this.formatSource(value);
+    }
+
+    get headerRegularFieldOptions(): Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> {
+        return this.headerRegularFieldOptionsList;
+    }
+
+    get headerBalanceOptions(): Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> {
+        return this.headerBalanceOptionsList;
+    }
+
+    get headerCalculationOptions(): Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> {
+        return this.headerCalculationTokenOptionsList;
+    }
+
+    get selectedHeaderBalanceTokens(): string[] {
+        const configuredBalances = this.balances
+            .map((balance) => this.getBalanceSourceKey(balance))
+            .filter((key) => !!key && key.startsWith('balance_'));
+        const headerBalanceRows = (this.headerRows || [])
+            .map((row) => (row?.field || '').trim())
+            .filter((field) => field.startsWith('balance_'));
+
+        return Array.from(new Set([...configuredBalances, ...headerBalanceRows]));
+    }
+
+    private refreshHeaderCalculationTokenOptions(): void {
+        this.headerCalculationTokenOptionsList = this.selectedHeaderBalanceTokens.map((token) => ({
+            label: this.formatSource(token),
+            value: token,
+            kind: 'balance' as const
+        }));
+    }
+
+    private buildHeaderSourceOption(source: string): { label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' } {
+        const metadata = this.parseBalanceSourceMetadata(source);
+        const baseKey = metadata.baseKey || source;
+        if (baseKey.startsWith('balance_')) {
+            return {
+                value: source,
+                label: this.formatSource(baseKey),
+                kind: 'balance'
+            };
+        }
+        if (baseKey.startsWith('status_')) {
+            return {
+                value: source,
+                label: this.formatSource(baseKey),
+                kind: 'status'
+            };
+        }
+        return {
+            value: source,
+            label: source,
+            kind: 'calculation'
+        };
     }
 
     private parseBalanceSourceMetadata(source: string): { baseKey: string; tag: string; type: string } {
@@ -1482,8 +1583,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     onCancel(): void {
-        this.clearDraft();
-        this.router.navigate(['/admin/configurations/summary']);
+        if (this.step1Form.dirty || this.calculationForm.dirty || this.balanceForm.dirty || this.headerForm.dirty || 
+            this.statusForm.dirty || this.balances.length > 0 || this.statuses.length > 0 || 
+            this.calculations.length > 0 || this.headerRows.length > 0) {
+            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+                disableClose: true,
+                width: "520px",
+                maxWidth: "90vw",
+                panelClass: "app-confirm-dialog",
+                data: {
+                    title: "Unsaved Changes",
+                    message: "You have unsaved changes. If you leave now, your changes will be lost.",
+                    confirmText: "Leave",
+                    cancelText: "Stay",
+                },
+            });
+        
+            dialogRef.afterClosed().subscribe((confirmed) => {
+                if (confirmed) {
+                    this.router.navigate(["/admin/configurations/summary"]);
+                }
+            });
+        } else {
+            this.router.navigate(["/admin/configurations/summary"]);
+        }
     }
 
     private updateCustomBalanceValidators(type: string): void {
@@ -1756,6 +1879,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const formValue = this.headerForm.value;
         const type = formValue.type;
+        console.log('[HeaderCalc] addHeaderRow called', {
+            type,
+            formValue,
+            headerCalculationExpression: this.headerCalculationExpression
+        });
         const newRow: any = {
             label: (formValue.label || '').trim(),
             type
@@ -1763,25 +1891,120 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (type === 'text') {
             newRow.value = (formValue.value || '').trim();
-        } else if (type === 'field') {
-            newRow.field = formValue.field;
+        } else if (type === 'field' || type === 'balance' || type === 'calculation') {
+            if (type === 'calculation') {
+                newRow.type = 'calculation';
+                newRow.value = (this.headerCalculationExpression || '').trim();
+            } else {
+                // Persist as backend-supported "field" while keeping UI-specific type intent.
+                newRow.type = 'field';
+                newRow.field = formValue.field;
+            }
         } else if (type === 'template') {
             newRow.template = (formValue.template || '').trim();
         }
 
-        if (!newRow.label || (type === 'text' && !newRow.value) || (type === 'field' && !newRow.field) || (type === 'template' && !newRow.template)) {
+        if (
+            !newRow.label ||
+            (type === 'text' && !newRow.value) ||
+            ((type === 'field' || type === 'balance') && !newRow.field) ||
+            (type === 'calculation' && !newRow.value) ||
+            (type === 'template' && !newRow.template)
+        ) {
             this.notificationService.alertError('Fill all required header fields');
             return;
         }
 
         this.headerRows = [...this.headerRows, newRow];
         this.headerForm.reset({ label: '', type: 'text', value: '', field: '', template: '' });
+        this.headerCalculationExpression = '';
+        this.refreshHeaderCalculationTokenOptions();
         this.saveDraft();
+    }
+
+    appendHeaderCalculationToken(token: string): void {
+        const normalizedToken = (token || '').toString().trim();
+        if (!normalizedToken) {
+            console.log('[HeaderCalc] Ignored empty token click', { token });
+            return;
+        }
+        const isOperatorToken = this.isHeaderCalcOperator(normalizedToken);
+        const currentTokens = (this.headerCalculationExpression || '').trim().split(/\s+/).filter(Boolean);
+        const lastToken = currentTokens.length > 0 ? currentTokens[currentTokens.length - 1] : '';
+        const lastIsOperator = this.isHeaderCalcOperator(lastToken);
+
+        if (currentTokens.length === 0 && isOperatorToken) {
+            this.notificationService.alertError('Expression cannot start with an operator');
+            return;
+        }
+
+        if (isOperatorToken && lastIsOperator) {
+            this.notificationService.alertError('Add a value before adding another operator');
+            return;
+        }
+
+        if (!isOperatorToken && currentTokens.length > 0 && !lastIsOperator) {
+            this.notificationService.alertError('Add an operator before adding another value');
+            return;
+        }
+
+        console.log('[HeaderCalc] Token click', {
+            token: normalizedToken,
+            before: this.headerCalculationExpression
+        });
+        const current = (this.headerCalculationExpression || '').trim();
+        this.headerCalculationExpression = current ? `${current} ${normalizedToken}` : normalizedToken;
+        this.headerForm.get('value')?.setValue(this.headerCalculationExpression, { emitEvent: false });
+        console.log('[HeaderCalc] Expression updated', {
+            after: this.headerCalculationExpression
+        });
+        this.cdr.detectChanges();
+    }
+
+    private isHeaderCalcOperator(token: string): boolean {
+        return ['+', '-', '*', '/'].includes((token || '').trim());
+    }
+
+    onHeaderCalculationTokenClick(event: Event, token: string): void {
+        event.preventDefault();
+        event.stopPropagation();
+        console.log('[HeaderCalc] onHeaderCalculationTokenClick fired', { token, eventType: event?.type });
+        this.appendHeaderCalculationToken(token);
+    }
+
+    onHeaderCalculationTokenMouseDown(event: MouseEvent, token: string): void {
+        event.preventDefault();
+        event.stopPropagation();
+        console.log('[HeaderCalc] onHeaderCalculationTokenMouseDown fired', { token, eventType: event?.type });
+    }
+
+    appendHeaderCalculationOperator(operator: string): void {
+        console.log('[HeaderCalc] Operator click', { operator });
+        this.appendHeaderCalculationToken(operator);
+    }
+
+    clearHeaderCalculation(): void {
+        console.log('[HeaderCalc] Clear clicked', { before: this.headerCalculationExpression });
+        this.headerCalculationExpression = '';
+        this.headerForm.get('value')?.setValue('', { emitEvent: false });
+        console.log('[HeaderCalc] Expression cleared');
+    }
+
+    getHeaderTypeDisplayLabel(row: { type: string; field?: string; template?: string }): string {
+        const type = (row?.type || '').toLowerCase();
+        if (type === 'field') {
+            const field = (row?.field || '').trim();
+            if (this.headerBalanceOptions.some((option) => option.value === field)) return 'balance';
+            if (this.headerCalculationTokenOptionsList.some((option) => option.value === field)) return 'calculation';
+            return 'field';
+        }
+        return type || 'field';
     }
 
     removeHeaderRow(index: number): void {
         this.headerRows.splice(index, 1);
         this.headerRows = [...this.headerRows];
+        this.refreshHeaderCalculationTokenOptions();
         this.saveDraft();
     }
 
@@ -1941,8 +2164,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     ? withSessionName
                     : [...withSessionName, { field: 'aging', label: 'Aging' }];
 
-                if (withComputedAging.length > 0) {
-                    this.availableStatusColumnOptions = withComputedAging;
+                const withGlName = withComputedAging.some((option) => option.field === 'glName')
+                    ? withComputedAging
+                    : [...withComputedAging, { field: 'glName', label: 'GL Name' }];
+
+                const withGlNumber = withGlName.some((option) => option.field === 'glNumber')
+                    ? withGlName
+                    : [...withGlName, { field: 'glNumber', label: 'GL Number' }];
+
+                const withGlCurrency = withGlNumber.some((option) => option.field === 'glCurrency')
+                    ? withGlNumber
+                    : [...withGlNumber, { field: 'glCurrency', label: 'GL Currency' }];
+
+                if (withGlCurrency.length > 0) {
+                    this.availableStatusColumnOptions = withGlCurrency;
                 }
             },
             error: () => {
@@ -2475,6 +2710,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 return;
             }
 
+            if (result.kind === 'section' && this.isMergedSectionSource(result.source) && !(result.outputName || '').trim()) {
+                this.notificationService.alertError('Output Name is required when combining multiple sections.');
+                return;
+            }
+
             this.calculationForm.patchValue(
                 { computed_name: result.outputName || '' },
                 { emitEvent: false }
@@ -2484,6 +2724,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.updateAvailableSources();
             this.saveDraft();
         });
+    }
+
+    private isMergedSectionSource(source: string): boolean {
+        return (source || '').trim().startsWith('section_merge::');
     }
 
     allowWorksheetDrop(event: DragEvent): void {

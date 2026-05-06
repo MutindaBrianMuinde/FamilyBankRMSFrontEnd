@@ -4,7 +4,6 @@ import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operato
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SettlementService } from "../../../services/settlement-service";
 import { MakerCheckerComponent } from "../maker-checker/maker-checker.component";

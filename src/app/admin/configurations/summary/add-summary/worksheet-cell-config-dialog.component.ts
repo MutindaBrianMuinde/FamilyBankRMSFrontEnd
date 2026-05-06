@@ -35,6 +35,7 @@ export class WorksheetCellConfigDialogComponent {
     source: string;
     formula: string;
     outputName: string;
+    sectionSources: string[] = [];
 
     constructor(
         private dialogRef: MatDialogRef<WorksheetCellConfigDialogComponent>,
@@ -44,6 +45,7 @@ export class WorksheetCellConfigDialogComponent {
         this.source = data.source || '';
         this.formula = data.formula || '';
         this.outputName = data.outputName || '';
+        this.sectionSources = this.decodeSectionSources(this.source);
     }
 
     get sourceOptions(): WorksheetCellConfigOption[] {
@@ -55,8 +57,11 @@ export class WorksheetCellConfigDialogComponent {
     }
 
     get canSave(): boolean {
-        if (this.kind === 'source' || this.kind === 'section') {
+        if (this.kind === 'source') {
             return !!this.source;
+        }
+        if (this.kind === 'section') {
+            return this.sectionSources.length > 0;
         }
         if (this.kind === 'formula') {
             const formula = (this.formula || '').trim();
@@ -71,6 +76,7 @@ export class WorksheetCellConfigDialogComponent {
             return;
         }
         this.source = '';
+        this.sectionSources = [];
     }
 
     onCancel(): void {
@@ -78,11 +84,33 @@ export class WorksheetCellConfigDialogComponent {
     }
 
     onConfirm(): void {
+        const sourceValue = this.kind === 'section'
+            ? this.encodeSectionSources(this.sectionSources)
+            : (this.source || '').trim();
+
         this.dialogRef.close({
             kind: this.kind,
-            source: (this.source || '').trim(),
+            source: sourceValue,
             formula: (this.formula || '').trim(),
             outputName: (this.outputName || '').trim()
         } as WorksheetCellConfigDialogResult);
+    }
+
+    private decodeSectionSources(source: string): string[] {
+        const raw = (source || '').trim();
+        if (!raw) return [];
+        if (raw.startsWith('section_merge::')) {
+            const merged = raw.substring('section_merge::'.length);
+            return merged.split('||').map((s) => s.trim()).filter(Boolean);
+        }
+        return [raw];
+    }
+
+    private encodeSectionSources(sources: string[]): string {
+        const selected = (sources || []).map((s) => (s || '').trim()).filter(Boolean);
+        if (selected.length <= 1) {
+            return selected[0] || '';
+        }
+        return `section_merge::${selected.join('||')}`;
     }
 }
