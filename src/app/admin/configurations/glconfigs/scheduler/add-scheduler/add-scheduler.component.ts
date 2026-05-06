@@ -46,7 +46,7 @@ export class AddSchedulerComponent {
   scheduleTypes = Object.values(ScheduleType);
   sourceLocations: any[] = [];
   showApiConfiguration = false;
-  isLoading = true;
+  isLoading = false;
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isEditMode = false;
@@ -141,6 +141,12 @@ export class AddSchedulerComponent {
   }
 
   onSubmit(): void {
+    console.log('FORM VALUE:', this.mainForm.value);
+  console.log('VALID:', this.mainForm.valid);
+  console.log('scheduleType errors:', this.mainForm.get('scheduleType')?.errors);
+  console.log('sourceLocationId errors:', this.mainForm.get('sourceLocationId')?.errors);
+  console.log('frequency errors:', this.mainForm.get('frequency')?.errors);
+  console.log('inputTime errors:', this.mainForm.get('inputTime')?.errors);
     if (this.mainForm.invalid) {
       this.mainForm.markAllAsTouched();
       return;
