@@ -54,8 +54,9 @@ interface ModuleType {
   statementAccountNumber: string | null;
   glMaintenances: any[],
   varianceCheck: boolean,
+  postVarianceCheck: boolean;
   hasSessions: boolean;
-  sessions: Session[]; 
+  sessions: Session[];
 }
 
 interface InitReconPayload {
@@ -187,7 +188,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
   varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glName','glNumber']; //From this list, append reconstatuses + Actions
+  reconTabColumns: string[] = ['glName', 'glNumber']; //From this list, append reconstatuses + Actions
   isSelecting: boolean;
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -225,7 +226,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     currentSourceClosingBal: 'Src. Closing Bal',
     sourceClosingBal: 'Src. Closing Bal',
     destinationClosingBal: 'Dest. Closing Bal',
-    currentDestinationClosingBal: 'Dest. Closing Bal', 
+    currentDestinationClosingBal: 'Dest. Closing Bal',
     netComputedVariance: 'Net Variance'
   };
 
@@ -455,7 +456,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = 0;
 
     //If Variance is selected while in single-gl Mode
-    if (tab === 'Variance') {
+    if (tab === 'Variance' || tab === 'Post Variance') {
       this.computeVariance();
       return;
     }
@@ -1382,47 +1383,57 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
-  rebuildTabs() {
-    if (this.selectedModuleType) {
-      if (this.moduleMode === 'single-gl') {
-        // Get all status names from the fetched statuses
-        const statusTabNames = this.statuses.map(status => status.name);
+ rebuildTabs() {
+  if (this.selectedModuleType) {
+    const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
+    const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
+    const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
 
-        // Check if exceptions status exists
-        const hasExceptions = statusTabNames.some(name =>
-          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
+    if (this.moduleMode === 'single-gl') {
+      // Get all status names from the fetched statuses
+      const statusTabNames = this.statuses.map(status => status.name);
+
+      // Check if exceptions status exists
+      const hasExceptions = statusTabNames.some(name =>
+        name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
+      );
+
+      // Build tabs: Default tabs + dynamically created status tabs
+      let tabs = [...this.defaultTabs];
+
+      // Add all status tabs (including exceptions)
+      tabs = [...tabs, ...statusTabNames];
+
+      // If exceptions exists, add "Pending Verification" tab after it
+      if (hasExceptions) {
+        const exceptionsIndex = tabs.findIndex(tab =>
+          tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
         );
 
-        // Build tabs: Default tabs + dynamically created status tabs
-        let tabs = [...this.defaultTabs];
-
-        // Add all status tabs (including exceptions)
-        tabs = [...tabs, ...statusTabNames];
-
-        // If exceptions exists, add "Pending Verification" tab after it
-        if (hasExceptions) {
-          const exceptionsIndex = tabs.findIndex(tab =>
-            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
-          );
-
-          if (exceptionsIndex !== -1) {
-            // Insert "Pending Verification" after the Exceptions tab
-            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
-          }
+        if (exceptionsIndex !== -1) {
+          // Insert "Pending Verification" after the Exceptions tab
+          tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
         }
-
-        // Add variance check if enabled && user has access
-        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
-          ['Variance', ...tabs] : tabs;
-
-      } else {
-        // Multi-gl mode
-        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
-          ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
+
+      // Add variance/post-variance tabs if enabled && user has access
+      this.allStatusTabs = [
+        ...(hasVariance ? ['Variance'] : []),
+        ...tabs,
+        ...(hasPostVariance ? ['Post Variance'] : []),
+      ];
+
+    } else {
+      // Multi-gl mode
+      this.allStatusTabs = [
+        ...(hasVariance ? ['Variance'] : []),
+        ...this.multiGLModuleTabs,
+        ...(hasPostVariance ? ['Post Variance'] : []),
+      ];
     }
-    this.changeDetector.detectChanges();
   }
+  this.changeDetector.detectChanges();
+}
 
   public resetUIForNewSelection(): void {
     this.tableData = [];
@@ -1476,7 +1487,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedSessionId = 0; // or undefined
 
     //Rest reconTabColumns when module changes
-    this.reconTabColumns = ['glName','glNumber']
+    this.reconTabColumns = ['glName', 'glNumber']
 
     // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
@@ -1560,13 +1571,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
-              currency: item.currency,    
+              currency: item.currency,
               glMaintenances: item.glMaintenances,
               varianceCheck: item.varianceCheck,
+              postVarianceCheck: item.postVarianceCheck,
               hasSessions: !!item.hasSessions,
               sessions: item.sessions?.map((s: any) => ({
                 id: s.id,
-                sessionName: s.sessionName, 
+                sessionName: s.sessionName,
                 sessionOrder: s.sessionOrder
               })) || []
             }));
@@ -1689,7 +1701,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconTable?.selection.clear();
     this.currentPage = 0;
 
-    if (this.selectedMultiGLTab === 'Variance') {
+    if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
       this.computeVariance();
     } else {
       this.getModuleGLs();
@@ -1761,19 +1773,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //If Module has StatementAccNumber & column doesn't exist yet, Create it 
-    if(this.selectedModuleType.statementAccountNumber !== null && !this.reconTabColumns.includes('stmtAcctNumber')){
-      this.reconTabColumns.push('stmtAcctNumber')
-    }
-
-    //If Module has varianceCheck, add Variance Columns only if they don't exist already
-    if(this.selectedModuleType.varianceCheck) {
-      if(!this.reconTabColumns.includes('netVariance')){
-        this.reconTabColumns  = [...this.reconTabColumns,'currency','sourceClosingBal','destinationClosingBal','netVariance']
+    if (this.selectedModuleType.varianceCheck) {
+      if (!this.reconTabColumns.includes('netVariance')) {
+        this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
       }
-
-    //Display Recon Summary
-    }else {
-      this.reconTabColumns = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount']
+    } else if (this.selectedModuleType.postVarianceCheck) {
+      if (!this.reconTabColumns.includes('netVariance')) {
+        this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
+      }
+    } else {
+      this.reconTabColumns = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount'];
     }
 
     this.updateColumns(this.reconTabColumns)
