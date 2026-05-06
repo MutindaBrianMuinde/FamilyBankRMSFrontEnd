@@ -54,5 +54,5 @@ Thumbs.db
 dist.zip
 
 # Environment files (local config — do not commit)
-src/environments/environment.ts
-src/environments/environment.prod.ts
+# src/environments/environment.ts
+# src/environments/environment.prod.ts
