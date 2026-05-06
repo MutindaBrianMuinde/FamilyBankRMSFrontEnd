@@ -1,9 +1,8 @@
-import { Component, computed, Signal, signal, Input, Inject, OnInit, Output, EventEmitter } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { CdkDragDrop, moveItemInArray, DragDropModule } from '@angular/cdk/drag-drop';
-import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { Component, computed, signal, Inject, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
-import { catchError, tap, throwError } from 'rxjs';
+import { throwError } from 'rxjs';
 
 @Component({
   selector: 'app-column-preference-modal',
@@ -12,18 +11,11 @@ import { catchError, tap, throwError } from 'rxjs';
   styleUrl: './column-preference-modal.component.scss',
 })
 export class ColumnPreferenceModalComponent implements OnInit {
-
-  //Event emitter
-  // @Output() columnsChanged = new EventEmitter<Set<any>>();
-
   constructor(
-    private tokenStorage: TokenStorageService,
     private reconService: ReconService,
     public dialogRef: MatDialogRef<ColumnPreferenceModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any
-  ) {
-
-  }
+  ) { }
 
   ngOnInit() {
     console.log("Dialog data received:", this.data);
@@ -37,8 +29,6 @@ export class ColumnPreferenceModalComponent implements OnInit {
   searchTerm: string = '';
   selectedColumns = signal<Set<string>>(new Set());
   isSaving = signal<boolean>(false);
-
-
 
   /** Derived list: selected first, unselected last (keeps order) */
   columns = computed(() => {
@@ -88,7 +78,6 @@ export class ColumnPreferenceModalComponent implements OnInit {
     this.data.allColumns = [...selected, ...unselected];
 
     this.selectedColumns.set(new Set(selected));
-
   }
 
   close() {
@@ -142,6 +131,4 @@ export class ColumnPreferenceModalComponent implements OnInit {
       this.selectedColumns().add(column);
     }
   }
-
-
 }

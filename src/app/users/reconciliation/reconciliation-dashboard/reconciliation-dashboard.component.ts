@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
-import { Location } from '@angular/common';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { finalize, firstValueFrom, Subject, take, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
@@ -20,6 +19,7 @@ import { VarianceProfileComponent } from '../variance-profile/variance-profile.c
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 
 const Permissions = PermissionsReference;
+
 interface Card {
   title: string;
   subTitle: string;
@@ -55,13 +55,13 @@ interface ModuleType {
   glMaintenances: any[],
   varianceCheck: boolean,
   hasSessions: boolean;
-  sessions: Session[]; // Always an array
+  sessions: Session[]; 
 }
 
 interface InitReconPayload {
   moduleTypeId: number;
   reconDate: string;
-  sessionId?: number; // optional
+  sessionId?: number;
 }
 
 interface ReconStatus {
@@ -282,7 +282,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
     private changeDetector: ChangeDetectorRef,
-    private location: Location,
     private accessControlService: AccessControlService,
   ) {
     super();
@@ -857,18 +856,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       )
 
       this.moduleStatuses = response?.entity?.data || [];
-      this.statuses = response?.entity?.data.map((item: any) => {
-        const normalized = this.normalizeStatus(item.statusName);
-        // Check if this is the exceptions status
-        if (item.statusName.toLowerCase() === 'exception' ||
-          item.statusName.toLowerCase() === 'exceptions') {
-          this.exceptionsStatusKey = item.statusName; // Store the original status name
-        }
-        return {
-          name: normalized,
-          key: normalized
-        };
-      });
+      this.statuses = response?.entity?.data.filter((statusClass: any) => statusClass.status === 'ACTIVE')
+        .map((item: any) => {
+          const normalized = this.normalizeStatus(item.statusName);
+          // Check if this is the exceptions status
+          if (item.statusName.toLowerCase() === 'exception' ||
+            item.statusName.toLowerCase() === 'exceptions') {
+            this.exceptionsStatusKey = item.statusName; // Store the original status name
+          }
+          return {
+            name: normalized,
+            key: normalized
+          };
+        });
       console.log("mmm:", this.moduleStatuses);
       console.log("Fetched statuses:", this.statuses);
     } catch (error) {
@@ -1566,7 +1566,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               hasSessions: !!item.hasSessions,
               sessions: item.sessions?.map((s: any) => ({
                 id: s.id,
-                sessionName: s.sessionName,   // ✅ Use sessionName
+                sessionName: s.sessionName, 
                 sessionOrder: s.sessionOrder
               })) || []
             }));
@@ -1596,7 +1596,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   searchGen(page, size, value: string, status) {
-    this.currentPage = page; // Ensure currentPage is updated
+    this.currentPage = page;
     this.pageSize = size;
 
     this.isLoading = true;

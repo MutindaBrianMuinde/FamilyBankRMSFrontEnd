@@ -227,53 +227,53 @@
             </div>
 
             <!-- When module does NOT have sessions - 2 columns (Module + Reason side by side) -->
-          <div *ngIf="!selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+            <div *ngIf="!selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Module Type*
+                  </label>
+
+                  <mat-select 
+                    formControlName="moduleTypeId"
+                    (selectionChange)="onModuleChange($event.value)"
+                    placeholder="Select Module Type"
+                    class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                    
+                    <mat-option *ngFor="let module of modules" [value]="module.id">
+                      {{ module.moduleName }}
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
+                  <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
+                    class="text-red-600 text-xs mt-1">
+                    Module Type is required
+                  </div>
+                </div>
+              </ng-container>
+
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">
-                  Module Type*
+                  Reason*
                 </label>
 
-                <mat-select 
-                  formControlName="moduleTypeId"
-                  (selectionChange)="onModuleChange($event.value)"
-                  placeholder="Select Module Type"
-                  class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                  
-                  <mat-option *ngFor="let module of modules" [value]="module.id">
-                    {{ module.moduleName }}
-                  </mat-option>
-                </mat-select>
-                <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
-                <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
+                <textarea formControlName="reason" placeholder="Enter Reason" rows="1" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
+                  text-gray-900 placeholder-gray-400 
+                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                  resize-y">
+                </textarea>
+
+                <div *ngIf="rollbackForm.get('reason')?.invalid && rollbackForm.get('reason')?.touched"
                   class="text-red-600 text-xs mt-1">
-                  Module Type is required
+                  <span *ngIf="rollbackForm.get('reason')?.hasError('required')">
+                    Reason is required
+                  </span>
+                  <span *ngIf="rollbackForm.get('reason')?.hasError('maxlength')">
+                    Maximum 500 characters allowed
+                  </span>
                 </div>
               </div>
-            </ng-container>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">
-                Reason*
-              </label>
-
-              <textarea formControlName="reason" placeholder="Enter Reason" rows="1" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
-                text-gray-900 placeholder-gray-400 
-                focus:ring-1 focus:ring-blue-500 focus:border-blue-500
-                resize-y">
-              </textarea>
-
-              <div *ngIf="rollbackForm.get('reason')?.invalid && rollbackForm.get('reason')?.touched"
-                class="text-red-600 text-xs mt-1">
-                <span *ngIf="rollbackForm.get('reason')?.hasError('required')">
-                  Reason is required
-                </span>
-                <span *ngIf="rollbackForm.get('reason')?.hasError('maxlength')">
-                  Maximum 500 characters allowed
-                </span>
-              </div>
             </div>
-          </div>
 
             <!-- Hidden reconDate field (automatically filled, not displayed) -->
             <input type="hidden" formControlName="reconDate">
