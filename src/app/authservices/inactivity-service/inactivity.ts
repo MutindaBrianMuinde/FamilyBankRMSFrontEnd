@@ -61,8 +61,8 @@ export class Inactivity implements OnDestroy {
 
       this.lifeTime = exp - iat;
 
-      this.warningTime = Math.max(0, this.lifeTime - 120);
-      this.decisionTime = Math.max(0, this.lifeTime - 60);
+      this.warningTime = Math.max(0, this.lifeTime - 75);
+      this.decisionTime = Math.max(0, this.lifeTime - 15);
 
       //Set idle time as duration from exp-iat-120s
       this.config.idleTime = this.warningTime;
@@ -159,16 +159,6 @@ export class Inactivity implements OnDestroy {
     this.stopTokenRefresh();
     this.setConfigs(); // Recalculate timers based on current token
     
-    // ⏱ WARNING TIMER
-    setTimeout(() => {
-      if (!this.isActive$.value) {
-        console.log('[Idle Service] User idle → showing warning');
-        this.wasActiveDuringWarning = false;
-        this.isWarning$.next(true);
-        this.startCountdown();
-      }
-    }, this.warningTime * 1000);
-
     // ⏱ DECISION TIMER
     this.refreshTimer = setTimeout(() => {
       console.log('[Idle Service] Decision point reached');
@@ -249,6 +239,7 @@ export class Inactivity implements OnDestroy {
    * Start Countdown
    */
   private startCountdown(): void {
+    this.stopCountdown();
     let remainingTime = (this.decisionTime - this.warningTime) * 1000;
     this.countdownInterval = setInterval(() => {
       remainingTime -= 1000;
