@@ -10,8 +10,6 @@ import {
   UntypedFormGroup,
   Validators,
 } from "@angular/forms";
-import { UserError } from "../../../../../shared/data/error";
-
 import { MatDialog } from "@angular/material/dialog";
 import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
 import { MatSort } from "@angular/material/sort";

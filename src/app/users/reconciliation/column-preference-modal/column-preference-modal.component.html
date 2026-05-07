@@ -1,5 +1,4 @@
 <div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
-
     <!-- Modal Header -->
     <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
         <div>
@@ -18,13 +17,14 @@
 
         <div class="relative flex items-center">
             <input type="text" matInput placeholder="Search columns..." [(ngModel)]="searchTerm" [matAutocomplete]="autoCompleteColumn" 
-                class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+            />
 
             <img src="assets/images/down-arrow.png" alt="Dropdown Arrow"
-                class="w-3 h-3 absolute right-3 pointer-events-none" />
+                class="w-3 h-3 absolute right-3 pointer-events-none" 
+            />
 
             <mat-autocomplete #autoCompleteColumn="matAutocomplete" (optionSelected)="selectColumn($event.option.value)">
-
                 <mat-option *ngFor="let column of filterColumns(searchTerm)" [value]="column" (click)="$event.stopPropagation()"
                     class="flex items-center justify-between border  bg-gray-50">
                     <div class="flex items-center gap-2">
@@ -34,7 +34,6 @@
                     <img src="assets/images/icons/{{ getIcon(column) }}" class="w-4 h-4 cursor-pointer"
                         (click)="$event.stopPropagation(); selectColumn(column)" />
                 </mat-option>
-
             </mat-autocomplete>
         </div>
     </div>
@@ -51,7 +50,8 @@
                 </div>
 
                 <img src="assets/images/icons/{{ getIcon(column) }}" class="w-4 h-4 cursor-pointer"
-                    (click)="selectColumn(column)" />
+                    (click)="selectColumn(column)" 
+                />
             </div>
         </cdk-drop-list>
     </div>
