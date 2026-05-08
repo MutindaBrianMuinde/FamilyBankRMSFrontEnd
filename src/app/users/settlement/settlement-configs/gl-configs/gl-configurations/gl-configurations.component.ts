@@ -53,16 +53,16 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
 
   baseColumns = [
     { label: "#", field: "index", width: "5ch" },
-    { label: "GL Account", field: "glAccount", width: "15ch" },
-    { label: "Config Type", field: "configType", width: "12ch" },
-    { label: "Module Type", field: "moduleTypeName", width: "12ch" },
+    { label: "GL Account", field: "glAccount", width: "10ch" },
+    { label: "Config Type", field: "configType", width: "8ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
     { label: "Currency", field: "currencyName", width: "10ch" },
     { label: "Subsidiary", field: "subsidiaryName", width: "12ch" }
   ];
 
   requestedByColumn = { label: "Requested By", field: "createdBy", width: "12ch" };
-  approvedByColumn = { label: "Approved By", field: "verifiedBy", width: "12ch" };
-  rejectionReasonColumn = { label: "Rejection Reason", field: "reason", width: "20ch" };
+  approvedByColumn = { label: "Approved By", field: "verifiedBy", width: "8ch" };
+  rejectionReasonColumn = { label: "Rejection Reason", field: "reason", width: "8ch" };
   statusColumn = { label: "Status", field: "status", type: "badge", width: "12ch" };
 
   getActiveActions() {
@@ -110,6 +110,9 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
   pageSize = 10;
   sortField = "id";
   totalElements = 0;
+  totalApprovedCount = 0;
+  totalPendingCount = 0;
+  totalRejectedCount = 0;
   sortBy = "id";
   sortDirection = "desc";
 
@@ -117,19 +120,19 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
     {
       key: 'APPROVED',
       title: 'Approved Configs',
-      count: () => this.activeConfigs.length,
+      count: () => this.totalApprovedCount,
       icon: 'approved.svg'
     },
     {
       key: 'PENDING',
       title: 'Pending Approval',
-      count: () => this.pendingConfigs.length,
+      count: () => this.totalPendingCount,
       icon: 'pending.svg'
     },
     {
       key: 'REJECTED',
       title: 'Rejected Configs',
-      count: () => this.rejectedConfigs.length,
+      count: () => this.totalRejectedCount,
       icon: 'rejected.svg'
     }
   ];
@@ -168,11 +171,19 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
 
     requests[0].subscribe(res => { 
       this.activeConfigs = res.result?.data || res.content || []; 
-      this.totalElements =res?.result?.totalElements ?? res?.result?.totalItems ?? this.activeConfigs.length;
+      this.totalApprovedCount =res?.result?.totalElements ?? res?.result?.totalItems ?? this.activeConfigs.length;
       this.updateFilteredConfigs(); 
     });
-    requests[1].subscribe(res => { this.pendingConfigs = res.result?.data || res.content || []; this.updateFilteredConfigs(); });
-    requests[2].subscribe(res => { this.rejectedConfigs = res.result?.data || res.content || []; this.updateFilteredConfigs(); this.isLoading = false; });
+    requests[1].subscribe(res => { 
+      this.pendingConfigs = res.result?.data || res.content || []; 
+      this.totalPendingCount =res?.result?.totalElements ?? res?.result?.totalItems ?? this.pendingConfigs.length;
+      this.updateFilteredConfigs(); 
+    });
+    requests[2].subscribe(res => { 
+      this.rejectedConfigs = res.result?.data || res.content || [];
+      this.totalRejectedCount =res?.result?.totalElements ?? res?.result?.totalItems ?? this.rejectedConfigs.length; 
+      this.updateFilteredConfigs(); this.isLoading = false; 
+    });
   }
 
   onSearchConfigs(searchTerm?: string): void {
@@ -211,6 +222,10 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
         this.activeConfigs = data.filter((g: any) => g.approvalStatus === 'APPROVED');
         this.pendingConfigs = data.filter((g: any) => g.approvalStatus === 'PENDING');
         this.rejectedConfigs = data.filter((g: any) => g.approvalStatus === 'REJECTED');
+
+        this.totalApprovedCount = this.activeConfigs.length;
+        this.totalPendingCount = this.pendingConfigs.length;
+        this.totalRejectedCount = this.rejectedConfigs.length;
         
         this.updateFilteredConfigs();
         this.isLoading = false;
@@ -225,6 +240,19 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
 
   ngOnDestroy(): void {
     this.searchSubject.complete();
+  }
+
+  get totalItemsForSelectedStatus(): number {
+    switch (this.selectedApprovalStatus) {
+      case 'APPROVED':
+        return this.totalApprovedCount;
+      case 'PENDING':
+        return this.totalPendingCount;
+      case 'REJECTED':
+        return this.totalRejectedCount;
+      default:
+        return 0;
+    }
   }
 
   onApprovalStatusFilterChange(statusId: string): void {

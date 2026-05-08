@@ -63,8 +63,9 @@
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Source Code *</label>
               <input type="text" formControlName="sourceCode"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-              placeholder="Enter source code">
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                placeholder="Enter source code"
+              >
               <div *ngIf="httumForm.get('sourceCode')?.invalid && httumForm.get('sourceCode')?.touched"
                 class="text-red-600 text-xs mt-1">
                 <span *ngIf="httumForm.get('sourceCode')?.hasError('required')">Source Code is required</span>
@@ -77,7 +78,7 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Currency -->
-            <div>
+            <div *appHasPermission="[permissionsReference.VIEW_CURRENCY]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
               <mat-select formControlName="ccyCd" placeholder="Select Currency"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -96,8 +97,9 @@
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Code *</label>
               <input type="text" formControlName="txnCode"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-              placeholder="Enter transaction code">
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                placeholder="Enter transaction code"
+              >
               <div *ngIf="httumForm.get('txnCode')?.invalid && httumForm.get('txnCode')?.touched"
                 class="text-red-600 text-xs mt-1">
                 <span *ngIf="httumForm.get('txnCode')?.hasError('required')">Transaction Code is required</span>
@@ -155,11 +157,9 @@
                   placeholder="Select GL Account"
                   (selectionChange)="onGLSelect($event.value)"
                   class="w-full pr-10">
-
                   <mat-option *ngFor="let gl of glMaintenances" [value]="gl.glNumber">
                     {{ gl.glName }} ({{ gl.glNumber }})
                   </mat-option>
-
                 </mat-select>
                 <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GLs...</div>
 
@@ -187,11 +187,9 @@
                   placeholder="Select Column"
                   (selectionChange)="onColumnSelect($event.value)"
                   class="w-full pr-10">
-
                   <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
                     {{ col.headerName }} ({{ col.columnName }})
                   </mat-option>
-
                 </mat-select>
                 <div *ngIf="loadingColumns" class="text-blue-600 text-xs mt-1">Loading columns...</div>
 
@@ -243,7 +241,8 @@
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Entry Order *</label>
                   <input type="number" formControlName="entryOrder" readonly
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                  >
                 </div>
 
                 <!-- Entry Type -->
@@ -315,8 +314,9 @@
                   <div *ngIf="glEntryForm.get('amountSource')?.value === 'PERCENTAGE'">
                     <label class="block text-xs font-medium text-gray-600 mb-1">Percentage Value * (%)</label>
                     <input type="number" formControlName="percentageValue" min="0" max="100" step="0.01"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                    placeholder="Enter percentage">
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                      placeholder="Enter percentage"
+                    >
                     <div *ngIf="glEntryForm.get('percentageValue')?.invalid && glEntryForm.get('percentageValue')?.touched" 
                       class="text-red-600 text-xs mt-1">
                       <span *ngIf="glEntryForm.get('percentageValue')?.hasError('required')">Percentage value is required</span>
@@ -331,8 +331,9 @@
                   <div *ngIf="glEntryForm.get('amountSource')?.value === 'FIXED'">
                     <label class="block text-xs font-medium text-gray-600 mb-1">Fixed Amount *</label>
                     <input type="number" formControlName="fixedAmount" min="0"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                    placeholder="Enter fixed amount">
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                      placeholder="Enter fixed amount"
+                    >
                     <div *ngIf="glEntryForm.get('fixedAmount')?.invalid && glEntryForm.get('fixedAmount')?.touched" 
                       class="text-red-600 text-xs mt-1">
                       Fixed amount is required
@@ -424,8 +425,9 @@
                     <div>
                       <label class="block text-xs font-medium text-gray-600 mb-1">Separator</label>
                       <input type="text" formControlName="separator"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                      placeholder="Enter separator">
+                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                        placeholder="Enter separator"
+                      >
                       <div *ngIf="glEntryForm.get('narrationConfig.separator')?.invalid && glEntryForm.get('narrationConfig.separator')?.touched" 
                         class="text-red-600 text-xs mt-1">
                         Separator is required
@@ -437,12 +439,14 @@
                   <div class="flex items-end space-x-6">
                     <label class="flex items-center space-x-2 cursor-pointer">
                       <input type="checkbox" formControlName="useColumn"
-                      class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]"
+                      >
                       <span class="text-sm text-gray-700">Use Column in Narration</span>
                     </label>
                     <label class="flex items-center space-x-2 cursor-pointer">
                       <input type="checkbox" formControlName="useCustomText"
-                      class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]"
+                      >
                       <span class="text-sm text-gray-700">Use Custom Text in Narration</span>
                     </label>
                   </div>

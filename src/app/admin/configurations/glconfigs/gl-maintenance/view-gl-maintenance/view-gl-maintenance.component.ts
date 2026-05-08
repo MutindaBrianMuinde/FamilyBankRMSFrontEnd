@@ -295,6 +295,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
             onClick: (row: any) => this.viewRecon(row)
           }
         ]
@@ -313,6 +314,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_ROLLBACK,
             onClick: (row: any) => this.viewRollback(row)
           }
         ]

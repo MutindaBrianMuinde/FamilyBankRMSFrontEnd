@@ -149,7 +149,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
-
     this.rollbackservice.fetchModules(params, true).pipe(
       finalize(() => {
         this.loadingModules = false;
@@ -261,7 +260,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     // ADD / UPDATE
     // =========================
     if (this.actionType === 'ADD' || this.actionType === 'UPDATE') {
-
       const rollbackData: RollbackRequest = {
         moduleTypeId: formValue.moduleTypeId,
         reconDate: formValue.reconDate,
