@@ -212,6 +212,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'From', field: 'from' },
         { label: 'Include Pending', field: 'includePendingLabel' },
         { label: 'Include Charges', field: 'includeChargesLabel' },
+        { label: 'Charge Mode', field: 'chargeModeLabel' },
+        { label: 'Inline Charge Field', field: 'inlineChargeFieldLabel' },
         { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' }
     ];
     statusActions = [
@@ -254,6 +256,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             from: ['', Validators.required],
             includePending: [false],
             includeCharges: [false],
+            chargeMode: ['RELATED_TXN'],
+            inlineChargeField: [''],
             splitCreditsDebits: [false]
         });
 
@@ -861,6 +865,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     addStatus(): void {
         if (this.statusForm.invalid) return;
         const val = this.statusForm.value;
+        if (val.includeCharges && (val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' && !(val.inlineChargeField || '').trim()) {
+            this.notificationService.alertError('Select Inline Charge Field for Inline Column charge mode');
+            return;
+        }
         const canUpdateExisting = this.isEditingStatus && this.editedStatusIndex > -1;
 
         // Duplicate Check
@@ -869,6 +877,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s.from === val.from &&
             !!s.includePending === !!val.includePending &&
             !!s.includeCharges === !!val.includeCharges &&
+            (s.chargeMode || 'RELATED_TXN') === (val.chargeMode || 'RELATED_TXN') &&
+            (s.inlineChargeField || '') === (val.inlineChargeField || '') &&
             !!s.splitCreditsDebits === !!val.splitCreditsDebits &&
             (!canUpdateExisting || idx !== this.editedStatusIndex)
         );
@@ -884,6 +894,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusName: selected ? selected.statusName : 'Unknown',
             includePendingLabel: val.includePending ? 'Yes' : 'No',
             includeChargesLabel: val.includeCharges ? 'Yes' : 'No',
+            chargeModeLabel: val.includeCharges ? ((val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
+            inlineChargeFieldLabel: val.includeCharges && (val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
+                ? (val.inlineChargeField || 'N/A')
+                : 'N/A',
             splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No'
         };
 
@@ -901,7 +915,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.statuses = [...this.statuses, item];
         }
         this.updateAvailableSources();
-        this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false, splitCreditsDebits: false });
+        this.statusForm.reset({
+            statusId: '',
+            from: '',
+            includePending: false,
+            includeCharges: false,
+            chargeMode: 'RELATED_TXN',
+            inlineChargeField: '',
+            splitCreditsDebits: false
+        });
         this.saveDraft();
     }
 
@@ -916,6 +938,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
             includePending: !!item?.includePending,
             includeCharges: !!item?.includeCharges,
+            chargeMode: item?.chargeMode || 'RELATED_TXN',
+            inlineChargeField: item?.inlineChargeField || '',
             splitCreditsDebits: !!item?.splitCreditsDebits
         });
     }
@@ -1825,9 +1849,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
             includeCharges: !!status?.includeCharges,
+            chargeMode: status?.chargeMode || 'RELATED_TXN',
+            inlineChargeField: status?.inlineChargeField || '',
             splitCreditsDebits: !!status?.splitCreditsDebits,
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
             includeChargesLabel: status?.includeCharges ? 'Yes' : 'No',
+            chargeModeLabel: status?.includeCharges ? ((status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
+            inlineChargeFieldLabel: status?.includeCharges && (status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
+                ? (status?.inlineChargeField || 'N/A')
+                : 'N/A',
             splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No'
         }));
     }
