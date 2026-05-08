@@ -300,7 +300,28 @@ private loadCurrencies(): void {
 
   // ---------------- NAVIGATION ----------------
   onCancel(): void {
-    this.navigateBack();
+    if (this.participantForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message: "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.navigateBack();
+        }
+      });
+    } else {
+      this.navigateBack();
+    }
   }
 
   private navigateBack(): void {

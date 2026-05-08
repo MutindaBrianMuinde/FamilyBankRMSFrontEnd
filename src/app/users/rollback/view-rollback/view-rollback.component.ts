@@ -221,11 +221,11 @@ export class ViewRollbackComponent {
     this.router.navigate(['/users/rollback']);
   }
 
-  openRollbackDialog(actionType: 'UPDATE', data?: any) {
+  openRollbackDialog(actionType: 'UPDATE', rollback?: any) {
     const dialogRef = this.dialog.open(AddRollbackComponent, {
-      width: '700px',
+      width: '900px',
       autoFocus: true,
-      data: { actionType, data },
+      data: { actionType, rollback },
     });
 
     dialogRef.afterClosed().subscribe((result) => {

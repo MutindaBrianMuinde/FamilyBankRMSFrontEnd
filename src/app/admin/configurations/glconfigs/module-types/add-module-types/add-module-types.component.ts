@@ -86,9 +86,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
-    private snackBar: MatSnackBar,
     private snackbar: SnackbarService,
     private dialog: MatDialog
   ) {

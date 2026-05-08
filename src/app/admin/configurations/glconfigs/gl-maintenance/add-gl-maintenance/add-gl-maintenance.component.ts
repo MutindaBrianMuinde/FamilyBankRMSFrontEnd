@@ -12,6 +12,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ModuleTypeHandlerService } from "../../services/module-type-handler.service";
 import { ReconService } from "../../../recon-status/recon.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 
 
@@ -44,6 +45,7 @@ interface GLAccountData {
   styleUrls: ['./add-gl-maintenance.component.scss']
 })
 export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;
@@ -330,7 +332,7 @@ private toggleStatementField(moduleTypeId: number) {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
+    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
       finalize(() => this.loadingCurrencies = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -357,7 +359,7 @@ private toggleStatementField(moduleTypeId: number) {
 private loadModuleTypes(): void {
   this.loadingModuleTypes = true;
   // Using configservice consistently as requested
-  this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
     .pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)

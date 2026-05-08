@@ -587,6 +587,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           this.reconFileConfigs = configs.map((config: any) => ({
             id: config.id,
             fileName: config.fileName,
+            glMaintenanceName: config.glMaintenanceName,
           }));
         },
         error: (error: any) => {
@@ -894,6 +895,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             this.reconFileConfigs = configs.map((c: any) => ({
               id: c.id,
               fileName: c.fileName,
+              glMaintenanceName: c.glMaintenanceName,
             }));
             patchForm();
           },

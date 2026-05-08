@@ -263,7 +263,7 @@ export class ConfigshandlerService {
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
-    direction: string = 'asc'
+    direction: string = 'desc'
   ): Observable<ModuleType[]> {
     const params = new HttpParams()
       .set('page', page.toString())
@@ -430,7 +430,7 @@ export class ConfigshandlerService {
     page: number = 0,
     size: number = 10,
     sortBy: string = "id",
-    direction: string = "asc",
+    direction: string = "desc",
   ): Observable<any> {
     const params = {
       page: page.toString(),
@@ -487,7 +487,7 @@ export class ConfigshandlerService {
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
   // File Configuration Methods
-  getAllFileConfigurations(page = 0, size = 10, sortBy = 'id', direction = 'asc'): Observable<any> {
+  getAllFileConfigurations(page = 0, size = 10, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
@@ -501,7 +501,7 @@ export class ConfigshandlerService {
     .set('page', '0')
     .set('size', '10000')
     .set('sortBy', 'id')
-    .set('direction', 'asc');
+    .set('direction', 'desc');
 
   return this.http.get<any>(this.filesconfigs_url, { params });
 }
@@ -561,7 +561,7 @@ export class ConfigshandlerService {
     return this.http.get(`${this.filescheduler_url}/${id}`);
   }
 
-  getAllSchedulerConfigs(page = 0, size = 10, sortBy = 'id', direction = 'asc'): Observable<any> {
+  getAllSchedulerConfigs(page = 0, size = 10, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
@@ -734,7 +734,7 @@ export class ConfigshandlerService {
     page:number=0,
     size:number=10,
     sortBy:string="id",
-    direction:string="asc",
+    direction:string="desc",
     keyword?:string
   ){
     let params:any={
@@ -756,7 +756,7 @@ export class ConfigshandlerService {
     page:number=0,
     size:number=10,
     sortBy:string="id",
-    direction:string="asc"
+    direction:string="desc"
   ){
     const params={
       status,
