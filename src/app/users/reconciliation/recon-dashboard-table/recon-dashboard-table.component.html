@@ -3,9 +3,9 @@
 <div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 gap-4 tailwind-only flex justify-between">
     <div class="relative w-full max-w-[600px]">
         <input type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearchChange($event)" 
-        placeholder="{{ searchPlaceholder }}" 
-        class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 
-        rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" 
+            placeholder="{{ searchPlaceholder }}" 
+            class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 
+            rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" 
         />
 
         <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
@@ -22,9 +22,11 @@
     <div class="relative w-full max-w-[pt-3] tailwind-only" *ngIf="showModuleTypeFilter">
         <div class="relative flex items-center">
             <input type="text" [formControl]="moduleControl" [matAutocomplete]="moduleAuto" (input)="onModuleInput($event)"
-            (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"
-            placeholder="Filter by source..."
-            class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+                (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"
+                placeholder="Filter by source..."
+                class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 
+                focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
+            />
             <img src="assets/images/down-arrow.png" alt="dropdown" class="w-3 h-3 absolute right-3 pointer-events-none" />
             <button *ngIf="isSelectedModule()" (click)="clearModuleFilter(); $event.stopPropagation()"
                 class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600" aria-label="Clear filter"
@@ -99,7 +101,6 @@
             </span>
         </button>
     </ng-container>
-
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
@@ -138,8 +139,7 @@
                 <button
                     type="button"
                     class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
-                    matTooltip="Export to PDF" (click)="exportToPDF()"
-                    >
+                    matTooltip="Export to PDF" (click)="exportToPDF()">
                     <img
                         src="assets/images/pdf.png"
                         alt="Pdf"
@@ -151,18 +151,17 @@
             <table class="w-full border-collapse">
                 <thead>
                     <tr class="!border-b border-gray-400">
-                        <th
-                            *ngFor="let col of columns"
+                        <th *ngFor="let col of columns"
                             class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
                             <ng-container [ngSwitch]="col.type">
                                 <!-- SELECT ALL CHECKBOX -->
                                 <ng-container *ngSwitchCase="'checkbox'">
                                     <input
-                                    type="checkbox"
-                                    [checked]="isAllSelected()"
-                                    [indeterminate]="isIndeterminate()"
-                                    (click)="masterToggle($event)"
-                                    class="cursor-pointer accent-[#2A5CAA]"
+                                        type="checkbox"
+                                        [checked]="isAllSelected()"
+                                        [indeterminate]="isIndeterminate()"
+                                        (click)="masterToggle($event)"
+                                        class="cursor-pointer accent-[#2A5CAA]"
                                     />
                                 </ng-container>
 
@@ -170,7 +169,6 @@
                                 <ng-container *ngSwitchDefault>
                                     {{ col.label }}
                                 </ng-container>
-
                             </ng-container>
                         </th>
 
@@ -183,7 +181,7 @@
                 </thead>
 
                 <tbody>
-                    <!-- ✅ Loading State -->
+                    <!-- Loading State -->
                     <tr *ngIf="isLoading">
                         <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
                             class="px-4 py-10 text-center">
@@ -200,17 +198,16 @@
                         </td>
                     </tr>
 
-
-                    <!-- ✅ No Records State -->
+                    <!-- No Records State -->
                     <tr *ngIf="!isLoading && pagedData.length === 0">
                         <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
                             class="px-4 py-4 text-center">
                             <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
                                 <!-- Empty Icon -->
-                                
                                 <p class="text-sm text-gray-400">
                                     {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
                                 </p>
+
                                 <!-- Clear search button if searching -->
                                 <button *ngIf="searchValue" (click)="clearSearch()"
                                     class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
@@ -226,14 +223,13 @@
                                 style="font-family: Inter, Helvetica, Arial, sans-serif"
                                 [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
                                 <ng-container [ngSwitch]="col.type">
-
                                     <!-- ROW CHECKBOX -->
                                     <ng-container *ngSwitchCase="'checkbox'">
                                         <input
-                                        type="checkbox"
-                                        [checked]="selection.isSelected(row)"
-                                        (click)="toggleRow(row, $event)"
-                                        class="cursor-pointer accent-[#2A5CAA]"
+                                            type="checkbox"
+                                            [checked]="selection.isSelected(row)"
+                                            (click)="toggleRow(row, $event)"
+                                            class="cursor-pointer accent-[#2A5CAA]"
                                         />
                                     </ng-container>
 

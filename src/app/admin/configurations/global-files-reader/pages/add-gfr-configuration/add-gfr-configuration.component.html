@@ -2346,11 +2346,8 @@
                   <ng-container
                     *ngIf="basicConfig.parsingMethod === 'delimited'"
                   >
-                    <div class="col-span-4">
-                      <label
-                        class="block text-xs font-medium text-gray-700 mb-1"
-                        >Column Index</label
-                      >
+                    <div class="col-span-2">
+                      <label class="block text-xs font-medium text-gray-700 mb-1" title="Column index (0-based)">Index</label>
                       <input
                         type="number"
                         min="0"
@@ -2366,11 +2363,9 @@
                         placeholder="e.g., 0"
                       />
                     </div>
-                    <div class="col-span-8">
-                      <label
-                        class="block text-xs font-medium text-gray-700 mb-1"
-                        >Format</label
-                      >
+
+                    <div class="col-span-2">
+                      <label class="block text-xs font-medium text-gray-700 mb-1">Format</label>
                       <input
                         type="text"
                         [ngModel]="column.format"
@@ -2385,16 +2380,56 @@
                         placeholder="e.g., yyyy-MM-dd"
                       />
                     </div>
+
+                    <div class="col-span-2">
+                      <label class="block text-xs font-medium text-gray-700 mb-1">Advanced Settings</label>
+                      <mat-select [ngModel]="column.advancedType" (ngModelChange)="column.advancedType = $event" 
+                        class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 bg-white h-[34px]">
+                        <mat-option value="none">None</mat-option>
+                        <mat-option value="start-end" class="whitespace-nowrap">Start-End Extraction</mat-option>
+                      </mat-select>
+                    </div>
+
+                    <ng-container *ngIf="column.advancedType === 'start-end'">
+                      <div class="col-span-2">
+                        <label class="block text-xs font-medium text-gray-700 mb-1" title="Optional: Drop initial characters">Start Pos</label>
+                        <input type="number" min="0" [ngModel]="column.startPosition"
+                          (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'startPosition', $event == null || $event === '' ? null : +$event)"
+                          class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 border-dashed border-blue-300 bg-blue-50/30" placeholder="e.g., 3" />
+                      </div>
+                      <div class="col-span-2">
+                        <label class="block text-xs font-medium text-gray-700 mb-1" title="Optional: Total characters to keep">End Pos</label>
+                        <input type="number" min="0" [ngModel]="column.endPosition"
+                          (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'endPosition', $event == null || $event === '' ? null : +$event)"
+                          class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 border-dashed border-blue-300 bg-blue-50/30" placeholder="e.g., 12" />
+                      </div>
+                      <div class="col-span-2">
+                        <label
+                          class="block text-xs font-medium text-gray-700 mb-1"
+                          >Padding</label
+                        >
+                        <input
+                          type="text"
+                          [ngModel]="column.defaultValue"
+                          (ngModelChange)="
+                            updateMapping(
+                              columnMappings.indexOf(column),
+                              'defaultValue',
+                              $event
+                            )
+                          "
+                          class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 border-dashed border-blue-300 bg-blue-50/30"
+                          placeholder="e.g., PREPEND:0"
+                        />
+                      </div>
+                    </ng-container>
                   </ng-container>
 
                   <ng-container
                     *ngIf="basicConfig.parsingMethod === 'fixed_width'"
                   >
-                    <div class="col-span-3">
-                      <label
-                        class="block text-xs font-medium text-gray-700 mb-1"
-                        >Start Position</label
-                      >
+                    <div class="col-span-2">
+                      <label class="block text-xs font-medium text-gray-700 mb-1" title="Character position where data starts">Start Pos</label>
                       <input
                         type="number"
                         min="0"
@@ -2410,11 +2445,9 @@
                         placeholder="e.g., 0"
                       />
                     </div>
-                    <div class="col-span-3">
-                      <label
-                        class="block text-xs font-medium text-gray-700 mb-1"
-                        >End Position</label
-                      >
+
+                    <div class="col-span-2">
+                      <label class="block text-xs font-medium text-gray-700 mb-1" title="Character position where data ends">End Pos</label>
                       <input
                         type="number"
                         min="0"
@@ -2430,11 +2463,9 @@
                         placeholder="e.g., 10"
                       />
                     </div>
-                    <div class="col-span-6">
-                      <label
-                        class="block text-xs font-medium text-gray-700 mb-1"
-                        >Format</label
-                      >
+
+                    <div class="col-span-3">
+                      <label class="block text-xs font-medium text-gray-700 mb-1">Format</label>
                       <input
                         type="text"
                         [ngModel]="column.format"
@@ -2447,6 +2478,35 @@
                         "
                         class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
                         placeholder="e.g., yyyy-MM-dd"
+                      />
+                    </div>
+
+                    <div class="col-span-2">
+                      <label class="block text-xs font-medium text-gray-700 mb-1">Advanced Settings</label>
+                      <mat-select [ngModel]="column.advancedType" (ngModelChange)="column.advancedType = $event" 
+                        class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 bg-white h-[34px]">
+                        <mat-option value="none">None</mat-option>
+                        <mat-option value="start-end" class="whitespace-nowrap">Start-End Extraction</mat-option>
+                      </mat-select>
+                    </div>
+
+                    <div class="col-span-3" *ngIf="column.advancedType === 'start-end'">
+                      <label
+                        class="block text-xs font-medium text-gray-700 mb-1"
+                        >Padding</label
+                      >
+                      <input
+                        type="text"
+                        [ngModel]="column.defaultValue"
+                        (ngModelChange)="
+                          updateMapping(
+                            columnMappings.indexOf(column),
+                            'defaultValue',
+                            $event
+                          )
+                        "
+                        class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 border-dashed border-blue-300 bg-blue-50/30"
+                        placeholder="e.g., PREPEND:0"
                       />
                     </div>
                   </ng-container>

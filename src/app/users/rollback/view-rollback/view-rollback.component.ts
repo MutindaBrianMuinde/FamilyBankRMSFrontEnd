@@ -79,7 +79,6 @@ export class ViewRollbackComponent {
       .set('size', 100)
       .set('sortBy', 'id')
       .set('direction', 'desc');
-
     this.rollbackService.fetchRollback(params)
       .pipe(takeUntil(this.subject))
       .subscribe({

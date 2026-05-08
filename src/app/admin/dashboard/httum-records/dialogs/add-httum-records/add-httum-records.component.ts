@@ -33,7 +33,8 @@ export class AddHttumRecordsComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: any,
     private snackbar: SnackbarService,
     private httumService: ServiceService,
-  ) {
+  ) 
+  {
     this.genForm = this.fb.group({
       particulars: this.fb.array([])
     });

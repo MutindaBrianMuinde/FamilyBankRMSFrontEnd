@@ -51,7 +51,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   page: number = 0;
   size: number = 200;
   sortBy: string = "id";
-  direction: string = "asc";
+  direction: string = "desc";
   
   // Use the display interface for preview
   glEntriesPreview: GlEntryDisplay[] = [];
@@ -343,7 +343,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', "id")
-      .set('direction', "asc");
+      .set('direction', "desc");
     this.httumService
       .fetchModules(params).pipe(
         finalize(() => {
@@ -369,7 +369,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   loadGlMaintenances(): void {
     this.loadingGlMaintenances = true;
     this.matchingService
-      .getAllGlMaintenances(0, 1000, 'id', 'asc')
+      .getAllGlMaintenances(0, 1000, 'id', 'desc')
       .pipe(finalize(() => (this.loadingGlMaintenances = false)))
       .subscribe({
         next: (data) => {
@@ -454,7 +454,6 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (res: any) => {
-        // res.columns is string[]
         this.columns = res.columns.map((col: string) => ({
           columnName: col,
           headerName: this.formatHeader(col)

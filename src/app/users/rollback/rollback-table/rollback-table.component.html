@@ -102,7 +102,7 @@
       </thead>
 
       <tbody>
-        <!-- ✅ Loading State -->
+        <!-- Loading State -->
         <tr *ngIf="isLoading">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
             class="px-4 py-10 text-center">
@@ -119,7 +119,7 @@
           </td>
         </tr>
 
-        <!-- ✅ No Records State -->
+        <!-- No Records State -->
         <tr *ngIf="!isLoading && pagedData.length === 0">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
             class="px-4 py-4 text-center">
@@ -128,6 +128,7 @@
               <p class="text-sm text-gray-400">
                 {{ searchText ? 'No results match your search criteria.' : noRecordsMessage }}
               </p>
+
               <!-- Clear search button if searching -->
               <button *ngIf="searchText" (click)="clearSearch()"
                 class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
@@ -137,7 +138,7 @@
           </td>
         </tr>
 
-        <!-- ✅ Data Rows -->
+        <!-- Data Rows -->
         <ng-container *ngIf="!isLoading">
           <tr *ngFor="let row of pagedData; let i = index"
             class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
@@ -149,10 +150,6 @@
                   [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
                   {{ getStatusBadgeClass(row?.[col.field]).text }}
                 </span>
-
-                <!-- <span *ngSwitchCase="'date'" class="text-center block">
-                  {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
-                </span> -->
 
                 <span *ngSwitchCase="'date'" class="text-center block">
                   <ng-container *ngIf="col.field === 'createdAt'; else normalField">
