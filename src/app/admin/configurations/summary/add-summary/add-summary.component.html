@@ -541,6 +541,24 @@
                                             <span class="text-sm text-gray-700">Split Credits/Debits</span>
                                         </label>
                                     </div>
+                                    <div *ngIf="statusForm.get('includeCharges')?.value">
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Charge Mode</label>
+                                        <mat-select formControlName="chargeMode"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="RELATED_TXN">Related Transactions</mat-option>
+                                            <mat-option value="INLINE_COLUMN">Inline Column</mat-option>
+                                        </mat-select>
+                                    </div>
+                                    <div *ngIf="statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Inline Charge Field</label>
+                                        <mat-select formControlName="inlineChargeField"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Field</mat-option>
+                                            <mat-option *ngFor="let option of availableStatusColumnOptions" [value]="option.field">
+                                                {{ option.label }} ({{ option.field }})
+                                            </mat-option>
+                                        </mat-select>
+                                    </div>
                                 </div>
 
                                 <div class="flex justify-end mt-4 mb-1">
