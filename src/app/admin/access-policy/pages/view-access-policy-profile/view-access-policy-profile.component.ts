@@ -1,15 +1,11 @@
 import { Component, ViewChild, DestroyRef, inject } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { UserService } from 'src/app/data/services/user.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
 import { ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
-import { identity } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-
 
 export interface ViewColumn {
   label: string;
@@ -54,7 +50,7 @@ export class ViewAccessPolicyProfileComponent {
   filteredModuleTypes: any[] = [];
 
   page: number = 0;
-  size: number = 10;
+  size: number = 1000;
   direction: string = 'desc';
   sortBy: string = 'id';
 
@@ -78,19 +74,16 @@ export class ViewAccessPolicyProfileComponent {
 
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
-
       //Edit Mode
       if (params.id) {
         this.getAccessPolicyById(params.id)
       }
     })
-
   }
 
   getAccessPolicyById(id: string) {
     this.loading = true
     this.accessPolicyService.getAccessPolicy({ policyId: id }, true).subscribe({
-
       next: (response) => {
         console.log("Access Policy Response", response);
         this.accessPolicy = response?.result
@@ -172,12 +165,11 @@ export class ViewAccessPolicyProfileComponent {
       .searchAllModuleTypes(params)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-
         next: (res: any) => {
           console.log(res);
           this.filteredModuleTypes = (res?.data || []).map((item: any) => ({
             id: item.id,
-            moduleName: item.moduleName, // Use consistent field name
+            moduleName: item.moduleName,
             name: item.moduleName
           }));
 
@@ -241,7 +233,7 @@ export class ViewAccessPolicyProfileComponent {
   buildView(accessPolicy: any) {
     const modulesData = (accessPolicy?.modules || []).map((module: any) => ({
       id: module.id,
-      moduleName: module.moduleName || module.name, // Use consistent field name
+      moduleName: module.moduleName || module.name,
       name: module.moduleName || module.name
     }));
 
@@ -305,5 +297,4 @@ export class ViewAccessPolicyProfileComponent {
   back() {
     this.router.navigate(['/admin/access-policies/view'])
   }
-
 }

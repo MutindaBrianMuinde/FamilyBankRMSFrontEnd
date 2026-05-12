@@ -153,8 +153,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       finalize(() => {
         this.loadingModules = false;
       }),
-      takeUntil(this.destroy$)
-    ).subscribe({
+      takeUntil(this.destroy$))
+    .subscribe({
       next: (res: any) => {
         this.modules = (res.result?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
           id: m.id,
@@ -267,8 +267,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
       if (this.actionType === 'ADD') {
         const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
-        const request$ = isReconciliation
-          ? this.rollbackservice.createReconRollback(rollbackData)
+        const request$ = isReconciliation ? this.rollbackservice.createReconRollback(rollbackData)
           : this.rollbackservice.createSettlementRollback(rollbackData);
         this.handleRequest(request$);
       } else {
@@ -292,8 +291,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
     console.log('Selected Module for Verify:', this.selectedModule);
     console.log('process type', this.selectedModule?.processType);
-    const request$ = isReconciliation
-      ? this.rollbackservice.verifyReconRollback(verifyPayload)
+    const request$ = isReconciliation ? this.rollbackservice.verifyReconRollback(verifyPayload)
       : this.rollbackservice.verifySettlementRollback(verifyPayload);
 
     this.handleRequest(request$);
