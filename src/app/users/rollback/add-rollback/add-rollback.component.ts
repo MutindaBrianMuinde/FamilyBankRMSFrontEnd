@@ -156,16 +156,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (res: any) => {
-        this.modules = (res.result?.data || [])
-          .filter((m: any) => m.status === true)
-          .map((m: any) => ({
-            id: m.id,
-            moduleName: m.moduleName,
-            processType: m.processType,
-            hasSessions: m.hasSessions,
-            sessions: m.sessions || [],
-            glMaintenances: m.glMaintenances
-          }));
+        this.modules = (res.result?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+          id: m.id,
+          moduleName: m.moduleName,
+          processType: m.processType,
+          hasSessions: m.hasSessions,
+          sessions: m.sessions || [],
+          glMaintenances: m.glMaintenances
+        }));
 
         // For UPDATE/VERIFY actions, find and set the selected module
         if (this.selectedRollback?.moduleTypeId && this.actionType !== 'ADD') {
