@@ -139,8 +139,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
             rightColumn: fileType.trantypeFilter ? [
               { label: 'Tran Type Identifier', value: fileType.trantypeFilter.tranTypeIdentifier },
               { label: 'Static Tran Type', value: fileType.trantypeFilter.staticTranType },
-              { label: 'Debit Identifier', value: fileType.trantypeFilter.debitIdentifier },
-              { label: 'Credit Identifier', value: fileType.trantypeFilter.creditIdentifier }
+              { label: 'Has Negative Amounts', value: fileType.trantypeFilter.hasNegativeAmounts },
             ] : []
           };
         }
@@ -218,31 +217,26 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
           { label: 'Type', field: 'type' },
           { label: 'Applied To', field: 'applyTo' },
           { label: 'Value', field: 'value' },
+          { label: 'Priority', field: 'priority' },
           { label: 'Action', field: 'action' },
           { label: 'Case Sensitive', field: 'caseSensitive', type: 'badge' },
         ]
       });
     }
 
-    // Columns Tab (ONLY mandatory columns)
+    //Columns Mapped tab 
     if (fileType?.columns?.length) {
-      const mandatoryColumns = fileType.columns.filter(
-        (col: any) => col.mandatory === true
-      );
-
-      if (mandatoryColumns.length) {
-        tabs.push({
-          label: 'Columns Mapped',
-          icon: 'gl_icon.svg',
-          data: mandatoryColumns,
-          columns: [
-            { label: 'Column Name', field: 'colName' },
-            { label: 'Header', field: 'header' },
-            { label: 'Type', field: 'type' },
-            { label: 'Format', field: 'format' }
-          ]
-        });
-      }
+      tabs.push({
+        label: 'Columns Mapped',
+        icon: 'gl_icon.svg',
+        data: fileType.columns,
+        columns: [
+          { label: 'Column Name', field: 'colName' },
+          { label: 'Header', field: 'header' },
+          { label: 'Type', field: 'type' },
+          { label: 'Format', field: 'format' }
+        ]
+      });
     }
 
     // Reference Pipeline Tab
