@@ -20,8 +20,7 @@
       [totalDataCount]="totalDataCount"
       (customFilterChange)="filterByStatus($event)"
       [customFilters]="approvalStatusFilters"
-      (paginationChange)="pageChangeEvent($event)"
-    >
+      (paginationChange)="pageChangeEvent($event)">
       <div page-widgets class="kpi-grid mb-4">
         <app-card
           *ngFor="let card of statusCards"
@@ -32,8 +31,8 @@
             key: card.key
           }"
           (cardClick)="onPolicyCardClick($event)"
-          [class.active]="selectedUserCard === card.key"
-        ></app-card>
+          [class.active]="selectedUserCard === card.key">
+        </app-card>
       </div>
     </app-dynamic-tables>
   </div>

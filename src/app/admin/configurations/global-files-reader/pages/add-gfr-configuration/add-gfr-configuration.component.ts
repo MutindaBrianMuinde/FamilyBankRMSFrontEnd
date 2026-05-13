@@ -3306,7 +3306,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     }
   }
 
-  fetchFileConfigs(glMaintenanceId: number) {
+  fetchFileConfigs(glMaintenanceId: number, selectedFileConfigId?: number | null) {
     this.loadingFileConfigs = true;
     this.configService
       .getAllFileConfigurationsForDropdown()
@@ -3318,6 +3318,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             this.fileConfigs = response.result.data.filter(
               (fc: any) => fc.glMaintenanceId === glMaintenanceId,
             );
+
+            // Backfill basicConfig fields from the selected file config (used in edit mode)
+            // so sourceType is reliably set before the user reaches the preview step.
+            if (selectedFileConfigId != null) {
+              const fileConfig = this.fileConfigs.find(
+                (fc: any) => fc.id === selectedFileConfigId,
+              );
+              if (fileConfig) {
+                this.basicConfig.fileConfigName = `${fileConfig.fileName}${fileConfig.fileExtension ?? ""}`;
+                this.basicConfig.sourceType = fileConfig.sourceType;
+                this.basicConfig.fileExtension = fileConfig.fileExtension ?? "";
+              }
+            }
           } else {
             this.fileConfigs = [];
           }
@@ -3503,8 +3516,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           );
           if (glMaintenance) {
             glMaintenanceName = glMaintenance.name;
-            // Fetch file configs for this GL Maintenance
-            this.fetchFileConfigs(glMaintenanceId);
+            // Fetch file configs for this GL Maintenance and backfill
+            // basicConfig.sourceType/fileConfigName from the selected file config
+            // synchronously after the dropdown data arrives.
+            this.fetchFileConfigs(glMaintenanceId, fileConfigId);
           }
         }
 
@@ -3538,20 +3553,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           fileExtension: "", // will be set from fileConfig after loading
         };
 
-        // Set file config name and sourceType after file configs are loaded
-        if (fileConfigId) {
-          setTimeout(() => {
-            const fileConfig = this.fileConfigs.find(
-              (fc) => fc.id === fileConfigId,
-            );
-            if (fileConfig) {
-              this.basicConfig.fileConfigName = `${fileConfig.fileName}${fileConfig.fileExtension}`;
-              // Always set sourceType from file config (source of truth)
-              this.basicConfig.sourceType = fileConfig.sourceType;
-              this.basicConfig.fileExtension = fileConfig.fileExtension ?? "";
-            }
-          }, 500);
-        }
+        // fileConfigName/sourceType/fileExtension are populated by fetchFileConfigs()
+        // once the dropdown data resolves (see call above with `fileConfigId`).
 
         // Set GL maintenance search control for display
         if (glMaintenanceId && this.glMaintenances.length > 0) {
@@ -3962,18 +3965,26 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Reset previewId to ensure a fresh preview request instead of using cached data
     this.previewId = "";
 
+    // Guard: sourceType must be present in the body — backend looks up the
+    // file config by (fileConfigId, glMaintenanceId, sourceType).
+    if (
+      !this.basicConfig.fileConfigId ||
+      !this.basicConfig.glMaintenanceId ||
+      !this.basicConfig.sourceType
+    ) {
+      this.snackBar.showErrorNotification(
+        "Missing GL Maintenance / File Configuration / Source Type. Please revisit Step 1.",
+      );
+      return;
+    }
+
     const configData = this.buildConfigData();
 
+    // NOTE: /api/v1/gfr/preview only reads reconDate, page, size, sort,
+    // direction, searchValue, previewId from the query string. Everything
+    // else (glMaintenanceId, fileConfigId, sourceType, mgtType) travels in
+    // the request body via buildConfigData().
     const params = new HttpParams()
-      .set(
-        "glMaintenanceId",
-        this.basicConfig.glMaintenanceId?.toString() || "",
-      )
-      .set("fileConfigId", this.basicConfig.fileConfigId?.toString() || "")
-      .set("sourceType", this.basicConfig.sourceType)
-      .set("fileConfigId", this.basicConfig.fileConfigId?.toString() || "")
-      .set("sourceType", this.basicConfig.sourceType)
-      .set("mgtType", this.basicConfig.mgtType)
       .set("reconDate", this.previewConfig.previewDate!)
       .set("page", String(Math.max(0, this.currentPage - 1)))
       .set("size", String(this.pageSize))
