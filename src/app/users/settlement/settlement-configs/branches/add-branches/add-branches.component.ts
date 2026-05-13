@@ -2,13 +2,13 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil, finalize, debounceTime, distinctUntilChanged, map, startWith } from 'rxjs/operators';
 import { SettlementService } from '../../../services/settlement-service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 interface LookupItem {
   id: number;
@@ -78,7 +78,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
@@ -182,7 +182,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -192,7 +192,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private loadCurrencies(): void {
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
       takeUntil(this.destroy$)
     ).subscribe({
       next: response => {
@@ -206,7 +206,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private loadSubsidiaries(): void {
-    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
       takeUntil(this.destroy$)
     ).subscribe({
       next: response => {
@@ -359,9 +359,8 @@ onSubmit(): void {
     takeUntil(this.destroy$)
   ).subscribe({
     next: () => {
-      this.snackBar.open(
-        `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
-        'Close', { duration: 3000 }
+      this.snackbar.alertSuccess(
+        `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`
       );
       this.navigateBack();
     },
@@ -380,9 +379,9 @@ onSubmit(): void {
     if (file && allowed.includes(file.type)) {
       this.selectedFile = file;
       this.currentUploadStep = 2;
-      this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 2000 });
+      this.snackbar.alertSuccess(`File selected: ${file.name}`);
     } else {
-      this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 2000 });
+      this.snackbar.alertError('Please select a valid Excel file (.xls or .xlsx)');
       event.target.value = '';
     }
   }
@@ -396,7 +395,7 @@ onSubmit(): void {
       next: (res: any) => {
         this.uploadingFile     = false;
         this.currentUploadStep = 3;
-        this.snackBar.open(res?.message || 'Upload successful', 'Close', { duration: 5000 });
+        this.snackbar.alertSuccess(res?.message || 'Upload successful');
         this.navigateBack();
       },
       error: (err: any) => {
@@ -419,7 +418,7 @@ onSubmit(): void {
         this.templateDownloaded  = true;
         this.downloadingTemplate = false;
         this.currentUploadStep   = Math.max(this.currentUploadStep, 2);
-        this.snackBar.open('Template downloaded', 'Close', { duration: 2000 });
+        this.snackbar.alertSuccess('Template downloaded');
       },
       error: () => {
         this.downloadingTemplate = false;
@@ -459,6 +458,6 @@ onSubmit(): void {
   trackByIndex(index: number): number { return index; }
 
   private showError(message: string): void {
-    this.snackBar.open(message, 'Close', { duration: 4000 });
+    this.snackbar.alertError(message);
   }
 }

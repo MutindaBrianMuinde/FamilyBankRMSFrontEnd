@@ -7,7 +7,6 @@ import { MatSort } from "@angular/material/sort";
 import { Router } from "@angular/router";
 import { ServiceService } from "../../services/service.service";
 import { finalize, map, Observable, startWith, Subject, takeUntil } from "rxjs";
-import { MatSnackBar } from "@angular/material/snack-bar";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -119,13 +118,11 @@ export class InitiateReconComponent {
   @ViewChild(MatSort) sort!: MatSort;
 
   constructor(
-    private configService: ConfigshandlerService,
     private notificationService: NotificationService,
     private router: Router,
     private reconService: ServiceService,
     private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
-    private snackBar: MatSnackBar,
   ) {
   }
 
@@ -195,7 +192,7 @@ export class InitiateReconComponent {
 
   private loadModuleTypes(state?: any): void {
   this.loadingModuleTypes = true;
-  this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc').pipe(
     finalize(() => this.loadingModuleTypes = false),
     takeUntil(this.destroy$)
   ).subscribe({

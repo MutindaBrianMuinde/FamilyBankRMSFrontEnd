@@ -376,8 +376,9 @@
                     <div>
                       <label class="block text-xs font-medium text-gray-600 mb-1">Custom Text *</label>
                       <input type="text" formControlName="customText"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                      placeholder="Enter custom text">
+                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                        placeholder="Enter custom text"
+                      >
                       <div *ngIf="glEntryForm.get('narrationConfig.customText')?.invalid && glEntryForm.get('narrationConfig.customText')?.touched" 
                         class="text-red-600 text-xs mt-1">
                         <span *ngIf="glEntryForm.get('narrationConfig.customText')?.hasError('required')">Custom Text is required</span>

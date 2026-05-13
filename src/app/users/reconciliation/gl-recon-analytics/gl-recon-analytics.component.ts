@@ -114,7 +114,7 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
     page = 0;
     size = 10;
     sortBy = "id";
-    direction = "asc";
+    direction = "desc";
     searchTerm: string = ''
     selectedReconType: string = 'Mobile';
     filteredModuleTypes: string[] = [];

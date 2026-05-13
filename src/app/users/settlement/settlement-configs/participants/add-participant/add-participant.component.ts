@@ -2,14 +2,13 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, Subject } from 'rxjs';
 import { takeUntil, finalize, debounceTime, distinctUntilChanged, map, startWith } from 'rxjs/operators';
-
 import { SettlementService } from '../../../services/settlement-service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 interface LookupItem {
   id: number;
@@ -51,7 +50,7 @@ participantForm!: FormGroup;
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
@@ -112,7 +111,7 @@ participantForm!: FormGroup;
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
 
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc')
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc')
       .pipe(finalize(() => this.loadingModuleTypes = false), takeUntil(this.destroy$))
       .subscribe({
         next: data => this.moduleTypes = data,
@@ -121,7 +120,7 @@ participantForm!: FormGroup;
   }
 
 private loadCurrencies(): void {
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
       takeUntil(this.destroy$)
     ).subscribe({
       next: response => {
@@ -135,7 +134,7 @@ private loadCurrencies(): void {
   }
 
   private loadSubsidiaries(): void {
-    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
       takeUntil(this.destroy$)
     ).subscribe({
       next: response => {
@@ -287,10 +286,8 @@ private loadCurrencies(): void {
       takeUntil(this.destroy$)
     ).subscribe({
       next: () => {
-        this.snackBar.open(
-          `Participant ${this.mode === 'edit' ? 'updated' : 'created'} successfully`,
-          'Close',
-          { duration: 3000 }
+        this.snackbar.alertSuccess(
+          `Participant ${this.mode === 'edit' ? 'updated' : 'created'} successfully`
         );
         this.navigateBack();
       },
@@ -330,6 +327,6 @@ private loadCurrencies(): void {
 
   // ---------------- UTILS ----------------
   private showError(msg: string): void {
-    this.snackBar.open(msg, 'Close', { duration: 4000 });
+    this.snackbar.alertError(msg);
   }
 }
