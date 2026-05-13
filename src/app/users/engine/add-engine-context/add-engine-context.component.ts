@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, FormArray, FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, finalize } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -51,7 +51,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
   engineContextForm!: FormGroup;
   // Enums exposed to template
-  amountOperations: AmountOperation[] = Object.values(AmountOperation);
+  amountOperationsList: AmountOperation[] = Object.values(AmountOperation);
 
   sourceTypes = [
     { value: 'SOURCE', label: 'CORE' },
@@ -90,19 +90,34 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   }
 
   private createForm(): void {
-    this.engineContextForm = this.fb.group({
-      moduleTypeId: [null, Validators.required],
-      sourceType: [''],
-      columnName: [''],
-      operation: [''],
-      operationValue: [null],
-      active: [true],
-      description: [''],
-      engageValueStreaming: [false],
-      engageMultiPairerResolution: [false],
-      isControlledGl: [false]
-    });
-  }
+  this.engineContextForm = this.fb.group({
+    moduleTypeId: [null, Validators.required],
+    amountOperations: this.fb.array([]),
+    active: [true],
+    engageValueStreaming: [false],
+    engageMultiPairerResolution: [false],
+    isControlledGl: [false]
+  });
+}
+
+get amountOperations(): FormArray {
+  return this.engineContextForm.get('amountOperations') as FormArray;
+}
+
+addAmountOperation(): void {
+  const operationGroup = this.fb.group({
+    sourceType: [''],
+    columnName: [''],
+    operation: [''],
+    operationValue: [null],
+    description: ['']
+  });
+  this.amountOperations.push(operationGroup);
+}
+
+removeAmountOperation(index: number): void {
+  this.amountOperations.removeAt(index);
+}
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
@@ -175,28 +190,132 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       });
   }
 
-  private populateForm(data: any): void {
-    const module = this.moduleTypes.find(
-      m => m.moduleName === data.moduleTypeName
-    );
+  // private populateForm(data: any): void {
+  //   const module = this.moduleTypes.find(
+  //     m => m.moduleName === data.moduleTypeName
+  //   );
+
+  //   const column = this.amountColumns.find(
+  //     c => c.columnKey.toLowerCase() === data.columnName?.toLowerCase()
+  //   );
+
+  //   this.engineContextForm.patchValue({
+  //     moduleTypeId: module ? module.id : null,
+  //     sourceType: data.sourceType,
+  //     columnName: column ? column.columnKey : null,
+  //     operation: data.operation,
+  //     operationValue: data.operationValue,
+  //     active: data.active ?? true,
+  //     description: data.description || '',
+  //     engageValueStreaming: data.engageValueStreaming ?? false,
+  //     engageMultiPairerResolution: data.engageMultiPairerResolution ?? false,
+  //     isControlledGl: data.isControlledGl ?? false
+  //   });
+  // }
+
+private populateForm(data: any): void {
+
+  const module = this.moduleTypes.find(
+    m => m.moduleName === data.moduleTypeName
+  );
+
+  this.engineContextForm.patchValue({
+    moduleTypeId: module ? module.id : null,
+    active: data.active ?? true,
+    engageValueStreaming: data.engageValueStreaming ?? false,
+    engageMultiPairerResolution:
+      data.engageMultiPairerResolution ?? false,
+    isControlledGl: data.isControlledGl ?? false
+  });
+
+  this.amountOperations.clear();
+
+  if (
+    data.amountOperations &&
+    Array.isArray(data.amountOperations) &&
+    data.amountOperations.length > 0
+  ) {
+
+    data.amountOperations.forEach((item: any) => {
+
+      const column = this.amountColumns.find(
+        c =>
+          c.columnKey.toLowerCase() ===
+          item.columnName?.toLowerCase()
+      );
+
+      this.amountOperations.push(
+        this.fb.group({
+
+          sourceType: [
+            item.sourceType || ''
+          ],
+
+          columnName: [
+            column ? column.columnKey : null
+          ],
+
+          operation: [
+            item.operation || ''
+          ],
+
+          operationValue: [
+            item.operationValue || null
+          ],
+
+          description: [
+            item.description || ''
+          ]
+
+        })
+      );
+
+    });
+
+  }
+
+  else if (
+    data.sourceType ||
+    data.columnName ||
+    data.operation ||
+    data.operationValue
+  ) {
 
     const column = this.amountColumns.find(
-      c => c.columnKey.toLowerCase() === data.columnName?.toLowerCase()
+      c =>
+        c.columnKey.toLowerCase() ===
+        data.columnName?.toLowerCase()
     );
 
-    this.engineContextForm.patchValue({
-      moduleTypeId: module ? module.id : null,
-      sourceType: data.sourceType,
-      columnName: column ? column.columnKey : null,
-      operation: data.operation,
-      operationValue: data.operationValue,
-      active: data.active ?? true,
-      description: data.description || '',
-      engageValueStreaming: data.engageValueStreaming ?? false,
-      engageMultiPairerResolution: data.engageMultiPairerResolution ?? false,
-      isControlledGl: data.isControlledGl ?? false
-    });
+    this.amountOperations.push(
+      this.fb.group({
+
+        sourceType: [
+          data.sourceType || ''
+        ],
+
+        columnName: [
+          column ? column.columnKey : null
+        ],
+
+        operation: [
+          data.operation || ''
+        ],
+
+        operationValue: [
+          data.operationValue || null
+        ],
+
+        description: [
+          data.description || ''
+        ]
+
+      })
+    );
+
   }
+
+}
 
   onSubmit(): void {
     if (this.engineContextForm.invalid) {
@@ -217,26 +336,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       isControlledGl: formValue.isControlledGl ?? false,
     };
 
-    // Only include other optional fields if they have values
-    if (formValue.sourceType) {
-      payload.sourceType = formValue.sourceType;
-    }
-
-    if (formValue.columnName) {
-      payload.columnName = formValue.columnName;
-    }
-
-    if (formValue.sourceType) {
-      payload.columnName = formValue.columnName;
-    }
-    
-    if (formValue.operationValue) {
-      payload.operationValue = formValue.operationValue;
-    }
-    
-    if (formValue.description) {
-      payload.description = formValue.description;
-    }
+    payload.amountOperations = formValue.amountOperations || [];
 
     const apiCall = this.mode === 'edit' ? this.configservice.updateEngineContext(this.engineContextId!, payload)
     : this.configservice.createEngineContext(payload);
