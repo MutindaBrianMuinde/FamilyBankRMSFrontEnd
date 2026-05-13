@@ -259,41 +259,61 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, rateTypeData);
   }
+  // getAllModuleTypes(
+  //   page: number = 0,
+  //   size: number = 1000,
+  //   sortBy: string = 'id',
+  //   direction: string = 'desc'
+  // ): Observable<ModuleType[]> {
+  //   const params = new HttpParams()
+  //     .set('page', page.toString())
+  //     .set('size', size.toString())
+  //     .set('sortBy', sortBy)
+  //     .set('direction', direction);
+
+  //   return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
+  //     map(response => {
+  //       if (!response) return [];
+
+  //       const data = response.result?.data || response.data || response || [];
+
+
+  //       if (!Array.isArray(data)) {
+  //         console.warn('Data is not an array');
+  //         return [];
+  //       }
+
+  //       return data.map((item, index) => ({
+  //         ...item,
+  //         index: index + 1
+  //       }));
+  //     }),
+  //     catchError(error => {
+  //       console.error('Error fetching module types:', error);
+  //       return of([]);
+  //     })
+  //   );
+  // }
+
   getAllModuleTypes(
-    page: number = 0,
-    size: number = 1000,
-    sortBy: string = 'id',
-    direction: string = 'desc'
-  ): Observable<ModuleType[]> {
-    const params = new HttpParams()
-      .set('page', page.toString())
-      .set('size', size.toString())
-      .set('sortBy', sortBy)
-      .set('direction', direction);
+  page: number = 0,
+  size: number = 10,       // also fix: default was 1000, should match component's `size`
+  sortBy: string = 'id',
+  direction: string = 'desc'
+): Observable<any> {       // return full ApiResponse, not ModuleType[]
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+    .set('sortBy', sortBy)
+    .set('direction', direction);
 
-    return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
-      map(response => {
-        if (!response) return [];
-
-        const data = response.result?.data || response.data || response || [];
-
-
-        if (!Array.isArray(data)) {
-          console.warn('Data is not an array');
-          return [];
-        }
-
-        return data.map((item, index) => ({
-          ...item,
-          index: index + 1
-        }));
-      }),
-      catchError(error => {
-        console.error('Error fetching module types:', error);
-        return of([]);
-      })
-    );
-  }
+  return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
+    catchError(error => {
+      console.error('Error fetching module types:', error);
+      return of(null);
+    })
+  );
+}
 
   searchAllModuleTypes(params: {
     page: number;
