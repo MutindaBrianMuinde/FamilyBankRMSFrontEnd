@@ -149,6 +149,9 @@ html {
   color: #6b7280;
   width: 95%;
 }
+.mat-mdc-option.mdc-list-item{
+  max-height: fit-content !important;
+}
 
  .mat-mdc-select-trigger {
   padding-left: 10px;
