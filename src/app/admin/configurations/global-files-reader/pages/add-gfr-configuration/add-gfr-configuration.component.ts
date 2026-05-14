@@ -351,7 +351,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         endPosition: col.endPosition,
         defaultValue: col.defaultValue,
         type: col.type,
-        header: col.header
+        header: col.header,
       };
     });
 
@@ -3092,7 +3092,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => (this.loadingModuleTypes = false)))
       .subscribe({
         next: (response) => {
-          this.moduleTypes = response || [];
+          this.moduleTypes = response.result.data || [];
 
           // If we're in edit mode and basicConfig.moduleTypeId is set, update the search control and name
           if (this.basicConfig.moduleTypeId && this.moduleTypes.length > 0) {
@@ -3306,7 +3306,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     }
   }
 
-  fetchFileConfigs(glMaintenanceId: number, selectedFileConfigId?: number | null) {
+  fetchFileConfigs(
+    glMaintenanceId: number,
+    selectedFileConfigId?: number | null,
+  ) {
     this.loadingFileConfigs = true;
     this.configService
       .getAllFileConfigurationsForDropdown()
@@ -4909,7 +4912,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           extractionType: col.extractionType ?? "element",
           attributeName: col.attributeName ?? "", // Keep for reference
           defaultValue: col.defaultValue ?? "",
-          advancedType: (col.startPosition != null || col.endPosition != null || (col.defaultValue && col.defaultValue.trim() !== "")) ? "start-end" : "none"
+          advancedType:
+            col.startPosition != null ||
+            col.endPosition != null ||
+            (col.defaultValue && col.defaultValue.trim() !== "")
+              ? "start-end"
+              : "none",
         };
       });
 
@@ -4930,7 +4938,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         extractionType: "element" as const,
         attributeName: "",
         defaultValue: "",
-        advancedType: "none"
+        advancedType: "none",
       }));
 
       if (missingColumns.length) {
