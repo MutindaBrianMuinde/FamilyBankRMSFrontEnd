@@ -1,8 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable, forkJoin } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { ServiceService } from '../../services/service.service';
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -160,7 +159,6 @@ export class ManualTriggersComponent implements OnInit {
   constructor(
     private dialog: MatDialog,
     private router: Router,
-    private snackBar: MatSnackBar,
     private snackbar: SnackbarService,
     private reconService: ServiceService
   ) { }

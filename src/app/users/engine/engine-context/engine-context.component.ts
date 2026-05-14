@@ -29,10 +29,7 @@ export class EngineContextComponent  implements OnInit {
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Module Type", field: "moduleTypeName", width: "10ch" },
-    { label: "Source Type", field: "sourceType", width: "10ch" },
-    { label: "Amt Operation", field: "operation", width: "10ch" },
-    { label: "Divisor Value", field: "operationValue", type: "10ch" },
-    { label: "Column Name", field: "columnName", type: "10ch" },
+    { label: "Status", field: "active", type: "badge" }
   ];
   dataSource!: MatTableDataSource<any>;
 

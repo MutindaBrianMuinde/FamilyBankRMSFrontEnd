@@ -268,7 +268,7 @@ export class HttumRecordsComponent implements OnInit {
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', "id")
-      .set('direction', "asc");
+      .set('direction', "desc");
     this.httumService
       .fetchModules(params, true)
       .subscribe({

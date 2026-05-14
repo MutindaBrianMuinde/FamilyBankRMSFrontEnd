@@ -620,12 +620,12 @@ export class UsersComponent extends BaseComponent implements OnInit {
   killSession(item: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       disableClose: false,
-      width: "520px",
+      width: "600px",
       maxWidth: "90vw",
       panelClass: "app-confirm-dialog",
       data: {
         title: "Confirm Session Termination",
-        message: `Are you sure you want to terminate the active session for:<br><strong>${item.email}</strong>?`,
+        message: `Are you sure you want to terminate the active session for: <strong>${item.email}</strong>?`,
         confirmText: "Terminate",
         cancelText: "Cancel",
       },

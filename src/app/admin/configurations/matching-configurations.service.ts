@@ -232,7 +232,7 @@ export class MatchingConfigurationsService {
     );
   }
   // GL Maintenances
-  getAllGlMaintenances(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: 'asc' | 'desc' = 'asc')
+  getAllGlMaintenances(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'desc')
     : Observable<GlMaintenance[]> {
     const params = new HttpParams()
       .set('page', page.toString())
@@ -241,7 +241,7 @@ export class MatchingConfigurationsService {
       .set('sortBy', sortBy)
       .set('direction', direction);
 
-    return this.http.get<any>(this.glMaintenanceUrl, { params }).pipe(
+    return this.http.get<any>(`${this.glMaintenanceUrl}/paginated`, { params }).pipe(
       map((res) => {
         const data = res?.success ? res?.result?.data : res?.result?.content ?? [];
         return Array.isArray(data)

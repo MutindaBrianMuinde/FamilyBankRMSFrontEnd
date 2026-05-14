@@ -96,9 +96,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.glEntryForm = this.createGlEntryForm();
   }
 
-  ngOnInit(): void {
-    console.log('AddHttumConfigComponent ngOnInit');
-    
+  ngOnInit(): void {    
     this.loadModuleTypes();
     this.loadGlMaintenances();
     this.loadCurrencies();

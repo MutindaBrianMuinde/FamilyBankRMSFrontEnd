@@ -152,7 +152,7 @@ export class SummaryListComponent implements OnInit {
             width: "600px",
             data: {
                 title: "Delete Summary",
-                message: `Are you sure you want to delete the summary for "${row.moduleTypeName}"?`,
+                message: `Are you sure you want to delete the summary for "${row.moduleTypeName}"? This action cannot be undone.`,
                 confirmText: "Delete",
                 cancelText: "Cancel",
             },
