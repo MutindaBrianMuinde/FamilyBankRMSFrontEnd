@@ -3,14 +3,13 @@ import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { SettlementService } from "../../../services/settlement-service";
-import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -76,7 +75,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private dialog: MatDialog,
     private settlementService: SettlementService,
     private configservice: ConfigshandlerService,
@@ -122,7 +121,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   private loadModules(): void {
     this.loadingModules = true;
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc').pipe(
       finalize(() => this.loadingModules = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -144,7 +143,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         console.error('Error loading rate config:', err);
-        this.snackBar.open('Error loading rate configuration', 'Close', { duration: 3000 });
+        this.snackbar.alertError('Error loading rate configuration');
       }
     });
   }
@@ -160,7 +159,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loading = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -174,7 +173,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
           })) : [];
       },
       error: () => {
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Failed to load subsidiaries');
       }
     });
   }
@@ -197,7 +196,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     if (this.rateConfigForm.invalid) {
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      this.snackbar.alertError('Please complete all required fields');
       return;
     }
 
@@ -210,7 +209,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
-        this.snackBar.open('Rate Config saved successfully!', 'Close', { duration: 2000 });
+        this.snackbar.alertSuccess('Rate Config saved successfully!');
         this.router.navigate(['/admin/configurations/settlement/rate-configs']);
       },
       error: (err) => {
@@ -226,7 +225,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
           errorMessage = err.message;
         }
 
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       }
     });
   }

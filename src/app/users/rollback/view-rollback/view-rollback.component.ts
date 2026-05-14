@@ -24,7 +24,7 @@ export class ViewRollbackComponent {
   page = 0;
   size = 10;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   rollback!: any;
   rollbackId!: number;

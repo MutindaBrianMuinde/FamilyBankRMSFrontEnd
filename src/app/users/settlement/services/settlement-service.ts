@@ -44,7 +44,7 @@ export class SettlementService {
     page: number = 0,
     size: number = 10,
     sortBy: string = 'id',
-    direction: string = 'asc',
+    direction: string = 'desc',
     keyword?: string
   ): Observable<any> {
     let params: any = {
@@ -77,7 +77,7 @@ export class SettlementService {
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
-    direction: string = 'asc'
+    direction: string = 'desc'
   ): Observable<any> {
     return this.http.get<any>(
       `${this.rateCodesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
@@ -313,7 +313,7 @@ verifyBranch(id: number, action: 'VERIFIED' | 'REJECTED', reason?: string): Obse
     page: number = 0,
     size: number = 10,
     sortBy: string = 'id',
-    direction: string = 'asc'
+    direction: string = 'desc'
   ): Observable<any> {
     const params = {
       page: page.toString(),

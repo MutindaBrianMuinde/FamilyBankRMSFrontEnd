@@ -3,11 +3,11 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, ValidationErrors, V
 import { Subject, Observable, forkJoin } from 'rxjs';
 import { map, startWith, takeUntil, debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
 import { SettlementService } from '../../../services/settlement-service';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 interface LookupItem {
   id: number;
@@ -41,7 +41,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private settlementService: SettlementService,
-    private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private configservice: ConfigshandlerService,
     private router: Router,
     private dialog: MatDialog,
@@ -87,7 +87,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.loading = false;
-          this.snackBar.open('Failed to load tariff', 'Close', { duration: 3000 });
+          this.snackbar.alertError('Failed to load tariff');
         }
       });
   }
@@ -184,11 +184,7 @@ private percentageSumValidator(): ValidatorFn {
     .pipe(takeUntil(this.destroy$))
     .subscribe(() => {
       if (group.hasError('percentageExceeded')) {
-        this.snackBar.open(
-          'Agent share and Bank share cannot exceed 100%',
-          'Close',
-          { duration: 3000 }
-        );
+        this.snackbar.alertError('Agent share and Bank share cannot exceed 100%');
       }
     });
 }
@@ -296,10 +292,10 @@ private percentageSumValidator(): ValidatorFn {
     this.loadingModuleTypes = true;
 
     const subsidiaries$ = this.configservice
-      .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc');
+      .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc');
 
     const moduleTypes$ = this.configservice
-      .getAllModuleTypes(0, 1000, 'id', 'asc');
+      .getAllModuleTypes(0, 1000, 'id', 'desc');
 
     forkJoin({ subsidiaries: subsidiaries$, moduleTypes: moduleTypes$ })
       .pipe(
@@ -333,14 +329,14 @@ private percentageSumValidator(): ValidatorFn {
           }
         },
         error: () => {
-          this.snackBar.open('Failed to load lookup data', 'Close', { duration: 3000 });
+          this.snackbar.alertError('Failed to load lookup data');
         }
       });
   }
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc')
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc')
       .pipe(finalize(() => this.loadingSubsidiaries = false))
       .subscribe((res: any) => {
         const data = res.result?.data || res;
@@ -356,7 +352,7 @@ private percentageSumValidator(): ValidatorFn {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+    this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
       .pipe(finalize(() => this.loadingModuleTypes = false))
       .subscribe((res: any[]) => {
         this.moduleTypes = res.map(x => ({
@@ -372,11 +368,7 @@ private percentageSumValidator(): ValidatorFn {
   onSubmit(): void {
       if (this.tariffForm.invalid) {
     if (this.ranges.controls.some(g => g.hasError('percentageExceeded'))) {
-      this.snackBar.open(
-        'One or more ranges exceed 100% total share',
-        'Close',
-        { duration: 3000 }
-      );
+      this.snackbar.alertError('One or more ranges exceed 100% total share');
     }
     return;
   }
@@ -416,17 +408,15 @@ private percentageSumValidator(): ValidatorFn {
     request$.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        this.snackBar.open(
-          this.mode === 'edit' ? 'Updated successfully' : 'Created successfully',
-          'Close',
-          { duration: 2000 }
+        this.snackbar.alertSuccess(
+          this.mode === 'edit' ? 'Updated successfully' : 'Created successfully'
         );
         this.router.navigate(['/admin/configurations/settlement/tariff-configs']);
       },
       error: (err) => {
         this.loading = false;
         const msg = err?.error?.message || 'Failed to save';
-        this.snackBar.open(msg, 'Close', { duration: 3000 });
+        this.snackbar.alertError(msg);
       }
     });
   }
