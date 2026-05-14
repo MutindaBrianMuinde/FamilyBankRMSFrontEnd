@@ -1,9 +1,8 @@
-    import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
+import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, finalize } from "rxjs/operators";
-import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
@@ -111,13 +110,11 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private route: ActivatedRoute,
     private notificationService: NotificationService,
     private exceptionshandler: ReconService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
-    private snackBar: MatSnackBar
   ) {
     this.onboardForm = this.createForm();
     this.dataSource = new MatTableDataSource<ExceptionRecord>([]);

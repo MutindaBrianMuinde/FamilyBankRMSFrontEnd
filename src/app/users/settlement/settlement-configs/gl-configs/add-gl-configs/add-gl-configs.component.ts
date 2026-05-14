@@ -11,10 +11,8 @@ import {
   finalize,
 } from "rxjs/operators";
 import { MatDialog } from "@angular/material/dialog";
-import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
-import { MatSnackBar } from "@angular/material/snack-bar";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
@@ -94,7 +92,6 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     private snackbar: SnackbarService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
-    private snackBar: MatSnackBar,
     private dialog: MatDialog,
   ) {
     this.step1Form = this.createStep1Form();
@@ -188,9 +185,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.loading = false;
-          this.snackBar.open("Failed to load GL Config", "Close", {
-            duration: 3000,
-          });
+          this.snackbar.alertError("Failed to load GL Config");
         },
       });
   }
@@ -270,7 +265,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
     this.configService
-      .getAllCurrencies(0, 100, "currencyName", "asc")
+      .getAllCurrencies(0, 100, "currencyName", "desc")
       .pipe(
         finalize(() => (this.loadingCurrencies = false)),
         takeUntil(this.destroy$),
@@ -287,9 +282,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error("Error loading currencies:", error);
-          this.snackBar.open("Failed to load currencies", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.alertError("Failed to load currencies");
         },
       });
   }
@@ -297,7 +290,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
     this.reconService
-      .getAllModuleTypes(0, 1000, "id", "asc")
+      .getAllModuleTypes(0, 1000, "id", "desc")
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
@@ -317,7 +310,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.configService
-      .getAllSubsidiaries(0, 100, "subsidiaryName", "asc")
+      .getAllSubsidiaries(0, 100, "subsidiaryName", "desc")
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (subs: any) => {
@@ -421,9 +414,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
         const draft = JSON.parse(draftJson);
         this.step1Form.patchValue(draft.step1);
         this.step2Form.patchValue(draft.step2);
-        this.snackBar.open("Draft restored from previous session", "Close", {
-          duration: 2000,
-        });
+        this.snackbar.alertSuccess("Draft restored from previous session");
       } catch (error) {
         console.error("Failed to load draft:", error);
       }
@@ -452,16 +443,14 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   submitStep(stepIndex: number): void {
     if (!this.isStepValid(stepIndex)) {
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please complete all required fields");
       return;
     }
 
     this.loading = true;
     try {
       this.saveDraftToSession();
-      this.snackBar.open("Step saved!", "Close", { duration: 2000 });
+      this.snackbar.alertSuccess("Step saved!");
       this.changeStep(1);
     } catch (error: any) {
       this.handleError("Error saving step", error);
@@ -472,9 +461,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   // Template download
   downloadTemplate(): void {
-    this.snackBar.open("Template download is not available yet", "Close", {
-      duration: 2000,
-    });
+    this.snackbar.alertInfo("Template download is not available yet");
   }
 
   onFileSelected(event: any): void {
@@ -486,14 +473,10 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
       ];
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
-        this.snackBar.open(`File selected: ${file.name}`, "Close", {
-          duration: 2000,
-        });
+        this.snackbar.alertSuccess(`File selected: ${file.name}`);
       } else {
-        this.snackBar.open(
-          "Please select a valid Excel file (.xls or .xlsx)",
-          "Close",
-          { duration: 2000 },
+        this.snackbar.alertError(
+          "Please select a valid Excel file (.xls or .xlsx)"
         );
         event.target.value = "";
       }
@@ -502,14 +485,10 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackBar.open("Please select a file first", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please select a file first");
       return;
     }
-    this.snackBar.open("Bulk upload is not available yet", "Close", {
-      duration: 2000,
-    });
+    this.snackbar.alertInfo("Bulk upload is not available yet");
   }
 
   toggleBulkUpload(): void {
@@ -518,9 +497,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     if (!this.isAllDataComplete()) {
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please complete all required fields");
       return;
     }
 
@@ -550,7 +527,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
           this.mode === "edit"
             ? "Settlement GL Config updated successfully!"
             : "Settlement GL Config added successfully!";
-        this.snackBar.open(successMessage, "Close", { duration: 2000 });
+        this.snackbar.alertSuccess(successMessage);
         this.router.navigate(["/admin/configurations/settlement/gl-configs"]);
       },
       error: (error: any) => {
@@ -558,13 +535,13 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
         console.error("Failed to save GL Config:", error);
         const errorMessage =
           error.error?.message || error.message || "Failed to save GL Config";
-        this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       },
     });
   }
 
   private handleError(message: string, error: any): void {
-    this.snackBar.open(message, "Close", { duration: 5000 });
+    this.snackbar.alertError(message);
     console.error(message, error);
   }
 
@@ -574,7 +551,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     ) {
       this.step1Form.reset();
       this.clearDraft();
-      this.snackBar.open("Form cleared", "Close", { duration: 2000 });
+      this.snackbar.alertInfo("Form cleared");
     }
   }
 

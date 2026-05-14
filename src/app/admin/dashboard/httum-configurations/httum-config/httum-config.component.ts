@@ -312,7 +312,7 @@ export class HttumConfigComponent implements OnInit {
         disableClose: true,
         data: {
           title: 'Delete Upload File Configuration',
-          message: `Are you sure you want to delete this configuration "${data.moduleName}"?`,
+          message: `Are you sure you want to delete this configuration "${data.moduleName}"? This action cannot be undone.`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
         }

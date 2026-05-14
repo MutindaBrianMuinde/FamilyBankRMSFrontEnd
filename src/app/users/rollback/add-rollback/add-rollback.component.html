@@ -157,10 +157,10 @@
             </div>
           </div>
 
-          <!-- UPDATE Section: Show Module, Session (if has sessions), and Reason only -->
+          <!-- UPDATE Section: Show Module, Session (if has sessions), Recon Date, and Reason -->
           <div *ngIf="actionType === 'UPDATE'">
-            <!-- When module has sessions - 2 columns (Module + Session) -->
-            <div *ngIf="selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- When module has sessions - 3 columns (Module + Session + Recon Date) -->
+            <div *ngIf="selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">
@@ -203,7 +203,39 @@
                 </div>
               </div>
 
-              <div class="md:col-span-2">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
+                </label>
+                
+                <!-- Default: Dropdown for Recon Dates (shown for reconciliation) -->
+                <mat-select *ngIf="selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" 
+                  formControlName="reconDate" placeholder="Select Recon Date"
+                  class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                  <mat-option *ngIf="availableReconDates.length === 0" readonly>
+                    No successful recons done
+                  </mat-option>
+                  <mat-option *ngFor="let date of availableReconDates" [value]="date">
+                    {{ date }}
+                  </mat-option>
+                </mat-select>
+
+                <!-- Settlement - Date Picker (only shown for settlement process type) -->
+                <input *ngIf="selectedModule?.processType?.toUpperCase() === 'SETTLEMENT'"
+                  type="date" 
+                  formControlName="reconDate"
+                  [max]="maxDate"
+                  placeholder="Select Settlement Date"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+
+                <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
+                <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
+                  class="text-red-600 text-xs mt-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date is required
+                </div>
+              </div>
+
+              <div class="md:col-span-3">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   Reason*
                 </label>
@@ -226,7 +258,7 @@
               </div>
             </div>
 
-            <!-- When module does NOT have sessions - 2 columns (Module + Reason side by side) -->
+            <!-- When module does NOT have sessions - 2 columns (Module + Recon Date) with Reason full width -->
             <div *ngIf="!selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                 <div>
@@ -254,10 +286,42 @@
 
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
+                </label>
+                
+                <!-- Default: Dropdown for Recon Dates (shown for reconciliation) -->
+                <mat-select *ngIf="selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" 
+                  formControlName="reconDate" placeholder="Select Recon Date"
+                  class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                  <mat-option *ngIf="availableReconDates.length === 0" readonly>
+                    No successful recons done
+                  </mat-option>
+                  <mat-option *ngFor="let date of availableReconDates" [value]="date">
+                    {{ date }}
+                  </mat-option>
+                </mat-select>
+
+                <!-- Settlement - Date Picker (only shown for settlement process type) -->
+                <input *ngIf="selectedModule?.processType?.toUpperCase() === 'SETTLEMENT'"
+                  type="date" 
+                  formControlName="reconDate"
+                  [max]="maxDate"
+                  placeholder="Select Settlement Date"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+
+                <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
+                <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
+                  class="text-red-600 text-xs mt-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date is required
+                </div>
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium text-gray-600 mb-1">
                   Reason*
                 </label>
 
-                <textarea formControlName="reason" placeholder="Enter Reason" rows="1" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
+                <textarea formControlName="reason" placeholder="Enter Reason" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
                   text-gray-900 placeholder-gray-400 
                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                   resize-y">
@@ -274,9 +338,6 @@
                 </div>
               </div>
             </div>
-
-            <!-- Hidden reconDate field (automatically filled, not displayed) -->
-            <input type="hidden" formControlName="reconDate">
           </div>
 
           <div *ngIf="actionType === 'ADD'" class="md:col-span-2">

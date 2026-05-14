@@ -3,9 +3,7 @@ import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
@@ -176,7 +174,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.loading = true;
 
     this.configservice
-      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .getAllModuleTypes(0, 1000, 'id', 'desc')
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => this.loading = false)
@@ -228,7 +226,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
       finalize(() => this.loadingSubsidiaries = false),
       takeUntil(this.destroy$)
     ).subscribe({

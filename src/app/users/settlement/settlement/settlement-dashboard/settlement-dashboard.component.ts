@@ -215,7 +215,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('direction', 'desc');
 
     this.reconService.fetchModules(params).subscribe({
       next: (res: any) => {

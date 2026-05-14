@@ -122,7 +122,7 @@ removeAmountOperation(index: number): void {
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
     this.configservice
-      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .getAllModuleTypes(0, 1000, 'id', 'desc')
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$)

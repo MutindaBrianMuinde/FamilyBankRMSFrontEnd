@@ -203,7 +203,7 @@ export class BranchMaintenanceListComponent implements OnInit {
             width: "600px",
             data: {
                 title: "Delete Branch Maintenance",
-                message: `Are you sure you want to delete the branch "${row.branchName}"?`,
+                message: `Are you sure you want to delete the branch "${row.branchName}"? This action cannot be undone.`,
                 confirmText: "Delete",
                 cancelText: "Cancel",
             },

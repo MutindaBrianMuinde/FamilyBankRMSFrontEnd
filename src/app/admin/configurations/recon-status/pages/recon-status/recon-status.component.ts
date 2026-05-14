@@ -497,7 +497,7 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
   }
   deleteStatusCondition(data: StatusCondition): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "520px",
+      width: "600px",
       data: {
         title: "Delete Status Condition",
         message: `Are you sure you want to delete "${data.statusName}"? This action cannot be undone.`,
@@ -529,7 +529,7 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
 
   softDeleteStatus(data: StatusCondition): void {
   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: "520px",
+    width: "600px",
     data: {
       title: "Deactivate Status Condition",
       message: `Are you sure you want to deactivate "${data.statusName}"?`,

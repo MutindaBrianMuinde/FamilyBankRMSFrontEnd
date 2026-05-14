@@ -154,7 +154,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   page = 0;
   size = 10;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   selectedReconType: string = '';
   moduleTypes: ModuleType[] = [];

@@ -177,6 +177,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
               this.rollbackForm.get('sessionId')?.clearValidators();
             }
             this.rollbackForm.get('sessionId')?.updateValueAndValidity();
+
+            // Load available recon dates for UPDATE action
+            const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+            if (isReconciliation) {
+              this.loadAvailableReconDatesForUpdate(this.selectedModule.id);
+            } else {
+              this.availableReconDates = [];
+            }
           }
         }
 
@@ -205,7 +213,11 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     if (isReconciliation) {
       // Fetch available recon dates for completed reconciliations
-      this.loadAvailableReconDates(moduleId);
+      if (this.actionType === 'UPDATE') {
+        this.loadAvailableReconDatesForUpdate(moduleId);
+      } else {
+        this.loadAvailableReconDates(moduleId);
+      }
     } else {
       // Settlement process type - no need to load recon dates
       this.availableReconDates = [];
@@ -229,10 +241,9 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         
         // Extract unique reconDates and filter out null/undefined values
         const uniqueDates = Array.from(
-          new Set(
-            completedRecons
-              .map((recon: any) => recon.reconDate)
-              .filter((date: string) => date !== null && date !== undefined && date !== '')
+          new Set(completedRecons
+            .map((recon: any) => recon.reconDate)
+            .filter((date: string) => date !== null && date !== undefined && date !== '')
           )
         ).sort() as string[];
 
@@ -240,6 +251,41 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
         // Clear the current reconDate selection since we have new dates
         this.rollbackForm.get('reconDate')?.setValue(null);
+        this.rollbackForm.get('reconDate')?.updateValueAndValidity();
+      },
+      error: (err: any) => {
+        console.error('Error loading recon dates:', err);
+        this.availableReconDates = [];
+      }
+    });
+  }
+
+  private loadAvailableReconDatesForUpdate(moduleTypeId: number): void {
+    this.loadingReconDates = true;
+    this.reconService.getReconsByModuleType(0, 1000, moduleTypeId).pipe(
+      finalize(() => {
+        this.loadingReconDates = false;
+      }),
+      takeUntil(this.destroy$),
+      ).subscribe({
+      next: (res: any) => {
+        // Extract payload from response (same structure as recon-management)
+        const recons = res?.payload || [];
+        
+        // Filter for COMPLETED status only
+        const completedRecons = recons.filter((recon: any) => recon.status === 'COMPLETED');
+        
+        // Extract unique reconDates and filter out null/undefined values
+        const uniqueDates = Array.from(
+          new Set(completedRecons
+            .map((recon: any) => recon.reconDate)
+            .filter((date: string) => date !== null && date !== undefined && date !== '')
+          )
+        ).sort() as string[];
+
+        this.availableReconDates = uniqueDates;
+
+        // Preserve the existing reconDate value for UPDATE action
         this.rollbackForm.get('reconDate')?.updateValueAndValidity();
       },
       error: (err: any) => {

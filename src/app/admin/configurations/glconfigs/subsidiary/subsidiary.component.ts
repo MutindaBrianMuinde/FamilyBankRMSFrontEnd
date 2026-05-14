@@ -186,7 +186,7 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
 
   deletesubsidiary(data: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "520px",
+      width: "600px",
       data: {
         title: "Delete Subsidiary",
         message: `Are you sure you want to delete "<strong>${data.subsidiaryName}</strong>"? This action cannot be undone.`,

@@ -183,7 +183,7 @@ export class CurrencyComponent implements OnInit, OnDestroy {
 
   deleteCurrency(data: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "520px",
+      width: "600px",
       data: {
         title: "Delete Currency",
         message: `Are you sure you want to delete "${data.currencyName}"? This action cannot be undone.`,
