@@ -126,7 +126,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res) => {
-          const allModules = res.result?.data || [];
+          const allModules = res || [];
 
           // ✅ Filter modules by matching subsidiaryId
           this.moduleTypes = allModules.filter(

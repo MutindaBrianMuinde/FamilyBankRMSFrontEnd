@@ -295,12 +295,12 @@ export class ConfigshandlerService {
   //   );
   // }
 
-  getAllModuleTypes(
+  getTableModuleTypes(
   page: number = 0,
-  size: number = 10,       // also fix: default was 1000, should match component's `size`
+  size: number = 10,       
   sortBy: string = 'id',
   direction: string = 'desc'
-): Observable<any> {       // return full ApiResponse, not ModuleType[]
+): Observable<any> {      
   const params = new HttpParams()
     .set('page', page.toString())
     .set('size', size.toString())
@@ -314,6 +314,42 @@ export class ConfigshandlerService {
     })
   );
 }
+
+  getAllModuleTypes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<ModuleType[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
+      map(response => {
+        if (!response) return [];
+
+        const data = response.result?.data || response.data || response || [];
+
+
+        if (!Array.isArray(data)) {
+          console.warn('Data is not an array');
+          return [];
+        }
+
+        return data.map((item, index) => ({
+          ...item,
+          index: index + 1
+        }));
+      }),
+      catchError(error => {
+        console.error('Error fetching module types:', error);
+        return of([]);
+      })
+    );
+  }
 
   searchAllModuleTypes(params: {
     page: number;
