@@ -1,21 +1,14 @@
-import { Component, OnInit, OnDestroy, Inject, HostListener } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { ModuleTypeHandlerService } from "../../services/module-type-handler.service";
-import { ReconService } from "../../../recon-status/recon.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-
-
-
 
 interface LookupItem {
   id: number;
@@ -85,13 +78,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
-    private reconservice: ReconService,
     private snackbar: SnackbarService,
-    private snackBar: MatSnackBar,
-    private moduleTypeHandler: ModuleTypeHandlerService,
-
     private dialog: MatDialog
   ) {
     this.step1Form = this.createStep1Form();

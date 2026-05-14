@@ -36,6 +36,8 @@ protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Source Type", field: "scheduleType", width: "15ch" },
+    { label: "File Name", field: "fileName", width: "20ch" },
+    { label: "Gl Account", field: "glMaintenanceName", width: "25ch" },
     { label: "Input Time", field: "inputTime", width: "7ch" },
     {
       label: "Frequency",

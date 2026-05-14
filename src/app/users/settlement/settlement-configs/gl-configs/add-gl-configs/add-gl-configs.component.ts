@@ -1,9 +1,16 @@
-import { Component, OnInit, OnDestroy  } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
-import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { MatDialog } from '@angular/material/dialog';
+import {
+  takeUntil,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  startWith,
+  finalize,
+} from "rxjs/operators";
+import { MatDialog } from "@angular/material/dialog";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -50,10 +57,11 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   configTypes = [
     "COMMISSION",
-    "EXCESS_DUTY",
+    "EXCISE_DUTY",
     "SETTLEMENT",
+    "EXCHANGE",
     "WITHHOLDING_TAX",
-    "MARKETING"
+    "MARKETING",
   ];
 
   // Loading states for lookups
@@ -72,9 +80,9 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   currentUploadStep = 1;
 
   // Draft Key
-  private readonly DRAFT_KEY = 'settlement_gl_config_draft';
+  private readonly DRAFT_KEY = "settlement_gl_config_draft";
   private destroy$ = new Subject<void>();
-  mode: 'create' | 'edit' | 'view' = 'create';
+  mode: "create" | "edit" | "view" = "create";
   glConfigId: number | null = null;
 
   constructor(
@@ -84,7 +92,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     private snackbar: SnackbarService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
   ) {
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
@@ -98,21 +106,21 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
     const url = this.router.url;
 
-    if (url.includes('/view/')) {
-      this.mode = 'view';
-    } else if (url.includes('/edit/')) {
-      this.mode = 'edit';
+    if (url.includes("/view/")) {
+      this.mode = "view";
+    } else if (url.includes("/edit/")) {
+      this.mode = "edit";
     } else {
-      this.mode = 'create';
+      this.mode = "create";
     }
 
-    const id = this.route.snapshot.paramMap.get('id');
+    const id = this.route.snapshot.paramMap.get("id");
     if (id) {
       this.glConfigId = +id;
       this.loadConfig(this.glConfigId);
     }
 
-    if (this.mode === 'view') {
+    if (this.mode === "view") {
       this.disableAllForms();
     }
   }
@@ -140,19 +148,19 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   private createStep1Form(): FormGroup {
     const form = this.fb.group({
-      glAccount: ['', [Validators.required, Validators.maxLength(100)]],
-      configType: ['', Validators.required],
-      configTypeSearch: ['', Validators.required],
+      glAccount: ["", [Validators.required, Validators.maxLength(100)]],
+      configType: ["", Validators.required],
+      configTypeSearch: ["", Validators.required],
       moduleTypeId: [null, Validators.required],
-      moduleTypeSearch: ['', Validators.required],
+      moduleTypeSearch: ["", Validators.required],
       currencyId: [null, Validators.required],
-      currencySearch: ['', Validators.required],
+      currencySearch: ["", Validators.required],
       subsidiaryId: [null],
-      subsidiarySearch: ['']
+      subsidiarySearch: [""],
     });
 
-    if (this.mode === 'edit') {
-      (form as any).setControl('status', this.fb.control(true));
+    if (this.mode === "edit") {
+      (form as any).setControl("status", this.fb.control(true));
     }
 
     return form;
@@ -160,23 +168,26 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   private createStep2Form(): FormGroup {
     return this.fb.group({
-      dummyField: ['']
+      dummyField: [""],
     });
   }
 
   private loadConfig(id: number): void {
     this.loading = true;
-    this.configService.getSettlementGlConfigById(id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (res: any) => {
-        const data = res;
-        this.populateForm(data);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.loading = false;
-        this.snackbar.alertError('Failed to load GL Config');
-      }
-    });
+    this.configService
+      .getSettlementGlConfigById(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const data = res;
+          this.populateForm(data);
+          this.loading = false;
+        },
+        error: (err) => {
+          this.loading = false;
+          this.snackbar.alertError("Failed to load GL Config");
+        },
+      });
   }
 
   private populateForm(data: any): void {
@@ -189,54 +200,60 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
       currencyId: data.currencyId,
       currencySearch: data.currencyName,
       subsidiaryId: data.subsidiaryId,
-      subsidiarySearch: data.subsidiaryName
+      subsidiarySearch: data.subsidiaryName,
     });
 
-    if (this.mode === 'edit') {
-        this.step1Form.patchValue({ status: data.status });
+    if (this.mode === "edit") {
+      this.step1Form.patchValue({ status: data.status });
     }
   }
 
   private setupAutocomplete(): void {
-    this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterCurrencies(value || ''))
-    );
+    this.filteredCurrencies = this.step1Form
+      .get("currencySearch")!
+      .valueChanges.pipe(
+        startWith(""),
+        debounceTime(300),
+        distinctUntilChanged(),
+        map((value) => this._filterCurrencies(value || "")),
+      );
 
-    this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterModuleTypes(value || ''))
-    );
+    this.filteredModuleTypes = this.step1Form
+      .get("moduleTypeSearch")!
+      .valueChanges.pipe(
+        startWith(""),
+        debounceTime(300),
+        distinctUntilChanged(),
+        map((value) => this._filterModuleTypes(value || "")),
+      );
 
-    this.filteredSubsidiaries = this.step1Form.get("subsidiarySearch")!.valueChanges.pipe(
-      startWith(""),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterSubsidiaries(value || ''))
-    );
+    this.filteredSubsidiaries = this.step1Form
+      .get("subsidiarySearch")!
+      .valueChanges.pipe(
+        startWith(""),
+        debounceTime(300),
+        distinctUntilChanged(),
+        map((value) => this._filterSubsidiaries(value || "")),
+      );
 
-    this.filteredConfigTypes = this.step1Form.get("configTypeSearch")!.valueChanges.pipe(
-      startWith(""),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterConfigTypes(value || ''))
-    );
+    this.filteredConfigTypes = this.step1Form
+      .get("configTypeSearch")!
+      .valueChanges.pipe(
+        startWith(""),
+        debounceTime(300),
+        distinctUntilChanged(),
+        map((value) => this._filterConfigTypes(value || "")),
+      );
   }
 
   private setupFormSubscriptions(): void {
-    this.step1Form.valueChanges.pipe(
-      debounceTime(1000),
-      takeUntil(this.destroy$)
-    ).subscribe(() => this.saveDraftToSession());
+    this.step1Form.valueChanges
+      .pipe(debounceTime(1000), takeUntil(this.destroy$))
+      .subscribe(() => this.saveDraftToSession());
 
-    this.step2Form.valueChanges.pipe(
-      debounceTime(1000),
-      takeUntil(this.destroy$)
-    ).subscribe(() => this.saveDraftToSession());
+    this.step2Form.valueChanges
+      .pipe(debounceTime(1000), takeUntil(this.destroy$))
+      .subscribe(() => this.saveDraftToSession());
   }
 
   private loadLookupData(): void {
@@ -247,94 +264,110 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
-      finalize(() => this.loadingCurrencies = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response: any) => {
-        const data = response.result?.data || response;
-        this.currencies = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.id,
-          name: item.currencyName,
-        })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading currencies:', error);
-        this.snackbar.alertError('Failed to load currencies');
-      }
-    });
+    this.configService
+      .getAllCurrencies(0, 100, "currencyName", "desc")
+      .pipe(
+        finalize(() => (this.loadingCurrencies = false)),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response.result?.data || response;
+          this.currencies = Array.isArray(data)
+            ? data.map((item: any) => ({
+                id: item.id,
+                name: item.currencyName,
+              }))
+            : [];
+        },
+        error: (error) => {
+          console.error("Error loading currencies:", error);
+          this.snackbar.alertError("Failed to load currencies");
+        },
+      });
   }
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc')
+    this.reconService
+      .getAllModuleTypes(0, 1000, "id", "desc")
       .pipe(
-        finalize(() => this.loadingModuleTypes = false),
-        takeUntil(this.destroy$)
+        finalize(() => (this.loadingModuleTypes = false)),
+        takeUntil(this.destroy$),
       )
       .subscribe({
         next: (moduleTypes: any[]) => {
           this.moduleTypes = moduleTypes.map((m: any) => ({
             id: m.id,
-            name: m.name // ReconService maps item.moduleName || item.name to 'name'
+            name: m.name, // ReconService maps item.moduleName || item.name to 'name'
           }));
         },
         error: (error) => {
-          console.error('Error loading module types:', error);
-        }
+          console.error("Error loading module types:", error);
+        },
       });
   }
 
   private loadSubsidiaries(): void {
-    this.configService.getAllSubsidiaries(0, 100, 'subsidiaryName', 'asc')
+    this.configService
+      .getAllSubsidiaries(0, 100, "subsidiaryName", "desc")
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next:(subs:any)=>{
+        next: (subs: any) => {
           const data = subs?.result?.data || subs;
-          this.subsidiaries = Array.isArray(data) ? data.map((s:any)=>({
-            id:s.id,
-            name:s.subsidiaryName
-          })) : [];
-        }
+          this.subsidiaries = Array.isArray(data)
+            ? data.map((s: any) => ({
+                id: s.id,
+                name: s.subsidiaryName,
+              }))
+            : [];
+        },
       });
   }
 
   private _filterCurrencies(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.currencies;
+    if (typeof value !== "string") return this.currencies;
     const filterValue = value.toLowerCase();
-    return this.currencies.filter(c =>
-      c.name.toLowerCase().includes(filterValue) ||
-      (c.code && c.code.toLowerCase().includes(filterValue))
+    return this.currencies.filter(
+      (c) =>
+        c.name.toLowerCase().includes(filterValue) ||
+        (c.code && c.code.toLowerCase().includes(filterValue)),
     );
   }
 
   private _filterModuleTypes(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.moduleTypes;
+    if (typeof value !== "string") return this.moduleTypes;
     const filterValue = value.toLowerCase();
-    return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
+    return this.moduleTypes.filter((m) =>
+      m.name.toLowerCase().includes(filterValue),
+    );
   }
 
   private _filterSubsidiaries(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.subsidiaries;
+    if (typeof value !== "string") return this.subsidiaries;
     const filterValue = value.toLowerCase();
-    return this.subsidiaries.filter(s => s.name.toLowerCase().includes(filterValue));
+    return this.subsidiaries.filter((s) =>
+      s.name.toLowerCase().includes(filterValue),
+    );
   }
 
   private _filterConfigTypes(value: string): string[] {
-    if (typeof value !== 'string') return this.configTypes;
+    if (typeof value !== "string") return this.configTypes;
     const filterValue = value.toLowerCase();
-    return this.configTypes.filter(t => t.toLowerCase().includes(filterValue));
+    return this.configTypes.filter((t) =>
+      t.toLowerCase().includes(filterValue),
+    );
   }
 
   displayItem = (item: LookupItem): string => {
-    return item?.name || '';
-  }
+    return item?.name || "";
+  };
 
   onCurrencySelected(event: any): void {
     const currency = event.option.value as LookupItem;
     this.step1Form.patchValue({
       currencyId: currency.id,
-      currencySearch: currency.name
+      currencySearch: currency.name,
     });
   }
 
@@ -342,7 +375,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     const moduleType = event.option.value as LookupItem;
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
-      moduleTypeSearch: moduleType.name
+      moduleTypeSearch: moduleType.name,
     });
   }
 
@@ -350,7 +383,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     const sub = event.option.value as LookupItem;
     this.step1Form.patchValue({
       subsidiaryId: sub.id,
-      subsidiarySearch: sub.name
+      subsidiarySearch: sub.name,
     });
   }
 
@@ -358,7 +391,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     const type = event.option.value as string;
     this.step1Form.patchValue({
       configType: type,
-      configTypeSearch: type
+      configTypeSearch: type,
     });
   }
 
@@ -367,13 +400,13 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     const draft = {
       step1: this.step1Form.value,
       step2: this.step2Form.value,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
     sessionStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
   }
 
   private loadDraftFromSession(): void {
-    if (this.mode === 'edit') return; 
+    if (this.mode === "edit") return;
 
     const draftJson = sessionStorage.getItem(this.DRAFT_KEY);
     if (draftJson) {
@@ -381,9 +414,9 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
         const draft = JSON.parse(draftJson);
         this.step1Form.patchValue(draft.step1);
         this.step2Form.patchValue(draft.step2);
-        this.snackbar.showNotification('Draft restored from previous session', 'snackbar-success');
+        this.snackbar.alertSuccess("Draft restored from previous session");
       } catch (error) {
-        console.error('Failed to load draft:', error);
+        console.error("Failed to load draft:", error);
       }
     }
   }
@@ -410,17 +443,17 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   submitStep(stepIndex: number): void {
     if (!this.isStepValid(stepIndex)) {
-      this.snackbar.alertError('Please complete all required fields');
+      this.snackbar.alertError("Please complete all required fields");
       return;
     }
 
     this.loading = true;
     try {
       this.saveDraftToSession();
-      this.snackbar.showNotification('Step saved!', 'snackbar-success');
-      this.changeStep(1); 
+      this.snackbar.alertSuccess("Step saved!");
+      this.changeStep(1);
     } catch (error: any) {
-      this.handleError('Error saving step', error);
+      this.handleError("Error saving step", error);
     } finally {
       this.loading = false;
     }
@@ -428,32 +461,34 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   // Template download
   downloadTemplate(): void {
-    this.snackbar.alertInfo('Template download is not available yet');
+    this.snackbar.alertInfo("Template download is not available yet");
   }
 
   onFileSelected(event: any): void {
     const file = event.target.files[0];
     if (file) {
       const allowedTypes = [
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       ];
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
-        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
+        this.snackbar.alertSuccess(`File selected: ${file.name}`);
       } else {
-        this.snackbar.alertError('Please select a valid Excel file (.xls or .xlsx)');
-        event.target.value = '';
+        this.snackbar.alertError(
+          "Please select a valid Excel file (.xls or .xlsx)"
+        );
+        event.target.value = "";
       }
     }
   }
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackbar.alertError('Please select a file first');
+      this.snackbar.alertError("Please select a file first");
       return;
     }
-    this.snackbar.alertInfo('Bulk upload is not available yet');
+    this.snackbar.alertInfo("Bulk upload is not available yet");
   }
 
   toggleBulkUpload(): void {
@@ -462,7 +497,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     if (!this.isAllDataComplete()) {
-      this.snackbar.alertError('Please complete all required fields');
+      this.snackbar.alertError("Please complete all required fields");
       return;
     }
 
@@ -472,33 +507,36 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
       configType: this.step1Form.value.configType!,
       moduleTypeId: this.step1Form.value.moduleTypeId!,
       currencyId: this.step1Form.value.currencyId!,
-      subsidiaryId: this.step1Form.value.subsidiaryId!
+      subsidiaryId: this.step1Form.value.subsidiaryId!,
     };
 
-    if (this.mode === 'edit' && this.step1Form.get('status')) {
+    if (this.mode === "edit" && this.step1Form.get("status")) {
       payload.status = this.step1Form.value.status;
     }
 
-    const request = this.mode === 'edit'
-      ? this.configService.updateSettlementGlConfig(this.glConfigId!, payload)
-      : this.configService.createSettlementGlConfig(payload);
+    const request =
+      this.mode === "edit"
+        ? this.configService.updateSettlementGlConfig(this.glConfigId!, payload)
+        : this.configService.createSettlementGlConfig(payload);
 
     request.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
         this.clearDraft();
-        const successMessage = this.mode === 'edit'
-          ? 'Settlement GL Config updated successfully!'
-          : 'Settlement GL Config added successfully!';
-        this.snackbar.showNotification(successMessage, 'snackbar-success');
-        this.router.navigate(['/admin/configurations/settlement/gl-configs']);
+        const successMessage =
+          this.mode === "edit"
+            ? "Settlement GL Config updated successfully!"
+            : "Settlement GL Config added successfully!";
+        this.snackbar.alertSuccess(successMessage);
+        this.router.navigate(["/admin/configurations/settlement/gl-configs"]);
       },
       error: (error: any) => {
         this.loading = false;
-        console.error('Failed to save GL Config:', error);
-        const errorMessage = error.error?.message || error.message || 'Failed to save GL Config';
+        console.error("Failed to save GL Config:", error);
+        const errorMessage =
+          error.error?.message || error.message || "Failed to save GL Config";
         this.snackbar.alertError(errorMessage);
-      }
+      },
     });
   }
 
@@ -508,10 +546,12 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   }
 
   clearForm(): void {
-    if (confirm('Are you sure you want to clear all fields and the saved draft?')) {
+    if (
+      confirm("Are you sure you want to clear all fields and the saved draft?")
+    ) {
       this.step1Form.reset();
       this.clearDraft();
-      this.snackbar.showNotification('Form cleared', 'snackbar-success');
+      this.snackbar.alertInfo("Form cleared");
     }
   }
 

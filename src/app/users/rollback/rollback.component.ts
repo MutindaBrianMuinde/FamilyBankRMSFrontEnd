@@ -323,7 +323,7 @@ export class RollbackComponent implements OnInit{
       }
 
       params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'asc');
+      params = params.append('sortBy', 'desc');
 
       return params;
     };
