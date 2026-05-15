@@ -26,7 +26,7 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
   loading = false;
 
   pageNumber: number = 0
-  pageSize: number = 10
+  pageSize: number = 1000
 
   constructor(
     private dialog: MatDialog,
