@@ -33,7 +33,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -87,7 +86,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 
+                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -110,7 +111,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -146,7 +146,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 
+                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -172,7 +174,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -226,7 +227,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 
+                  focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -271,7 +274,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -307,7 +309,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 
+                  focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -372,7 +376,8 @@
                   </label>
                   <input type="hidden" formControlName="moduleTypeId">
                   <input type="text" [value]="selectedModuleName" readonly
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" />
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" .
+                  />
                 </div>
               </ng-container>
 
@@ -382,7 +387,8 @@
                 </label>
                 <input type="hidden" formControlName="sessionId">
                 <input type="text" [value]="selectedSessionName" readonly
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" />
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" 
+                />
               </div>
 
               <div>
@@ -390,7 +396,8 @@
                   {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
                 </label>
                 <input type="text" formControlName="reconDate" readonly
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" />
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" 
+                />
               </div>
 
               <div class="md:col-span-3">
@@ -398,11 +405,9 @@
                   Reason*
                 </label>
 
-                <textarea formControlName="reason" placeholder="Enter Reason" readonly rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
-                  text-gray-900 placeholder-gray-400 bg-gray-100
-                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500
-                  resize-y">
-                </textarea>
+                <input type="text" formControlName="reason" placeholder="Enter Reason" readonly 
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                />
               </div>
             </div>
 
@@ -415,7 +420,8 @@
                   </label>
                   <input type="hidden" formControlName="moduleTypeId">
                   <input type="text" [value]="selectedModuleName" readonly
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"/>
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                  />
                 </div>
               </ng-container>
 
@@ -424,7 +430,8 @@
                   {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
                 </label>
                 <input type="text" formControlName="reconDate" readonly
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" />
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" 
+                />
               </div>
 
               <div class="md:col-span-2">
@@ -433,7 +440,8 @@
                 </label>
 
                 <input type="text" formControlName="reason" placeholder="Enter Reason" readonly 
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"/>
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                />
               </div>
             </div>
             <br>
