@@ -69,8 +69,8 @@ protected readonly PermissionsReference = PermissionsReference;
       onClick: (row: FileConfiguration) => this.editFileConfiguration(row),
     },
     {
-      label: "Delete",
-      icon: "delete",
+      label: "Deactivate",
+      icon: "deactivate",
       permission: this.PermissionsReference.DELETE_FILE_CONFIGURATION,
       onClick: (row: FileConfiguration) => this.deleteFileConfiguration(row),
     },

@@ -3092,7 +3092,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => (this.loadingModuleTypes = false)))
       .subscribe({
         next: (response) => {
-          this.moduleTypes = response.result.data || [];
+          this.moduleTypes = response || [];
 
           // If we're in edit mode and basicConfig.moduleTypeId is set, update the search control and name
           if (this.basicConfig.moduleTypeId && this.moduleTypes.length > 0) {
