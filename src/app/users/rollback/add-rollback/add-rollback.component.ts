@@ -117,6 +117,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       this.rollbackForm.patchValue({
         id: data.id,
         moduleTypeId: data.moduleTypeId,
+        reconDate: data.reconDate,
+        reason: data.reason,
         sessionId: data.sessionId ?? null
       });
     }
@@ -139,6 +141,26 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       ? this.selectedModule.processType.toLowerCase()
       : '';
     return `Fill in the form below to ${actionTypeFormatted} ${processTypeFormatted} rollback`;
+  }
+
+  get actionTypeText(): string {
+    if (this.actionType === 'APPROVE') {
+      return 'Approval';
+    }
+    if (this.actionType === 'REJECT') {
+      return 'Rejection';
+    }
+    const actionTypeFormatted = this.actionType.charAt(0) + this.actionType.slice(1).toLowerCase();
+    return actionTypeFormatted;
+  }
+
+  get selectedModuleName(): string {
+    return this.selectedModule?.moduleName || '';
+  }
+
+  get selectedSessionName(): string {
+    const sessionId = this.rollbackForm.get('sessionId')?.value;
+    return this.selectedModule?.sessions?.find(session => session.id === sessionId)?.sessionName || '';
   }
 
   loadModules(): void {
@@ -169,8 +191,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         if (this.selectedRollback?.moduleTypeId && this.actionType !== 'ADD') {
           this.selectedModule = this.modules.find(m => m.id === this.selectedRollback.moduleTypeId) || null;
 
-          // After setting selected module, update session validators for UPDATE action
-          if (this.actionType === 'UPDATE' && this.selectedModule) {
+          if (this.selectedModule) {
             if (this.selectedModule.hasSessions) {
               this.rollbackForm.get('sessionId')?.setValidators([Validators.required]);
             } else {
@@ -178,7 +199,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
             }
             this.rollbackForm.get('sessionId')?.updateValueAndValidity();
 
-            // Load available recon dates for UPDATE action
             const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
             if (isReconciliation) {
               this.loadAvailableReconDatesForUpdate(this.selectedModule.id);

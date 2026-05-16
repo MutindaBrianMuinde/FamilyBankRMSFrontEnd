@@ -33,7 +33,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -87,7 +86,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 
+                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -110,7 +111,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -146,7 +146,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 
+                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -172,7 +174,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -226,7 +227,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 
+                  focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -271,7 +274,6 @@
                     (selectionChange)="onModuleChange($event.value)"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
-                    
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
@@ -307,7 +309,9 @@
                   formControlName="reconDate"
                   [max]="maxDate"
                   placeholder="Select Settlement Date"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 
+                  focus:ring-blue-500 focus:border-blue-500"
+                >
 
                 <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
@@ -363,24 +367,104 @@
           </div>
 
           <div *ngIf="actionType === 'APPROVE' || actionType === 'REJECT'" class="md:col-span-2">
-            <label class="block text-xs font-medium text-gray-600 mb-1">
-              Remarks*
-            </label>
+            <!-- When module has sessions - 3 columns (Module + Session + Recon Date) -->
+            <div *ngIf="selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Module Type*
+                  </label>
+                  <input type="hidden" formControlName="moduleTypeId">
+                  <input type="text" [value]="selectedModuleName" readonly
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" .
+                  />
+                </div>
+              </ng-container>
 
-            <textarea formControlName="remarks" placeholder="Enter Remarks" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
-              text-gray-900 placeholder-gray-400 
-              focus:ring-1 focus:ring-blue-500 focus:border-blue-500
-              resize-y">
-            </textarea>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Session*
+                </label>
+                <input type="hidden" formControlName="sessionId">
+                <input type="text" [value]="selectedSessionName" readonly
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" 
+                />
+              </div>
 
-            <div *ngIf="rollbackForm.get('remarks')?.invalid && rollbackForm.get('remarks')?.touched"
-              class="text-red-600 text-xs mt-1">
-              <span *ngIf="rollbackForm.get('remarks')?.hasError('required')">
-                Remarks is required
-              </span>
-              <span *ngIf="rollbackForm.get('remarks')?.hasError('maxlength')">
-                Maximum 500 characters allowed
-              </span>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
+                </label>
+                <input type="text" formControlName="reconDate" readonly
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" 
+                />
+              </div>
+
+              <div class="md:col-span-3">
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Reason*
+                </label>
+
+                <input type="text" formControlName="reason" placeholder="Enter Reason" readonly 
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                />
+              </div>
+            </div>
+
+            <!-- When module does NOT have sessions - 2 columns (Module + Recon Date) with Reason full width -->
+            <div *ngIf="!selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Module Type*
+                  </label>
+                  <input type="hidden" formControlName="moduleTypeId">
+                  <input type="text" [value]="selectedModuleName" readonly
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                  />
+                </div>
+              </ng-container>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
+                </label>
+                <input type="text" formControlName="reconDate" readonly
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100" 
+                />
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Reason*
+                </label>
+
+                <input type="text" formControlName="reason" placeholder="Enter Reason" readonly 
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100"
+                />
+              </div>
+            </div>
+            <br>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                {{ actionTypeText }} Remarks*
+              </label>
+
+              <textarea formControlName="remarks" placeholder="Enter remarks for {{ actionTypeText }}" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
+                text-gray-900 placeholder-gray-400 
+                focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                resize-y">
+              </textarea>
+
+              <div *ngIf="rollbackForm.get('remarks')?.invalid && rollbackForm.get('remarks')?.touched"
+                class="text-red-600 text-xs mt-1">
+                <span *ngIf="rollbackForm.get('remarks')?.hasError('required')">
+                  {{ actionTypeText }} Remarks is required
+                </span>
+                <span *ngIf="rollbackForm.get('remarks')?.hasError('maxlength')">
+                  Maximum 500 characters allowed
+                </span>
+              </div>
             </div>
           </div>
         </div>

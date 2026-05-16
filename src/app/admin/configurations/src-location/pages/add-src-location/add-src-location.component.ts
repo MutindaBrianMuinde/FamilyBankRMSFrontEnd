@@ -146,7 +146,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "hostname", label: "Hostname", type: "text", required: true },
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Username", type: "text", required: true },
-      { name: "password", label: "Password", type: "password", required: true },
+      { name: "password", label: "Password", type: "password", required: false },
     ],
     [SourceType.DATABASE]: [
       { name: "localPath", label: "Local Path", type: "text", required: true },
@@ -159,7 +159,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "hostname", label: "Hostname", type: "text", required: true },
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Username", type: "text", required: true },
-      { name: "password", label: "Password", type: "password", required: true },
+      { name: "password", label: "Password", type: "password", required: false },
       {
         name: "databaseType",
         label: "Database Type",
@@ -190,7 +190,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       },
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Email", type: "text", required: true },
-      { name: "password", label: "Password", type: "password", required: true },
+      { name: "password", label: "Password", type: "password", required: false },
       { name: "localPath", label: "Local Path", type: "text", required: true },
     ],
   };
