@@ -1,0 +1,33 @@
+<div class="import-dialog">
+  <div class="dialog-header">
+    <h3>Import Module Type</h3>
+    <button type="button" class="close-btn" (click)="close()">×</button>
+  </div>
+
+  <p class="hint">Drop the module JSON file here or choose one from your device.</p>
+
+  <div
+    class="dropzone"
+    [class.dragover]="isDragOver"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <div class="upload-icon" aria-hidden="true">↑</div>
+    <p>Drop the module JSON file</p>
+    <button type="button" class="choose-btn" (click)="chooseFile(fileInput)">Choose File</button>
+    <input #fileInput type="file" accept="application/json,.json" (change)="onFileSelected($event)" hidden />
+  </div>
+
+  <div *ngIf="fileName" class="file-row">
+    <span class="name">{{ fileName }}</span>
+    <button type="button" class="clear-btn" (click)="clearFile()">Remove</button>
+  </div>
+
+  <p *ngIf="parsingError" class="error">{{ parsingError }}</p>
+
+  <div class="actions">
+    <button type="button" class="secondary" (click)="close()">Cancel</button>
+    <button type="button" class="primary" [disabled]="!parsedPayload" (click)="importFile()">Import</button>
+  </div>
+</div>
