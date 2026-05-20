@@ -147,6 +147,12 @@ export class ViewModuleTypesComponent {
         icon: 'edit.svg',
         permission: this.permissionsReference.EDIT_MODULE_TYPE,
         onClick: () => this.editModuleType(this.module.id)
+      },
+      {
+        label: 'Export',
+        icon: 'download',
+        permission: this.permissionsReference.EXPORT_MODULE_TYPE,
+        onClick: () => this.exportModuleType(this.module.id)
       }
     ];
   }
@@ -237,6 +243,32 @@ export class ViewModuleTypesComponent {
       '/admin/configurations/module-types/edit',
       moduleTypeId
     ]);
+  }
+
+  exportModuleType(moduleTypeId: number): void {
+    this.configService.exportModuleType(moduleTypeId).pipe(takeUntil(this.subject)).subscribe({
+      next: (response: any) => {
+        const payload = response?.entity ?? response ?? {};
+        const moduleName = (payload?.export_meta?.module_name ?? this.module?.moduleName ?? 'module')
+          .toString()
+          .trim()
+          .replace(/\s+/g, '_');
+        const fileName = `${moduleName}_full_export.json`;
+        const content = JSON.stringify(payload, null, 2);
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.click();
+        window.URL.revokeObjectURL(url);
+        this.snackbar.alertSuccess('Module export downloaded successfully');
+      },
+      error: (err) => {
+        const message = err?.error?.message || err?.message || 'Failed to export module';
+        this.snackbar.alertError(message);
+      }
+    });
   }
 
   viewGlAccount(): void {

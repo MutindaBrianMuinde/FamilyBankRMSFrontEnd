@@ -2,10 +2,17 @@
   <div class="max-w-7xl mx-auto px-6 py-6">
     <app-dynamic-tables [pageTitle]="'Module types'" [pageSubtitle]="'Manage system module types'"
       [TableSubtitle]="'List of all configured module types in the system.'" [addButtonLabel]="'Add Module Type'"
+      [secondaryButtonLabel]="'Import Module Type'"
+      [showSecondaryButton]="true"
+      [secondaryButtonPermission]="permissionsReference.EXPORT_MODULE_TYPE"
+      [secondaryButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#00a5e4]'"
       [showAddButton]="true" searchPlaceholder="Search module types..." [columns]="columns" [data]="moduleTypes"
+      [addButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#2a5caa]'"
+      [addButtonBackground]="null"
       [actions]="actions" [buttonPermission]="permissionsReference.CREATE_MODULE_TYPE"
       [isLoading]="isLoading" (add)="addModuleType()" [serverSideSearch]="true" (search)="onSearch($event)"
-      [pageSize]="size" [totalDataCount]="totalDataCount" (paginationChange)="pageChangeEvent($event)">
+      [pageSize]="size" [totalDataCount]="totalDataCount" (paginationChange)="pageChangeEvent($event)"
+      (secondaryButtonClick)="onImportButtonClick()">
     </app-dynamic-tables>
   </div>
 </section>
