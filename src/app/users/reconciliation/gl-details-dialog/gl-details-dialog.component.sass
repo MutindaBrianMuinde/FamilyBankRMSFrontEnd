@@ -1,0 +1,84 @@
+.config-card 
+    background: white
+    border-radius: 12px
+    padding: 30px
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08)
+    border: 1px solid #e9ecef
+    margin-bottom: 20px
+
+
+::ng-deep .mat-dialog-container 
+  padding: 0 !important
+  background: transparent !important
+  box-shadow: none !important
+  border-radius: 0 !important
+
+
+.gl-details-dialog
+  background: #fff
+  border-radius: 8px
+  padding: 16px
+  max-height: 80vh
+  display: flex
+  flex-direction: column
+
+  .dialog-header
+    display: flex
+    align-items: center
+    justify-content: space-between
+    border-bottom: 1px solid #eef2f6
+    padding-bottom: 8px
+    margin-bottom: 12px
+
+    h2
+      margin: 0
+      font-size: 1.125rem
+      color: #2a5caa
+
+  .gl-details-table-wrapper
+    overflow: auto
+    margin-bottom: 12px
+
+  .gl-details-table
+    width: 100%
+    border-collapse: collapse
+
+    thead
+      background: #f7f9fb
+      th
+        text-align: left
+        padding: 8px 12px
+        font-size: 0.875rem
+        color: #475569
+
+    tbody
+      tr
+        border-bottom: 1px solid #f1f5f9
+      td
+        padding: 10px 12px
+        font-size: 0.95rem
+        color: #0f172a
+
+  .status-chip
+    display: inline-block
+    padding: 4px 8px
+    border-radius: 999px
+    font-size: 0.75rem
+    font-weight: 600
+
+  .status-success
+    background: #ecfdf5
+    color: #065f46
+
+  .status-failed
+    background: #fff7f5
+    color: #7f1d1d
+
+  .dialog-actions
+    display: flex
+    justify-content: flex-end
+    padding-top: 8px
+
+    button
+      min-width: 88px
+      margin-left: 8px
