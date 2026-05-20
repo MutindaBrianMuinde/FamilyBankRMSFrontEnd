@@ -84,7 +84,7 @@ export class HasPermissionDirective implements OnChanges {
       container.appendChild(messageNode);
 
       rootNode.insertAdjacentElement('afterend', container);
+      this.snackbarService.alertError(`You do not have access to ${this.formatPermissionName(permission)}`);
     }
-    this.snackbarService.alertError(`You do not have access to ${this.formatPermissionName(permission)}`);
   }
 }
