@@ -1,15 +1,17 @@
-import { Component, OnInit } from '@angular/core';
-import { PageEvent } from '@angular/material/paginator';
-import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
-import { GfrService } from '../../gfr.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { Component, OnInit } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
+import { PageEvent } from "@angular/material/paginator";
+import { Router } from "@angular/router";
+import { Subject, takeUntil } from "rxjs";
+import { GfrService } from "../../gfr.service";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 @Component({
-  selector: 'app-maintain-gfr-configuration',
-  templateUrl: './maintain-gfr-configuration.component.html',
-  styleUrls: ['./maintain-gfr-configuration.component.scss'],
+  selector: "app-maintain-gfr-configuration",
+  templateUrl: "./maintain-gfr-configuration.component.html",
+  styleUrls: ["./maintain-gfr-configuration.component.scss"],
   standalone: false,
 })
 export class MaintainGfrConfigurationComponent implements OnInit {
@@ -27,17 +29,17 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // 🔹 TABLE COLUMNS
   columns = [
-    { label: "#", field: "index"},
-    { label: 'GL Maintenance', field: 'glConfig', width: '20ch' }, 
-    { label: 'Mgt Type', field: 'mgtType' },
-    { label: 'Delimiter', field: 'delimiter' },
-    { label: 'Total Columns', field: 'totalColumns' },
-    { label: 'Skip Lines', field: 'skipLines' },
-    { label: 'File Type', field: 'fileType' },
+    { label: "#", field: "index" },
+    { label: "GL Maintenance", field: "glConfig", width: "20ch" },
+    { label: "Mgt Type", field: "mgtType" },
+    { label: "Delimiter", field: "delimiter" },
+    { label: "Total Columns", field: "totalColumns" },
+    { label: "Skip Lines", field: "skipLines" },
+    { label: "File Type", field: "fileType" },
     {
-      label: 'Amount Format',
-      field: 'amountFormat',
-      width: '15ch',
+      label: "Amount Format",
+      field: "amountFormat",
+      width: "15ch",
       // formatter: (value: string) =>
       //   value === 'split_columns'
       //     ? 'Split Columns (Debit & Credit)'
@@ -48,29 +50,36 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   // 🔹 ROW ACTIONS
   actions = [
     {
-      label: 'View',
-      icon: 'visibility',
+      label: "View",
+      icon: "visibility",
       permission: this.permissionsReference.VIEW_GLOBAL_FILE_READER,
       onClick: (row: any) => this.viewFileConfig(row),
     },
     {
-      label: 'Edit',
-      icon: 'edit',
+      label: "Edit",
+      icon: "edit",
       permission: this.permissionsReference.EDIT_GLOBAL_FILE_READER,
       onClick: (row: any) => this.editFileConfig(row),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      permission: this.permissionsReference.DELETE_GLOBAL_FILE_READER,
+      onClick: (row: any) => this.confirmDelete(row),
     },
   ];
 
   // 🔹 HEADER BUTTONS
   tableHeaderButtons = [
-    { id: 'create', label: 'Add', icon: 'add', variant: 'gradient' },
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
     // { id: 'refresh', label: 'Refresh', icon: 'refresh', variant: 'danger' },
   ];
 
   constructor(
     private gfrService: GfrService,
     private router: Router,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private dialog: MatDialog,
   ) {}
 
   ngOnInit(): void {
@@ -91,7 +100,9 @@ export class MaintainGfrConfigurationComponent implements OnInit {
         },
         error: (err) => {
           this.isLoading = false;
-          this.snackbar.alertError(err.message || 'Failed to load configurations');
+          this.snackbar.alertError(
+            err.message || "Failed to load configurations",
+          );
         },
       });
   }
@@ -108,40 +119,77 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   applyFilter(event: Event): void {
     const value = (event.target as HTMLInputElement).value.toLowerCase();
-    this.reconConfigs = this.reconConfigs.filter(item =>
-      JSON.stringify(item).toLowerCase().includes(value)
+    this.reconConfigs = this.reconConfigs.filter((item) =>
+      JSON.stringify(item).toLowerCase().includes(value),
     );
   }
 
   // 🔹 HEADER BUTTON HANDLER
   onHeaderButton(id: string): void {
     switch (id) {
-      case 'create':
+      case "create":
         this.addFileConfig();
         break;
-      case 'refresh':
+      case "refresh":
         this.refresh();
         break;
       default:
-        console.warn('Unhandled header action:', id);
+        console.warn("Unhandled header action:", id);
     }
   }
 
   addFileConfig(): void {
-    this.router.navigate(['/admin/configurations/global-files-reader'], {
-      queryParams: { action: 'add' },
+    this.router.navigate(["/admin/configurations/global-files-reader"], {
+      queryParams: { action: "add" },
     });
   }
 
   editFileConfig(row: any): void {
-    this.router.navigate(['/admin/configurations/global-files-reader'], {
-      queryParams: { action: 'edit', id: row.gpcId },
+    this.router.navigate(["/admin/configurations/global-files-reader"], {
+      queryParams: { action: "edit", id: row.gpcId },
     });
   }
 
   viewFileConfig(row: any): void {
-    this.router.navigate(['/admin/configurations/global-files-reader/view-details', row.gpcId], {
-      state: { gfr: row }
+    this.router.navigate(
+      ["/admin/configurations/global-files-reader/view-details", row.gpcId],
+      {
+        state: { gfr: row },
+      },
+    );
+  }
+
+  confirmDelete(row: any): void {
+    const label = row?.configName || row?.glConfig || `#${row?.gpcId}`;
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete GFR Configuration",
+        message: `Are you sure you want to delete the GFR configuration "${label}"? This will permanently remove the configuration and all its recon-type, file-type, column, line-filter, transaction-type, reference-pipeline and balance settings. This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (!result) {
+        return;
+      }
+      this.gfrService.deleteConfiguration(row.gpcId).subscribe({
+        next: () => {
+          this.snackbar.alertSuccess(
+            `GFR configuration "${label}" deleted successfully!`,
+          );
+          this.refresh();
+        },
+        error: (err) => {
+          this.snackbar.alertError(
+            err?.error?.message ||
+              err?.message ||
+              "Failed to delete GFR configuration",
+          );
+        },
+      });
     });
   }
 

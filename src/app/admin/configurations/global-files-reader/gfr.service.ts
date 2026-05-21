@@ -1,18 +1,15 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { environment } from 'src/environments/environment';
+import { HttpClient, HttpParams } from "@angular/common/http";
+import { Injectable } from "@angular/core";
+import { Observable } from "rxjs";
+import { environment } from "src/environments/environment";
 
 const baseUrl = `${environment.apiUrl}/api/v1/gfr`;
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root",
 })
 export class GfrService {
-
-  constructor(
-    private http: HttpClient,
-  ) { }
+  constructor(private http: HttpClient) {}
 
   public createConfiguration(request: any): Observable<any> {
     const addGLUrl = `${environment.apiUrl}/api/v1/gfr/add`;
@@ -29,7 +26,11 @@ export class GfrService {
     return this.http.get<any>(reconTypesUrl);
   }
 
-  public fetchAllFileConfigurations(page: number, size: number, sort?: string): Observable<any> {
+  public fetchAllFileConfigurations(
+    page: number,
+    size: number,
+    sort?: string,
+  ): Observable<any> {
     let params: any = { page, size };
     if (sort) {
       params.sort = sort;
@@ -48,6 +49,11 @@ export class GfrService {
     return this.http.put<any>(addGLUrl, request);
   }
 
+  public deleteConfiguration(id: number): Observable<any> {
+    const deleteUrl = `${environment.apiUrl}/api/v1/gfr/${id}`;
+    return this.http.delete<any>(deleteUrl);
+  }
+
   previewConfig(previewRequest: any, params: HttpParams) {
     const reconTypesUrl = `${environment.apiUrl}/api/v1/gfr/preview`;
     return this.http.post<any>(reconTypesUrl, previewRequest, { params });
@@ -62,5 +68,4 @@ export class GfrService {
     const balancePreviewUrl = `${environment.apiUrl}/api/v1/gfr/preview/balance`;
     return this.http.post<any>(balancePreviewUrl, balanceRequest, { params });
   }
-
 }
