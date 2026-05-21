@@ -136,7 +136,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedGroupId: string | null = null;
     draftExpression: CalculationGroupNode;
     worksheetColumns: string[] = ['A', 'B', 'C', 'D', 'E', 'F'];
-    worksheetRows: number[] = Array.from({ length: 16 }, (_, index) => index + 1);
+    worksheetRows: number[] = Array.from({ length: 50 }, (_, index) => index + 1);
     worksheetCells: Record<string, WorksheetCell> = {};
     selectedCellAddress: string = 'A1';
     selectedCellFormula: string = '';
