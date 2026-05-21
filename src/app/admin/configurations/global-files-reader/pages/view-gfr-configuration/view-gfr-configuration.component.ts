@@ -87,7 +87,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     forkJoin({
       gfr: this.gfrService.getConfigurationByProductConfig(id),
       gls: this.configService.getAllGLAccounts(),
-      fileConfig: this.configService.getAllFileConfigurations()
+      fileConfig: this.configService.getAllFileConfigurationsForDropdown()
     })
     .pipe(takeUntil(this.destroy$))
     .subscribe({
