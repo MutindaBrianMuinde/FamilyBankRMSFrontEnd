@@ -22,14 +22,14 @@
                     <div class="key !text-xs !text-[#000] font-semibold">RRN:</div>
 
                     <button type="button" (click)="copyRRN(transactionData?.rrn)" 
-                    class="group flex items-center !gap-0.5 w-fit px-0.5 !text-xs !text-[#2A5CAA] !font-semibold
-                        active:scale-95  transition">
-                        <span class="select-all">
+                    class="group flex items-center !gap-0.5 w-full max-w-full px-0.5 !text-xs !text-[#2A5CAA] !font-semibold
+                        active:scale-95 transition">
+                        <span class="select-all rrn-truncate" title="{{ transactionData?.rrn }}">
                             {{ transactionData?.rrn }}
                         </span>
 
                         <!-- Material copy icon -->
-                        <mat-icon class="text-[16px] !font-semibold group-hover:opacity-100 transition">
+                        <mat-icon class="text-[16px] !font-semibold group-hover:opacity-100 transition ml-1">
                             content_copy
                         </mat-icon>
                     </button>

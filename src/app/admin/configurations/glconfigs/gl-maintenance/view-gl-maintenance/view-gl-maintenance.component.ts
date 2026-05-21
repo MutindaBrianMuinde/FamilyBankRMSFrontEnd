@@ -310,9 +310,6 @@ export class ViewGlMaintenanceComponent implements OnInit {
     ];
 
     console.log('Tabs initialized:', this.tabs);
-
-    // Fetch and populate rollbacks for this GL
-    this.getRollbacks(glId);
   }
 
   back(): void {
@@ -341,7 +338,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
   viewRecon(row: any): void {
     this.router.navigate(["/users/reconciliation-dashboard/mgt"], {
       state: {
-        reconType: row.reconType.toLowerCase(),
+        reconType: row.reconType.charAt(0) + row.reconType.slice(1).toLowerCase(),
         moduleName: row.moduleName,
         reconDate: row.reconDate,
         moduleTypeId: row.moduleTypeId

@@ -13,6 +13,16 @@
     font-size: 10 !important;
     font-weight: normal !important;
     overflow-x: auto !important;
+    word-break: break-all;
+    white-space: normal;
+}
+
+.rrn-truncate{
+    display: inline-block;
+    max-width: 20ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .banner-title{
