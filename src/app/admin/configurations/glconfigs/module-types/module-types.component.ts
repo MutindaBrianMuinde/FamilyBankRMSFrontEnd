@@ -11,6 +11,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { MatDialog } from "@angular/material/dialog";
 import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ModuleTypeImportDialogComponent } from "./module-type-import-dialog/module-type-import-dialog.component";
 
 export interface TableColumn {
   label: string;
@@ -211,6 +212,28 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
 
   onHeaderButton(id: string) {
     if (id === "create") this.addModuleType();
+  }
+
+  onImportButtonClick(): void {
+    const dialogRef = this.dialog.open(ModuleTypeImportDialogComponent, {
+      width: '560px',
+      panelClass: 'app-confirm-dialog'
+    });
+
+    dialogRef.afterClosed().subscribe((payload: any) => {
+      if (!payload) {
+        return;
+      }
+      this.configService.importModuleType(payload).subscribe({
+        next: (res: any) => {
+          this.snackbar.alertSuccess(res?.message || 'Module import completed successfully');
+          this.refresh();
+        },
+        error: (err) => {
+          this.snackbar.alertError(err?.error?.message || err?.message || 'Module import failed');
+        }
+      });
+    });
   }
 
   confirmDelete(row: any) {
