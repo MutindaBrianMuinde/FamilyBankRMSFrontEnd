@@ -150,7 +150,7 @@ export class ManageAccessPolicyComponent {
 
         next: (res: any) => {
           console.log(res);
-          this.filteredModuleTypes = (res?.data || []).map((item: any) => ({
+          this.filteredModuleTypes = (res?.data || []).filter((item: any) => item.status === true).map((item: any) => ({
             id: item.id,
             name: item.moduleName
           }));
