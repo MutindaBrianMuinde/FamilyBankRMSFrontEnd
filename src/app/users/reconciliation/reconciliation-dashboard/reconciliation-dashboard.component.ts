@@ -12,6 +12,7 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { GlDetailsDialogComponent } from '../gl-details-dialog/gl-details-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -512,6 +513,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    this.loadingRecon = true;
     await this.getCheckedExists();
     this.getTransactionAnalytics();
 
@@ -538,6 +540,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       await this.getTablePreferences();
       if (fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
     }
+    this.loadingRecon = false
   }
 
   selectedModuleFields: string[] = [];
@@ -643,7 +646,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           response?.message || 'Reconciliation initiated successfully',
           'snackbar-success'
         );
-
+        this.openGlDetailsDialog(response?.entity);
       },
       error: (err) => {
         this.loadingRecon = false;
@@ -708,6 +711,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
+  private openGlDetailsDialog(glDetails: any): void {
+    const details = Array.isArray(glDetails)
+      ? glDetails
+      : Array.isArray(glDetails?.entity)
+        ? glDetails.entity
+        : [];
+
+    if (!details.length) {
+      return;
+    }
+
+    this.dialog.open(GlDetailsDialogComponent, {
+      width: '680px',
+      maxWidth: '90vw',
+      data: { glDetails: details },
+      panelClass: 'app-gl-details-dialog'
+    });
+  }
 
   async getCheckedExists() {
     this.checkedExists = false;
@@ -1714,6 +1735,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.isLoading = true
+    
     //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []

@@ -10,6 +10,8 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-view-module-types',
@@ -57,7 +59,8 @@ export class ViewModuleTypesComponent {
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private statusService: ReconService,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private dialog: MatDialog
   ) { }
 
   ngOnInit(): void {
@@ -147,6 +150,12 @@ export class ViewModuleTypesComponent {
         icon: 'edit.svg',
         permission: this.permissionsReference.EDIT_MODULE_TYPE,
         onClick: () => this.editModuleType(this.module.id)
+      },
+      {
+        label: 'Export',
+        icon: 'file_download',
+        permission: this.permissionsReference.EXPORT_MODULE_TYPE,
+        onClick: () => this.exportModuleType(this.module.id)
       }
     ];
   }
@@ -237,6 +246,69 @@ export class ViewModuleTypesComponent {
       '/admin/configurations/module-types/edit',
       moduleTypeId
     ]);
+  }
+
+  exportModuleType(moduleTypeId: number): void {
+    this.configService.exportModuleType(moduleTypeId).pipe(takeUntil(this.subject)).subscribe({
+      next: (response: any) => {
+        const payload = response?.entity ?? response ?? {};
+        const moduleName = (payload?.export_meta?.module_name ?? this.module?.moduleName ?? 'module')
+          .toString()
+          .trim()
+          .replace(/\s+/g, '_');
+        const fileName = `${moduleName}_full_export.json`;
+        const content = JSON.stringify(payload, null, 2);
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.click();
+        window.URL.revokeObjectURL(url);
+        this.snackbar.alertSuccess('Module export downloaded successfully');
+      },
+      error: (err) => {
+        const message = err?.error?.message || err?.message || 'Failed to export module';
+        this.snackbar.alertError(message);
+      }
+    });
+  }
+
+  confirmHardDeleteModuleType(): void {
+    const moduleName = this.module?.moduleName || 'this module';
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Hard Delete Module Type',
+        message: `Are you sure you want to hard delete "${moduleName}" and all related configuration records? This action is permanent and cannot be undone.`,
+        confirmText: 'Hard Delete',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+      this.hardDeleteModuleType();
+    });
+  }
+
+  private hardDeleteModuleType(): void {
+    const moduleTypeId = this.module?.id;
+    if (!moduleTypeId) {
+      this.snackbar.alertError('Module type id is missing');
+      return;
+    }
+
+    this.configService.hardDeleteModuleType(moduleTypeId).pipe(takeUntil(this.subject)).subscribe({
+      next: () => {
+        this.snackbar.alertSuccess(`Module type "${this.module?.moduleName}" hard deleted successfully`);
+        this.router.navigate(['/admin/configurations/module-types']);
+      },
+      error: (err) => {
+        const message = err?.error?.message || err?.message || 'Failed to hard delete module type';
+        this.snackbar.alertError(message);
+      }
+    });
   }
 
   viewGlAccount(): void {

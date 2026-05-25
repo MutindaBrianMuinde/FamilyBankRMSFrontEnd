@@ -142,10 +142,10 @@ export class ViewMatchingConfigurationComponent {
             }))
             : [];
 
-          this.glMap = this.glAccounts.reduce((acc, gl) => {
+          this.glMap = this.glAccounts.reduce((acc: any, gl: any) => {
             acc[gl.id] = gl.name;
             return acc;
-          }, {} as Record<number, string>);
+          }, {});
         },
         error: (err) => {
           console.error("Error loading GL accounts:", err);

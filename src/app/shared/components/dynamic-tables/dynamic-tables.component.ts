@@ -70,8 +70,17 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() showAddButton = true;
   @Input() buttonPermission: string = '';
   @Output() add = new EventEmitter<void>();
+  @Input() secondaryButtonLabel = '';
+  @Input() showSecondaryButton = false;
+  @Input() secondaryButtonPermission: string = '';
+  @Input() secondaryButtonClass =
+    'text-[#2A5CAA] text-sm px-4 py-2 rounded-md border border-[#2A5CAA] transition-all duration-200 hover:bg-[#2A5CAA]/10';
+  @Output() secondaryButtonClick = new EventEmitter<void>();
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
+  @Input() addButtonClass =
+    'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95';
+  @Input() addButtonBackground: string | null = 'linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%)';
   @Input() serverSideSearch = false;
 
   @Input() totalDataCount: number = 0;
@@ -321,6 +330,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   onAdd(): void {
     this.add.emit();
+  }
+
+  onSecondaryButton(): void {
+    this.secondaryButtonClick.emit();
   }
 
   onSearch(): void {

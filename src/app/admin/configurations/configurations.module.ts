@@ -30,6 +30,7 @@ import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-curr
 import { ModuleTypesComponent } from './glconfigs/module-types/module-types.component';
 import { AddModuleTypesComponent } from './glconfigs/module-types/add-module-types/add-module-types.component';
 import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-types/view-module-types.component';
+import { ModuleTypeImportDialogComponent } from './glconfigs/module-types/module-type-import-dialog/module-type-import-dialog.component';
 import { GlMaintenanceComponent } from './glconfigs/gl-maintenance/gl-maintenance.component';
 import { AddGlMaintenanceComponent } from './glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component';
 import { ViewGlMaintenanceComponent } from './glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component';
@@ -83,6 +84,7 @@ import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch
         ModuleTypesComponent,
         AddModuleTypesComponent,
         ViewModuleTypesComponent,
+        ModuleTypeImportDialogComponent,
         GlMaintenanceComponent,
         AddGlMaintenanceComponent,
         ViewGlMaintenanceComponent,

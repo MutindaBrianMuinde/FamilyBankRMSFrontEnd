@@ -88,6 +88,7 @@ export class ConfigshandlerService {
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
   engine_url = environment.apiUrl + "/api/v1/recon/";
   settlement_gl_config_url = environment.apiUrl + "/api/v1/settlement-gl-config";
+  module_export_url = environment.apiUrl + "/api/v1/module-export";
 
   constructor(private http: HttpClient) { }
 
@@ -400,6 +401,19 @@ export class ConfigshandlerService {
   getModuleTypeById(id: number): Observable<any> {
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
+
+  exportModuleType(id: number): Observable<any> {
+    return this.http.get(`${this.module_export_url}/${id}`);
+  }
+
+  importModuleType(payload: any): Observable<any> {
+    return this.http.post(`${this.module_export_url}/import`, payload);
+  }
+
+  hardDeleteModuleType(id: number): Observable<any> {
+    return this.http.delete(`${this.module_export_url}/${id}/hard-delete`);
+  }
+
   getSessionsPergl(glMaintenanceId: number): Observable<any> {
     return this.http.get(`${this.moduleType_url}/getSessionsPerglId/${glMaintenanceId}`);
   }
@@ -838,6 +852,3 @@ export class ConfigshandlerService {
   }
 
 }
-
-
-

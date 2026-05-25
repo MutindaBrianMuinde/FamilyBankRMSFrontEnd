@@ -98,31 +98,19 @@ export class ViewGlMaintenanceComponent implements OnInit {
       });
   }
 
-  private buildRollbackParams(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED'): HttpParams {
-    return new HttpParams()
-      .set('requestStatus', status)
+  getRollbacks(glId: number): void {
+    this.loading = true;
+
+    const params = new HttpParams()
       .set('page', 0)
       .set('size', 100)
       .set('sortBy', 'id')
       .set('direction', 'desc');
-  }
-
-  getRollbacks(glId: number): void {
-    this.loading = true;
-
-    forkJoin({
-      approved: this.rollbackService.fetchRollback(this.buildRollbackParams('APPROVED')),
-      pending: this.rollbackService.fetchRollback(this.buildRollbackParams('PENDING_APPROVAL')),
-      rejected: this.rollbackService.fetchRollback(this.buildRollbackParams('REJECTED'))
-    })
+    this.rollbackService.fetchRollback(params)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ({ approved, pending, rejected }) => {
-          const allRollbacks = [
-            ...(approved.result?.data || []),
-            ...(pending.result?.data || []),
-            ...(rejected.result?.data || [])
-          ];
+        next: (res) => {
+          const allRollbacks = res.result?.data || [];
 
           // Filter by GL ID when glMaintenanceId is an array
           const filteredRollbacks = allRollbacks
@@ -150,7 +138,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
         },
         error: (err) => {
           console.log('error', err.error.message);
-          // this.snackbar.alertError('Failed to load rollbacks: ' + err.error.message);
+          this.snackbar.alertError('Failed to load rollbacks: ' + err.error.message);
           this.loading = false;
         }
       });
@@ -322,9 +310,6 @@ export class ViewGlMaintenanceComponent implements OnInit {
     ];
 
     console.log('Tabs initialized:', this.tabs);
-
-    // Fetch and populate rollbacks for this GL
-    this.getRollbacks(glId);
   }
 
   back(): void {
@@ -353,16 +338,12 @@ export class ViewGlMaintenanceComponent implements OnInit {
   viewRecon(row: any): void {
     this.router.navigate(["/users/reconciliation-dashboard/mgt"], {
       state: {
-        reconType: row.reconType.toLowerCase(),
+        reconType: row.reconType.charAt(0) + row.reconType.slice(1).toLowerCase(),
         moduleName: row.moduleName,
         reconDate: row.reconDate,
         moduleTypeId: row.moduleTypeId
       }
     });
-  }
-
-  downloadFile(file: any): void {
-    console.log('Download', file);
   }
 
   ngOnDestroy(): void {
