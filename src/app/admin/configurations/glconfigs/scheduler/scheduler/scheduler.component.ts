@@ -70,7 +70,7 @@ protected readonly PermissionsReference = PermissionsReference;
     },
     {
       label: "Deactivate",
-      icon: "deactivate",
+      icon: "delete_outline",
       permission: this.PermissionsReference.DELETE_FILE_CONFIGURATION,
       onClick: (row: FileConfiguration) => this.deleteFileConfiguration(row),
     },
