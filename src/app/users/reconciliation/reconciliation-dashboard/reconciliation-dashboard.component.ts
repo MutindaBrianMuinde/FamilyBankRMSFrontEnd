@@ -1449,7 +1449,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.allStatusTabs = [
         ...(hasVariance ? ['Variance'] : []),
         ...this.multiGLModuleTabs,
-        ...(hasPostVariance ? ['Post Variance'] : []),
+        // ...(hasPostVariance ? ['Post Variance'] : []),
       ];
     }
   }
@@ -1849,7 +1849,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //Reason => While in GL-Recon View we are ONLY viewing 1 GL for that Module
     return (!this.isGlReconView) && (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1)
   }
-
+   
   // GL Search in GL RECON VIEW
   glSearchControl = new FormControl<any>(null);
   glSearchValue: string = ''
