@@ -964,11 +964,6 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.availableSources = [];
         this.balances.forEach(b => {
             const baseKey = this.getBalanceSourceKey(b);
-            const variants = this.balanceSourceVariants[baseKey] || [];
-            if (variants.length > 0) {
-                this.availableSources.push(...variants.map((variant) => variant.key));
-                return;
-            }
             this.availableSources.push(baseKey);
         });
         this.statuses.forEach(s => {

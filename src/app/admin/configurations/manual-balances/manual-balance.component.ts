@@ -22,6 +22,12 @@ interface SessionLookupItem {
   name: string;
 }
 
+interface FileTagOption {
+  value: string;
+  label: string;
+  sourceType?: string | null;
+}
+
 @Component({
   selector: 'app-manual-balance',
   standalone: false,
@@ -45,6 +51,9 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   glAccounts: GlLookupItem[] = [];
   filteredGlAccounts: GlLookupItem[] = [];
   sessions: SessionLookupItem[] = [];
+  fileTagOptions: FileTagOption[] = [];
+  filteredFileTagOptions: FileTagOption[] = [];
+  loadingFileTags = false;
 
   filteredGlOptions!: Observable<GlLookupItem[]>;
 
@@ -95,6 +104,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       closingBalance,
       sessionId: this.form.get('sessionId')?.value || null,
       customSource: this.normalizeText(this.form.get('customSource')?.value),
+      fileTag: this.normalizeText(this.form.get('fileTag')?.value),
     };
 
     this.loading = true;
@@ -137,10 +147,13 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
         glMaintenanceSearch: '',
         glMaintenanceId: null,
         sessionId: null,
+        fileTag: null,
       },
       { emitEvent: true },
     );
     this.sessions = [];
+    this.fileTagOptions = [];
+    this.filteredFileTagOptions = [];
   }
 
   onGlSelected(event: any): void {
@@ -150,10 +163,12 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
         glMaintenanceId: gl.id,
         glMaintenanceSearch: gl,
         sessionId: null,
+        fileTag: null,
       },
       { emitEvent: false },
     );
     this.fetchSessionsForGl(gl.id);
+    this.fetchFileTagsForGl(gl.id);
   }
 
   displayGl = (item: GlLookupItem | string | null): string => {
@@ -177,6 +192,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       glMaintenanceId: new FormControl<number | null>(null, Validators.required),
       reconDate: new FormControl('', Validators.required),
       sourceType: new FormControl(BalanceSourceType.SOURCE, Validators.required),
+      fileTag: new FormControl<string | null>(null),
       sessionId: new FormControl<number | null>(null),
       openingBalance: new FormControl<string | null>(''),
       closingBalance: new FormControl<string | null>(''),
@@ -211,6 +227,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             { emitEvent: false },
           );
         }
+        this.filterFileTagsBySource(value);
       });
 
     this.form
@@ -222,9 +239,12 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             {
               glMaintenanceId: null,
               sessionId: null,
+              fileTag: null,
             },
             { emitEvent: false },
           );
+          this.fileTagOptions = [];
+          this.filteredFileTagOptions = [];
         }
       });
   }
@@ -284,6 +304,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             moduleTypeId: balance.moduleTypeId,
             reconDate: balance.reconDate,
             sourceType: balance.sourceType,
+            fileTag: (balance as any).fileTag ?? null,
             sessionId: balance.sessionId ?? null,
             openingBalance: balance.openingBalance ?? '',
             closingBalance: balance.closingBalance ?? '',
@@ -300,6 +321,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
 
           if (balance.glMaintenanceId) {
             this.fetchSessionsForGl(balance.glMaintenanceId);
+            this.fetchFileTagsForGl(balance.glMaintenanceId, (balance as any).fileTag ?? null);
           }
         },
         error: (error) => {
@@ -355,6 +377,67 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
           }));
         },
       });
+  }
+
+  private fetchFileTagsForGl(glMaintenanceId: number, selectedFileTag?: string | null): void {
+    this.loadingFileTags = true;
+    this.configService
+      .getFileConfigurationByGlId(glMaintenanceId)
+      .pipe(
+        finalize(() => {
+          this.loadingFileTags = false;
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (response: any) => {
+          const raw = response?.result?.data ?? response?.result ?? response ?? [];
+          const configs = Array.isArray(raw) ? raw : raw ? [raw] : [];
+          const options = configs
+            .map((cfg: any) => {
+              const fileName = cfg.fileName ?? cfg.file_name ?? null;
+              if (!fileName) return null;
+              return {
+                value: String(fileName),
+                label: String(fileName),
+                sourceType: String(cfg.sourceType ?? cfg.source_type ?? '').toUpperCase() || null,
+              } as FileTagOption;
+            })
+            .filter((item: FileTagOption | null): item is FileTagOption => !!item);
+
+          const deduped = Array.from(new Map(options.map((opt) => [opt.value, opt])).values());
+          this.fileTagOptions = deduped;
+          this.filterFileTagsBySource(this.form.get('sourceType')?.value);
+
+          const selected = selectedFileTag ? String(selectedFileTag) : null;
+          if (selected && this.filteredFileTagOptions.some((opt) => opt.value === selected)) {
+            this.form.patchValue({ fileTag: selected }, { emitEvent: false });
+          }
+        },
+        error: () => {
+          this.fileTagOptions = [];
+          this.filteredFileTagOptions = [];
+        },
+      });
+  }
+
+  private filterFileTagsBySource(sourceType: string | null | undefined): void {
+    const normalized = String(sourceType ?? '').toUpperCase();
+    if (!normalized || normalized === BalanceSourceType.OTHER) {
+      this.filteredFileTagOptions = [];
+      this.form.patchValue({ fileTag: null }, { emitEvent: false });
+      return;
+    }
+
+    this.filteredFileTagOptions = this.fileTagOptions.filter((opt) => {
+      const optSource = String(opt.sourceType ?? '').toUpperCase();
+      return !optSource || optSource === normalized;
+    });
+
+    const selected = this.form.get('fileTag')?.value;
+    if (selected && !this.filteredFileTagOptions.some((opt) => opt.value === selected)) {
+      this.form.patchValue({ fileTag: null }, { emitEvent: false });
+    }
   }
 
   private filterGlAccounts(value: string | GlLookupItem): GlLookupItem[] {

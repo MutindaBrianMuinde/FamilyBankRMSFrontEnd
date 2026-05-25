@@ -52,13 +52,22 @@
             </div>
 
             <!-- Action Buttons -->
-             <div class="ml-auto flex gap-2">
+             <div class="ml-auto flex gap-2 flex-wrap justify-end">
                 <ng-container *ngFor="let action of entityActions">
                     <button *ngIf="!action.permission || getUserPermissionNames().includes(action.permission)" type="button"
-                        class="w-30 h-10  flex items-center justify-center gap-2 !text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]"
+                        class="h-10 flex items-center justify-center gap-2 !text-sm font-medium text-white rounded-md"
+                        [ngClass]="{
+                          'w-30 bg-[#00A5E4] hover:bg-[#2A5CAA]': action.variant !== 'danger',
+                          'w-full bg-[#DC2626] hover:bg-[#B91C1C] basis-full': action.variant === 'danger'
+                        }"
                         (click)="action.onClick()">
-                        <img [src]="'assets/images/icons/' + action.icon" alt="{{ action.label }} Icon"
+                        <img *ngIf="action.icon?.includes('.svg')"
+                            [src]="'assets/images/icons/' + action.icon"
+                            alt="{{ action.label }} Icon"
                             class="w-4 h-4 filter brightness-0 invert" />
+                        <mat-icon *ngIf="!action.icon?.includes('.svg')" class="!text-[16px] leading-none">
+                            {{ action.icon }}
+                        </mat-icon>
                         {{ action.label }}
                     </button>
                 </ng-container>

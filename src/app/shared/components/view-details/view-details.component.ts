@@ -49,7 +49,13 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() showSearch = true;
   @Input() entityStatus?: string | boolean | number;
   @Input() entityImage?: string;
-  @Input() entityActions?: { label: string; icon: string; permission?: Permission; onClick: () => void }[] = [];
+  @Input() entityActions?: {
+    label: string;
+    icon: string;
+    permission?: Permission;
+    variant?: 'primary' | 'danger';
+    onClick: () => void
+  }[] = [];
 
   @Input() moduleFeatures?: {
     leftColumn: { label: string; value: string; clickable?: boolean; onClick?: () => void }[];
