@@ -30,6 +30,7 @@ export interface ManualBalancePayload {
   closingBalance?: number | null;
   sessionId?: number | null;
   customSource?: string | null;
+  fileTag?: string | null;
 }
 
 export interface ModuleTypeLookup {
@@ -64,6 +65,7 @@ export interface ManualBalanceRecord {
   sessionId?: number | null;
   sessionName?: string | null;
   customSource?: string | null;
+  fileTag?: string | null;
   status: boolean;
   approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED';
   createdBy?: string | null;
