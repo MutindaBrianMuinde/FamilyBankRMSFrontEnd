@@ -291,7 +291,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasManyToManyMatching: moduleType.hasManyToManyMatching || false,
       hasManyToManyManualMatching: moduleType.hasManyToManyManualMatching || false,
       glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
-      hasVarianceCheck: moduleType.hasVarianceCheck || false,
+      hasVarianceCheck: moduleType.varianceCheck || false,
       postVarianceCheck: moduleType.postVarianceCheck || false,
       hasSourceBalance: moduleType.hasSourceBalance || false,
       hasDestBalance: moduleType.hasDestBalance || false,
