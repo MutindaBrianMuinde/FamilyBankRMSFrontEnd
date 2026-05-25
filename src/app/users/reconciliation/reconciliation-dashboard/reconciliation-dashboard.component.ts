@@ -513,6 +513,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    this.loadingRecon = true;
     await this.getCheckedExists();
     this.getTransactionAnalytics();
 
@@ -539,6 +540,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       await this.getTablePreferences();
       if (fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
     }
+    this.loadingRecon = false
   }
 
   selectedModuleFields: string[] = [];
@@ -1447,7 +1449,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.allStatusTabs = [
         ...(hasVariance ? ['Variance'] : []),
         ...this.multiGLModuleTabs,
-        ...(hasPostVariance ? ['Post Variance'] : []),
+        // ...(hasPostVariance ? ['Post Variance'] : []),
       ];
     }
   }
@@ -1733,6 +1735,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.isLoading = true
+    
     //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []
@@ -1846,7 +1849,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //Reason => While in GL-Recon View we are ONLY viewing 1 GL for that Module
     return (!this.isGlReconView) && (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1)
   }
-
+   
   // GL Search in GL RECON VIEW
   glSearchControl = new FormControl<any>(null);
   glSearchValue: string = ''

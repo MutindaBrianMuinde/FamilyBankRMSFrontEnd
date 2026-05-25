@@ -329,12 +329,7 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     permissions: [
-      permissions.CREATE_SUMMARY_CONFIGURATION,
-      permissions.EDIT_SUMMARY_CONFIGURATION,
-      permissions.VIEW_SUMMARY_CONFIGURATION,
-      permissions.DELETE_SUMMARY_CONFIGURATION,
-      permissions.REJECT_SUMMARY_CONFIGURATION,
-      permissions.APPROVE_SUMMARY_CONFIGURATION
+      permissions.VIEW_SUMMARY_CONFIGURATION
     ],
 
     submenu: [],
