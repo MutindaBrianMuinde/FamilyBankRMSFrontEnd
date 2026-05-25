@@ -513,6 +513,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    this.loadingRecon = true;
     await this.getCheckedExists();
     this.getTransactionAnalytics();
 
@@ -539,6 +540,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       await this.getTablePreferences();
       if (fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
     }
+    this.loadingRecon = false
   }
 
   selectedModuleFields: string[] = [];
@@ -1733,6 +1735,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.isLoading = true
+    
     //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []

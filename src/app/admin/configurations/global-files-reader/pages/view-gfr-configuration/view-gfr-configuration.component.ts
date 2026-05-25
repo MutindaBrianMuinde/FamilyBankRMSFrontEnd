@@ -87,7 +87,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     forkJoin({
       gfr: this.gfrService.getConfigurationByProductConfig(id),
       gls: this.configService.getAllGLAccounts(),
-      fileConfig: this.configService.getAllFileConfigurations()
+      fileConfig: this.configService.getAllFileConfigurationsForDropdown()
     })
     .pipe(takeUntil(this.destroy$))
     .subscribe({
@@ -129,6 +129,21 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
         this.entityName = gl?.glName;
         this.entityStatus = gl?.status;
         if (fileType) {
+          const trantypeFilter = fileType.trantypeFilter;
+          const rightColumn = trantypeFilter
+            ? [
+                { label: 'Tran Type Identifier', value: trantypeFilter.tranTypeIdentifier },
+                { label: 'Static Tran Type', value: trantypeFilter.staticTranType },
+                { label: 'Has Negative Amounts', value: trantypeFilter.hasNegativeAmounts },
+              ]
+            : [];
+
+          if (trantypeFilter?.hasNegativeAmounts) {
+            rightColumn.push({
+              label: 'Negative Amount Handling', value: trantypeFilter.negativeAmountHandling,
+            });
+          }
+
           this.gfrFeatures = {
             leftColumn: fileType ? [
               { label: 'Amount Structure', value: fileType.amountFormat },
@@ -136,11 +151,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
               { label: 'Total Columns', value: fileType.totalColumns },
               { label: 'Skip Lines', value: fileType.skipLines }
             ] : [],
-            rightColumn: fileType.trantypeFilter ? [
-              { label: 'Tran Type Identifier', value: fileType.trantypeFilter.tranTypeIdentifier },
-              { label: 'Static Tran Type', value: fileType.trantypeFilter.staticTranType },
-              { label: 'Has Negative Amounts', value: fileType.trantypeFilter.hasNegativeAmounts },
-            ] : []
+            rightColumn,
           };
         }
 
@@ -199,7 +210,8 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
         label: 'Edit', 
         icon: 'edit.svg', 
         permission: this.permissionsReference.EDIT_GLOBAL_FILE_READER,
-        onClick: () => this.editGFR() }
+        onClick: () => this.editGFR() 
+      }
     ];
   }
 

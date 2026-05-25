@@ -25,16 +25,19 @@ export class AccessControlService {
   //Once the user has accessed the page, fine-grain the security by logically rendering different sections based on the specific needed permission
 
   canTakeAction(requiredPrivileges: string[]): boolean {
-  //Loop through each policy and check whether user has any of the required privileges
+    // Loop through each policy and check whether user has any of the required privileges
+    let hasAccess = false;
+
     for (const policy of this.myPolicies) {
-    if (policy.permissions && Array.isArray(policy.permissions)) {
-      this.hasAccess = policy.permissions.some((permission: any) =>
-        requiredPrivileges.includes(permission.permissionName)
-      );
-      if (this.hasAccess) return true; 
+      if (policy.permissions && Array.isArray(policy.permissions)) {
+        hasAccess = policy.permissions.some((permission: any) =>
+          requiredPrivileges.includes(permission.permissionName)
+        );
+        if (hasAccess) return true;
+      }
     }
-  }
-    return this.hasAccess;
+
+    return false;
   }
 
   //Verifies whether a user has a policy that grants him/her access to this Module AND they have the required permission to complete the action 
