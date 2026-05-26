@@ -68,7 +68,7 @@ export class TransactionsLookupComponent implements OnInit {
     { label: 'Source', field: 'source', width: '10ch' },
     { label: 'RRN', field: 'rrn', width: '12ch' },
     { label: 'Type', field: 'tranType', width: '10ch' },
-    { label: 'Amount', field: 'tranAmount', width: '10ch' },
+    { label: 'Amount', field: 'tranAmount', width: '10ch', formatter: (row: any) => this.formatAmount(row?.tranAmount) },
     { label: 'Particulars', field: 'tranParticular', width: '18ch' },
     { label: 'GL Name', field: 'glName', width: '14ch' },
     { label: 'Status', field: 'status', type: 'badge', width: '10ch' },
@@ -284,6 +284,8 @@ export class TransactionsLookupComponent implements OnInit {
     if (!tx || !term) return false;
 
     const t = this.normalize(term);
+    const normalizedAmountTerm = this.normalizeAmountText(t);
+    const normalizedAmountValue = this.normalizeAmountText(String(tx.tranAmount ?? ''));
 
     return (
       this.normalize(tx.rrn).includes(t) ||
@@ -293,8 +295,29 @@ export class TransactionsLookupComponent implements OnInit {
       this.normalize(tx.glName).includes(t) ||
       this.normalize(tx.status).includes(t) ||
       String(tx.tranAmount ?? '').includes(t) ||
+      normalizedAmountValue.includes(normalizedAmountTerm) ||
       String(tx.id ?? '').includes(t)
     );
+  }
+
+  formatAmount(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
+
+    const numeric = Number(String(value).replace(/,/g, '').trim());
+    if (Number.isNaN(numeric)) {
+      return String(value);
+    }
+
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    }).format(numeric);
+  }
+
+  private normalizeAmountText(value: string): string {
+    return (value || '').replace(/,/g, '').trim();
   }
 
   onTransactionCheck(tx: any, type: 'source' | 'destination') {
