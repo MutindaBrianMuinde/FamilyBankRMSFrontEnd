@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import {User} from "../models/user";
+import { User } from "../models/user";
+import { json } from 'stream/consumers';
 
 const TOKEN_KEY = 'auth-token';
 const REFRESH_TOKEN_KEY = 'refresh-token';
@@ -13,14 +14,14 @@ export class TokenStorageService {
 
   constructor() { }
 
-  
+
   public savePolicies(policies: any[]): void {
     window.sessionStorage.removeItem(USER_ACCESS_POLICIES);
     window.sessionStorage.setItem(USER_ACCESS_POLICIES, JSON.stringify(policies));
   }
 
   public getPolicies(): any[] {
-     const policies = window.sessionStorage.getItem(USER_ACCESS_POLICIES);
+    const policies = window.sessionStorage.getItem(USER_ACCESS_POLICIES);
     if (policies) {
       return JSON.parse(policies);
     }
@@ -28,17 +29,21 @@ export class TokenStorageService {
     return [];
   }
 
-  public saveToken(token: string): void {
+  public saveTokenDetails(tokenDetails: any): void {
+    const normalizedTokenDetails = {
+      iat: Math.floor(new Date(tokenDetails.iat).getTime() / 1000),
+      expat: Math.floor(new Date(tokenDetails.expat).getTime() / 1000),
+    }
     window.sessionStorage.removeItem(TOKEN_KEY);
-    window.sessionStorage.setItem(TOKEN_KEY, token);
+    window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(normalizedTokenDetails));
   }
 
-  public getToken(): string | null {
+  public getTokenDetails(): any | null {
     return window.sessionStorage.getItem(TOKEN_KEY);
   }
 
   public decodeJWT(): any {
-    const token = this.getToken();
+    const token = this.getTokenDetails();
     if (!token) {
       return null;
     }

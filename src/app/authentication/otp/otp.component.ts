@@ -7,7 +7,6 @@ import { UserService } from "../../data/services/user.service";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 import { first, firstValueFrom } from "rxjs";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 
 @Component({
@@ -33,7 +32,6 @@ export class OtpComponent implements OnInit {
     private _userService: UserService,
     private accessPolicyService: AccessPolicy,
     private snackbar: SnackbarService,
-    private sessionTimeoutService: SessionTimeout,
     private inactivityService: Inactivity,
     private authService: AuthService
   ) { }
@@ -50,10 +48,9 @@ export class OtpComponent implements OnInit {
       next: async (res) => {
         if (!!res && res.status == 200) {
           this._tokenStorage.saveUser(res.user);
-          this._tokenStorage.saveToken(res.user.token);
-          this._tokenStorage.saveRefreshToken(res.user.refreshToken);
+          this._tokenStorage.saveTokenDetails({iat: res?.iat, expat: res?.expat});
           this.firstTimeLogin = res?.user?.firstLogin;
-          // this.sessionTimeoutService.startWatch()
+
           this.inactivityService.start();
           //Navigation Logic
           if (this.firstTimeLogin === 1) {
@@ -114,7 +111,7 @@ export class OtpComponent implements OnInit {
       next: (res) => {
         this.loading = false;
         this.resendingOtp = false;
-        this._tokenStorage.saveToken(res.authToken);
+        this._tokenStorage.saveTokenDetails(res.authToken);
         this.startResendTimer();
       },
       error: (err) => {

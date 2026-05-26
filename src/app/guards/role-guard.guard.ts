@@ -32,7 +32,7 @@ export class RoleGuardGuard  {
     let curRoles: string[];
     let curUrl: string;
 
-    const key = this.tokenStorage.getToken();
+    const key = this.tokenStorage.getTokenDetails();
 
     return true;
   }

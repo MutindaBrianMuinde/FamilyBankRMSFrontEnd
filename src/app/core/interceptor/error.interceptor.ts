@@ -17,7 +17,7 @@ export class ErrorInterceptor implements HttpInterceptor {
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    const token = this._tokenStorage.getToken();
+    const token = this._tokenStorage.getTokenDetails();
     let authReq = req;
 
     if (token) {

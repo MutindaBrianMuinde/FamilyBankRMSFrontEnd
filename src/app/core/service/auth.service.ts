@@ -40,8 +40,8 @@ export class AuthService {
         this.currentUser = this.currentUserSubject.asObservable();
     }
 
-    login(user): Observable<any> { 
-        return this.http.post<any>(AUTH_API + "login", user)
+    login(user: any): Observable<any> { 
+        return this.http.post<any>(AUTH_API + "login", user).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
     }
 
     private refreshTokenObservable: Observable<{ accessToken: string, refreshToken: string }> | null = null;
@@ -61,7 +61,7 @@ export class AuthService {
         if (!refreshToken) {
             return of(null);
         }
-        return this.http.post<any>(AUTH_API + "refresh", { refreshToken, accessToken: this._tokenStorage.getToken() });
+        return this.http.post<any>(AUTH_API + "refresh", { refreshToken, accessToken: this._tokenStorage.getTokenDetails() });
     }
 
     // startTokenRefresh(): void {
@@ -90,7 +90,7 @@ export class AuthService {
     //             next: (response) => {
     //                 if (response?.accessToken) {
     //                     console.log('Token refreshed successfully');
-    //                     this._tokenStorage.saveToken(response.accessToken);
+    //                     this._tokenStorage.saveTokenDetails(response.accessToken);
     //                     if (response.refreshToken) {
     //                         this._tokenStorage.saveRefreshToken(response.refreshToken);
     //                     }
@@ -123,7 +123,7 @@ export class AuthService {
 
     logout() {
         if (sessionStorage.length !== 0) {
-            this.http.post(AUTH_API + "logout", { accessToken: this._tokenStorage.getToken() }).subscribe({
+            this.http.post(AUTH_API + "logout", { accessToken: this._tokenStorage.getTokenDetails() }).subscribe({
                 next: (_) => {
                     this.isAuthenticated$.next(false);
                     sessionStorage.clear();
@@ -141,7 +141,7 @@ export class AuthService {
 
     isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
 //  validateToken(): Observable<boolean> {
-//         const token = this._tokenStorage.getToken();
+//         const token = this._tokenStorage.getTokenDetails();
 //         if (!token) {
 //             this.isAuthenticated$.next(false);
 //             this.stopTokenRefresh();
