@@ -1790,11 +1790,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //If Module has StatementAccNumber & column doesn't exist yet, Create it 
-    if (this.selectedModuleType.varianceCheck) {
-      if (!this.reconTabColumns.includes('netVariance')) {
-        this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
-      }
-    } else if (this.selectedModuleType.postVarianceCheck) {
+    if (this.selectedModuleType.postVarianceCheck) {
       if (!this.reconTabColumns.includes('netVariance')) {
         this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
       }
