@@ -125,8 +125,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
-
-  actions = [
+  actions: any[] = [];
+  transactionActions = [
     {
       label: "View",
       icon: "visibility",
@@ -461,7 +461,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.computeVariance();
       return;
     }
-
+    this.actions = this.transactionActions
     this.updateColumns();
 
     const hasSource = !!this.selectedSource;

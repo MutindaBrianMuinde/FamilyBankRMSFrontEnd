@@ -33,6 +33,7 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
   form: FormGroup;
   decision: 'APPROVED' | 'REJECTED';
   transactions: BatchTransaction[] = [];
+  searchTerm = '';
   selectedTransactionIds = new Set<number>();
   isLoading = false;
   title: string;
@@ -94,15 +95,41 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
   }
 
   toggleSelectAll(checked: boolean): void {
+    const scope = this.filteredTransactions;
     if (checked) {
-      this.selectedTransactionIds = new Set(this.transactions.map(tx => Number(tx.id)));
+      scope.forEach((tx) => this.selectedTransactionIds.add(Number(tx.id)));
       return;
     }
-    this.selectedTransactionIds.clear();
+    scope.forEach((tx) => this.selectedTransactionIds.delete(Number(tx.id)));
   }
 
   get allSelected(): boolean {
-    return this.transactions.length > 0 && this.selectedTransactionIds.size === this.transactions.length;
+    const scope = this.filteredTransactions;
+    return scope.length > 0 && scope.every((tx) => this.selectedTransactionIds.has(Number(tx.id)));
+  }
+
+  get filteredTransactions(): BatchTransaction[] {
+    const term = (this.searchTerm || '').trim().toLowerCase();
+    if (!term) {
+      return this.transactions;
+    }
+
+    const normalizedTerm = this.normalizeAmountText(term);
+
+    return this.transactions.filter((tx) => {
+      const amountRaw = tx.tranAmount ?? '';
+      const amountText = String(amountRaw).toLowerCase();
+      const normalizedAmount = this.normalizeAmountText(amountText);
+
+      return String(tx.id).includes(term) ||
+        (tx.source || '').toLowerCase().includes(term) ||
+        (tx.rrn || '').toLowerCase().includes(term) ||
+        (tx.tranType || '').toLowerCase().includes(term) ||
+        (tx.tranParticular || '').toLowerCase().includes(term) ||
+        (tx.status || '').toLowerCase().includes(term) ||
+        amountText.includes(term) ||
+        normalizedAmount.includes(normalizedTerm);
+    });
   }
 
   onConfirm() {
@@ -167,5 +194,25 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
 
   cancel() {
     this.dialogRef.close();
+  }
+
+  formatAmount(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
+
+    const normalized = Number(String(value).replace(/,/g, '').trim());
+    if (Number.isNaN(normalized)) {
+      return String(value);
+    }
+
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(normalized);
+  }
+
+  private normalizeAmountText(value: string): string {
+    return (value || '').replace(/,/g, '').trim();
   }
 }
