@@ -32,7 +32,7 @@ export interface FileConfiguration {
   styleUrl: './scheduler.component.sass',
 })
 export class SchedulerComponent {
-protected readonly PermissionsReference = PermissionsReference;
+  protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Source Type", field: "scheduleType", width: "15ch" },
@@ -70,7 +70,7 @@ protected readonly PermissionsReference = PermissionsReference;
     },
     {
       label: "Deactivate",
-      icon: "deactivate",
+      icon: "delete_outline",
       permission: this.PermissionsReference.DELETE_FILE_CONFIGURATION,
       onClick: (row: FileConfiguration) => this.deleteFileConfiguration(row),
     },
@@ -107,7 +107,7 @@ protected readonly PermissionsReference = PermissionsReference;
   ngOnInit(): void {
     this.loadFileSchedulers();
 
-     this.loadFileSources();
+    this.loadFileSources();
   }
 
   ngOnDestroy(): void {
@@ -124,64 +124,64 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   loadFileSchedulers(): void {
-  this.isLoading = true;
+    this.isLoading = true;
 
-  this.configService.getAllSchedulerConfigs(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
-    next: (res) => {
-      const rawData = res.result?.data || res.result?.content || res;
-      this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
+    this.configService.getAllSchedulerConfigs(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
+      next: (res) => {
+        const rawData = res.result?.data || res.result?.content || res;
+        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
 
-      this.fileSchedulers = rawData.map((row: any) => ({
-        ...row,
-        status: row.enabled
-      }));
+        this.fileSchedulers = rawData.map((row: any) => ({
+          ...row,
+          status: row.enabled
+        }));
 
-      this.dataSource.data = this.fileSchedulers;
+        this.dataSource.data = this.fileSchedulers;
 
-      setTimeout(() => {
-        if (this.paginator) this.dataSource.paginator = this.paginator;
-        if (this.sort) this.dataSource.sort = this.sort;
-      });
+        setTimeout(() => {
+          if (this.paginator) this.dataSource.paginator = this.paginator;
+          if (this.sort) this.dataSource.sort = this.sort;
+        });
 
-      this.isLoading = false;
-    },
-    error: (err) => {
-      this.isLoading = false;
-      const errorMsg = err.error?.message || err.message || "Failed to load file configurations";
-      this.notificationService.alertError(errorMsg);
-    },
-  });
-}
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.isLoading = false;
+        const errorMsg = err.error?.message || err.message || "Failed to load file configurations";
+        this.notificationService.alertError(errorMsg);
+      },
+    });
+  }
 
-loadFileSources(): void {
-  this.isLoading = true;
+  loadFileSources(): void {
+    this.isLoading = true;
 
-  this.configService.getAllFileSources().subscribe({
-    next: (res: any) => {
-      const rawData = res.result?.data || [];
+    this.configService.getAllFileSources().subscribe({
+      next: (res: any) => {
+        const rawData = res.result?.data || [];
 
-      this.fileSources = rawData.map((item: any) => ({
-        ...item,
-        reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
-        reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
-        scheduleType: item.scheduleType ?? "N/A",
-        status:
-          item.status === true || item.status === false ? item.status : false,
-        // Map sourceLocationId to human-readable name
-        sourceLocationName: item.reconFileConfig?.glMaintenance?.glName ?? "N/A"
-      }));
+        this.fileSources = rawData.map((item: any) => ({
+          ...item,
+          reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+          reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+          scheduleType: item.scheduleType ?? "N/A",
+          status:
+            item.status === true || item.status === false ? item.status : false,
+          // Map sourceLocationId to human-readable name
+          sourceLocationName: item.reconFileConfig?.glMaintenance?.glName ?? "N/A"
+        }));
 
-      this.filteredFileSources = [...this.fileSources];
-      this.isLoading = false;
-    },
-    error: (err) => {
-      this.isLoading = false;
-      this.notificationService.alertError(
-        err.error?.message || "Failed to load file sources"
-      );
-    },
-  });
-}
+        this.filteredFileSources = [...this.fileSources];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.notificationService.alertError(
+          err.error?.message || "Failed to load file sources"
+        );
+      },
+    });
+  }
 
   refresh(): void {
     this.loadFileSchedulers();
@@ -202,42 +202,56 @@ loadFileSources(): void {
       width: '1000px',
       maxWidth: '90vw',
       maxHeight: '90vh',
-      panelClass: "app-maker-checker-dialog", 
+      panelClass: "app-maker-checker-dialog",
       disableClose: false,
       data: { fileConfig: row }
     });
   }
 
   editFileConfiguration(row: FileConfiguration): void {
-  this.router.navigate(
-    ['/admin/configurations/file-scheduler/edit-scheduler', row.id],
-    {
-      queryParams: { mode: 'edit' } 
-    }
-  );
-}
+    this.router.navigate(
+      ['/admin/configurations/file-scheduler/edit-scheduler', row.id],
+      {
+        queryParams: { mode: 'edit' }
+      }
+    );
+  }
 
-  deleteFileConfiguration(row: any) {
+  deleteFileConfiguration(row: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Delete File Configuration',
-        message: `Are you sure you want to delete the file configuration "${row.fileName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
+        title: 'Deactivate Scheduler',
+        message: `Are you sure you want to deactivate "${row.fileName}"?`,
+        confirmText: 'Deactivate',
         cancelText: 'Cancel',
       }
     });
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.configService.deleteFileConfiguration(row.id).subscribe({
+
+        // Build payload from existing row
+        const payload = {
+          ...row,
+          enabled: false
+        };
+
+        this.configService.updateSchedulerConfig(row.id, payload).subscribe({
           next: () => {
-            this.notificationService.alertSuccess(`File configuration "${row.fileName}" deleted successfully!`);
+            this.notificationService.alertSuccess(
+              `"${row.fileName}" deactivated successfully!`
+            );
+
             this.refresh();
           },
+
           error: (err) => {
-            console.error('Delete failed:', err);
-            this.notificationService.alertError(`Failed to delete file configuration: ${err.message}`);
+            console.error('Deactivate failed:', err);
+
+            this.notificationService.alertError(
+              err.error?.message || 'Failed to deactivate scheduler'
+            );
           }
         });
       }

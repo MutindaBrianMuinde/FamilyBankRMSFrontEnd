@@ -168,11 +168,11 @@
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
               <div class="md:col-span-1 flex justify-start md:justify-end" style="margin-top: 24px;">
-                <button type="submit" [disabled]="loadingRecon || dateForm.invalid || checkedExists"
+                <button type="submit" [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
                   class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   style="background-color: #2a5caa">
-                  <span *ngIf="loadingRecon" class="spinner-border spinner-border-sm mr-2"></span>
-                  {{ loadingRecon ? 'Loading...' : 'Initiate Recon' }}
+                  <span *ngIf="loadingRecon || isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
                 </button>
               </div>
             </ng-container>

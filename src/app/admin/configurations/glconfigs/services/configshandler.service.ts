@@ -410,6 +410,10 @@ export class ConfigshandlerService {
     return this.http.post(`${this.module_export_url}/import`, payload);
   }
 
+  hardDeleteModuleType(id: number): Observable<any> {
+    return this.http.delete(`${this.module_export_url}/${id}/hard-delete`);
+  }
+
   getSessionsPergl(glMaintenanceId: number): Observable<any> {
     return this.http.get(`${this.moduleType_url}/getSessionsPerglId/${glMaintenanceId}`);
   }
@@ -848,4 +852,3 @@ export class ConfigshandlerService {
   }
 
 }
-

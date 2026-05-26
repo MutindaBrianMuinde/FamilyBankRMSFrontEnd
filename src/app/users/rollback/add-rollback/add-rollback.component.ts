@@ -267,7 +267,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           )
         ).sort() as string[];
 
-        this.availableReconDates = uniqueDates;
+        // Keep only the latest reconDate
+        this.availableReconDates = uniqueDates.length > 0 ? [uniqueDates[uniqueDates.length - 1]] : [];
 
         // Clear the current reconDate selection since we have new dates
         this.rollbackForm.get('reconDate')?.setValue(null);
@@ -303,7 +304,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           )
         ).sort() as string[];
 
-        this.availableReconDates = uniqueDates;
+        // Keep only the latest reconDate
+        this.availableReconDates = uniqueDates.length > 0 ? [uniqueDates[uniqueDates.length - 1]] : [];
 
         // Preserve the existing reconDate value for UPDATE action
         this.rollbackForm.get('reconDate')?.updateValueAndValidity();

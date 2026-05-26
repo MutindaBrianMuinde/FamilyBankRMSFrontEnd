@@ -117,6 +117,22 @@
                 </mat-option>
               </mat-select>
             </div>
+            <div *ngIf="!showCustomNameField()">
+              <label class="block text-xs font-medium text-gray-600 mb-1">File Tag</label>
+              <mat-select
+                formControlName="fileTag"
+                placeholder="Select File Tag"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                <mat-option [value]="null">All Files</mat-option>
+                <mat-option *ngFor="let fileTag of filteredFileTagOptions" [value]="fileTag.value">
+                  {{ fileTag.label }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="loadingFileTags" class="text-blue-600 text-xs mt-1">Loading file tags...</div>
+              <div class="text-gray-500 text-xs mt-1" *ngIf="!loadingFileTags && filteredFileTagOptions.length === 0">
+                No file tags found for selected GL and source.
+              </div>
+            </div>
             <div *ngIf="showCustomNameField()">
               <label class="block text-xs font-medium text-gray-600 mb-1">Assign Balance Name</label>
               <input
