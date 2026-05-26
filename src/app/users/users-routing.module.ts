@@ -143,12 +143,12 @@ const routes: Routes = [
       canActivate: [AuthGuard],
       data: { permissions: [
         Permissions.VIEW_ROLLBACK,
-        Permissions.CREATE_ROLLBACK,
+        Permissions.EDIT_ROLLBACK,
       ]},
       component: ViewRollbackComponent },
     ],
   },
-   {
+  {
     path: "transactions-lookup",
     component: TransactionsLookupComponent,
   },

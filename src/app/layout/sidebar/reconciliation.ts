@@ -114,7 +114,7 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-   {
+  {
     path: "/admin/dashboard/upload-file-records",
     title: "Upload File Records",
     moduleName: "httum-records",
@@ -126,14 +126,12 @@ const reconciliation = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      permissions.VIEW_HTTUM,
       permissions.APPROVE_HTTUM,
       permissions.POST_HTTUM
     ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-  
   {
     path: "/users/rollback",
     title: "Rollback",
