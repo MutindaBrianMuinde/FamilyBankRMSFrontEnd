@@ -1,6 +1,7 @@
 import { Component, OnInit } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
+import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 import { AuthService } from "src/app/core/service/auth.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -27,6 +28,7 @@ export class SigninComponent
         private router: Router,
         private authService: AuthService,
         private tokenStorage: TokenStorageService,
+        private inactivityService: Inactivity,
         private snackbar: SnackbarService
     ) {
         super();
@@ -77,6 +79,7 @@ export class SigninComponent
                         }
                         this.tokenStorage.saveUser(user);
                         this.tokenStorage.saveTokenDetails({iat: res?.iat, expat: res?.expat});
+                        this.inactivityService.start();
                         this.router.navigate(["/authentication/otp"], {
                             state: {
                                 data: [""]
