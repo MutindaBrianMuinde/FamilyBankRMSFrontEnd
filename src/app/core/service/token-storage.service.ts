@@ -30,7 +30,6 @@ export class TokenStorageService {
   }
 
   public saveTokenDetails(tokenDetails: any): void {
-    console.log("Saving token details:", tokenDetails);
 
     const normalizeDate = (dateString: string): number => {
       // Replace EAT with UTC+3 offset
@@ -44,7 +43,6 @@ export class TokenStorageService {
       expat: normalizeDate(tokenDetails.expat),
     };
 
-    console.log("Normalized token details:", normalizedToken);
     window.sessionStorage.removeItem(TOKEN_KEY);
     window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(normalizedToken));
   }
