@@ -88,6 +88,7 @@ export class Inactivity implements OnDestroy {
     this.isActive = false;
 
     const tokenDetails = this.tokenStorageService.getTokenDetails();
+    console.log("Token details for scheduling:", tokenDetails);
     if (!tokenDetails) {
       this.performLogout('invalid_jwt');
       return;
@@ -99,7 +100,7 @@ export class Inactivity implements OnDestroy {
     // Show idle warning 2 minutes before expiry; decision fires 1 minute before expiry
     const warningDelay = Math.max(0, timeUntilExpiry - 120);
     const decisionDelay = Math.max(0, timeUntilExpiry - 60);
-
+    console.log(`[Inactivity] Scheduling token lifecycle: expires in ${timeUntilExpiry}s, warning in ${warningDelay}s, decision in ${decisionDelay}s`);
     this.idle.setIdle(warningDelay);
     this.idle.setTimeout(60);
     this.idle.watch();
@@ -118,7 +119,7 @@ export class Inactivity implements OnDestroy {
     this.refreshSub = this.authService.refreshToken().subscribe({
       next: (res: any) => {
         console.log('[Inactivity] Token refreshed successfully');
-        this.tokenStorageService.saveTokenDetails({iat: res?.iat, expat: res?.expat});
+        this.tokenStorageService.saveTokenDetails({iat: res?.iat, expat: res?.expAt});
         this.scheduleTokenLifecycle();
       },
       error: () => this.performLogout('token_refresh_failed'),

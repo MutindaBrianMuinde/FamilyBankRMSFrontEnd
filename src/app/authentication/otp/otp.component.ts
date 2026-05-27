@@ -62,7 +62,6 @@ export class OtpComponent implements OnInit {
           } else {
             await this.getRolePolicies(res?.user?.roles?.id);
             this.snackbar.alertSuccess(res?.message)
-
           }
         }
       },

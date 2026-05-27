@@ -57,11 +57,7 @@ export class AuthService {
     }
 
     refreshToken(): Observable<any> {
-        const refreshToken = this._tokenStorage.getRefreshToken();
-        if (!refreshToken) {
-            return of(null);
-        }
-        return this.http.post<any>(AUTH_API + "refresh", { refreshToken, accessToken: this._tokenStorage.getTokenDetails() });
+        return this.http.post<any>(AUTH_API + "refresh", {});
     }
 
     // startTokenRefresh(): void {

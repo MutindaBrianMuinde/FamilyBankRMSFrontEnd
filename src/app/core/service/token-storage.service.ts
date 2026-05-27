@@ -30,16 +30,27 @@ export class TokenStorageService {
   }
 
   public saveTokenDetails(tokenDetails: any): void {
-    const normalizedTokenDetails = {
-      iat: Math.floor(new Date(tokenDetails.iat).getTime() / 1000),
-      expat: Math.floor(new Date(tokenDetails.expat).getTime() / 1000),
-    }
+    console.log("Saving token details:", tokenDetails);
+
+    const normalizeDate = (dateString: string): number => {
+      // Replace EAT with UTC+3 offset
+      const fixed = dateString.replace('EAT', '+0300');
+
+      return Math.floor(new Date(fixed).getTime() / 1000);
+    };
+
+    const normalizedToken = {
+      iat: normalizeDate(tokenDetails.iat),
+      expat: normalizeDate(tokenDetails.expat),
+    };
+
+    console.log("Normalized token details:", normalizedToken);
     window.sessionStorage.removeItem(TOKEN_KEY);
-    window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(normalizedTokenDetails));
+    window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(normalizedToken));
   }
 
   public getTokenDetails(): any | null {
-    return window.sessionStorage.getItem(TOKEN_KEY);
+    return JSON.parse(window.sessionStorage.getItem(TOKEN_KEY))
   }
 
   public decodeJWT(): any {
