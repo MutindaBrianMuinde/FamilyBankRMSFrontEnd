@@ -31,7 +31,7 @@ export class Inactivity implements OnDestroy {
   ) {}
 
   public start(): void {
-    if (this.isServiceStarted) return;
+    this.stop(); // Ensure any existing monitoring is stopped before starting new
 
     this.idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
 
