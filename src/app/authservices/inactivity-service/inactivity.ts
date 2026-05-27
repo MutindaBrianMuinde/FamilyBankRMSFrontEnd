@@ -40,7 +40,6 @@ export class Inactivity implements OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         if (!this.isActive) {
-          console.log('[Inactivity] User has gone idle -- showing warning');
           this.isWarning$.next(true);
           this.startCountdown();
         }
@@ -51,7 +50,6 @@ export class Inactivity implements OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         this.isActive = true;
-        console.log('[Inactivity] User activity detected');
         if (this.isWarning$.value) {
           this.isWarning$.next(false);
           this.stopCountdown();
@@ -88,7 +86,6 @@ export class Inactivity implements OnDestroy {
     this.isActive = false;
 
     const tokenDetails = this.tokenStorageService.getTokenDetails();
-    console.log("Token details for scheduling:", tokenDetails);
     if (!tokenDetails) {
       this.performLogout('invalid_jwt');
       return;
@@ -100,7 +97,6 @@ export class Inactivity implements OnDestroy {
     // Show idle warning 2 minutes before expiry; decision fires 1 minute before expiry
     const warningDelay = Math.max(0, timeUntilExpiry - 120);
     const decisionDelay = Math.max(0, timeUntilExpiry - 60);
-    console.log(`[Inactivity] Scheduling token lifecycle: expires in ${timeUntilExpiry}s, warning in ${warningDelay}s, decision in ${decisionDelay}s`);
     this.idle.setIdle(warningDelay);
     this.idle.setTimeout(60);
     this.idle.watch();
@@ -118,7 +114,6 @@ export class Inactivity implements OnDestroy {
     this.refreshSub?.unsubscribe();
     this.refreshSub = this.authService.refreshToken().subscribe({
       next: (res: any) => {
-        console.log('[Inactivity] Token refreshed successfully');
         this.tokenStorageService.saveTokenDetails({iat: res?.iat, expat: res?.expAt});
         this.scheduleTokenLifecycle();
       },
@@ -145,7 +140,6 @@ export class Inactivity implements OnDestroy {
   }
 
   public performLogout(reason = 'timeout'): void {
-    console.log(`[Inactivity] Logout: ${reason}`);
     this.stop();
     this.authService.logout();
   }
