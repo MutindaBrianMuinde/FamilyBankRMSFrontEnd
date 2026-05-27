@@ -76,7 +76,7 @@ export class SigninComponent
                             hasAcceptedTerms: res.hasAcceptedTerms
                         }
                         this.tokenStorage.saveUser(user);
-                        this.tokenStorage.saveToken(res.token);
+                        this.tokenStorage.saveTokenDetails({iat: res?.iat, expat: res?.expat});
                         this.router.navigate(["/authentication/otp"], {
                             state: {
                                 data: [""]
