@@ -83,7 +83,7 @@ interface CalculationStep {
     computed_name: string;
 }
 
-type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section';
+type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section' | 'derived';
 
 interface WorksheetCell {
     address: string;
@@ -92,6 +92,8 @@ interface WorksheetCell {
     formula?: string;
     outputName?: string;
 }
+
+type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
 
 interface BalanceSourceVariant {
     key: string;
@@ -1612,7 +1614,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.calculations.length > 0 || this.headerRows.length > 0) {
             const dialogRef = this.dialog.open(ConfirmDialogComponent, {
                 disableClose: true,
-                width: "520px",
+                width: "70vw",
                 maxWidth: "90vw",
                 panelClass: "app-confirm-dialog",
                 data: {
@@ -2696,8 +2698,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(targetAddress);
         const dialogRef = this.dialog.open(WorksheetCellConfigDialogComponent, {
             disableClose: true,
-            width: '520px',
-            maxWidth: '90vw',
+            width: '900px',
+            maxWidth: '96vw',
             data: {
                 address: targetAddress,
                 kind: cell.kind || 'empty',
@@ -2728,6 +2730,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             let applied = true;
             if (result.kind === 'source') {
                 this.setCellSource(targetAddress, this.selectedWorksheetCellSource);
+            } else if (result.kind === 'derived') {
+                this.setCellDerived(targetAddress, this.selectedWorksheetCellSource);
             } else if (result.kind === 'section') {
                 this.setCellSection(targetAddress, this.selectedWorksheetCellSource);
             } else if (result.kind === 'formula') {
@@ -2800,6 +2804,21 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    setCellDerived(address: string, source: string): void {
+        if (!this.isValidDerivedSource(source)) {
+            this.notificationService.alertError('Derived value is invalid. Please reselect the derived inputs.');
+            return;
+        }
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        cell.kind = 'derived';
+        cell.source = source;
+        delete cell.formula;
+        this.selectCell(normalizedAddress);
+        this.refreshCalculationsFromWorksheet();
+        this.saveDraft();
+    }
+
     setCellSection(address: string, source: string): void {
         const normalizedAddress = this.normalizeWorksheetAddress(address);
         const cell = this.getWorksheetCell(normalizedAddress);
@@ -2860,6 +2879,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
+        if (this.selectedWorksheetCellKind === 'derived') {
+            if (!this.selectedWorksheetCellSource) {
+                this.notificationService.alertError('Select at least one value for derived value.');
+                return;
+            }
+            this.setCellDerived(this.selectedCellAddress, this.selectedWorksheetCellSource);
+            return;
+        }
+
         if (this.selectedWorksheetCellKind === 'empty') {
             this.clearSelectedWorksheetCell();
         }
@@ -2881,6 +2909,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 const cell = this.getWorksheetCell(address);
                 cell.kind = 'source';
                 delete cell.formula;
+                this.saveDraft();
+            }
+            return;
+        }
+
+        if (kind === 'derived') {
+            if (this.selectedWorksheetCellSource) {
+                this.setCellDerived(address, this.selectedWorksheetCellSource);
+            } else {
+                const cell = this.getWorksheetCell(address);
+                cell.kind = 'empty';
+                delete cell.formula;
+                delete cell.source;
                 this.saveDraft();
             }
             return;
@@ -2917,6 +2958,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (this.selectedWorksheetCellKind === 'source') {
             this.setCellSource(this.selectedCellAddress, source);
+            return;
+        }
+
+        if (this.selectedWorksheetCellKind === 'derived') {
+            this.setCellDerived(this.selectedCellAddress, source);
         }
     }
 
@@ -2943,6 +2989,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (cell.outputName) return cell.outputName;
             if (cell.kind === 'section' && cell.source) return this.formatSource(cell.source);
             if (cell.kind === 'source' && cell.source) return this.formatSource(cell.source);
+            if (cell.kind === 'derived' && cell.source) return 'Derived Value';
             if (cell.kind === 'formula' && cell.formula) return this.selectedCellAddress === normalizedAddress ? cell.formula : 'Formula';
             return '';
         }
@@ -2955,6 +3002,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'source' && cell.source) {
             return this.formatSampleValue(this.getSampleValueForSource(cell.source));
         }
+        if (cell.kind === 'derived' && cell.source) {
+            return this.formatSampleValue(this.evaluateDerivedPreview(cell.source));
+        }
         if (cell.kind === 'formula' && cell.formula) {
             return this.formatSampleValue(this.evaluateFormulaPreview(normalizedAddress, new Set<string>()));
         }
@@ -2965,7 +3015,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const normalizedAddress = this.normalizeWorksheetAddress(address);
         const cell = this.getWorksheetCell(normalizedAddress);
 
-        if (cell.outputName || cell.kind === 'source' || (cell.kind === 'formula' && !!cell.formula)) {
+        if (cell.outputName || cell.kind === 'source' || cell.kind === 'derived' || (cell.kind === 'formula' && !!cell.formula)) {
             return '';
         }
         if (cell.kind === 'section') {
@@ -2995,6 +3045,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
         if (cell.kind === 'formula') {
             return 'border-blue-200 bg-blue-50';
+        }
+        if (cell.kind === 'derived') {
+            return 'border-teal-200 bg-teal-50';
         }
         if (cell.kind === 'source') {
             return 'border-amber-200 bg-amber-50';
@@ -3273,6 +3326,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return this.createGroupNode([this.createSourceNode(cell.source)]);
         }
 
+        if (cell.kind === 'derived' && cell.source) {
+            return this.parseDerivedSourceToExpression(cell.source);
+        }
+
         if (cell.kind === 'formula' && cell.formula) {
             const nextPath = new Set(path);
             nextPath.add(address);
@@ -3387,6 +3444,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'source' && cell.source) {
             return this.getSampleValueForSource(cell.source);
         }
+        if (cell.kind === 'derived' && cell.source) {
+            return this.evaluateDerivedPreview(cell.source);
+        }
         if (cell.kind !== 'formula' || !cell.formula) {
             return 0;
         }
@@ -3443,6 +3503,99 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private formatSampleValue(value: number): string {
         return Number.isFinite(value) ? value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    }
+
+    private parseDerivedSourceToExpression(source: string): CalculationGroupNode | null {
+        const segments = this.decodeDerivedSource(source);
+        if (segments.length === 0) {
+            return null;
+        }
+
+        const items: CalculationNode[] = [];
+        segments.forEach((segment, index) => {
+            if (index > 0) {
+                items.push(this.createOperatorNode(segment.operator || 'plus'));
+            }
+            items.push(this.createSourceNode(segment.source));
+        });
+        return this.createGroupNode(items);
+    }
+
+    private evaluateDerivedPreview(source: string): number {
+        const segments = this.decodeDerivedSource(source);
+        if (segments.length === 0) {
+            return 0;
+        }
+
+        let total = this.getSampleValueForSource(segments[0].source);
+        for (let index = 1; index < segments.length; index++) {
+            const value = this.getSampleValueForSource(segments[index].source);
+            const operator = segments[index].operator || 'plus';
+            if (operator === 'plus') {
+                total += value;
+            } else if (operator === 'minus') {
+                total -= value;
+            } else if (operator === 'multiple') {
+                total *= value;
+            } else {
+                total = value === 0 ? 0 : total / value;
+            }
+        }
+        return total;
+    }
+
+    private decodeDerivedSource(source: string): Array<{ source: string; operator?: DerivedOperator }> {
+        const raw = (source || '').trim();
+        if (!raw || !raw.startsWith('derived::')) {
+            return [];
+        }
+
+        const tokens = raw.substring('derived::'.length).split('||').map((token) => token.trim()).filter(Boolean);
+        const segments: Array<{ source: string; operator?: DerivedOperator }> = [];
+        let pendingOperator: DerivedOperator | undefined;
+
+        for (const token of tokens) {
+            if (token.startsWith('value=')) {
+                let decodedSource = '';
+                try {
+                    decodedSource = decodeURIComponent(token.substring('value='.length));
+                } catch {
+                    return [];
+                }
+                if (decodedSource) {
+                    segments.push({ source: decodedSource, operator: pendingOperator });
+                    pendingOperator = undefined;
+                }
+                continue;
+            }
+
+            if (token.startsWith('op=')) {
+                let decodedOperator = '';
+                try {
+                    decodedOperator = decodeURIComponent(token.substring('op='.length));
+                } catch {
+                    return [];
+                }
+                if (!this.isValidDerivedOperator(decodedOperator)) {
+                    return [];
+                }
+                pendingOperator = decodedOperator as DerivedOperator;
+            }
+        }
+
+        if (segments.length > 0) {
+            segments[0].operator = undefined;
+        }
+
+        return segments;
+    }
+
+    private isValidDerivedOperator(value: string): boolean {
+        return value === 'plus' || value === 'minus' || value === 'multiple' || value === 'divide';
+    }
+
+    private isValidDerivedSource(source: string): boolean {
+        return this.decodeDerivedSource(source).length > 0;
     }
 
     private findOutputCellAddress(outputName: string): string | null {

@@ -22,6 +22,7 @@
             >
                 <mat-option value="empty">Empty</mat-option>
                 <mat-option value="source">Value</mat-option>
+                <mat-option value="derived">Derived Value</mat-option>
                 <mat-option value="section">Section</mat-option>
                 <mat-option value="formula">Calculation</mat-option>
             </mat-select>
@@ -62,6 +63,46 @@
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             >
             <p class="text-[11px] text-gray-500 mt-1">Formula must begin with <span class="font-semibold">=</span>.</p>
+        </div>
+
+        <div *ngIf="kind === 'derived'" class="space-y-2">
+            <label class="block text-xs font-medium text-gray-600 mb-1">Derived Value Builder</label>
+            <div *ngFor="let segment of derivedSegments; let i = index" class="grid grid-cols-12 gap-2 items-end">
+                <div class="col-span-7">
+                    <label class="block text-[11px] text-gray-500 mb-1">Value {{ i + 1 }}</label>
+                    <mat-select
+                        [(ngModel)]="segment.source"
+                        class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                    >
+                        <mat-option value="">Select Value</mat-option>
+                        <mat-option *ngFor="let option of data.valueOptions" [value]="option.value">
+                            {{ option.label }}
+                        </mat-option>
+                    </mat-select>
+                </div>
+                <div class="col-span-3" *ngIf="i < derivedSegments.length - 1">
+                    <label class="block text-[11px] text-gray-500 mb-1">Operator</label>
+                    <mat-select
+                        [(ngModel)]="segment.operator"
+                        class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                    >
+                        <mat-option *ngFor="let operator of derivedOperators" [value]="operator.value">
+                            {{ operator.label }}
+                        </mat-option>
+                    </mat-select>
+                </div>
+                <div class="col-span-2 flex items-center justify-end">
+                    <button type="button" (click)="removeDerivedSegment(i)"
+                        class="h-10 px-2 text-xs border border-red-200 text-red-500 rounded-md hover:bg-red-50">
+                        Remove
+                    </button>
+                </div>
+            </div>
+            <button type="button" (click)="addDerivedSegment()"
+                class="h-9 px-3 text-xs border border-blue-200 text-blue-600 rounded-md hover:bg-blue-50">
+                + Add Value
+            </button>
+            <p class="text-[11px] text-gray-500">Combine selected values and store only the derived result in this cell.</p>
         </div>
 
         <div>
