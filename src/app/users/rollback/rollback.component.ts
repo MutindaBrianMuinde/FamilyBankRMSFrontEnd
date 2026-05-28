@@ -25,7 +25,7 @@ export class RollbackComponent implements OnInit{
   totalRejectedCount = 0;
   isLoading = true;
   currentPage = 0;
-  pageSize = 100;
+  pageSize = 1000;
   searchTerm: any;
 
   statusOptions = [
@@ -41,7 +41,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -51,7 +51,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
     { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -61,7 +61,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
     { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -70,8 +70,8 @@ export class RollbackComponent implements OnInit{
     { label: "#", field: "index" },
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
-    { label: "Module Name", field: "moduleTypeName" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
