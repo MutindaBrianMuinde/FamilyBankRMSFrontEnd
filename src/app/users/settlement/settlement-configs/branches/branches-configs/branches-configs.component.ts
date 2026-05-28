@@ -25,6 +25,7 @@ interface Branch {
   moduleTypeName?: string;
   isSpecialRate: 'Y' | 'N';
   specialRateCode?: string;
+  isHeadOffice?: boolean;
   commissionAccount?: string;
   settlementAccount?: string;
   fxgainAccount?: string;
@@ -44,6 +45,7 @@ export interface TableColumn {
   extraField?: string;
   width?: string;
   maxChars?: number;
+  formatter?: (row: any) => string;
 }
 
 @Component({
@@ -67,6 +69,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     { label: 'Branch Code', field: 'branchCode', width: '12ch' },
     { label: 'Legacy Code', field: 'legacyCode', width: '12ch' },
     { label: 'Type', field: 'type', width: '10ch' },
+    { label: 'Head Office', field: 'isHeadOffice', width: '10ch', formatter: (row: any) => row.isHeadOffice ? 'Yes' : 'No' },
     { label: 'Subsidiary', field: 'subsidiaryName', width: '12ch' },
     { label: 'Module Type', field: 'moduleTypeName', width: '12ch' },
   ];
