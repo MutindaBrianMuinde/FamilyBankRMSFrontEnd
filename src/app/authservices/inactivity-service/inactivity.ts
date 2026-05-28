@@ -31,7 +31,7 @@ export class Inactivity implements OnDestroy {
   ) {}
 
   public start(): void {
-    if (this.isServiceStarted) return;
+    this.stop(); // Ensure any existing monitoring is stopped before starting new
 
     this.idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
 
@@ -40,7 +40,6 @@ export class Inactivity implements OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         if (!this.isActive) {
-          console.log('[Inactivity] User has gone idle -- showing warning');
           this.isWarning$.next(true);
           this.startCountdown();
         }
@@ -51,7 +50,6 @@ export class Inactivity implements OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         this.isActive = true;
-        console.log('[Inactivity] User activity detected');
         if (this.isWarning$.value) {
           this.isWarning$.next(false);
           this.stopCountdown();
@@ -87,19 +85,18 @@ export class Inactivity implements OnDestroy {
     clearTimeout(this.decisionTimer);
     this.isActive = false;
 
-    const decoded = this.tokenStorageService.decodeJWT();
-    if (!decoded?.exp) {
+    const tokenDetails = this.tokenStorageService.getTokenDetails();
+    if (!tokenDetails) {
       this.performLogout('invalid_jwt');
       return;
     }
 
     const now = Math.floor(Date.now() / 1000);
-    const timeUntilExpiry = decoded.exp - now;
+    const timeUntilExpiry = tokenDetails?.expat - now;
 
     // Show idle warning 2 minutes before expiry; decision fires 1 minute before expiry
     const warningDelay = Math.max(0, timeUntilExpiry - 120);
     const decisionDelay = Math.max(0, timeUntilExpiry - 60);
-
     this.idle.setIdle(warningDelay);
     this.idle.setTimeout(60);
     this.idle.watch();
@@ -116,10 +113,8 @@ export class Inactivity implements OnDestroy {
   private refreshTokenSilently(): void {
     this.refreshSub?.unsubscribe();
     this.refreshSub = this.authService.refreshToken().subscribe({
-      next: (res: TokenResponse) => {
-        console.log('[Inactivity] Token refreshed successfully');
-        this.tokenStorageService.saveToken(res.accessToken);
-        this.tokenStorageService.saveRefreshToken(res.refreshToken);
+      next: (res: any) => {
+        this.tokenStorageService.saveTokenDetails({iat: res?.iat, expat: res?.expAt});
         this.scheduleTokenLifecycle();
       },
       error: () => this.performLogout('token_refresh_failed'),
@@ -145,7 +140,6 @@ export class Inactivity implements OnDestroy {
   }
 
   public performLogout(reason = 'timeout'): void {
-    console.log(`[Inactivity] Logout: ${reason}`);
     this.stop();
     this.authService.logout();
   }

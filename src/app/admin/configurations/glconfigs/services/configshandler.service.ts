@@ -535,7 +535,7 @@ export class ConfigshandlerService {
   }
 
 
-
+  
   searchAllGlmaintenance(params: {
     page: number;
     size: number;
@@ -552,6 +552,10 @@ export class ConfigshandlerService {
         message: response.message || '',
       }))
     );
+  }
+
+  searchGLsByModuleType(moduleTypeId: number): Observable<any> {
+    return this.http.get(`${this.glmaintenance_url}/module-type/${moduleTypeId}`);
   }
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
