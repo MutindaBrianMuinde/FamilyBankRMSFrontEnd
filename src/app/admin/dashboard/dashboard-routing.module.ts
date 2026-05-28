@@ -39,23 +39,80 @@ const routes: Routes = [
   },
   {
     path: 'upload-file-config',
+    canActivate: [AuthGuard],
+    data: { permissions: 
+      [
+        Permissions.CREATE_HTTUM_CONFIGURATION,
+        Permissions.EDIT_HTTUM_CONFIGURATION,
+        Permissions.VIEW_HTTUM_CONFIGURATION,
+        Permissions.DELETE_HTTUM_CONFIGURATION,
+        Permissions.APPROVE_HTTUM_CONFIGURATION
+      ] 
+    },
     children: [
-      { path: '', component: HttumConfigComponent },
-      { path: 'add', component: AddHttumConfigComponent },
-      { path: 'view/:id', component: ViewHttumConfigComponent }
+      { 
+        path: '',
+        data: { permissions: 
+          [
+            Permissions.CREATE_HTTUM_CONFIGURATION,
+            Permissions.EDIT_HTTUM_CONFIGURATION,
+            Permissions.VIEW_HTTUM_CONFIGURATION,
+            Permissions.DELETE_HTTUM_CONFIGURATION,
+            Permissions.APPROVE_HTTUM_CONFIGURATION
+          ] 
+        },
+        component: HttumConfigComponent 
+      },
+      { 
+        path: 'add',
+        canActivate: [AuthGuard], 
+        data: { permissions: 
+          [
+            Permissions.CREATE_HTTUM_CONFIGURATION,
+          ] 
+        },
+        component: AddHttumConfigComponent 
+      },
+      { 
+        path: 'view/:id',
+        canActivate: [AuthGuard],
+        data: { permissions: 
+          [
+            Permissions.VIEW_HTTUM_CONFIGURATION 
+          ]
+        }, 
+        component: ViewHttumConfigComponent 
+      }
     ]
   },
   {
     path: 'upload-file-config/:mode/:id',
     component: AddHttumConfigComponent,
-    data: {
-      title: 'Edit Upload File Configuration'
+    data: {permissions: 
+      [
+        Permissions.EDIT_HTTUM_CONFIGURATION
+      ] 
     }
   },
   {
     path: 'upload-file-records',
+    canActivate: [AuthGuard],
+    data: { permissions: 
+      [
+        Permissions.APPROVE_HTTUM,
+        Permissions.POST_HTTUM
+      ] 
+    },
     children: [
-      { path: '', component: HttumRecordsComponent },
+      { 
+        path: '',
+        data: { permissions: 
+          [
+            Permissions.APPROVE_HTTUM,
+            Permissions.POST_HTTUM
+          ] 
+        }, 
+        component: HttumRecordsComponent },
       { path: 'add', component: AddHttumRecordsComponent },
       { path: 'view/:id', component: ViewHttumRecordsComponent }
     ]

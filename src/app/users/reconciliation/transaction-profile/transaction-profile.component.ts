@@ -31,9 +31,9 @@ export class TransactionProfileComponent {
     console.log("Transaction Data", this.transactionData)
   }
 
-  copyRRN(rrn: string){
+  copyRRN(rrn: string, item: string){
     navigator.clipboard.writeText(rrn)
-    this.snackbar.alertSuccess('RRN copied to clipboard!')
+    this.snackbar.alertSuccess(`${item} copied to clipboard!`, 'center');
   }
 
   formatDotNetDate(dateArray: number[]): string {

@@ -318,9 +318,9 @@ private percentageSumValidator(): ValidatorFn {
             }));
 
           // Populate module types
-          this.moduleTypes = (moduleTypes as any[]).map(x => ({
-            id: x.id,
-            name: x.moduleName || x.name
+          this.moduleTypes = (moduleTypes as any[]).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            name: m.moduleName || m.name
           }));
 
           // NOW it's safe to load the tariff — arrays are guaranteed populated
@@ -366,12 +366,12 @@ private percentageSumValidator(): ValidatorFn {
   // SUBMIT (CREATE vs EDIT)
   // ─────────────────────────────────────────────────────────────
   onSubmit(): void {
-      if (this.tariffForm.invalid) {
-    if (this.ranges.controls.some(g => g.hasError('percentageExceeded'))) {
-      this.snackbar.alertError('One or more ranges exceed 100% total share');
+    if (this.tariffForm.invalid) {
+      if (this.ranges.controls.some(g => g.hasError('percentageExceeded'))) {
+        this.snackbar.alertError('One or more ranges exceed 100% total share');
+      }
+      return;
     }
-    return;
-  }
 
     const v = this.tariffForm.value;
 
