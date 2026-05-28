@@ -141,6 +141,59 @@
             {{ singleTableSelectionInstruction }}
           </div>
 
+          <div class="mb-2 grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2 items-end">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-medium text-gray-600">Display Columns</label>
+                <p *ngIf="loadingTransactionColumns" class="text-[11px] text-blue-600">Loading columns...</p>
+              </div>
+              <mat-select
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
+                [ngModel]="selectedTransactionColumnFields"
+                (ngModelChange)="onSelectedTransactionColumnsChange($event)"
+                [ngModelOptions]="{ standalone: true }"
+                multiple
+                placeholder="Select columns to display">
+                <mat-option>
+                  <ngx-mat-select-search
+                    [formControl]="columnFilterCtrl"
+                    placeholderLabel="Search columns..."
+                    noEntriesFoundLabel="No matching columns">
+                  </ngx-mat-select-search>
+                </mat-option>
+                <mat-option
+                  *ngFor="let column of filteredAvailableTransactionColumns"
+                  [value]="column.field">
+                  {{ column.label }}
+                </mat-option>
+              </mat-select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Sort By</label>
+              <mat-select
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
+                [ngModel]="selectedSortFields"
+                (ngModelChange)="onSortColumnsChange($event)"
+                [ngModelOptions]="{ standalone: true }"
+                multiple
+                placeholder="Choose sort column">
+                <mat-option *ngFor="let column of selectedTransactionColumnOptions" [value]="column.field">
+                  {{ column.label }}
+                </mat-option>
+              </mat-select>
+            </div>
+            <button
+              type="button"
+              (click)="toggleSortDirection()"
+              class="h-10 min-w-[80px] px-3 text-sm font-medium border border-gray-300 rounded-md bg-white !text-gray-700 hover:bg-gray-50">
+              {{ sortDirection === 'asc' ? 'Asc' : 'Desc' }}
+            </button>
+          </div>
+
+          <div *ngIf="selectedSortFields.length > 0" class="mb-3 text-xs text-gray-600">
+            Sort priority: {{ getSortPriorityLabel() }}
+          </div>
+
           <app-dynamic-tables
             #transactionsTable
             [pageTitle]="''"
