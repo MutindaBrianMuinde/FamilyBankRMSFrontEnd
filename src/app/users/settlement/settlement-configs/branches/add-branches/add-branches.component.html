@@ -194,6 +194,16 @@
             </label>
           </div>
 
+          <!-- Head Office Checkbox -->
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="isHeadOffice" formControlName="isHeadOffice" [disabled]="mode === 'view'"
+              class="w-4 h-4 accent-[#2A5CAA] cursor-pointer" />
+            <label for="isHeadOffice" class="text-sm font-medium text-gray-700 cursor-pointer">
+              Is Head Office
+            </label>
+            <span class="text-xs text-gray-400">(Only one head office is allowed per module type)</span>
+          </div>
+
 
           <!-- Replace the entire Agent Accounts div with this -->
           <div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">

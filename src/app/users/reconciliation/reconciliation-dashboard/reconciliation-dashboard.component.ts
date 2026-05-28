@@ -1790,11 +1790,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //If Module has StatementAccNumber & column doesn't exist yet, Create it 
-    if (this.selectedModuleType.varianceCheck) {
-      if (!this.reconTabColumns.includes('netVariance')) {
-        this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
-      }
-    } else if (this.selectedModuleType.postVarianceCheck) {
+    if (this.selectedModuleType.postVarianceCheck) {
       if (!this.reconTabColumns.includes('netVariance')) {
         this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
       }
@@ -1850,23 +1846,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   glSearchValue: string = ''
   filteredGLs: any[] = [];
   getGLs(searchTerm?: string) {
-    console.log("in ")
     if (!this.isGlReconView) return;
-    console.log("Getting...")
-    const params = {
-      page: 0,
-      size: 10,
-      sortBy: 'id',
-      direction: 'desc',
-      moduleTypeId: this.pendingViewState?.moduleTypeId,
-      searchValue: searchTerm?.trim()?.toLowerCase(),
-      status: true,
-    }
-
-    this.configService.searchAllGlmaintenance(params).subscribe({
+    
+    this.configService.searchGLsByModuleType(this.pendingViewState?.moduleTypeId).subscribe({
       next: (result) => {
-        console.log("GL SEARCH", result.data)
-        this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
+        this.filteredGLs = (result?.data ?? []).filter((gl: any) => 
+          gl?.status === true && 
+          gl?.glName?.toLowerCase().includes(searchTerm?.trim()?.toLowerCase() || ''));
         this.isLoading = false
       },
       error: (err) => {
@@ -1874,6 +1860,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
   }
+  
   displayGL(option: any): string {
     return option && typeof option === 'object' ? option.glName : (option || '');
   }

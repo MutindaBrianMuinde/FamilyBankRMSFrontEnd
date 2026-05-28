@@ -1,7 +1,14 @@
 import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
-type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section';
+type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section' | 'derived';
+
+type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
+
+interface DerivedSegment {
+    source: string;
+    operator?: DerivedOperator;
+}
 
 export interface WorksheetCellConfigOption {
     value: string;
@@ -36,6 +43,13 @@ export class WorksheetCellConfigDialogComponent {
     formula: string;
     outputName: string;
     sectionSources: string[] = [];
+    derivedSegments: DerivedSegment[] = [];
+    readonly derivedOperators: Array<{ value: DerivedOperator; label: string }> = [
+        { value: 'plus', label: '+' },
+        { value: 'minus', label: '-' },
+        { value: 'multiple', label: '*' },
+        { value: 'divide', label: '/' }
+    ];
 
     constructor(
         private dialogRef: MatDialogRef<WorksheetCellConfigDialogComponent>,
@@ -46,6 +60,10 @@ export class WorksheetCellConfigDialogComponent {
         this.formula = data.formula || '';
         this.outputName = data.outputName || '';
         this.sectionSources = this.decodeSectionSources(this.source);
+        this.derivedSegments = this.decodeDerivedSource(this.source);
+        if (this.kind === 'derived' && this.derivedSegments.length === 0) {
+            this.derivedSegments = [{ source: '' }];
+        }
     }
 
     get sourceOptions(): WorksheetCellConfigOption[] {
@@ -67,6 +85,12 @@ export class WorksheetCellConfigDialogComponent {
             const formula = (this.formula || '').trim();
             return !!formula && formula.startsWith('=');
         }
+        if (this.kind === 'derived') {
+            return this.derivedSegments.length > 0
+                && this.derivedSegments.every((segment, index) =>
+                    !!(segment.source || '').trim() && (index === this.derivedSegments.length - 1 || !!segment.operator)
+                );
+        }
         return true;
     }
 
@@ -75,8 +99,32 @@ export class WorksheetCellConfigDialogComponent {
         if (kind === 'source' || kind === 'section') {
             return;
         }
+        if (kind === 'derived') {
+            if (this.derivedSegments.length === 0) {
+                this.derivedSegments = [{ source: '' }];
+            }
+            return;
+        }
         this.source = '';
         this.sectionSources = [];
+    }
+
+    addDerivedSegment(): void {
+        if (this.derivedSegments.length > 0) {
+            this.derivedSegments[this.derivedSegments.length - 1].operator ||= 'plus';
+        }
+        this.derivedSegments.push({ source: '' });
+    }
+
+    removeDerivedSegment(index: number): void {
+        this.derivedSegments.splice(index, 1);
+        if (this.derivedSegments.length === 0) {
+            this.derivedSegments.push({ source: '' });
+            return;
+        }
+        if (index > 0 && index === this.derivedSegments.length) {
+            this.derivedSegments[index - 1].operator = undefined;
+        }
     }
 
     onCancel(): void {
@@ -86,6 +134,8 @@ export class WorksheetCellConfigDialogComponent {
     onConfirm(): void {
         const sourceValue = this.kind === 'section'
             ? this.encodeSectionSources(this.sectionSources)
+            : this.kind === 'derived'
+                ? this.encodeDerivedSource(this.derivedSegments)
             : (this.source || '').trim();
 
         this.dialogRef.close({
@@ -112,5 +162,51 @@ export class WorksheetCellConfigDialogComponent {
             return selected[0] || '';
         }
         return `section_merge::${selected.join('||')}`;
+    }
+
+    private decodeDerivedSource(source: string): DerivedSegment[] {
+        const raw = (source || '').trim();
+        if (!raw || !raw.startsWith('derived::')) {
+            return [];
+        }
+        const encoded = raw.substring('derived::'.length);
+        const tokens = encoded.split('||').map((t) => t.trim()).filter(Boolean);
+        const segments: DerivedSegment[] = [];
+        for (let i = 0; i < tokens.length; i += 2) {
+            const valueToken = tokens[i];
+            if (!valueToken || !valueToken.startsWith('value=')) {
+                continue;
+            }
+            const sourceValue = decodeURIComponent(valueToken.substring('value='.length));
+            const operatorToken = tokens[i + 1];
+            const operatorValue = operatorToken && operatorToken.startsWith('op=')
+                ? (decodeURIComponent(operatorToken.substring('op='.length)) as DerivedOperator)
+                : undefined;
+            segments.push({ source: sourceValue, operator: operatorValue });
+        }
+        if (segments.length > 0) {
+            segments[segments.length - 1].operator = undefined;
+        }
+        return segments;
+    }
+
+    private encodeDerivedSource(segments: DerivedSegment[]): string {
+        const normalized = (segments || [])
+            .map((segment) => ({
+                source: (segment.source || '').trim(),
+                operator: segment.operator
+            }))
+            .filter((segment) => !!segment.source);
+        if (normalized.length === 0) {
+            return '';
+        }
+        const encodedTokens: string[] = [];
+        normalized.forEach((segment, index) => {
+            encodedTokens.push(`value=${encodeURIComponent(segment.source)}`);
+            if (index < normalized.length - 1) {
+                encodedTokens.push(`op=${encodeURIComponent(segment.operator || 'plus')}`);
+            }
+        });
+        return `derived::${encodedTokens.join('||')}`;
     }
 }
