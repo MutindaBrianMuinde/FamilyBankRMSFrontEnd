@@ -27,7 +27,7 @@ export class JwtInterceptor implements HttpInterceptor {
     return next.handle(cloneReq).pipe(
       catchError((error: HttpErrorResponse) => {
         // Handle 401 → token refresh
-        if (error.status === 401) {
+        if (error.status === 401 || (error.error && (error.error as any).statusCode === 401)) {
           return this.handle401Error(cloneReq, next);
         }
         return throwError(() => error);
