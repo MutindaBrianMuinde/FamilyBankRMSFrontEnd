@@ -149,6 +149,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       isSpecialRate:      ['N'], 
       isSpecialRateCheck: [false], 
       specialRateCode:    [''],
+      isHeadOffice:       [false],
     });
   }
 
@@ -272,6 +273,7 @@ private populateForm(data: any): void {
     isSpecialRate:      data.isSpecialRate      || 'N',
     isSpecialRateCheck: isSpecial,
     specialRateCode:    data.specialRateCode   || '',
+    isHeadOffice:       data.isHeadOffice      ?? false,
   });
 
   // Determine which account type is populated and set the dropdown + active control
@@ -339,6 +341,7 @@ onSubmit(): void {
     subsidiaryId:  fv.subsidiaryId,
     moduleTypeId:  fv.moduleTypeId,
     isSpecialRate: fv.isSpecialRate,
+    isHeadOffice:  fv.isHeadOffice ?? false,
   };
 
   if (fv.isSpecialRate === 'Y') {
