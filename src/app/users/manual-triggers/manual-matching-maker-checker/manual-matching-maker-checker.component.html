@@ -10,6 +10,13 @@
     </div>
     <mat-dialog-content class="px-8 pt-2 pb-4">
         <div *ngIf="!isLoading && transactions.length">
+            <div class="mb-3">
+                <input
+                    type="text"
+                    [(ngModel)]="searchTerm"
+                    placeholder="Search by ID, RRN, source, type, particulars, status or amount..."
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+            </div>
             <div class="border border-gray-300 rounded-xl overflow-hidden mb-4">
                 <div class="max-h-[360px] overflow-auto">
                     <table class="w-full text-xs">
@@ -28,7 +35,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr *ngFor="let tx of transactions" class="border-t border-gray-200">
+                            <tr *ngFor="let tx of filteredTransactions" class="border-t border-gray-200">
                                 <td class="px-3 py-2">
                                     <input type="checkbox" [checked]="isSelected(tx.id)" (change)="toggleSelection(tx.id)">
                                 </td>
@@ -36,7 +43,7 @@
                                 <td class="px-3 py-2">{{ tx.source || '-' }}</td>
                                 <td class="px-3 py-2">{{ tx.rrn || '-' }}</td>
                                 <td class="px-3 py-2">{{ tx.tranType || '-' }}</td>
-                                <td class="px-3 py-2">{{ tx.tranAmount || '-' }}</td>
+                                <td class="px-3 py-2">{{ formatAmount(tx.tranAmount) }}</td>
                                 <td class="px-3 py-2">{{ tx.tranParticular || '-' }}</td>
                                 <td class="px-3 py-2">{{ tx.status || '-' }}</td>
                             </tr>

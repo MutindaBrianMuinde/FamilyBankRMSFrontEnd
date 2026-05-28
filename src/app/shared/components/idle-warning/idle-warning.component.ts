@@ -20,11 +20,4 @@ export class IdleWarningComponent implements OnInit {
     this.timeUntilLogout$ = this.inactivityService.timeUntilLogout$;
   }
 
-  extendSession(): void {
-    this.inactivityService.extendSession();
-  }
-
-  logout(): void {
-    this.inactivityService.performLogout();
-  }
 }

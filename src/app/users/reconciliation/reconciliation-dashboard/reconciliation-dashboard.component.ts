@@ -125,8 +125,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
-
-  actions = [
+  actions: any[] = [];
+  transactionActions = [
     {
       label: "View",
       icon: "visibility",
@@ -461,7 +461,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.computeVariance();
       return;
     }
-
+    this.actions = this.transactionActions
     this.updateColumns();
 
     const hasSource = !!this.selectedSource;
@@ -1086,11 +1086,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  updateTable(event: number) {
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
-  }
-
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
       this.buildCardsFromAnalytics();
@@ -1449,7 +1444,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.allStatusTabs = [
         ...(hasVariance ? ['Variance'] : []),
         ...this.multiGLModuleTabs,
-        ...(hasPostVariance ? ['Post Variance'] : []),
+        // ...(hasPostVariance ? ['Post Variance'] : []),
       ];
     }
   }
@@ -1795,11 +1790,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //If Module has StatementAccNumber & column doesn't exist yet, Create it 
-    if (this.selectedModuleType.varianceCheck) {
-      if (!this.reconTabColumns.includes('netVariance')) {
-        this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
-      }
-    } else if (this.selectedModuleType.postVarianceCheck) {
+    if (this.selectedModuleType.postVarianceCheck) {
       if (!this.reconTabColumns.includes('netVariance')) {
         this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
       }
@@ -1849,7 +1840,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //Reason => While in GL-Recon View we are ONLY viewing 1 GL for that Module
     return (!this.isGlReconView) && (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1)
   }
-
+   
   // GL Search in GL RECON VIEW
   glSearchControl = new FormControl<any>(null);
   glSearchValue: string = ''
