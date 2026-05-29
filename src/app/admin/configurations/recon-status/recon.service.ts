@@ -264,6 +264,26 @@ getAllRecons(page: number, size: number): Observable<any> {
   );
 }
 
+searchRecons(page: number, size: number, query?: string, moduleTypeId?: number | null): Observable<any> {
+  let params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString());
+
+  const trimmedQuery = (query ?? '').trim();
+  if (trimmedQuery) {
+    params = params.set('query', trimmedQuery);
+  }
+
+  if (moduleTypeId != null) {
+    params = params.set('moduleTypeId', moduleTypeId.toString());
+  }
+
+  return this.http.get<any>(
+    `${environment.apiUrl}/api/v1/recon-management/recon-mgt-records/search`,
+    { params }
+  );
+}
+
 
   getAllModuleTypes(
     page: number = 0,
@@ -506,7 +526,6 @@ getReconStatusByApprovalStatus(
     return this.http.get<any>(`${environment.apiUrl}/file-configs`);
   }
 }
-
 
 
 

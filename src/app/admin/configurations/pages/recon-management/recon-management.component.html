@@ -17,9 +17,9 @@
       [pageSize]="size"
       [totalDataCount]="totalElements"
       (paginationChange)="pageChangeEvent($event)"
+      (search)="onSearch($event)"
       [serverSideSearch]="true"
     >
     </app-dynamic-tables>
   </div>
 </section>
-

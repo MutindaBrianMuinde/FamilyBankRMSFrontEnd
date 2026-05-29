@@ -40,6 +40,7 @@ export class ReconManagementComponent implements OnInit {
   size = 10;
   sortBy = "id";
   direction = "desc";
+  searchTerm = "";
 
   actions = [
     {
@@ -180,11 +181,14 @@ export class ReconManagementComponent implements OnInit {
   }
 
   onModuleTypeFilterChange(moduleTypeId: number | null): void {
+    this.page = 0;
     if (moduleTypeId === null) {
       // "All records" selected — fetch without module type filter
-      this.fetchAllRecons();
+      this.selectedModuleTypeId = null;
+      this.loadRecons();
     } else {
-      this.getAllRecons(moduleTypeId);
+      this.selectedModuleTypeId = moduleTypeId;
+      this.loadRecons();
     }
   }
 
@@ -205,11 +209,39 @@ export class ReconManagementComponent implements OnInit {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
-    if (this.selectedModuleTypeId !== null) {
-      this.getAllRecons(this.selectedModuleTypeId);
-    } else {
-      this.fetchAllRecons();
+    this.loadRecons();
+  }
+
+  onSearch(searchTerm: string): void {
+    this.searchTerm = (searchTerm ?? "").trim();
+    this.page = 0;
+    this.loadRecons();
+  }
+
+  private loadRecons(): void {
+    const hasSearch = this.searchTerm.length > 0;
+    this.isLoading = true;
+
+    if (hasSearch) {
+      this.reconService.searchRecons(this.page, this.size, this.searchTerm, this.selectedModuleTypeId).subscribe({
+        next: (res) => this.handleReconsResponse(res),
+        error: (err) => this.handleError(err),
+      });
+      return;
     }
+
+    if (this.selectedModuleTypeId !== null) {
+      this.reconService.getReconsByModuleType(this.page, this.size, this.selectedModuleTypeId).subscribe({
+        next: (res) => this.handleReconsResponse(res),
+        error: (err) => this.handleError(err),
+      });
+      return;
+    }
+
+    this.reconService.getAllRecons(this.page, this.size).subscribe({
+      next: (res) => this.handleReconsResponse(res),
+      error: (err) => this.handleError(err),
+    });
   }
 
   gotoRecon(): void {
