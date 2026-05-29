@@ -610,7 +610,8 @@ export class InitiateReconComponent {
   }
 
   onSelectedTransactionColumnsChange(fields: string[] | null): void {
-    this.selectedTransactionColumnFields = Array.isArray(fields) ? fields : [];
+    const incomingFields = Array.isArray(fields) ? fields : [];
+    this.selectedTransactionColumnFields = this.mergeSelectionOrder(this.selectedTransactionColumnFields, incomingFields);
     if (this.selectedTransactionColumnFields.length === 0) {
       const fallback = this.availableTransactionColumns[0]?.field;
       if (fallback) {
@@ -628,7 +629,10 @@ export class InitiateReconComponent {
   }
 
   onSortColumnsChange(fields: string[] | null): void {
-    this.selectedSortFields = Array.isArray(fields) ? fields : [];
+    const incomingFields = Array.isArray(fields) ? fields : [];
+    const allowedSet = new Set(this.selectedTransactionColumnFields);
+    const filteredIncoming = incomingFields.filter((field) => allowedSet.has(field));
+    this.selectedSortFields = this.mergeSelectionOrder(this.selectedSortFields, filteredIncoming);
     this.applyTransactionSorting();
   }
 
@@ -749,6 +753,24 @@ export class InitiateReconComponent {
       .replace(/\b\w/g, (match) => match.toUpperCase());
   }
 
+  private mergeSelectionOrder(previous: string[], incoming: string[]): string[] {
+    const previousList = Array.isArray(previous) ? previous : [];
+    const incomingList = Array.isArray(incoming) ? incoming : [];
+    const incomingSet = new Set(incomingList);
+
+    // Keep existing sequence for still-selected items.
+    const ordered = previousList.filter((item) => incomingSet.has(item));
+
+    // Append newly added items in the order they were introduced.
+    for (const item of incomingList) {
+      if (!ordered.includes(item)) {
+        ordered.push(item);
+      }
+    }
+
+    return ordered;
+  }
+
   private applyTransactionSorting(): void {
     if (!Array.isArray(this.transactions) || this.transactions.length === 0 || this.selectedSortFields.length === 0) {
       return;
@@ -812,6 +834,14 @@ export class InitiateReconComponent {
 
   getSortPriorityLabel(): string {
     return this.selectedSortFields.map((field) => this.getColumnLabel(field)).join(' -> ');
+  }
+
+  get selectedColumnsTriggerLabel(): string {
+    return this.selectedTransactionColumnOptions.map((column) => column.label).join(', ');
+  }
+
+  get selectedSortTriggerLabel(): string {
+    return this.selectedSortFields.map((field) => this.getColumnLabel(field)).join(', ');
   }
 
   private restoreSelectedTransactionPairs(): void {
