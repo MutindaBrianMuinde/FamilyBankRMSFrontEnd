@@ -1069,8 +1069,11 @@ export class InitiateReconComponent {
       return;
     }
 
+    const currentPageIds = new Set(this.transactions.map(tx => tx.id));
+    const rowsOnCurrentPage = rows.filter((row) => currentPageIds.has(row?.id));
+
     if (this.model.action === "UNMATCH") {
-      const selectedIds = new Set(rows.map(row => row.id));
+      const selectedIds = new Set(rowsOnCurrentPage.map(row => row.id));
       this.transactions.forEach(tx => {
         tx.selected = selectedIds.has(tx.id);
       });
@@ -1081,43 +1084,48 @@ export class InitiateReconComponent {
     }
 
     if (this.isManyToManyManualEnabled()) {
-      const selectedIds = new Set(rows.map(row => row.id));
+      const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
+      const mergedSelectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
+      selectedIdsOnPage.forEach((id) => mergedSelectedIds.add(id));
+
       // Keep original row object references so DynamicTables selection highlighting remains in sync.
       this.transactions.forEach(tx => {
-        tx.selected = selectedIds.has(tx.id);
+        tx.selected = mergedSelectedIds.has(tx.id);
       });
-
       this.pendingSingleSelection = null;
       this.pairedSingleSelections.clear();
       this.singleTableSelectionInstruction = "";
 
-      this.model.transactionIds = rows.map(row => row.id);
+      this.model.transactionIds = Array.from(mergedSelectedIds);
       this.model.transactions = this.model.transactionIds.join(", ");
-      this.updateManualManyToManyNetAmount(rows);
+      this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
       return;
     }
 
-    const selectedIds = new Set(rows.map(row => row.id));
-    const currentlySelected = this.transactions.filter(tx => selectedIds.has(tx.id));
+    const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
+    const currentlySelected = this.transactions.filter(tx => selectedIdsOnPage.has(tx.id));
     this.transactions = this.transactions.map(tx => ({
       ...tx,
-      selected: selectedIds.has(tx.id),
+      selected: selectedIdsOnPage.has(tx.id) || this.isAlreadyPaired(tx.id),
     }));
 
-    if (this.pendingSingleSelection && !selectedIds.has(this.pendingSingleSelection.id)) {
+    if (this.pendingSingleSelection && currentPageIds.has(this.pendingSingleSelection.id) && !selectedIdsOnPage.has(this.pendingSingleSelection.id)) {
       this.pendingSingleSelection = null;
     }
 
     for (const [leftId, rightId] of Array.from(this.pairedSingleSelections.entries())) {
-      const leftSelected = selectedIds.has(leftId);
-      const rightSelected = selectedIds.has(rightId);
+      const leftOnPage = currentPageIds.has(leftId);
+      const rightOnPage = currentPageIds.has(rightId);
+      const leftSelected = leftOnPage ? selectedIdsOnPage.has(leftId) : true;
+      const rightSelected = rightOnPage ? selectedIdsOnPage.has(rightId) : true;
       if (leftSelected && rightSelected) {
         continue;
       }
 
       const counterpartId = leftSelected ? rightId : (rightSelected ? leftId : null);
-      if (counterpartId != null) {
-        selectedIds.delete(counterpartId);
+      if (counterpartId != null && currentPageIds.has(counterpartId)) {
+        selectedIdsOnPage.delete(counterpartId);
         const counterpart = this.transactions.find(tx => tx.id === counterpartId);
         if (counterpart) {
           counterpart.selected = false;

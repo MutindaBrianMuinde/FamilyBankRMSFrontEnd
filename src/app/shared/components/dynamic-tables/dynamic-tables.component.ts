@@ -217,6 +217,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       // Client-side: slice the full dataset
       this.updatePagedData();
     }
+    this.reconcileSelectionWithVisibleRows();
   }
 
   displayModuleType(option: any): string {
@@ -704,7 +705,23 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   syncSelectionState(): void {
+    this.reconcileSelectionWithVisibleRows();
     this.cdr.detectChanges();
     this.selectionChange.emit(this.selection.selected);
+  }
+
+  private reconcileSelectionWithVisibleRows(): void {
+    const rows = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.pagedData;
+    if (!Array.isArray(rows)) {
+      return;
+    }
+
+    rows.forEach((row) => {
+      if (row?.selected && !this.selection.isSelected(row)) {
+        this.selection.select(row);
+      } else if (!row?.selected && this.selection.isSelected(row)) {
+        this.selection.deselect(row);
+      }
+    });
   }
 }
