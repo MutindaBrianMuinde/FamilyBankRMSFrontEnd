@@ -76,7 +76,7 @@ export class ViewRollbackComponent {
     const params = new HttpParams()
       .set('requestStatus', this.statusParam ?? '')
       .set('page', 0)
-      .set('size', 100)
+      .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
     this.rollbackService.fetchRollback(params)
