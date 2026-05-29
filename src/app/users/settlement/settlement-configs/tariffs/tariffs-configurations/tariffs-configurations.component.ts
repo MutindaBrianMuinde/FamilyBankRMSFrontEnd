@@ -21,7 +21,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
     { label: "#", field: "index", width: "5ch" },
     { label: "Rate Code", field: "rateCode", width: "12ch" },
     { label: "Subsidiary", field: "subsidiaryName", width: "14ch" },
-    { label: "Module Type", field: "moduleTypeName", width: "14ch" },
+    { label: "Module Type", field: "moduleTypeName" },
     { label: "Range Type", field: "rangeType", width: "12ch" },
     { label: "Status", field: "status", type: "badge" },
   ];

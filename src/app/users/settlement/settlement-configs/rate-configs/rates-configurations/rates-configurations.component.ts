@@ -36,7 +36,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     { label: "#", field: "index", width: "5ch" },
     { label: "Percentage", field: "percentage", width: "10ch" },
     { label: "Rate Type", field: "rateType", width: "10ch" },
-    { label: "Module", field: "moduleTypeName", width: "10ch" },
+    { label: "Module", field: "moduleTypeName" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;

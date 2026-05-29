@@ -28,7 +28,7 @@ export class EngineContextComponent  implements OnInit {
   protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
-    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
+    { label: "Module Type", field: "moduleTypeName" },
     { label: "Status", field: "active", type: "badge" }
   ];
   dataSource!: MatTableDataSource<any>;
