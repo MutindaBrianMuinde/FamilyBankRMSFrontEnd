@@ -1,12 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ServiceService } from '../services/service.service';
-import { forkJoin } from 'rxjs';
+import { Observable } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
 import { NavigationExtras, Router } from '@angular/router';
 import { PermissionsReference } from '../../data/types/permissions-reference';  
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { MatTableDataSource } from '@angular/material/table';
 
 @Component({
   selector: 'app-rollback',
@@ -14,7 +17,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
   templateUrl: './rollback.component.html',
   styleUrl: './rollback.component.sass'
 })
-export class RollbackComponent implements OnInit{
+export class RollbackComponent implements OnInit, AfterViewInit{
   protected readonly PermissionsReference = PermissionsReference; 
   pendingRollbacks: any[] = [];
   approvedRollbacks: any[] = [];
@@ -25,7 +28,7 @@ export class RollbackComponent implements OnInit{
   totalRejectedCount = 0;
   isLoading = true;
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   searchTerm: any;
 
   statusOptions = [
@@ -33,6 +36,10 @@ export class RollbackComponent implements OnInit{
     { id: 'APPROVED', name: 'Approved' },
     { id: 'REJECTED', name: 'Rejected' },
   ];
+
+  dataSource: MatTableDataSource<any> = new MatTableDataSource<any>([]);
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
 
   selectedStatus: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = 'PENDING_APPROVAL';
 
@@ -141,6 +148,11 @@ export class RollbackComponent implements OnInit{
     this.loadAllRollbacks();
   }
 
+  ngAfterViewInit(): void {
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
+  }
+
   onRollbackPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
@@ -192,12 +204,46 @@ export class RollbackComponent implements OnInit{
     this.onApprovalStatusFilterChange(this.selectedStatus || null);
   }
 
+  get selectedTotalCount(): number {
+    switch (this.selectedStatus) {
+      case 'APPROVED':
+        return this.totalApprovedCount;
+      case 'PENDING_APPROVAL':
+        return this.totalPendingCount;
+      case 'REJECTED':
+        return this.totalRejectedCount;
+      default:
+        return 0;
+    }
+  }
+
+  private buildRollbackParams(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED'): HttpParams {
+    let params = new HttpParams()
+      .set('requestStatus', status)
+      .set('page', this.currentPage.toString())
+      .set('size', 1000);
+
+    if (this.searchTerm) {
+      params = params.set('searchTerm', this.searchTerm);
+    }
+
+    params = params.append('sortBy', 'id');
+    params = params.append('sortBy', 'desc');
+
+    return params;
+  }
+
   onSearchRollbacks(searchTerm: string): void {
     this.searchTerm = searchTerm && searchTerm.trim() !== '' 
       ? searchTerm.trim() 
       : null;
 
     this.currentPage = 0;
+
+    // When clearing the search, restore the full backend total for the active status.
+    if (!this.searchTerm) {
+      this.pageSize = this.selectedTotalCount > 0 ? this.selectedTotalCount : this.pageSize;
+    }
 
     // Call backend search instead of local filtering
     this.searchRollbacks();
@@ -217,51 +263,32 @@ export class RollbackComponent implements OnInit{
     }
   }
 
-  private normalizeRollback(row: any): any {
-    return {
-      ...row,
-      glMaintenanceName: Array.isArray(row.glMaintenanceName)
-        ? row.glMaintenanceName[0]
-        : row.glMaintenanceName
-    };
-  }
-
   loadAllRollbacks(): void {
     this.isLoading = true;
 
-    const baseParams = (status: string) => {
-      let params = new HttpParams()
-        .set('requestStatus', status)
-        .set('page', this.currentPage.toString())
-        .set('size', this.pageSize.toString());
-
-      params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'desc');
-
-      return params;
-    };
-
-    forkJoin({
-      approved: this.rollbackService.fetchRollback(baseParams('APPROVED')),
-      pending: this.rollbackService.fetchRollback(baseParams('PENDING_APPROVAL')),
-      rejected: this.rollbackService.fetchRollback(baseParams('REJECTED')),
-    }).subscribe({
-      next: ({ approved, pending, rejected }) => {
-        this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
-        this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
-        this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
-
-        this.totalApprovedCount = this.approvedRollbacks.length;
-        this.totalPendingCount = this.pendingRollbacks.length;
-        this.totalRejectedCount = this.rejectedRollbacks.length;
-
-        this.updateFilteredRollbacks();
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error loading rollbacks', err);
-        this.isLoading = false;
-      }
+    const requests: Observable<any>[] = [
+      this.rollbackService.fetchRollback(this.buildRollbackParams('APPROVED')),
+      this.rollbackService.fetchRollback(this.buildRollbackParams('PENDING_APPROVAL')),
+      this.rollbackService.fetchRollback(this.buildRollbackParams('REJECTED')),
+    ];
+    requests[0].subscribe(res => {
+      this.approvedRollbacks = res.result?.data || res.result?.content || res;
+      this.totalApprovedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.approvedRollbacks.length;
+      this.updateFilteredRollbacks();
+      console.log('approved', res);
+    });
+    requests[1].subscribe(res => {
+      this.pendingRollbacks = res.result?.data || res.result?.content || res;
+      this.totalPendingCount = res.result?.totalElements ?? res.result?.totalItems ?? this.pendingRollbacks.length;
+      this.updateFilteredRollbacks();
+      console.log('pending', res);
+    });
+    requests[2].subscribe(res => {
+      this.rejectedRollbacks = res.result?.data || res.result?.content || res;
+      this.totalRejectedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.rejectedRollbacks.length;
+      this.updateFilteredRollbacks();
+      console.log('rejected', res);
+      this.isLoading = false;
     });
   }
 
@@ -312,80 +339,38 @@ export class RollbackComponent implements OnInit{
   searchRollbacks(): void {
     this.isLoading = true;
 
-    const baseParams = (status: string) => {
-      let params = new HttpParams()
-        .set('requestStatus', status)
-        .set('page', this.currentPage.toString())
-        .set('size', this.pageSize.toString());
-
-      if (this.searchTerm) {
-        params = params.set('searchTerm', this.searchTerm);
+    const requests: Observable<any>[] = [
+      this.rollbackService.fetchRollback(this.buildRollbackParams('APPROVED')),
+      this.rollbackService.fetchRollback(this.buildRollbackParams('PENDING_APPROVAL')),
+      this.rollbackService.fetchRollback(this.buildRollbackParams('REJECTED')),
+    ];
+    requests[0].subscribe(res => {
+      this.approvedRollbacks = res.result?.data || res.result?.content || res;
+      this.totalApprovedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.approvedRollbacks.length;
+      this.updateFilteredRollbacks();
+      if (this.selectedStatus === 'APPROVED') {
+        this.snackbar.alertSuccess(res.message);
       }
-
-      params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'desc');
-
-      return params;
-    };
-
-    forkJoin({
-      approved: this.rollbackService.fetchRollback(baseParams('APPROVED')),
-      pending: this.rollbackService.fetchRollback(baseParams('PENDING_APPROVAL')),
-      rejected: this.rollbackService.fetchRollback(baseParams('REJECTED')),
-    }).subscribe({
-      next: ({ approved, pending, rejected }) => {
-        this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
-        this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
-        this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
-
-        this.totalApprovedCount = this.approvedRollbacks.length;
-        this.totalPendingCount = this.pendingRollbacks.length;
-        this.totalRejectedCount = this.rejectedRollbacks.length;
-
-        // Combine all results when searching
-        if (this.searchTerm) {
-          this.filteredRollbacks = [
-            ...this.pendingRollbacks,
-            ...this.approvedRollbacks,
-            ...this.rejectedRollbacks
-          ];
-        } else {
-          this.updateFilteredRollbacks();
-        }
-
-        this.isLoading = false;
-
-        // SHOW MESSAGE BASED ON SELECTED STATUS
-        let message = '';
-
-        if (this.searchTerm) {
-          // When searching → depend on selected card
-          switch (this.selectedStatus) {
-            case 'APPROVED':
-              message = approved.message;
-              break;
-            case 'PENDING_APPROVAL':
-              message = pending.message;
-              break;
-            case 'REJECTED':
-              message = rejected.message;
-              break;
-            default:
-              // If no specific status → generic
-              message = 'Search completed successfully';
-          }
-        } else {
-          // Normal load
-          message = 'Data loaded successfully';
-        }
-
-        this.snackbar.alertSuccess(message);
-      },
-      error: (err) => {
-        console.error('Error searching rollbacks', err);
-        this.isLoading = false;
-        this.snackbar.alertError(err.error?.message || 'Search failed');
+      console.log('approved', res);
+    });
+    requests[1].subscribe(res => {
+      this.pendingRollbacks = res.result?.data || res.result?.content || res;
+      this.totalPendingCount = res.result?.totalElements ?? res.result?.totalItems ?? this.pendingRollbacks.length;
+      this.updateFilteredRollbacks();
+      if (this.selectedStatus === 'PENDING_APPROVAL') {
+        this.snackbar.alertSuccess(res.message);
       }
+      console.log('pending', res);
+    });
+    requests[2].subscribe(res => {
+      this.rejectedRollbacks = res.result?.data || res.result?.content || res;
+      this.totalRejectedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.rejectedRollbacks.length;
+      this.updateFilteredRollbacks();
+      console.log('rejected', res);
+      if (this.selectedStatus === 'REJECTED') {
+        this.snackbar.alertSuccess(res.message);
+      }
+      this.isLoading = false;
     });
   }
 }
