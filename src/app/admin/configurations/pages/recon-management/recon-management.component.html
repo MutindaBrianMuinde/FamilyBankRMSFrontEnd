@@ -7,7 +7,7 @@
       [TableSubtitle]="'List of all processed reconciliations in the system.'"
       [addButtonLabel]="'Go to Recon'"
       [showModuleTypeFilter]="true"
-      [moduleTypes]="moduleTypeOptions"               
+      [moduleTypes]="moduleTypeOptions"
       (moduleTypeChanged)="onModuleTypeFilterChange($event)"
       [columns]="columns"
       [data]="recons"
@@ -16,9 +16,9 @@
       [isLoading]="isLoading"
       [pageSize]="size"
       [totalDataCount]="totalElements"
-      (paginationChange)="pageChangeEvent($event)"
       [serverSideSearch]="true"
-    >
+      (search)="onSearch($event)"
+      (paginationChange)="pageChangeEvent($event)">
     </app-dynamic-tables>
   </div>
 </section>
