@@ -91,6 +91,14 @@ interface WorksheetCell {
     source?: string;
     formula?: string;
     outputName?: string;
+    sheetName?: string;
+}
+
+interface WorksheetSheetState {
+    id: string;
+    name: string;
+    cells: Record<string, WorksheetCell>;
+    selectedCellAddress: string;
 }
 
 type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
@@ -143,6 +151,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     worksheetRows: number[] = Array.from({ length: 50 }, (_, index) => index + 1);
     worksheetCells: Record<string, WorksheetCell> = {};
     selectedCellAddress: string = 'A1';
+    worksheetSheets: WorksheetSheetState[] = [];
+    activeWorksheetSheetId: string = '';
     selectedCellFormula: string = '';
     selectedCellOutputName: string = '';
     selectedWorksheetCellKind: WorksheetCellKind = 'empty';
@@ -676,6 +686,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     saveDraft(): void {
         if (this.mode !== 'add' || this.summaryId) return;
+        this.persistActiveWorksheetSheet();
 
         const draft = {
             step1: this.step1Form.value,
@@ -688,6 +699,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             calculationBuilderMode: this.calculationBuilderMode,
             worksheetCells: this.worksheetCells,
             selectedCellAddress: this.selectedCellAddress,
+            worksheetSheets: this.worksheetSheets,
+            activeWorksheetSheetId: this.activeWorksheetSheetId,
             currentStep: this.currentStep,
             includeBalances: this.includeBalances,
             includeStatuses: this.includeStatuses
@@ -717,7 +730,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                 this.calculationBuilderMode = draft.calculationBuilderMode || 'worksheet';
                 this.loadWorksheet(
-                    { cells: draft.worksheetCells || {}, selectedCellAddress: draft.selectedCellAddress || 'A1' },
+                    {
+                        cells: draft.worksheetCells || {},
+                        selectedCellAddress: draft.selectedCellAddress || 'A1',
+                        sheets: draft.worksheetSheets || null,
+                        activeSheetId: draft.activeWorksheetSheetId || null
+                    },
                     this.calculations
                 );
                 this.currentStep = draft.currentStep || 1;
@@ -2799,6 +2817,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         cell.kind = 'source';
         cell.source = source;
         delete cell.formula;
+        delete cell.sheetName;
         this.selectCell(normalizedAddress);
         this.refreshCalculationsFromWorksheet();
         this.saveDraft();
@@ -2814,6 +2833,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         cell.kind = 'derived';
         cell.source = source;
         delete cell.formula;
+        delete cell.sheetName;
         this.selectCell(normalizedAddress);
         this.refreshCalculationsFromWorksheet();
         this.saveDraft();
@@ -2824,6 +2844,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
         cell.kind = 'section';
         cell.source = source;
+        delete cell.sheetName;
         delete cell.formula;
         this.selectCell(normalizedAddress);
         this.saveDraft();
@@ -2943,6 +2964,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const cell = this.getWorksheetCell(address);
             cell.kind = 'formula';
             delete cell.source;
+            delete cell.sheetName;
             this.saveDraft();
         }
     }
@@ -3086,12 +3108,71 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private initializeWorksheet(): void {
+        const defaultSheet = this.createWorksheetSheetState('Sheet1');
+        this.worksheetSheets = [defaultSheet];
+        this.activeWorksheetSheetId = defaultSheet.id;
         this.worksheetCells = this.createEmptyWorksheetCells();
         this.selectedCellAddress = 'D1';
         this.selectedCellFormula = '';
         this.selectedCellOutputName = '';
         this.selectedWorksheetCellKind = 'empty';
         this.selectedWorksheetCellSource = '';
+    }
+
+    addWorksheetSheet(): void {
+        const nextIndex = this.worksheetSheets.length + 1;
+        const newSheet = this.createWorksheetSheetState(`Sheet${nextIndex}`);
+        this.persistActiveWorksheetSheet();
+        this.worksheetSheets = [...this.worksheetSheets, newSheet];
+        this.selectWorksheetSheet(newSheet.id);
+        this.saveDraft();
+    }
+
+    selectWorksheetSheet(sheetId: string): void {
+        if (!sheetId || this.activeWorksheetSheetId === sheetId) {
+            return;
+        }
+        this.persistActiveWorksheetSheet();
+        const target = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (!target) {
+            return;
+        }
+        this.activeWorksheetSheetId = target.id;
+        this.worksheetCells = this.cloneWorksheetCells(target.cells);
+        this.selectedCellAddress = this.normalizeWorksheetAddress(target.selectedCellAddress || 'D1');
+        this.syncSelectedCellEditor();
+    }
+
+    get activeWorksheetSheetName(): string {
+        const active = this.worksheetSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId);
+        return active?.name || 'Sheet';
+    }
+
+    private persistActiveWorksheetSheet(): void {
+        const index = this.worksheetSheets.findIndex((sheet) => sheet.id === this.activeWorksheetSheetId);
+        if (index < 0) {
+            return;
+        }
+        this.worksheetSheets[index] = {
+            ...this.worksheetSheets[index],
+            cells: this.cloneWorksheetCells(this.worksheetCells),
+            selectedCellAddress: this.selectedCellAddress
+        };
+    }
+
+    private createWorksheetSheetState(name: string): WorksheetSheetState {
+        return {
+            id: `sheet_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            name,
+            cells: this.createEmptyWorksheetCells(),
+            selectedCellAddress: 'D1'
+        };
+    }
+
+    private cloneWorksheetCells(cells: Record<string, WorksheetCell>): Record<string, WorksheetCell> {
+        return Object.fromEntries(
+            Object.entries(cells || {}).map(([address, cell]) => [address, { ...cell }])
+        );
     }
 
     private createEmptyWorksheetCell(address: string): WorksheetCell {
@@ -3188,12 +3269,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private serializeWorksheet(): any {
-        return {
-            columns: this.worksheetColumns,
-            rows: this.worksheetRows,
-            selectedCellAddress: this.selectedCellAddress,
+        this.persistActiveWorksheetSheet();
+        const serializedSheets = this.worksheetSheets.map((sheet, sheetIndex) => ({
+            id: sheet.id,
+            name: sheet.name,
+            selectedCellAddress: sheet.selectedCellAddress,
             cells: Object.fromEntries(
-                Object.entries(this.worksheetCells)
+                Object.entries(sheet.cells)
                     .filter(([, cell]) => cell.kind !== 'empty' || !!cell.outputName)
                     .map(([address, cell]) => [
                         address,
@@ -3201,28 +3283,58 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             kind: cell.kind,
                             source: cell.source || null,
                             formula: cell.formula || null,
-                            outputName: cell.outputName || null
+                            outputName: cell.outputName || null,
+                            sheetName: cell.kind === 'section' && sheetIndex > 0 ? sheet.name : null
                         }
                     ])
             )
+        }));
+        const activeSheet = serializedSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId) || serializedSheets[0];
+        return {
+            columns: this.worksheetColumns,
+            rows: this.worksheetRows,
+            selectedCellAddress: activeSheet?.selectedCellAddress || this.selectedCellAddress,
+            cells: activeSheet?.cells || {},
+            activeSheetId: this.activeWorksheetSheetId,
+            sheets: serializedSheets
         };
     }
 
     private loadWorksheet(sheet: any, fallbackCalculations: CalculationStep[] = []): void {
         this.initializeWorksheet();
-        const rawCells = sheet?.cells || {};
+        const rawSheets = Array.isArray(sheet?.sheets) && sheet.sheets.length > 0
+            ? sheet.sheets
+            : [{ id: 'sheet_legacy', name: 'Sheet1', cells: sheet?.cells || {}, selectedCellAddress: sheet?.selectedCellAddress || 'D1' }];
 
-        Object.entries(rawCells).forEach(([address, rawCell]: [string, any]) => {
-            const cell = this.getWorksheetCell(address);
-            cell.kind = rawCell?.kind || 'empty';
-            if (rawCell?.source) cell.source = rawCell.source;
-            if (rawCell?.formula) cell.formula = rawCell.formula;
-            if (rawCell?.outputName) cell.outputName = rawCell.outputName;
+        this.worksheetSheets = rawSheets.map((raw: any, index: number) => {
+            const cells = this.createEmptyWorksheetCells();
+            const rawCells = raw?.cells || {};
+            Object.entries(rawCells).forEach(([address, rawCell]: [string, any]) => {
+                const cell = cells[address] || this.createEmptyWorksheetCell(address);
+                cell.kind = rawCell?.kind || 'empty';
+                if (rawCell?.source) cell.source = rawCell.source;
+                if (rawCell?.formula) cell.formula = rawCell.formula;
+                if (rawCell?.outputName) cell.outputName = rawCell.outputName;
+                if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
+                cells[address] = cell;
+            });
+            return {
+                id: raw?.id || `sheet_loaded_${index}`,
+                name: (raw?.name || `Sheet${index + 1}`).trim(),
+                cells,
+                selectedCellAddress: this.normalizeWorksheetAddress(raw?.selectedCellAddress || 'D1')
+            } as WorksheetSheetState;
         });
 
-        this.selectedCellAddress = this.normalizeWorksheetAddress(sheet?.selectedCellAddress || 'D1');
+        this.activeWorksheetSheetId = sheet?.activeSheetId || this.worksheetSheets[0]?.id || '';
+        const activeSheet = this.worksheetSheets.find((item) => item.id === this.activeWorksheetSheetId) || this.worksheetSheets[0];
+        if (activeSheet) {
+            this.activeWorksheetSheetId = activeSheet.id;
+            this.worksheetCells = this.cloneWorksheetCells(activeSheet.cells);
+            this.selectedCellAddress = this.normalizeWorksheetAddress(activeSheet.selectedCellAddress || 'D1');
+        }
 
-        if (Object.keys(rawCells).length === 0 && fallbackCalculations.length > 0) {
+        if (this.worksheetSheets.every((item) => Object.values(item.cells).every((cell) => cell.kind === 'empty' && !cell.outputName)) && fallbackCalculations.length > 0) {
             this.calculations = fallbackCalculations;
             this.buildWorksheetFromCalculations();
         } else {
@@ -3287,6 +3399,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.refreshCalculationsFromWorksheet();
         this.syncSelectedCellEditor();
+        this.persistActiveWorksheetSheet();
     }
 
     private setWorksheetCellSilently(address: string, partial: WorksheetCell): void {
@@ -3295,7 +3408,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             kind: partial.kind,
             source: partial.source,
             formula: partial.formula,
-            outputName: partial.outputName
+            outputName: partial.outputName,
+            sheetName: partial.sheetName
         };
     }
 
