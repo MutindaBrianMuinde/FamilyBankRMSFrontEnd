@@ -78,7 +78,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
     
     forkJoin({
       files: this.glService.getFileConfigurationByGlId(glId),
-      recons: this.reconService.getReconsByModuleType(0, 100, this.moduleId)
+      recons: this.reconService.getReconsByModuleType(0, 1000, this.moduleId)
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -103,7 +103,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
     const params = new HttpParams()
       .set('page', 0)
-      .set('size', 100)
+      .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
     this.rollbackService.fetchRollback(params)

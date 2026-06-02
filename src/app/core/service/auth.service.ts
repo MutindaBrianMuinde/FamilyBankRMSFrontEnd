@@ -70,7 +70,7 @@ export class AuthService {
 
     logout() {
         if (sessionStorage.length !== 0) {
-            this.http.post(AUTH_API + "logout", { accessToken: this._tokenStorage.getTokenDetails() }).subscribe({
+            this.http.post(AUTH_API + "logout", { userEmail: this._tokenStorage.getUser().email }).subscribe({
                 next: (_) => {
                     this.clearStoragethenRedirect();
                 },

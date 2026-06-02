@@ -83,7 +83,7 @@ interface CalculationStep {
     computed_name: string;
 }
 
-type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section';
+type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section' | 'derived';
 
 interface WorksheetCell {
     address: string;
@@ -91,7 +91,17 @@ interface WorksheetCell {
     source?: string;
     formula?: string;
     outputName?: string;
+    sheetName?: string;
 }
+
+interface WorksheetSheetState {
+    id: string;
+    name: string;
+    cells: Record<string, WorksheetCell>;
+    selectedCellAddress: string;
+}
+
+type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
 
 interface BalanceSourceVariant {
     key: string;
@@ -141,6 +151,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     worksheetRows: number[] = Array.from({ length: 50 }, (_, index) => index + 1);
     worksheetCells: Record<string, WorksheetCell> = {};
     selectedCellAddress: string = 'A1';
+    worksheetSheets: WorksheetSheetState[] = [];
+    activeWorksheetSheetId: string = '';
     selectedCellFormula: string = '';
     selectedCellOutputName: string = '';
     selectedWorksheetCellKind: WorksheetCellKind = 'empty';
@@ -674,6 +686,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     saveDraft(): void {
         if (this.mode !== 'add' || this.summaryId) return;
+        this.persistActiveWorksheetSheet();
 
         const draft = {
             step1: this.step1Form.value,
@@ -686,6 +699,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             calculationBuilderMode: this.calculationBuilderMode,
             worksheetCells: this.worksheetCells,
             selectedCellAddress: this.selectedCellAddress,
+            worksheetSheets: this.worksheetSheets,
+            activeWorksheetSheetId: this.activeWorksheetSheetId,
             currentStep: this.currentStep,
             includeBalances: this.includeBalances,
             includeStatuses: this.includeStatuses
@@ -715,7 +730,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                 this.calculationBuilderMode = draft.calculationBuilderMode || 'worksheet';
                 this.loadWorksheet(
-                    { cells: draft.worksheetCells || {}, selectedCellAddress: draft.selectedCellAddress || 'A1' },
+                    {
+                        cells: draft.worksheetCells || {},
+                        selectedCellAddress: draft.selectedCellAddress || 'A1',
+                        sheets: draft.worksheetSheets || null,
+                        activeSheetId: draft.activeWorksheetSheetId || null
+                    },
                     this.calculations
                 );
                 this.currentStep = draft.currentStep || 1;
@@ -1612,7 +1632,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.calculations.length > 0 || this.headerRows.length > 0) {
             const dialogRef = this.dialog.open(ConfirmDialogComponent, {
                 disableClose: true,
-                width: "520px",
+                width: "70vw",
                 maxWidth: "90vw",
                 panelClass: "app-confirm-dialog",
                 data: {
@@ -2696,8 +2716,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(targetAddress);
         const dialogRef = this.dialog.open(WorksheetCellConfigDialogComponent, {
             disableClose: true,
-            width: '520px',
-            maxWidth: '90vw',
+            width: '900px',
+            maxWidth: '96vw',
             data: {
                 address: targetAddress,
                 kind: cell.kind || 'empty',
@@ -2728,6 +2748,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             let applied = true;
             if (result.kind === 'source') {
                 this.setCellSource(targetAddress, this.selectedWorksheetCellSource);
+            } else if (result.kind === 'derived') {
+                this.setCellDerived(targetAddress, this.selectedWorksheetCellSource);
             } else if (result.kind === 'section') {
                 this.setCellSection(targetAddress, this.selectedWorksheetCellSource);
             } else if (result.kind === 'formula') {
@@ -2795,6 +2817,23 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         cell.kind = 'source';
         cell.source = source;
         delete cell.formula;
+        delete cell.sheetName;
+        this.selectCell(normalizedAddress);
+        this.refreshCalculationsFromWorksheet();
+        this.saveDraft();
+    }
+
+    setCellDerived(address: string, source: string): void {
+        if (!this.isValidDerivedSource(source)) {
+            this.notificationService.alertError('Derived value is invalid. Please reselect the derived inputs.');
+            return;
+        }
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        cell.kind = 'derived';
+        cell.source = source;
+        delete cell.formula;
+        delete cell.sheetName;
         this.selectCell(normalizedAddress);
         this.refreshCalculationsFromWorksheet();
         this.saveDraft();
@@ -2805,6 +2844,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
         cell.kind = 'section';
         cell.source = source;
+        delete cell.sheetName;
         delete cell.formula;
         this.selectCell(normalizedAddress);
         this.saveDraft();
@@ -2860,6 +2900,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
+        if (this.selectedWorksheetCellKind === 'derived') {
+            if (!this.selectedWorksheetCellSource) {
+                this.notificationService.alertError('Select at least one value for derived value.');
+                return;
+            }
+            this.setCellDerived(this.selectedCellAddress, this.selectedWorksheetCellSource);
+            return;
+        }
+
         if (this.selectedWorksheetCellKind === 'empty') {
             this.clearSelectedWorksheetCell();
         }
@@ -2886,6 +2935,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
+        if (kind === 'derived') {
+            if (this.selectedWorksheetCellSource) {
+                this.setCellDerived(address, this.selectedWorksheetCellSource);
+            } else {
+                const cell = this.getWorksheetCell(address);
+                cell.kind = 'empty';
+                delete cell.formula;
+                delete cell.source;
+                this.saveDraft();
+            }
+            return;
+        }
+
         if (kind === 'section') {
             if (this.selectedWorksheetCellSource) {
                 this.setCellSection(address, this.selectedWorksheetCellSource);
@@ -2902,6 +2964,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const cell = this.getWorksheetCell(address);
             cell.kind = 'formula';
             delete cell.source;
+            delete cell.sheetName;
             this.saveDraft();
         }
     }
@@ -2917,6 +2980,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (this.selectedWorksheetCellKind === 'source') {
             this.setCellSource(this.selectedCellAddress, source);
+            return;
+        }
+
+        if (this.selectedWorksheetCellKind === 'derived') {
+            this.setCellDerived(this.selectedCellAddress, source);
         }
     }
 
@@ -2943,6 +3011,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (cell.outputName) return cell.outputName;
             if (cell.kind === 'section' && cell.source) return this.formatSource(cell.source);
             if (cell.kind === 'source' && cell.source) return this.formatSource(cell.source);
+            if (cell.kind === 'derived' && cell.source) return 'Derived Value';
             if (cell.kind === 'formula' && cell.formula) return this.selectedCellAddress === normalizedAddress ? cell.formula : 'Formula';
             return '';
         }
@@ -2955,6 +3024,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'source' && cell.source) {
             return this.formatSampleValue(this.getSampleValueForSource(cell.source));
         }
+        if (cell.kind === 'derived' && cell.source) {
+            return this.formatSampleValue(this.evaluateDerivedPreview(cell.source));
+        }
         if (cell.kind === 'formula' && cell.formula) {
             return this.formatSampleValue(this.evaluateFormulaPreview(normalizedAddress, new Set<string>()));
         }
@@ -2965,7 +3037,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const normalizedAddress = this.normalizeWorksheetAddress(address);
         const cell = this.getWorksheetCell(normalizedAddress);
 
-        if (cell.outputName || cell.kind === 'source' || (cell.kind === 'formula' && !!cell.formula)) {
+        if (cell.outputName || cell.kind === 'source' || cell.kind === 'derived' || (cell.kind === 'formula' && !!cell.formula)) {
             return '';
         }
         if (cell.kind === 'section') {
@@ -2995,6 +3067,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
         if (cell.kind === 'formula') {
             return 'border-blue-200 bg-blue-50';
+        }
+        if (cell.kind === 'derived') {
+            return 'border-teal-200 bg-teal-50';
         }
         if (cell.kind === 'source') {
             return 'border-amber-200 bg-amber-50';
@@ -3033,12 +3108,71 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private initializeWorksheet(): void {
+        const defaultSheet = this.createWorksheetSheetState('Sheet1');
+        this.worksheetSheets = [defaultSheet];
+        this.activeWorksheetSheetId = defaultSheet.id;
         this.worksheetCells = this.createEmptyWorksheetCells();
         this.selectedCellAddress = 'D1';
         this.selectedCellFormula = '';
         this.selectedCellOutputName = '';
         this.selectedWorksheetCellKind = 'empty';
         this.selectedWorksheetCellSource = '';
+    }
+
+    addWorksheetSheet(): void {
+        const nextIndex = this.worksheetSheets.length + 1;
+        const newSheet = this.createWorksheetSheetState(`Sheet${nextIndex}`);
+        this.persistActiveWorksheetSheet();
+        this.worksheetSheets = [...this.worksheetSheets, newSheet];
+        this.selectWorksheetSheet(newSheet.id);
+        this.saveDraft();
+    }
+
+    selectWorksheetSheet(sheetId: string): void {
+        if (!sheetId || this.activeWorksheetSheetId === sheetId) {
+            return;
+        }
+        this.persistActiveWorksheetSheet();
+        const target = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (!target) {
+            return;
+        }
+        this.activeWorksheetSheetId = target.id;
+        this.worksheetCells = this.cloneWorksheetCells(target.cells);
+        this.selectedCellAddress = this.normalizeWorksheetAddress(target.selectedCellAddress || 'D1');
+        this.syncSelectedCellEditor();
+    }
+
+    get activeWorksheetSheetName(): string {
+        const active = this.worksheetSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId);
+        return active?.name || 'Sheet';
+    }
+
+    private persistActiveWorksheetSheet(): void {
+        const index = this.worksheetSheets.findIndex((sheet) => sheet.id === this.activeWorksheetSheetId);
+        if (index < 0) {
+            return;
+        }
+        this.worksheetSheets[index] = {
+            ...this.worksheetSheets[index],
+            cells: this.cloneWorksheetCells(this.worksheetCells),
+            selectedCellAddress: this.selectedCellAddress
+        };
+    }
+
+    private createWorksheetSheetState(name: string): WorksheetSheetState {
+        return {
+            id: `sheet_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            name,
+            cells: this.createEmptyWorksheetCells(),
+            selectedCellAddress: 'D1'
+        };
+    }
+
+    private cloneWorksheetCells(cells: Record<string, WorksheetCell>): Record<string, WorksheetCell> {
+        return Object.fromEntries(
+            Object.entries(cells || {}).map(([address, cell]) => [address, { ...cell }])
+        );
     }
 
     private createEmptyWorksheetCell(address: string): WorksheetCell {
@@ -3135,12 +3269,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private serializeWorksheet(): any {
-        return {
-            columns: this.worksheetColumns,
-            rows: this.worksheetRows,
-            selectedCellAddress: this.selectedCellAddress,
+        this.persistActiveWorksheetSheet();
+        const serializedSheets = this.worksheetSheets.map((sheet, sheetIndex) => ({
+            id: sheet.id,
+            name: sheet.name,
+            selectedCellAddress: sheet.selectedCellAddress,
             cells: Object.fromEntries(
-                Object.entries(this.worksheetCells)
+                Object.entries(sheet.cells)
                     .filter(([, cell]) => cell.kind !== 'empty' || !!cell.outputName)
                     .map(([address, cell]) => [
                         address,
@@ -3148,28 +3283,58 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             kind: cell.kind,
                             source: cell.source || null,
                             formula: cell.formula || null,
-                            outputName: cell.outputName || null
+                            outputName: cell.outputName || null,
+                            sheetName: cell.kind === 'section' && sheetIndex > 0 ? sheet.name : null
                         }
                     ])
             )
+        }));
+        const activeSheet = serializedSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId) || serializedSheets[0];
+        return {
+            columns: this.worksheetColumns,
+            rows: this.worksheetRows,
+            selectedCellAddress: activeSheet?.selectedCellAddress || this.selectedCellAddress,
+            cells: activeSheet?.cells || {},
+            activeSheetId: this.activeWorksheetSheetId,
+            sheets: serializedSheets
         };
     }
 
     private loadWorksheet(sheet: any, fallbackCalculations: CalculationStep[] = []): void {
         this.initializeWorksheet();
-        const rawCells = sheet?.cells || {};
+        const rawSheets = Array.isArray(sheet?.sheets) && sheet.sheets.length > 0
+            ? sheet.sheets
+            : [{ id: 'sheet_legacy', name: 'Sheet1', cells: sheet?.cells || {}, selectedCellAddress: sheet?.selectedCellAddress || 'D1' }];
 
-        Object.entries(rawCells).forEach(([address, rawCell]: [string, any]) => {
-            const cell = this.getWorksheetCell(address);
-            cell.kind = rawCell?.kind || 'empty';
-            if (rawCell?.source) cell.source = rawCell.source;
-            if (rawCell?.formula) cell.formula = rawCell.formula;
-            if (rawCell?.outputName) cell.outputName = rawCell.outputName;
+        this.worksheetSheets = rawSheets.map((raw: any, index: number) => {
+            const cells = this.createEmptyWorksheetCells();
+            const rawCells = raw?.cells || {};
+            Object.entries(rawCells).forEach(([address, rawCell]: [string, any]) => {
+                const cell = cells[address] || this.createEmptyWorksheetCell(address);
+                cell.kind = rawCell?.kind || 'empty';
+                if (rawCell?.source) cell.source = rawCell.source;
+                if (rawCell?.formula) cell.formula = rawCell.formula;
+                if (rawCell?.outputName) cell.outputName = rawCell.outputName;
+                if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
+                cells[address] = cell;
+            });
+            return {
+                id: raw?.id || `sheet_loaded_${index}`,
+                name: (raw?.name || `Sheet${index + 1}`).trim(),
+                cells,
+                selectedCellAddress: this.normalizeWorksheetAddress(raw?.selectedCellAddress || 'D1')
+            } as WorksheetSheetState;
         });
 
-        this.selectedCellAddress = this.normalizeWorksheetAddress(sheet?.selectedCellAddress || 'D1');
+        this.activeWorksheetSheetId = sheet?.activeSheetId || this.worksheetSheets[0]?.id || '';
+        const activeSheet = this.worksheetSheets.find((item) => item.id === this.activeWorksheetSheetId) || this.worksheetSheets[0];
+        if (activeSheet) {
+            this.activeWorksheetSheetId = activeSheet.id;
+            this.worksheetCells = this.cloneWorksheetCells(activeSheet.cells);
+            this.selectedCellAddress = this.normalizeWorksheetAddress(activeSheet.selectedCellAddress || 'D1');
+        }
 
-        if (Object.keys(rawCells).length === 0 && fallbackCalculations.length > 0) {
+        if (this.worksheetSheets.every((item) => Object.values(item.cells).every((cell) => cell.kind === 'empty' && !cell.outputName)) && fallbackCalculations.length > 0) {
             this.calculations = fallbackCalculations;
             this.buildWorksheetFromCalculations();
         } else {
@@ -3234,6 +3399,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.refreshCalculationsFromWorksheet();
         this.syncSelectedCellEditor();
+        this.persistActiveWorksheetSheet();
     }
 
     private setWorksheetCellSilently(address: string, partial: WorksheetCell): void {
@@ -3242,7 +3408,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             kind: partial.kind,
             source: partial.source,
             formula: partial.formula,
-            outputName: partial.outputName
+            outputName: partial.outputName,
+            sheetName: partial.sheetName
         };
     }
 
@@ -3271,6 +3438,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(address);
         if (cell.kind === 'source' && cell.source) {
             return this.createGroupNode([this.createSourceNode(cell.source)]);
+        }
+
+        if (cell.kind === 'derived' && cell.source) {
+            return this.parseDerivedSourceToExpression(cell.source);
         }
 
         if (cell.kind === 'formula' && cell.formula) {
@@ -3387,6 +3558,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'source' && cell.source) {
             return this.getSampleValueForSource(cell.source);
         }
+        if (cell.kind === 'derived' && cell.source) {
+            return this.evaluateDerivedPreview(cell.source);
+        }
         if (cell.kind !== 'formula' || !cell.formula) {
             return 0;
         }
@@ -3443,6 +3617,99 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private formatSampleValue(value: number): string {
         return Number.isFinite(value) ? value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    }
+
+    private parseDerivedSourceToExpression(source: string): CalculationGroupNode | null {
+        const segments = this.decodeDerivedSource(source);
+        if (segments.length === 0) {
+            return null;
+        }
+
+        const items: CalculationNode[] = [];
+        segments.forEach((segment, index) => {
+            if (index > 0) {
+                items.push(this.createOperatorNode(segment.operator || 'plus'));
+            }
+            items.push(this.createSourceNode(segment.source));
+        });
+        return this.createGroupNode(items);
+    }
+
+    private evaluateDerivedPreview(source: string): number {
+        const segments = this.decodeDerivedSource(source);
+        if (segments.length === 0) {
+            return 0;
+        }
+
+        let total = this.getSampleValueForSource(segments[0].source);
+        for (let index = 1; index < segments.length; index++) {
+            const value = this.getSampleValueForSource(segments[index].source);
+            const operator = segments[index].operator || 'plus';
+            if (operator === 'plus') {
+                total += value;
+            } else if (operator === 'minus') {
+                total -= value;
+            } else if (operator === 'multiple') {
+                total *= value;
+            } else {
+                total = value === 0 ? 0 : total / value;
+            }
+        }
+        return total;
+    }
+
+    private decodeDerivedSource(source: string): Array<{ source: string; operator?: DerivedOperator }> {
+        const raw = (source || '').trim();
+        if (!raw || !raw.startsWith('derived::')) {
+            return [];
+        }
+
+        const tokens = raw.substring('derived::'.length).split('||').map((token) => token.trim()).filter(Boolean);
+        const segments: Array<{ source: string; operator?: DerivedOperator }> = [];
+        let pendingOperator: DerivedOperator | undefined;
+
+        for (const token of tokens) {
+            if (token.startsWith('value=')) {
+                let decodedSource = '';
+                try {
+                    decodedSource = decodeURIComponent(token.substring('value='.length));
+                } catch {
+                    return [];
+                }
+                if (decodedSource) {
+                    segments.push({ source: decodedSource, operator: pendingOperator });
+                    pendingOperator = undefined;
+                }
+                continue;
+            }
+
+            if (token.startsWith('op=')) {
+                let decodedOperator = '';
+                try {
+                    decodedOperator = decodeURIComponent(token.substring('op='.length));
+                } catch {
+                    return [];
+                }
+                if (!this.isValidDerivedOperator(decodedOperator)) {
+                    return [];
+                }
+                pendingOperator = decodedOperator as DerivedOperator;
+            }
+        }
+
+        if (segments.length > 0) {
+            segments[0].operator = undefined;
+        }
+
+        return segments;
+    }
+
+    private isValidDerivedOperator(value: string): boolean {
+        return value === 'plus' || value === 'minus' || value === 'multiple' || value === 'divide';
+    }
+
+    private isValidDerivedSource(source: string): boolean {
+        return this.decodeDerivedSource(source).length > 0;
     }
 
     private findOutputCellAddress(outputName: string): string | null {
