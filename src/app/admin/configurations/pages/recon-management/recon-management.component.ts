@@ -19,7 +19,7 @@ export class ReconManagementComponent implements OnInit {
 
   private readonly baseColumns = [
     { label: "#", field: "index" },
-    { label: "Process Type", field: "processType" },
+    // { label: "Process Type", field: "processType" },
     { label: "Recon Type", field: "reconType" },
     { label: "Module Type", field: "moduleName" },
     { label: "Recon Date", field: "reconDate" },
@@ -42,8 +42,6 @@ export class ReconManagementComponent implements OnInit {
   page = 0;
   size = 10;
   fetchSize = 1000;
-  sortBy = "id";
-  direction = "desc";
 
   actions = [
     {
@@ -132,6 +130,37 @@ export class ReconManagementComponent implements OnInit {
     });
   }
 
+  private isReconDateSearch(term: string): boolean {
+    const trimmed = term.trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  }
+
+  private searchReconMgt(query: string): void {
+    this.isLoading = true;
+    const trimmedQuery = query.trim();
+    const params: any = {
+      page: this.page,
+      size: this.size,
+    };
+
+    if (this.selectedModuleTypeId !== null) {
+      params.moduleTypeId = this.selectedModuleTypeId.toString();
+    }
+
+    if (this.isReconDateSearch(trimmedQuery)) {
+      params.reconDate = trimmedQuery;
+    } else {
+      params.query = trimmedQuery;
+    }
+
+    this.reconService.searchAllReconMgt(params).subscribe({
+      next: (res) => {
+        this.handleReconsResponse(res);
+      },
+      error: (err) => this.handleError(err),
+    });
+  }
+
   private getCurrentUserFullName(): string {
     const user = this.tokenStorage.getUser();
 
@@ -143,7 +172,7 @@ export class ReconManagementComponent implements OnInit {
   }
 
   private handleReconsResponse(res: any) {
-    const data = res?.payload || [];
+    const data = res?.data || res?.payload || [];
     const list: any[] = Array.isArray(data) ? data : [];
     const currentUserFullName = this.getCurrentUserFullName();
     const filteredRecons = currentUserFullName
@@ -224,8 +253,12 @@ export class ReconManagementComponent implements OnInit {
   }
 
   onModuleTypeFilterChange(moduleTypeId: number | null): void {
-    if (moduleTypeId === null) {
-      // "All records" selected — fetch without module type filter
+    this.page = 0;
+    this.selectedModuleTypeId = moduleTypeId;
+
+    if (this.searchTerm.trim()) {
+      this.searchReconMgt(this.searchTerm);
+    } else if (moduleTypeId === null) {
       this.fetchAllRecons();
     } else {
       this.getAllRecons(moduleTypeId);
@@ -235,6 +268,7 @@ export class ReconManagementComponent implements OnInit {
   fetchAllRecons(): void {
     this.isLoading = true;
     this.selectedModuleTypeId = null;
+    this.searchTerm = '';
 
     this.reconService.getAllRecons(this.page, this.fetchSize).subscribe({
       next: (res) => this.handleReconsResponse(res),
@@ -249,18 +283,29 @@ export class ReconManagementComponent implements OnInit {
   onSearch(searchTerm: string): void {
     this.searchTerm = searchTerm ?? '';
     this.page = 0;
-    this.applySearchFilter();
+
+    if (this.searchTerm.trim()) {
+      this.searchReconMgt(this.searchTerm);
+    } else {
+      if (this.selectedModuleTypeId !== null) {
+        this.getAllRecons(this.selectedModuleTypeId);
+      } else {
+        this.fetchAllRecons();
+      }
+    }
   }
 
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
-    this.loadPagedData();
-  }
 
-  applyFilter(event: Event | string): void {
-    const value = typeof event === 'string' ? event : (event.target as HTMLInputElement).value;
-    this.onSearch(value);
+    if (this.searchTerm.trim()) {
+      this.searchReconMgt(this.searchTerm);
+    } else if (this.selectedModuleTypeId) {
+      this.getAllRecons(this.selectedModuleTypeId);
+    } else {
+      this.fetchAllRecons();
+    }
   }
 
   gotoRecon(): void {
