@@ -1,11 +1,11 @@
 import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ReconService } from "../../recon-status/recon.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";  
+import { TokenStorageService } from "src/app/core/service/token-storage.service";
 
 @Component({
   selector: 'app-recon-management',
@@ -32,12 +32,16 @@ export class ReconManagementComponent implements OnInit {
   columns = [...this.baseColumns];
 
   recons: any[] = [];
+  allRecons: any[] = [];
+  allFilteredRecons: any[] = [];
+  searchTerm = '';
 
   isLoading = true;
   totalElements = 0;
 
   page = 0;
   size = 10;
+  fetchSize = 1000;
   sortBy = "id";
   direction = "desc";
 
@@ -80,10 +84,10 @@ export class ReconManagementComponent implements OnInit {
 
   constructor(
     private router: Router,
-    private configService: ConfigshandlerService,
     private snackbar: SnackbarService,
     private moduleTypeHandler: ModuleTypeHandlerService,
     private reconService: ReconService,
+    private tokenStorage: TokenStorageService,
     private notificationService: NotificationService,
   ) { }
 
@@ -122,20 +126,62 @@ export class ReconManagementComponent implements OnInit {
     this.isLoading = true;
     this.selectedModuleTypeId = moduleTypeId;
 
-    this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
+    this.reconService.getReconsByModuleType(this.page, this.fetchSize, moduleTypeId).subscribe({
       next: (res) => this.handleReconsResponse(res),
       error: (err) => this.handleError(err),
     });
   }
 
+  private getCurrentUserFullName(): string {
+    const user = this.tokenStorage.getUser();
+
+    return [user?.firstName, user?.lastName]
+      .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      .map((value) => value.trim())
+      .join(' ')
+      .trim();
+  }
+
   private handleReconsResponse(res: any) {
     const data = res?.payload || [];
     const list: any[] = Array.isArray(data) ? data : [];
+    const currentUserFullName = this.getCurrentUserFullName();
+    const filteredRecons = currentUserFullName
+      ? list.filter((recon) => {
+          const initiatedBy = typeof recon.initiatedBy === 'string' ? recon.initiatedBy.trim().toLowerCase() : '';
+          return initiatedBy === currentUserFullName.toLowerCase();
+        })
+      : list;
 
-    this.totalElements = res?.totalItems ?? list.length;
-    this.page = res?.currentPage ?? this.page;
+    this.allRecons = filteredRecons;
+    this.allFilteredRecons = [...filteredRecons];
+    this.totalElements = this.allFilteredRecons.length;
+    this.applySearchFilter();
 
-    this.recons = list.map((recon, index) => {
+    this.isLoading = false;
+  }
+
+  private applySearchFilter(): void {
+    const term = this.searchTerm.trim().toLowerCase();
+    this.allFilteredRecons = !term
+      ? [...this.allRecons]
+      : this.allRecons.filter((recon) => JSON.stringify(recon).toLowerCase().includes(term));
+
+    this.totalElements = this.allFilteredRecons.length;
+    this.loadPagedData();
+  }
+
+  private loadPagedData(): void {
+    const maxPage = Math.max(0, Math.ceil(this.allFilteredRecons.length / this.size) - 1);
+    if (this.page > maxPage) {
+      this.page = maxPage;
+    }
+
+    const startIdx = this.page * this.size;
+    const endIdx = startIdx + this.size;
+    const pagedRecons = this.allFilteredRecons.slice(startIdx, endIdx);
+
+    this.recons = pagedRecons.map((recon, index) => {
       let sessionName: string | null = null;
       if (recon.sessions && Array.isArray(recon.sessions) && recon.sessions.length > 0) {
         sessionName = recon.sessions
@@ -146,7 +192,7 @@ export class ReconManagementComponent implements OnInit {
       }
 
       return {
-        index: index + 1 + this.page * this.size,
+        index: index + 1 + startIdx,
         reconDate: recon.reconDate,
         reconType: recon.reconType,
         processType: recon.processType,
@@ -169,8 +215,6 @@ export class ReconManagementComponent implements OnInit {
     // Show session column only if at least one recon has a valid session
     const hasAnySessions = this.recons.some(r => r.sessionName !== null);
     this.updateColumns(hasAnySessions);
-
-    this.isLoading = false;
   }
 
   private handleError(err: any) {
@@ -192,7 +236,7 @@ export class ReconManagementComponent implements OnInit {
     this.isLoading = true;
     this.selectedModuleTypeId = null;
 
-    this.reconService.getAllRecons(this.page, this.size).subscribe({
+    this.reconService.getAllRecons(this.page, this.fetchSize).subscribe({
       next: (res) => this.handleReconsResponse(res),
       error: (err) => this.handleError(err),
     });
@@ -202,14 +246,21 @@ export class ReconManagementComponent implements OnInit {
     this.moduleTypeHandler.loadModuleTypes()
   }
 
+  onSearch(searchTerm: string): void {
+    this.searchTerm = searchTerm ?? '';
+    this.page = 0;
+    this.applySearchFilter();
+  }
+
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
-    if (this.selectedModuleTypeId !== null) {
-      this.getAllRecons(this.selectedModuleTypeId);
-    } else {
-      this.fetchAllRecons();
-    }
+    this.loadPagedData();
+  }
+
+  applyFilter(event: Event | string): void {
+    const value = typeof event === 'string' ? event : (event.target as HTMLInputElement).value;
+    this.onSearch(value);
   }
 
   gotoRecon(): void {
