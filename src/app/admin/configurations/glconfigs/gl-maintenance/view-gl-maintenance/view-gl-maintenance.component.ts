@@ -310,8 +310,10 @@ export class ViewGlMaintenanceComponent implements OnInit {
         ]
       }
     ];
-
+    
     console.log('Tabs initialized:', this.tabs);
+
+    this.getRollbacks(glId);
   }
 
   back(): void {
