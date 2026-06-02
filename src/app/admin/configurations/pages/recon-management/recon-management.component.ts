@@ -35,7 +35,6 @@ export class ReconManagementComponent implements OnInit {
   allRecons: any[] = [];
   allFilteredRecons: any[] = [];
   searchTerm = '';
-  currentSearchQuery = '';
 
   isLoading = true;
   totalElements = 0;
@@ -43,8 +42,6 @@ export class ReconManagementComponent implements OnInit {
   page = 0;
   size = 10;
   fetchSize = 1000;
-  sortBy = "id";
-  direction = "desc";
 
   actions = [
     {
@@ -133,21 +130,31 @@ export class ReconManagementComponent implements OnInit {
     });
   }
 
+  private isReconDateSearch(term: string): boolean {
+    const trimmed = term.trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  }
+
   private searchReconMgt(query: string): void {
     this.isLoading = true;
+    const trimmedQuery = query.trim();
     const params: any = {
       page: this.page,
-      size: this.fetchSize,
-      query: query.trim(),
+      size: this.size,
     };
 
     if (this.selectedModuleTypeId !== null) {
       params.moduleTypeId = this.selectedModuleTypeId.toString();
     }
 
+    if (this.isReconDateSearch(trimmedQuery)) {
+      params.reconDate = trimmedQuery;
+    } else {
+      params.query = trimmedQuery;
+    }
+
     this.reconService.searchAllReconMgt(params).subscribe({
       next: (res) => {
-        this.currentSearchQuery = query;
         this.handleReconsResponse(res);
       },
       error: (err) => this.handleError(err),
@@ -249,25 +256,19 @@ export class ReconManagementComponent implements OnInit {
     this.page = 0;
     this.selectedModuleTypeId = moduleTypeId;
 
-    if (moduleTypeId === null) {
-      if (this.currentSearchQuery) {
-        this.searchReconMgt(this.currentSearchQuery);
-      } else {
-        this.fetchAllRecons();
-      }
+    if (this.searchTerm.trim()) {
+      this.searchReconMgt(this.searchTerm);
+    } else if (moduleTypeId === null) {
+      this.fetchAllRecons();
     } else {
-      if (this.currentSearchQuery) {
-        this.searchReconMgt(this.currentSearchQuery);
-      } else {
-        this.getAllRecons(moduleTypeId);
-      }
+      this.getAllRecons(moduleTypeId);
     }
   }
 
   fetchAllRecons(): void {
     this.isLoading = true;
     this.selectedModuleTypeId = null;
-    this.currentSearchQuery = '';
+    this.searchTerm = '';
 
     this.reconService.getAllRecons(this.page, this.fetchSize).subscribe({
       next: (res) => this.handleReconsResponse(res),
@@ -285,10 +286,12 @@ export class ReconManagementComponent implements OnInit {
 
     if (this.searchTerm.trim()) {
       this.searchReconMgt(this.searchTerm);
-    } else if (this.selectedModuleTypeId) {
-      this.getAllRecons(this.selectedModuleTypeId);
     } else {
-      this.fetchAllRecons();
+      if (this.selectedModuleTypeId !== null) {
+        this.getAllRecons(this.selectedModuleTypeId);
+      } else {
+        this.fetchAllRecons();
+      }
     }
   }
 
@@ -303,11 +306,6 @@ export class ReconManagementComponent implements OnInit {
     } else {
       this.fetchAllRecons();
     }
-  }
-
-  applyFilter(event: Event | string): void {
-    const value = typeof event === 'string' ? event : (event.target as HTMLInputElement).value;
-    this.onSearch(value);
   }
 
   gotoRecon(): void {
