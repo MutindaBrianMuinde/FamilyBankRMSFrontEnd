@@ -11,6 +11,8 @@ import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { DynamicTablesComponent } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
+import { MatDialog } from "@angular/material/dialog";
+import { RejectReasonDialogComponent } from "../view-transaction/reject-reason-dialog.component";
 
 interface LookupItem {
   id: number;
@@ -142,6 +144,7 @@ export class InitiateReconComponent {
     private reconService: ServiceService,
     private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
+    private dialog: MatDialog,
   ) {
   }
 
@@ -185,7 +188,7 @@ export class InitiateReconComponent {
       }
 
       if (state.transactionDate) {
-        this.step1Form.patchValue({ transactionDate: new Date(state.transactionDate) });
+        this.step1Form.patchValue({ transactionDate: this.toDateInputValue(state.transactionDate) });
       }
 
       if (state.status) {
@@ -258,7 +261,7 @@ export class InitiateReconComponent {
           moduleTypeId: moduleToRestore.id,
           moduleTypeSearch: moduleToRestore 
         });
-        if (this.model.action === "MATCH" && !!state?.moduleTypeId) {
+        if (this.model.action === "MATCH" && !this.getSelectedTransactionDate()) {
           this.prepopulateReconDateForMatch();
         }
       }
@@ -289,11 +292,35 @@ export class InitiateReconComponent {
         return;
       }
     }
+
+    const dialogRef = this.dialog.open(RejectReasonDialogComponent, {
+      width: "420px",
+      disableClose: true,
+      data: {
+        title: "Submit Manual Matching",
+        subtitle: "Please input a comment before submitting the selected transactions.",
+        label: "Comment",
+        placeholder: "Enter comment",
+      },
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((comment: string | null) => {
+        if (!comment) {
+          return;
+        }
+        this.model.reason = comment;
+        this.submitManualMatch(comment, isManualManyToMany);
+      });
+  }
+
+  private submitManualMatch(reason: string, isManualManyToMany: boolean): void {
     const transactionDate: Date | null = this.getSelectedTransactionDate();
     const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
-      reason: this.model.reason || 'Manual match',
+      reason,
       manualMatchAction: this.model.action,
       manualMatchReconDate: formattedDate,
     };
@@ -405,6 +432,7 @@ export class InitiateReconComponent {
       return;
     }
 
+    this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
     this.isLoadingLatestReconDate = true;
     this.reconService.getLatestSuccessfulReconDate(moduleTypeId)
       .pipe(
@@ -413,23 +441,53 @@ export class InitiateReconComponent {
       )
       .subscribe({
         next: (response: any) => {
+          if (this.step1Form?.value?.moduleTypeId !== moduleTypeId || this.model.action !== "MATCH") {
+            return;
+          }
+
           const dateText = response?.reconDate || response?.payload?.reconDate || response?.entity?.reconDate;
           if (!dateText) {
+            this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
             return;
           }
 
-          const parsedDate = new Date(`${dateText}T00:00:00`);
-          if (Number.isNaN(parsedDate.getTime())) {
+          const dateInputValue = this.toDateInputValue(dateText);
+          if (!dateInputValue) {
+            this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
             return;
           }
 
-          this.step1Form.patchValue({ transactionDate: parsedDate });
-          this.onLookupContextChanged();
+          this.step1Form.patchValue({ transactionDate: dateInputValue });
         },
         error: () => {
-          // Leave user-selected date unchanged if latest-date lookup fails.
+          this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
         }
       });
+  }
+
+  private toDateInputValue(value: string | Date): string {
+    if (!value) {
+      return "";
+    }
+
+    if (value instanceof Date) {
+      if (Number.isNaN(value.getTime())) {
+        return "";
+      }
+      return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+
+    const text = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      return text;
+    }
+
+    const parsedDate = new Date(text);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "";
+    }
+
+    return new Date(parsedDate.getTime() - parsedDate.getTimezoneOffset() * 60000).toISOString().split("T")[0];
   }
 
   get hasSelectedTransactions(): boolean {
@@ -1332,11 +1390,22 @@ export class InitiateReconComponent {
   }
 
   private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
-  const filterValue = typeof value === 'string' 
-    ? value.toLowerCase() 
+  const filterValue = typeof value === 'string'
+    ? value.toLowerCase()
     : (value?.name || '').toLowerCase();
   
     return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
+  }
+
+  onModuleTypeSearchInput(event: Event): void {
+    const searchText = (event.target as HTMLInputElement)?.value ?? '';
+    const selectedModuleTypeId = this.step1Form.get('moduleTypeId')?.value;
+    const selectedModule = this.moduleTypes.find(module => module.id === selectedModuleTypeId);
+
+    if (selectedModule && selectedModule.name !== searchText) {
+      this.step1Form.patchValue({ moduleTypeId: null }, { emitEvent: false });
+      this.onLookupContextChanged();
+    }
   }
 
   onModuleTypeSelected(event: any): void {
@@ -1349,7 +1418,10 @@ export class InitiateReconComponent {
     this.onLookupContextChanged();
     this.prepopulateReconDateForMatch();
   }
-  displayModuleType = (item: LookupItem): string => {
-    return item.name || '';
+  displayModuleType = (item: LookupItem | string): string => {
+    if (typeof item === 'string') {
+      return item;
+    }
+    return item?.name || '';
   }
 }
