@@ -1850,7 +1850,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     
     this.configService.searchGLsByModuleType(this.pendingViewState?.moduleTypeId).subscribe({
       next: (result) => {
-        this.filteredGLs = (result?.data ?? []).filter((gl: any) => 
+        this.filteredGLs = (result?.data ?? result ?? []).filter((gl: any) =>
           gl?.status === true && 
           gl?.glName?.toLowerCase().includes(searchTerm?.trim()?.toLowerCase() || ''));
         this.isLoading = false
