@@ -109,13 +109,11 @@ export class ViewModuleTypesComponent {
 
           this.matchingRules = (matching || [])
           .filter(config => config.moduleTypeId === module.id)
-          .flatMap(config => config.rules ?? [])
-          .map(rule => ({
+          .flatMap(config => (config.rules ?? []).map(rule => ({
             ...rule,
-            matchingConfigName: matching
-              .find(cfg => (cfg.rules ?? []).includes(rule))
-              ?.matchingConfigName
-          }));
+            matchingConfigName: config.matchingConfigName,
+            matchingConfigId: config.id
+          })));
 
           this.statusConditions = (statuses || []).filter(
             (status: any) => status.moduleTypeId === module.id
@@ -203,7 +201,7 @@ export class ViewModuleTypesComponent {
             permission: this.permissionsReference.VIEW_MATCHING_CONFIGURATION,
             onClick: (row: any) => this.router.navigate([
               "/admin/configurations/matching-configurations/view",
-              row.id,
+              row.matchingConfigId,
             ]),
           }
         ]
