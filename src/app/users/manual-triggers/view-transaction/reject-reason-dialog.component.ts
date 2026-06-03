@@ -4,6 +4,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 export interface RejectReasonDialogData {
   title?: string;
   subtitle?: string;
+  label?: string;
+  placeholder?: string;
 }
 
 @Component({

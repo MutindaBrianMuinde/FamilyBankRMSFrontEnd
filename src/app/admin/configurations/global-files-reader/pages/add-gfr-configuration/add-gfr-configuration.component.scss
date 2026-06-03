@@ -1,12 +1,14 @@
 /* Essential styles for GFR Configuration Component */
 
 /* Small helpers */
-.mono { 
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace; 
+.mono {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New",
+    monospace;
 }
 
-.rule-card { 
-  min-width: 240px; 
+.rule-card {
+  min-width: 240px;
 }
 
 .code {
@@ -29,6 +31,21 @@
   border-bottom: none;
 }
 
-tr:nth-child(even) { 
-  background-color: #f2f2f2; 
+tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+/* Force the dropdown panel to have a reasonable minimum width */
+::ng-deep .advanced-settings-panel {
+  min-width: 220px !important; /* Adjust this to fit your longest option */
+  max-width: 300px !important;
+  border-radius: 6px !important; /* Matches your input's rounded-md */
+}
+
+/* Ensure the options inside the panel don't wrap and have comfortable spacing */
+::ng-deep .advanced-settings-panel .mat-mdc-option {
+  white-space: nowrap !important; /* Prevents vertical piling of words */
+  padding: 8px 16px !important; /* Gives the text breathing room */
+  line-height: 1.5 !important;
+  font-size: 14px !important; /* Matches your text-sm */
 }
