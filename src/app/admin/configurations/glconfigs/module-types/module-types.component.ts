@@ -51,6 +51,7 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
   size = 10;
   sortBy = "id";
   direction = "desc";
+  currentSearchTerm = '';
 
   actions = [
     {
@@ -109,7 +110,8 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
 
   onSearch(searchTerm?: string): void {
     if (searchTerm !== undefined) {
-      this.searchSubject.next(searchTerm);
+      this.currentSearchTerm = searchTerm?.trim() ?? '';
+      this.searchSubject.next(this.currentSearchTerm);
       return;
     }
 
@@ -119,8 +121,9 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
       switchMap(term => {
         this.isLoading = true;
         this.page = 0;
+        this.currentSearchTerm = term?.trim() ?? '';
 
-        if (!term?.trim()) {
+        if (!this.currentSearchTerm) {
           return of(null).pipe(
             tap(() => this.getModules())
           );
@@ -131,13 +134,17 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
           size: this.size,
           sortBy: this.sortBy,
           direction: this.direction,
-          searchValue: term.trim()
+          searchValue: this.currentSearchTerm
         });
       })
     ).subscribe({
       next: (res: any) => {
         if (!res) return;
-        this.moduleTypes = (res.data || []).map((item: any, index: number) => ({ ...item, index: index + 1 }));
+        this.page = res.currentPage ?? this.page;
+        this.moduleTypes = (res.data || []).map((item: any, index: number) => ({
+          ...item,
+          index: this.page * this.size + index + 1,
+        }));
         this.totalDataCount = res.totalItems ?? this.moduleTypes.length;
         this.isLoading = false;
         if (this.moduleTypes.length > 0) this.snackbar.alertSuccess(res.message || 'Search completed successfully');
@@ -155,12 +162,16 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     this.moduleTypes = [];
 
     this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .getTableModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          const rawData = (res as any)?.result?.data || (res as any)?.result?.content || res || [];
-          this.totalDataCount = (res as any)?.result?.totalElements ?? (res as any)?.result?.totalItems ?? rawData.length;
-          this.moduleTypes = rawData;
+          const rawData = (res as any)?.result?.data || (res as any)?.result?.content || [];
+          this.page = (res as any)?.result?.currentPage ?? this.page;
+          this.totalDataCount = (res as any)?.result?.totalItems ?? (res as any)?.result?.totalElements ?? rawData.length;
+          this.moduleTypes = rawData.map((item: any, index: number) => ({
+            ...item,
+            index: this.page * this.size + index + 1,
+          }));
           this.isLoading = false;
         },
         error: (err) => {
@@ -177,7 +188,11 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
-    this.getModules();
+    if (this.currentSearchTerm) {
+      this.onSearch();
+    } else {
+      this.getModules();
+    }
   }
 
   viewModuleType(data: any): void {
