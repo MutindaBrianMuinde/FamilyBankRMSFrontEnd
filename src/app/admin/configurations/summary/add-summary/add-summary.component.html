@@ -702,6 +702,26 @@
                                             </div>
                                         </div>
 
+                                        <div class="mb-3 flex items-center gap-2 flex-wrap">
+                                            <button
+                                                type="button"
+                                                *ngFor="let sheet of worksheetSheets"
+                                                (click)="selectWorksheetSheet(sheet.id)"
+                                                class="h-8 px-3 rounded-md border text-xs font-medium"
+                                                [ngClass]="activeWorksheetSheetId === sheet.id
+                                                    ? 'border-blue-500 bg-blue-50 !text-blue-700'
+                                                    : 'border-gray-300 bg-white !text-gray-700 hover:bg-gray-50'">
+                                                {{ sheet.name }}
+                                            </button>
+                                            <button
+                                                *ngIf="mode !== 'view'"
+                                                type="button"
+                                                (click)="addWorksheetSheet()"
+                                                class="h-8 px-3 rounded-md border border-green-300 bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100">
+                                                + Sheet
+                                            </button>
+                                        </div>
+
                                         <div class="max-h-[34rem] overflow-auto">
                                             <div class="inline-grid min-w-full" [style.gridTemplateColumns]="'56px repeat(' + worksheetColumns.length + ', minmax(120px, 1fr))'">
                                                 <div class="h-10 border border-gray-200 bg-gray-50"></div>

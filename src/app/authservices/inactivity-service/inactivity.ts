@@ -23,6 +23,7 @@ export class Inactivity implements OnDestroy {
   private refreshSub: Subscription | null = null;
   private isServiceStarted = false;
   private isActive = false;
+  tokenDetails: { iat: number; expat: number } | null = null;
 
   constructor(
     private idle: Idle,
@@ -55,6 +56,11 @@ export class Inactivity implements OnDestroy {
           this.stopCountdown();
           this.timeUntilLogout$.next(60000);
         }
+
+        //Catch Token Expiry During Activity
+        if(this.tokenDetails && this.tokenDetails.expat < Math.floor(Date.now() / 1000)) {
+          this.performLogout('token_expired_during_activity');
+        }
       });
 
     this.isServiceStarted = true;
@@ -85,18 +91,18 @@ export class Inactivity implements OnDestroy {
     clearTimeout(this.decisionTimer);
     this.isActive = false;
 
-    const tokenDetails = this.tokenStorageService.getTokenDetails();
-    if (!tokenDetails) {
+    this.tokenDetails = this.tokenStorageService.getTokenDetails();
+    if (!this.tokenDetails) {
       this.performLogout('invalid_jwt');
       return;
     }
 
     const now = Math.floor(Date.now() / 1000);
-    const timeUntilExpiry = tokenDetails?.expat - now;
+    const timeUntilExpiry = this.tokenDetails?.expat - now;
 
     // Show idle warning 2 minutes before expiry; decision fires 1 minute before expiry
-    const warningDelay = Math.max(0, timeUntilExpiry - 120);
-    const decisionDelay = Math.max(0, timeUntilExpiry - 60);
+    const warningDelay = Math.max(0, timeUntilExpiry - 70);
+    const decisionDelay = Math.max(0, timeUntilExpiry - 10);
     this.idle.setIdle(warningDelay);
     this.idle.setTimeout(60);
     this.idle.watch();

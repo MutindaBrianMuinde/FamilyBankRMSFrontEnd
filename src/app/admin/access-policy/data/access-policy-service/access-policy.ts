@@ -61,7 +61,8 @@ export class AccessPolicy {
           }
         }),
         catchError((error) => {
-          const errorMsg = error?.message || error?.error?.message || 'Something went wrong';
+          const errorMsg =  error?.error?.message || error?.message || 'Something went wrong';
+          console.log("Error:", error);
           this.snackbar.alertError(errorMsg);
           return throwError(() => error);
         })

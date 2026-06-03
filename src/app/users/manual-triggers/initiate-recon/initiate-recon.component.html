@@ -154,6 +154,9 @@
                 [ngModelOptions]="{ standalone: true }"
                 multiple
                 placeholder="Select columns to display">
+                <mat-select-trigger>
+                  {{ selectedColumnsTriggerLabel }}
+                </mat-select-trigger>
                 <mat-option>
                   <ngx-mat-select-search
                     [formControl]="columnFilterCtrl"
@@ -177,6 +180,9 @@
                 [ngModelOptions]="{ standalone: true }"
                 multiple
                 placeholder="Choose sort column">
+                <mat-select-trigger>
+                  {{ selectedSortTriggerLabel }}
+                </mat-select-trigger>
                 <mat-option *ngFor="let column of selectedTransactionColumnOptions" [value]="column.field">
                   {{ column.label }}
                 </mat-option>
