@@ -92,8 +92,6 @@ export class ReconDashboardTableComponent implements OnChanges {
   moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
   filteredModuleTypes: ModuleTypeOption[] = [];
 
-  private allOption: ModuleTypeOption = { id: null, name: 'All records' };
-
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
@@ -166,7 +164,7 @@ export class ReconDashboardTableComponent implements OnChanges {
     }
 
     if (changes['moduleTypes'] && this.moduleTypes?.length) {
-      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+      this.filteredModuleTypes = [...this.moduleTypes];
 
       const current = this.moduleControl.value;
       if (
@@ -175,7 +173,7 @@ export class ReconDashboardTableComponent implements OnChanges {
           current.id !== null &&
           !this.moduleTypes.some(m => m.id === current.id))
       ) {
-        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+        this.moduleControl.setValue(null, { emitEvent: false });
       }
     }
 
@@ -202,7 +200,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   onModuleFocus(): void {
-    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+    this.filteredModuleTypes = [...this.moduleTypes];
   }
 
   onModuleInput(event: Event): void {
@@ -210,12 +208,9 @@ export class ReconDashboardTableComponent implements OnChanges {
     const inputValue = input.value.trim().toLowerCase();
 
     if (inputValue) {
-      this.filteredModuleTypes = [
-        this.allOption,
-        ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
-      ];
+      this.filteredModuleTypes = this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue));
     } else {
-      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+      this.filteredModuleTypes = [...this.moduleTypes];
     }
   }
 
@@ -263,7 +258,7 @@ export class ReconDashboardTableComponent implements OnChanges {
         this.moduleControl.setValue(matched, { emitEvent: false });
         this.moduleTypeChanged.emit(matched.name);
       } else {
-        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+        this.moduleControl.setValue(null, { emitEvent: false });
         this.moduleTypeChanged.emit(null);
       }
     }
@@ -275,7 +270,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   clearModuleFilter(): void {
-    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.moduleControl.setValue(null, { emitEvent: false });
     this.moduleTypeChanged.emit(null);
   }
 

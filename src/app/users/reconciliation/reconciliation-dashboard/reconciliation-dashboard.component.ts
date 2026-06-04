@@ -438,6 +438,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
+  private appendSourceParam(params: HttpParams): HttpParams {
+    if (this.selectedSource) {
+      return params.set('source', this.selectedSource);
+    }
+    return params;
+  }
+
   appendglMaintenanceId(params: HttpParams): HttpParams {
     if (this.isGlReconView) {
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
@@ -1620,6 +1627,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   updateSearch(event: any[], status: string) {
     const [page, size, value] = event;
     this.currentSearchValue = value?.trim() || '';
+
+    if (!this.currentSearchValue && this.selectedSource) {
+      this.currentPage = page;
+      this.pageSize = size;
+      this.getTransactionsBySource(status);
+      return;
+    }
+
     this.searchGen(page, size, this.currentSearchValue, status);
   }
 
@@ -1631,13 +1646,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
-      .set("source", this.selectedSource)
       .set("search", value)
       .set("page", this.currentPage.toString())
       .set("size", this.pageSize.toString())
       .set("moduleId", this.selectedModuleTypeId)
 
     params = this.appendSessionParam(params);
+    params = this.appendSourceParam(params);
     params = this.appendglMaintenanceId(params);
 
     this.reconService
@@ -1656,20 +1671,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onSourceFilterChange(source: string | null) {
     this.selectedSource = source;
 
-    // If cleared (All records selected)
-    if (!source) {
-      this.currentSearchValue = '';
-      this.getTransactionsByStatus(this.activeTab);
-      this.getHTTUMByFlag(this.activeTab);
-      return;
-    }
-
     // Required filters check
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
     const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    // If cleared (All records selected)
+    if (!source) {
+      if (hasSearchValue) {
+        this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+      } else {
+        this.getTransactionsByStatus(this.activeTab);
+        this.getHTTUMByFlag(this.activeTab);
+      }
+      return;
+    }
 
     if (hasSearchValue) {
       this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
