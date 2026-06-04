@@ -20,8 +20,10 @@ export class JwtInterceptor implements HttpInterceptor {
     const token = this.tokenStorage.getTokenDetails();
 
     //Cookies
+    const userId = this.tokenStorage.getUser()?.id;
     let cloneReq = request.clone({
-      withCredentials: true
+      withCredentials: true,
+      setHeaders: userId ? { 'X-User-Id': String(userId) } : {}
     });
    
     return next.handle(cloneReq).pipe(
