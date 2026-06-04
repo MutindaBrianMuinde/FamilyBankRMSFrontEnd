@@ -170,16 +170,15 @@ export class ViewModuleTypesComponent {
           { label: 'Statement Account Number', field: 'statementAccountNumber' },
           { label: 'Status', field: 'status', type: 'badge' }
         ],
-          actions: [
+        actions: [
           {
             label: 'View',
             icon: 'visibility',
             permission: this.permissionsReference.VIEW_GL_MAINTENANCE,
-            onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/gl-maintenance/view",
-          row.id,
-        ]),
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/gl-maintenance/view",
+              row.id,
+            ]),
           }
         ]
       },
@@ -194,7 +193,7 @@ export class ViewModuleTypesComponent {
           { label: 'Operator', field: 'operator' },
           { label: 'Status', field: 'status', type: 'badge' }
         ],
-          actions: [
+        actions: [
           {
             label: 'View',
             icon: 'visibility',
@@ -216,7 +215,7 @@ export class ViewModuleTypesComponent {
           { label: 'Description', field: 'reason' },
           { label: 'Status', field: 'isActive', type: 'badge' }
         ],
-          actions: [
+        actions: [
           {
             label: 'View',
             icon: 'visibility',
