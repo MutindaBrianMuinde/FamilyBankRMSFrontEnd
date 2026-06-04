@@ -29,7 +29,7 @@
       </div>
 
       <div class="px-6 py-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-start" [formGroup]="step1Form">
           <div class="mb-1">
             <label class="block text-xs font-medium text-gray-600 mb-1">
               Module Type *
@@ -37,6 +37,7 @@
 
             <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <input type="text" formControlName="moduleTypeSearch" [matAutocomplete]="autoModuleType"
+                (input)="onModuleTypeSearchInput($event)"
                 placeholder="Select module type..."
                 class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 cursor-pointer placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
               <img src="assets/images/down-arrow.png" alt="dropdown icon"
@@ -62,6 +63,7 @@
               Action*
             </label>
             <select [(ngModel)]="model.action" name="action"
+              [ngModelOptions]="{ standalone: true }"
               [disabled]="!step1Form.value.moduleTypeId"
               (ngModelChange)="onActionChange()"
               class="w-full h-10 px-3 !text-[11px] border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
@@ -76,36 +78,23 @@
             <input type="date" [max]="maxDate"
               [disabled]="model.action !== 'UNMATCH'"
               [readonly]="model.action !== 'UNMATCH'"
-              [value]="getSelectedTransactionDate() ? (getSelectedTransactionDate() | date:'yyyy-MM-dd') : ''"
-              (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate }); onLookupContextChanged()"
+              (change)="step1Form.patchValue({ transactionDate: $event.target.value }); onLookupContextChanged()"
               formControlName="transactionDate" placeholder="YYYY-MM-DD"
               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
             <p *ngIf="isLoadingLatestReconDate" class="mt-1 text-[11px] text-blue-600">Loading latest recon date...</p>
           </div>
-        </div>
-        <div class="mb-3">
-          <label class="block text-xs font-medium text-gray-600 mb-1">
-            Transactions*
-          </label>
-
-          <div class="relative">
-            <input type="text" placeholder="Search Transactions" [(ngModel)]="model.transactions" name="transactions"
-              readonly
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              &nbsp;
+            </label>
             <button type="button" (click)="transactionLookup()"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-              <mat-icon class="text-base">search</mat-icon>
+              class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#2A5CAA] px-4 text-sm font-medium text-white transition hover:bg-[#1F4E8C] disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="!step1Form.value.moduleTypeId || !getSelectedTransactionDate()">
+              <mat-icon class="!text-base">search</mat-icon>
+              Search
             </button>
           </div>
         </div>
-        <div class="mb-4">
-          <label class="block text-xs font-medium text-gray-600 mb-1">
-            Reason
-          </label>
-          <textarea [(ngModel)]="model.reason" name="reason" rows="3"
-            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"></textarea>
-        </div>
-
         <div *ngIf="showInlineTransactions" class="mb-6">
           <div *ngIf="model.action === 'MATCH' && isLoadingGlTabs" class="mb-3 text-sm text-blue-600">
             Loading GL tabs...
