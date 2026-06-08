@@ -38,6 +38,7 @@ export enum ReconType {
   CONTROLLED = 'Controlled',
   PESALINK = 'PesaLink',
   FLOAT = 'Float',
+  BRANCH = 'Branch',
   UTILITIES = 'Utilities',
   CLEARING = 'Clearing'
 }
@@ -125,8 +126,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
-
-  actions = [
+  actions: any[] = [];
+  transactionActions = [
     {
       label: "View",
       icon: "visibility",
@@ -438,6 +439,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
+  private appendSourceParam(params: HttpParams): HttpParams {
+    if (this.selectedSource) {
+      return params.set('source', this.selectedSource);
+    }
+    return params;
+  }
+
   appendglMaintenanceId(params: HttpParams): HttpParams {
     if (this.isGlReconView) {
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
@@ -461,7 +469,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.computeVariance();
       return;
     }
-
+    this.actions = this.transactionActions
     this.updateColumns();
 
     const hasSource = !!this.selectedSource;
@@ -1086,11 +1094,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  updateTable(event: number) {
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
-  }
-
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
       this.buildCardsFromAnalytics();
@@ -1404,57 +1407,57 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
- rebuildTabs() {
-  if (this.selectedModuleType) {
-    const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
-    const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
-    const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
+  rebuildTabs() {
+    if (this.selectedModuleType) {
+      const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
+      const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
+      const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
 
-    if (this.moduleMode === 'single-gl') {
-      // Get all status names from the fetched statuses
-      const statusTabNames = this.statuses.map(status => status.name);
+      if (this.moduleMode === 'single-gl') {
+        // Get all status names from the fetched statuses
+        const statusTabNames = this.statuses.map(status => status.name);
 
-      // Check if exceptions status exists
-      const hasExceptions = statusTabNames.some(name =>
-        name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
-      );
-
-      // Build tabs: Default tabs + dynamically created status tabs
-      let tabs = [...this.defaultTabs];
-
-      // Add all status tabs (including exceptions)
-      tabs = [...tabs, ...statusTabNames];
-
-      // If exceptions exists, add "Pending Verification" tab after it
-      if (hasExceptions) {
-        const exceptionsIndex = tabs.findIndex(tab =>
-          tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+        // Check if exceptions status exists
+        const hasExceptions = statusTabNames.some(name =>
+          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
         );
 
-        if (exceptionsIndex !== -1) {
-          // Insert "Pending Verification" after the Exceptions tab
-          tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+        // Build tabs: Default tabs + dynamically created status tabs
+        let tabs = [...this.defaultTabs];
+
+        // Add all status tabs (including exceptions)
+        tabs = [...tabs, ...statusTabNames];
+
+        // If exceptions exists, add "Pending Verification" tab after it
+        if (hasExceptions) {
+          const exceptionsIndex = tabs.findIndex(tab =>
+            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+          );
+
+          if (exceptionsIndex !== -1) {
+            // Insert "Pending Verification" after the Exceptions tab
+            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+          }
         }
+
+        // Add variance/post-variance tabs if enabled && user has access
+        this.allStatusTabs = [
+          ...(hasVariance ? ['Variance'] : []),
+          ...tabs,
+          ...(hasPostVariance ? ['Post Variance'] : []),
+        ];
+
+      } else {
+        // Multi-gl mode
+        this.allStatusTabs = [
+          ...(hasVariance ? ['Variance'] : []),
+          ...this.multiGLModuleTabs,
+          // ...(hasPostVariance ? ['Post Variance'] : []),
+        ];
       }
-
-      // Add variance/post-variance tabs if enabled && user has access
-      this.allStatusTabs = [
-        ...(hasVariance ? ['Variance'] : []),
-        ...tabs,
-        ...(hasPostVariance ? ['Post Variance'] : []),
-      ];
-
-    } else {
-      // Multi-gl mode
-      this.allStatusTabs = [
-        ...(hasVariance ? ['Variance'] : []),
-        ...this.multiGLModuleTabs,
-        // ...(hasPostVariance ? ['Post Variance'] : []),
-      ];
     }
+    this.changeDetector.detectChanges();
   }
-  this.changeDetector.detectChanges();
-}
 
   public resetUIForNewSelection(): void {
     this.tableData = [];
@@ -1625,6 +1628,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   updateSearch(event: any[], status: string) {
     const [page, size, value] = event;
     this.currentSearchValue = value?.trim() || '';
+
+    if (!this.currentSearchValue && this.selectedSource) {
+      this.currentPage = page;
+      this.pageSize = size;
+      this.getTransactionsBySource(status);
+      return;
+    }
+
     this.searchGen(page, size, this.currentSearchValue, status);
   }
 
@@ -1636,13 +1647,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
-      .set("source", this.selectedSource)
       .set("search", value)
       .set("page", this.currentPage.toString())
       .set("size", this.pageSize.toString())
       .set("moduleId", this.selectedModuleTypeId)
 
     params = this.appendSessionParam(params);
+    params = this.appendSourceParam(params);
     params = this.appendglMaintenanceId(params);
 
     this.reconService
@@ -1661,20 +1672,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onSourceFilterChange(source: string | null) {
     this.selectedSource = source;
 
-    // If cleared (All records selected)
-    if (!source) {
-      this.currentSearchValue = '';
-      this.getTransactionsByStatus(this.activeTab);
-      this.getHTTUMByFlag(this.activeTab);
-      return;
-    }
-
     // Required filters check
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
     const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    // If cleared (All records selected)
+    if (!source) {
+      if (hasSearchValue) {
+        this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+      } else {
+        this.getTransactionsByStatus(this.activeTab);
+        this.getHTTUMByFlag(this.activeTab);
+      }
+      return;
+    }
 
     if (hasSearchValue) {
       this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
@@ -1795,11 +1809,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //If Module has StatementAccNumber & column doesn't exist yet, Create it 
-    if (this.selectedModuleType.varianceCheck) {
-      if (!this.reconTabColumns.includes('netVariance')) {
-        this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
-      }
-    } else if (this.selectedModuleType.postVarianceCheck) {
+    if (this.selectedModuleType.postVarianceCheck) {
       if (!this.reconTabColumns.includes('netVariance')) {
         this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
       }
@@ -1855,23 +1865,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   glSearchValue: string = ''
   filteredGLs: any[] = [];
   getGLs(searchTerm?: string) {
-    console.log("in ")
     if (!this.isGlReconView) return;
-    console.log("Getting...")
-    const params = {
-      page: 0,
-      size: 10,
-      sortBy: 'id',
-      direction: 'desc',
-      moduleTypeId: this.pendingViewState?.moduleTypeId,
-      searchValue: searchTerm?.trim()?.toLowerCase(),
-      status: true,
-    }
-
-    this.configService.searchAllGlmaintenance(params).subscribe({
+    
+    this.configService.searchGLsByModuleType(this.pendingViewState?.moduleTypeId).subscribe({
       next: (result) => {
-        console.log("GL SEARCH", result.data)
-        this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
+        this.filteredGLs = (result?.data ?? result ?? []).filter((gl: any) =>
+          gl?.status === true && 
+          gl?.glName?.toLowerCase().includes(searchTerm?.trim()?.toLowerCase() || ''));
         this.isLoading = false
       },
       error: (err) => {
@@ -1879,6 +1879,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
   }
+  
   displayGL(option: any): string {
     return option && typeof option === 'object' ? option.glName : (option || '');
   }

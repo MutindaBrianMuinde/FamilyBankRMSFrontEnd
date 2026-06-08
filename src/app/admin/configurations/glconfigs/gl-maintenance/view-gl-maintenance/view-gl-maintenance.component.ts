@@ -78,7 +78,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
     
     forkJoin({
       files: this.glService.getFileConfigurationByGlId(glId),
-      recons: this.reconService.getReconsByModuleType(0, 100, this.moduleId)
+      recons: this.reconService.getReconsByModuleType(0, 1000, this.moduleId)
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -103,7 +103,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
     const params = new HttpParams()
       .set('page', 0)
-      .set('size', 100)
+      .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
     this.rollbackService.fetchRollback(params)
@@ -119,6 +119,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
               ...rollback,
               reconDate: rollback.reconDate, 
               rollbackDateFormatted: this.formatReconDateTime(rollback.createdAt),
+              requestedBy: rollback.requestedBy,
               requestStatus: rollback.requestStatus,
               glName: rollback.glMaintenanceName[
                 rollback.glMaintenanceId.findIndex((id: number) => id === glId)
@@ -295,6 +296,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
         columns: [
           { label: 'Recon Date', field: 'reconDate' },
           { label: 'Rollback Date', field: 'rollbackDateFormatted' },
+          { label: 'Requested By', field: 'requestedBy' },
           { label: 'Reason', field: 'reason' },
           { label: 'Status', field: 'requestStatus', type: 'badge' },
         ],
@@ -308,8 +310,10 @@ export class ViewGlMaintenanceComponent implements OnInit {
         ]
       }
     ];
-
+    
     console.log('Tabs initialized:', this.tabs);
+
+    this.getRollbacks(glId);
   }
 
   back(): void {

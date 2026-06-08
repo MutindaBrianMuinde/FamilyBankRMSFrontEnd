@@ -17,7 +17,8 @@
       (add)="addRollback()"
       (search)="onSearchRollbacks($event)"
       [isLoading]="isLoading"
-      [pageSize]="10"
+      [pageSize]="pageSize"
+      [totalDataCount]="selectedTotalCount"
       (paginationChange)="onRollbackPaginationChange($event)">
       <div page-widgets class="kpi-grid mb-4">
         <app-card

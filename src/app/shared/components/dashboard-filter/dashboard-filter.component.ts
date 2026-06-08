@@ -143,7 +143,7 @@ export class DashboardFilterComponent {
           // Store full module objects with their glMaintenances
           this.allModules = res?.result?.data || res || [];
           // Create moduleTypes array with just the module names for display
-          this.moduleTypes = this.allModules.map((module: any) => ({
+          this.moduleTypes = this.allModules.filter((module: any) => module.status === true).map((module: any) => ({
             moduleName: module.moduleName,
             id: module.id
           }));

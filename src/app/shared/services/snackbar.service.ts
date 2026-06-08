@@ -41,9 +41,9 @@ export class SnackbarService {
     });
   }
 
-  alertSuccess(text: string): void {
+  alertSuccess(text: string, horizontalPosition?: MatSnackBarHorizontalPosition): void {
     this._snackBar.open(text, "X", {
-      horizontalPosition: this.horizontalPosition,
+      horizontalPosition: horizontalPosition || this.horizontalPosition,
       verticalPosition: this.verticalPosition,
       duration: 2000,
       panelClass: ["snackbar-success", "login-snackbar"],

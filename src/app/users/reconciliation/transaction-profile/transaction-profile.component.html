@@ -1,4 +1,4 @@
-<div class="wrapper w-full h-full px-4 py-3 bg-[#ecf0f4]">
+<div class="wrapper w-full h-full px-4 py-3 bg-[#F3F4F6]">
     <div class="transaction-container w-[100%] flex flex-col gap-11">
         <div class="transaction-header w-full flex flex-row justify-between">
             <div class="banner-text w-[50%] flex flex-col">
@@ -21,11 +21,27 @@
                 <div class="detail !gap-0">
                     <div class="key !text-xs !text-[#000] font-semibold">RRN:</div>
 
-                    <button type="button" (click)="copyRRN(transactionData?.rrn)" 
-                    class="group flex items-center !gap-0.5 w-full max-w-full px-0.5 !text-xs !text-[#2A5CAA] !font-semibold
+                    <button type="button" (click)="copyRRN(transactionData?.rrn, 'RRN')" class="group flex items-center !gap-0.5 w-full max-w-full px-0.5 !text-xs !text-[#2A5CAA] !font-semibold
                         active:scale-95 transition">
                         <span class="select-all rrn-truncate" title="{{ transactionData?.rrn }}">
                             {{ transactionData?.rrn }}
+                        </span>
+
+                        <!-- Material copy icon -->
+                        <mat-icon class="text-[16px] !font-semibold group-hover:opacity-100 transition ml-1">
+                            content_copy
+                        </mat-icon>
+                    </button>
+                </div>
+
+                <!-- RRN -->
+                <div class="detail !gap-0">
+                    <div class="key !text-xs !text-[#000] font-semibold">REFNUM:</div>
+
+                    <button type="button" (click)="copyRRN(transactionData?.refNum, 'RefNum')" class="group flex items-center !gap-0.5 w-full max-w-full px-0.5 !text-xs !text-[#2A5CAA] !font-semibold
+                        active:scale-95 transition">
+                        <span class="select-all rrn-truncate" title="{{ transactionData?.refNum }}">
+                            {{ transactionData?.refNum }}
                         </span>
 
                         <!-- Material copy icon -->
@@ -51,6 +67,11 @@
             <div class="right-side w-[30%]">
                 <div class="right-container ml-auto flex flex-col gap-2 h-full">
                     <div class="detail">
+                        <div class="key text-xs text-[#000] font-semibold">Source:</div>
+                        <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.source}}</div>
+                    </div>
+
+                    <div class="detail">
                         <div class="key text-xs text-[#000] font-semibold">Status:</div>
                         <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.status}}</div>
                     </div>
@@ -61,7 +82,8 @@
                     </div>
                     <div class="detail">
                         <div class="key text-xs text-[#000] font-semibold">Value Date:</div>
-                        <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.valueDate | date }}</div>
+                        <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.valueDate | date }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -76,6 +98,14 @@
             <div
                 class="transaction-big-details border rounded-xl bg-white !border-[#2A5CAA] px-4 py-4 flex flex-col px-2 gap-3">
                 <div class="subheader w-full border-b pb-2 !text-sm font-bold !text-[#2A5CAA]">Additional Details</div>
+
+                @if (transactionData?.status !== 'Match' && transactionData?.ageInDays > 0){
+                <div class="detail">
+                    <div class="key text-xs text-[#000] font-semibold">Aging (Days):</div>
+                    <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.ageInDays}}</div>
+                </div>
+                }
+
                 <!-- Remarks -->
                 <div class="detail">
                     <div class="key text-xs text-[#000] font-semibold">Remarks:</div>

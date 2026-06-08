@@ -350,6 +350,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         startPosition: col.startPosition,
         endPosition: col.endPosition,
         defaultValue: col.defaultValue,
+        regexPattern: col.regexPattern,
+        regexGroup: col.regexGroup,
         type: col.type,
         header: col.header,
       };
@@ -4109,8 +4111,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           colIndex: colIndex,
           format: col.format,
           mandatory: col.mandatory,
+          advancedType: col.advancedType != null ? col.advancedType : null,
           startPosition: col.startPosition != null ? col.startPosition : null,
           endPosition: col.endPosition != null ? col.endPosition : null,
+          regexPattern: col.regexPattern != null ? col.regexPattern : null,
+          regexGroup: col.regexGroup != null ? col.regexGroup : null,
           type: col.type,
           header: col.header,
           // XML-specific fields
@@ -4907,17 +4912,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           endPosition: col.endPosition != null ? col.endPosition : null,
           format: col.format ?? this.getDefaultFormat(col.type ?? "text"),
           mandatory: col.mandatory ?? false,
+
           // XML fields - combine path and attribute for UI
           xmlPath: xmlPathDisplay,
           extractionType: col.extractionType ?? "element",
           attributeName: col.attributeName ?? "", // Keep for reference
           defaultValue: col.defaultValue ?? "",
+
+          // --- NEW: Regex fields ---
+          regexPattern: col.regexPattern ?? "",
+          regexGroup: col.regexGroup != null ? col.regexGroup : null,
+
+          // --- UPDATED: Advanced Type logic ---
           advancedType:
-            col.startPosition != null ||
-            col.endPosition != null ||
-            (col.defaultValue && col.defaultValue.trim() !== "")
-              ? "start-end"
-              : "none",
+            // 1. Check if it's a Regex extraction
+            (col.regexPattern && col.regexPattern.trim() !== "") ||
+            col.regexGroup != null
+              ? "regex"
+              : // 2. Check if it's a Start-End extraction
+                col.startPosition != null ||
+                  col.endPosition != null ||
+                  (col.defaultValue && col.defaultValue.trim() !== "")
+                ? "start-end"
+                : // 3. Default to None
+                  "none",
         };
       });
 
@@ -4932,6 +4950,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         colIndex: null,
         startPosition: null,
         endPosition: null,
+        regexPattern: "",
+        regexGroup: null,
         format: this.getDefaultFormat(field.type),
         mandatory: field.required,
         xmlPath: "",
@@ -4950,6 +4970,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         colIndex: null,
         startPosition: null,
         endPosition: null,
+        regexPattern: "",
+        regexGroup: null,
         format: this.getDefaultFormat(field.type),
         mandatory: field.required,
         // XML fields
@@ -6983,6 +7005,8 @@ interface ColumnMapping extends ColumnField {
   colIndex: number | null;
   startPosition: number | null;
   endPosition: number | null;
+  regexPattern: string;
+  regexGroup: number;
   format: string;
   mandatory: boolean;
   // XML-specific fields

@@ -98,7 +98,6 @@ export class HttumRecordsComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      permission: this.permissionsReference.VIEW_HTTUM,
       onClick: (row: any) => this.viewHTTUMRecords(row)
     },
   ];

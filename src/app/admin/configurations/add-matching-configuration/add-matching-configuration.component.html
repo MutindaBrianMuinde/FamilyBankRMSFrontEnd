@@ -326,10 +326,10 @@
                   <input type="number" formControlName="group" min="0"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
                     placeholder="Enter Group">
-                  <!-- <div *ngIf="ruleForm.get('group')?.invalid && ruleForm.get('group')?.touched"
+                  <div *ngIf="ruleForm.get('group')?.invalid && ruleForm.get('group')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Group is required and must be >= 0
-                  </div> -->
+                  </div>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Tolerance *</label>

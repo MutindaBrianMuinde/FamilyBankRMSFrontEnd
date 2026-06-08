@@ -24,6 +24,14 @@ export interface ReconSearchResult {
   message: string;
 }
 
+export interface ReconMgtSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
 export interface ModuleType {
   id: number;
   name: string;
@@ -127,6 +135,7 @@ export class ReconService {
   private sftpUrl = `${environment.apiUrl}/api/v1/sftp-files`;
   private emailUrl = `${environment.apiUrl}/api/v1/mail`;
   private databaseUrl = `${environment.apiUrl}/api/v1/database-files`;
+  private reconMgtUrl = `${environment.apiUrl}/api/v1/recon-management`;
 
   constructor(private http: HttpClient) { }
 
@@ -249,21 +258,46 @@ getReconStatusByModuleType(
       .set('size', size.toString())
       .set('moduleTypeId', moduleTypeId.toString());
 
-    return this.http.get<any>(`${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }).pipe(
+    return this.http.get<any>(`${this.reconMgtUrl}/recon-mgt-records`, { params }).pipe(
     
     );
   }
 
+  getAllRecons(page: number, size: number): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<any>(
+      `${this.reconMgtUrl}/recon-mgt-records`, { params }
+    );
+  }
 
-getAllRecons(page: number, size: number): Observable<any> {
-  const params = new HttpParams()
-    .set('page', page.toString())
-    .set('size', size.toString());
-  return this.http.get<any>(
-    `${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }
-  );
-}
-
+  searchAllReconMgt(params: {
+    page: number;
+    size: number;
+    reconDate?: string;
+    sessionId?: string;
+    moduleTypeId?: string;
+    query?: string;
+  }): Observable<ReconMgtSearchResult> {
+    console.log('API Request: GET', `${this.reconMgtUrl}/recon-mgt-records/search`, 'with params:', params);
+    return this.http.get<any>(`${this.reconMgtUrl}/recon-mgt-records/search`, { params }).pipe(
+      map(response => {
+        console.log('API Response:', response);
+        return {
+          data: response?.payload || response.result?.content || response.data || [],
+          currentPage: response?.currentPage ?? 0,
+          totalItems: response?.totalItems ?? 0,
+          totalPages: response?.totalPages ?? 0,
+          message: response?.message || '',
+        };
+      }),
+      catchError(error => {
+        console.error('Error in searchAllReconMgt:', error);
+        return throwError(() => error);
+      })
+    );
+  }
 
   getAllModuleTypes(
     page: number = 0,

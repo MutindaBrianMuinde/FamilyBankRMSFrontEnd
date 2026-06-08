@@ -30,6 +30,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() addButtonLabel = 'Add';
   @Input() buttonPermission: string = '';
   @Input() showAddButton = true;
+  @Input() totalDataCount: number = 0;
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
   @Output() add = new EventEmitter<void>();

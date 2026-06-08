@@ -11,6 +11,8 @@ import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { DynamicTablesComponent } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
+import { MatDialog } from "@angular/material/dialog";
+import { RejectReasonDialogComponent } from "../view-transaction/reject-reason-dialog.component";
 
 interface LookupItem {
   id: number;
@@ -26,6 +28,14 @@ interface GlTab {
   glNumber: string;
   label: string;
   tolerance?: number | null;
+}
+
+interface ManualMatchTableColumn {
+  label: string;
+  field: string;
+  type?: string;
+  width?: string;
+  formatter?: (row: any) => string;
 }
 
 @Component({
@@ -68,17 +78,28 @@ export class InitiateReconComponent {
   transactionsPageSize = 20;
   transactionsTotalItems = 0;
 
-  singleTableColumns = [
+  private readonly fixedTableColumns: ManualMatchTableColumn[] = [
     { label: "Select", field: "select", type: "checkbox" },
-    { label: "#", field: "index", width: "5ch" },
+    { label: "#", field: "index", width: "5ch" }
+  ];
+  private readonly defaultSelectableColumns: ManualMatchTableColumn[] = [
     { label: "Source", field: "source", width: "10ch" },
     { label: "RRN", field: "rrn", width: "12ch" },
     { label: "Type", field: "tranType", width: "10ch" },
-    { label: "Amount", field: "tranAmount", width: "10ch" },
+    { label: "Amount", field: "tranAmount", formatter: (row: any) => this.formatAmount(row?.tranAmount) },
     { label: "Particulars", field: "tranParticular", width: "18ch" },
     { label: "GL Name", field: "glName", width: "14ch" },
     { label: "Status", field: "status", type: "badge", width: "10ch" },
   ];
+  singleTableColumns = [...this.fixedTableColumns, ...this.defaultSelectableColumns];
+  availableTransactionColumns: ManualMatchTableColumn[] = [];
+  selectedTransactionColumnFields: string[] = this.defaultSelectableColumns.map((column) => column.field);
+  columnFilterCtrl = new FormControl('');
+  filteredAvailableTransactionColumns: ManualMatchTableColumn[] = [];
+  selectedSortFields: string[] = [];
+  sortDirection: 'asc' | 'desc' = 'asc';
+  loadingTransactionColumns = false;
+  private readonly manualMatchingColumnsStorageKey = "manualMatchingSelectedColumns";
   singleTableActions = [
     {
       label: "View",
@@ -123,6 +144,7 @@ export class InitiateReconComponent {
     private reconService: ServiceService,
     private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
+    private dialog: MatDialog,
   ) {
   }
 
@@ -166,7 +188,7 @@ export class InitiateReconComponent {
       }
 
       if (state.transactionDate) {
-        this.step1Form.patchValue({ transactionDate: new Date(state.transactionDate) });
+        this.step1Form.patchValue({ transactionDate: this.toDateInputValue(state.transactionDate) });
       }
 
       if (state.status) {
@@ -179,6 +201,10 @@ export class InitiateReconComponent {
     }
 
     this.updateReconDateControlState();
+    this.loadManualMatchingColumns();
+    this.columnFilterCtrl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((value) => this.applyColumnFilter(value));
 
     if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && !this.getSelectedTransactionDate()) {
       this.prepopulateReconDateForMatch();
@@ -188,6 +214,20 @@ export class InitiateReconComponent {
       this.showInlineTransactions = true;
       this.loadGlTabsAndFetchTransactions(this.step1Form.value.moduleTypeId);
     }
+  }
+
+  formatAmount(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
+    const numeric = Number(String(value).replace(/,/g, '').trim());
+    if (Number.isNaN(numeric)) {
+      return String(value);
+    }
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    }).format(numeric);
   }
 
   private loadModuleTypes(state?: any): void {
@@ -221,7 +261,7 @@ export class InitiateReconComponent {
           moduleTypeId: moduleToRestore.id,
           moduleTypeSearch: moduleToRestore 
         });
-        if (this.model.action === "MATCH" && !!state?.moduleTypeId) {
+        if (this.model.action === "MATCH" && !this.getSelectedTransactionDate()) {
           this.prepopulateReconDateForMatch();
         }
       }
@@ -252,11 +292,35 @@ export class InitiateReconComponent {
         return;
       }
     }
+
+    const dialogRef = this.dialog.open(RejectReasonDialogComponent, {
+      width: "420px",
+      disableClose: true,
+      data: {
+        title: "Submit Manual Matching",
+        subtitle: "Please input a comment before submitting the selected transactions.",
+        label: "Comment",
+        placeholder: "Enter comment",
+      },
+    });
+
+    dialogRef.afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((comment: string | null) => {
+        if (!comment) {
+          return;
+        }
+        this.model.reason = comment;
+        this.submitManualMatch(comment, isManualManyToMany);
+      });
+  }
+
+  private submitManualMatch(reason: string, isManualManyToMany: boolean): void {
     const transactionDate: Date | null = this.getSelectedTransactionDate();
     const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
-      reason: this.model.reason || 'Manual match',
+      reason,
       manualMatchAction: this.model.action,
       manualMatchReconDate: formattedDate,
     };
@@ -368,6 +432,7 @@ export class InitiateReconComponent {
       return;
     }
 
+    this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
     this.isLoadingLatestReconDate = true;
     this.reconService.getLatestSuccessfulReconDate(moduleTypeId)
       .pipe(
@@ -376,23 +441,53 @@ export class InitiateReconComponent {
       )
       .subscribe({
         next: (response: any) => {
+          if (this.step1Form?.value?.moduleTypeId !== moduleTypeId || this.model.action !== "MATCH") {
+            return;
+          }
+
           const dateText = response?.reconDate || response?.payload?.reconDate || response?.entity?.reconDate;
           if (!dateText) {
+            this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
             return;
           }
 
-          const parsedDate = new Date(`${dateText}T00:00:00`);
-          if (Number.isNaN(parsedDate.getTime())) {
+          const dateInputValue = this.toDateInputValue(dateText);
+          if (!dateInputValue) {
+            this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
             return;
           }
 
-          this.step1Form.patchValue({ transactionDate: parsedDate });
-          this.onLookupContextChanged();
+          this.step1Form.patchValue({ transactionDate: dateInputValue });
         },
         error: () => {
-          // Leave user-selected date unchanged if latest-date lookup fails.
+          this.step1Form.patchValue({ transactionDate: "" }, { emitEvent: false });
         }
       });
+  }
+
+  private toDateInputValue(value: string | Date): string {
+    if (!value) {
+      return "";
+    }
+
+    if (value instanceof Date) {
+      if (Number.isNaN(value.getTime())) {
+        return "";
+      }
+      return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+
+    const text = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      return text;
+    }
+
+    const parsedDate = new Date(text);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "";
+    }
+
+    return new Date(parsedDate.getTime() - parsedDate.getTimezoneOffset() * 60000).toISOString().split("T")[0];
   }
 
   get hasSelectedTransactions(): boolean {
@@ -428,6 +523,8 @@ export class InitiateReconComponent {
         }));
         this.transactionsTotalItems = Number(entity?.totalItems ?? this.transactions.length) || 0;
         this.transactionsPageIndex = Number(entity?.currentPage ?? this.transactionsPageIndex) || 0;
+        this.hydrateColumnsFromTransactions(this.transactions);
+        this.applyTransactionSorting();
         this.restoreSelectedTransactionPairs();
         this.isLoadingTransactions = false;
       },
@@ -475,6 +572,8 @@ export class InitiateReconComponent {
         });
 
         this.transactions = flattened;
+        this.hydrateColumnsFromTransactions(this.transactions);
+        this.applyTransactionSorting();
         this.restoreSelectedTransactionPairs();
         this.isLoadingTransactions = false;
       },
@@ -542,6 +641,264 @@ export class InitiateReconComponent {
     this.selectedGlTabId = glMaintenanceId;
     this.clearCurrentSelectionState();
     this.fetchTransactionsForManualMatching();
+  }
+
+  onTransactionColumnToggle(field: string, selected: boolean): void {
+    if (selected) {
+      if (!this.selectedTransactionColumnFields.includes(field)) {
+        this.selectedTransactionColumnFields = [...this.selectedTransactionColumnFields, field];
+      }
+    } else {
+      this.selectedTransactionColumnFields = this.selectedTransactionColumnFields.filter((item) => item !== field);
+    }
+
+    if (this.selectedTransactionColumnFields.length === 0) {
+      const fallback = this.availableTransactionColumns[0]?.field;
+      if (fallback) {
+        this.selectedTransactionColumnFields = [fallback];
+      }
+    }
+
+    this.persistSelectedColumns();
+    this.rebuildSingleTableColumns();
+  }
+
+  isTransactionColumnSelected(field: string): boolean {
+    return this.selectedTransactionColumnFields.includes(field);
+  }
+
+  onSelectedTransactionColumnsChange(fields: string[] | null): void {
+    const incomingFields = Array.isArray(fields) ? fields : [];
+    this.selectedTransactionColumnFields = this.mergeSelectionOrder(this.selectedTransactionColumnFields, incomingFields);
+    if (this.selectedTransactionColumnFields.length === 0) {
+      const fallback = this.availableTransactionColumns[0]?.field;
+      if (fallback) {
+        this.selectedTransactionColumnFields = [fallback];
+      }
+    }
+    const selectedSet = new Set(this.selectedTransactionColumnFields);
+    this.selectedSortFields = this.selectedSortFields.filter((field) => selectedSet.has(field));
+    if (this.selectedSortFields.length === 0 && this.selectedTransactionColumnFields.length > 0) {
+      this.selectedSortFields = [this.selectedTransactionColumnFields[0]];
+    }
+    this.persistSelectedColumns();
+    this.rebuildSingleTableColumns();
+    this.applyTransactionSorting();
+  }
+
+  onSortColumnsChange(fields: string[] | null): void {
+    const incomingFields = Array.isArray(fields) ? fields : [];
+    const allowedSet = new Set(this.selectedTransactionColumnFields);
+    const filteredIncoming = incomingFields.filter((field) => allowedSet.has(field));
+    this.selectedSortFields = this.mergeSelectionOrder(this.selectedSortFields, filteredIncoming);
+    this.applyTransactionSorting();
+  }
+
+  toggleSortDirection(): void {
+    this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.applyTransactionSorting();
+  }
+
+  private loadManualMatchingColumns(): void {
+    this.loadingTransactionColumns = true;
+    this.reconService.fetchColumnsConfig()
+      .pipe(
+        finalize(() => this.loadingTransactionColumns = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const apiColumns = Array.isArray(response?.columns) ? response.columns : [];
+          if (apiColumns.length > 0) {
+            this.availableTransactionColumns = apiColumns
+              .map((column: any) => String(column || "").trim())
+              .filter((column: string) => !!column)
+              .map((column: string) => this.createDynamicColumnConfig(column));
+          } else {
+            this.availableTransactionColumns = [...this.defaultSelectableColumns];
+          }
+          this.initializeSelectedColumns();
+        },
+        error: () => {
+          this.availableTransactionColumns = [...this.defaultSelectableColumns];
+          this.initializeSelectedColumns();
+        }
+      });
+  }
+
+  private initializeSelectedColumns(): void {
+    const saved = localStorage.getItem(this.manualMatchingColumnsStorageKey);
+    const savedFields = saved ? this.parseSavedColumnFields(saved) : [];
+    const availableFields = new Set(this.availableTransactionColumns.map((column) => column.field));
+    const filteredSaved = savedFields.filter((field) => availableFields.has(field));
+
+    this.selectedTransactionColumnFields = filteredSaved.length > 0
+      ? filteredSaved
+      : this.defaultSelectableColumns
+          .map((column) => column.field)
+          .filter((field) => availableFields.has(field));
+
+    if (this.selectedTransactionColumnFields.length === 0 && this.availableTransactionColumns.length > 0) {
+      this.selectedTransactionColumnFields = [this.availableTransactionColumns[0].field];
+    }
+    if (this.selectedSortFields.length === 0 && this.selectedTransactionColumnFields.length > 0) {
+      this.selectedSortFields = [this.selectedTransactionColumnFields[0]];
+    }
+
+    this.applyColumnFilter(this.columnFilterCtrl.value);
+    this.rebuildSingleTableColumns();
+  }
+
+  private parseSavedColumnFields(raw: string): string[] {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map((item) => String(item)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private persistSelectedColumns(): void {
+    localStorage.setItem(this.manualMatchingColumnsStorageKey, JSON.stringify(this.selectedTransactionColumnFields));
+  }
+
+  private rebuildSingleTableColumns(): void {
+    const selected = this.selectedTransactionColumnFields
+      .map((field) => this.availableTransactionColumns.find((column) => column.field === field))
+      .filter((column) => !!column) as ManualMatchTableColumn[];
+
+    this.singleTableColumns = [...this.fixedTableColumns, ...selected];
+  }
+
+  private hydrateColumnsFromTransactions(rows: any[]): void {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return;
+    }
+    if (this.availableTransactionColumns.length > 0) {
+      return;
+    }
+
+    const firstRow = rows[0] || {};
+    const keys = Object.keys(firstRow)
+      .filter((key) => !["selected", "amount", "index"].includes(key));
+
+    this.availableTransactionColumns = keys.map((key) => this.createDynamicColumnConfig(key));
+    this.initializeSelectedColumns();
+  }
+
+  private createDynamicColumnConfig(field: string): ManualMatchTableColumn {
+    const normalizedField = String(field || "").trim();
+    if (normalizedField === "tranAmount" || normalizedField === "amount") {
+      return {
+        label: "Amount",
+        field: normalizedField,
+        formatter: (row: any) => this.formatAmount(row?.[normalizedField])
+      };
+    }
+    if (normalizedField === "status") {
+      return { label: "Status", field: normalizedField, type: "badge", width: "10ch" };
+    }
+    return { label: this.humanizeFieldName(normalizedField), field: normalizedField };
+  }
+
+  private humanizeFieldName(field: string): string {
+    return field
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/_/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\b\w/g, (match) => match.toUpperCase());
+  }
+
+  private mergeSelectionOrder(previous: string[], incoming: string[]): string[] {
+    const previousList = Array.isArray(previous) ? previous : [];
+    const incomingList = Array.isArray(incoming) ? incoming : [];
+    const incomingSet = new Set(incomingList);
+
+    // Keep existing sequence for still-selected items.
+    const ordered = previousList.filter((item) => incomingSet.has(item));
+
+    // Append newly added items in the order they were introduced.
+    for (const item of incomingList) {
+      if (!ordered.includes(item)) {
+        ordered.push(item);
+      }
+    }
+
+    return ordered;
+  }
+
+  private applyTransactionSorting(): void {
+    if (!Array.isArray(this.transactions) || this.transactions.length === 0 || this.selectedSortFields.length === 0) {
+      return;
+    }
+
+    this.transactions = [...this.transactions].sort((left, right) => {
+      const direction = this.sortDirection === 'asc' ? 1 : -1;
+      for (const field of this.selectedSortFields) {
+        const leftValue = left?.[field];
+        const rightValue = right?.[field];
+
+        if (leftValue == null && rightValue == null) {
+          continue;
+        }
+        if (leftValue == null) return 1 * direction;
+        if (rightValue == null) return -1 * direction;
+
+        const leftNumber = Number(String(leftValue).replace(/,/g, '').trim());
+        const rightNumber = Number(String(rightValue).replace(/,/g, '').trim());
+        const bothNumeric = !Number.isNaN(leftNumber) && !Number.isNaN(rightNumber);
+
+        if (bothNumeric) {
+          const numericDiff = (leftNumber - rightNumber) * direction;
+          if (numericDiff !== 0) {
+            return numericDiff;
+          }
+          continue;
+        }
+
+        const stringDiff = String(leftValue).localeCompare(String(rightValue), undefined, { sensitivity: 'base' }) * direction;
+        if (stringDiff !== 0) {
+          return stringDiff;
+        }
+      }
+
+      return 0;
+    });
+  }
+
+  private applyColumnFilter(rawSearch: string | null): void {
+    const search = String(rawSearch || "").trim().toLowerCase();
+    if (!search) {
+      this.filteredAvailableTransactionColumns = [...this.availableTransactionColumns];
+      return;
+    }
+
+    this.filteredAvailableTransactionColumns = this.availableTransactionColumns.filter((column) =>
+      column.label.toLowerCase().includes(search) || column.field.toLowerCase().includes(search)
+    );
+  }
+
+  get selectedTransactionColumnOptions(): ManualMatchTableColumn[] {
+    return this.selectedTransactionColumnFields
+      .map((field) => this.availableTransactionColumns.find((column) => column.field === field))
+      .filter((column): column is ManualMatchTableColumn => !!column);
+  }
+
+  getColumnLabel(field: string): string {
+    return this.availableTransactionColumns.find((column) => column.field === field)?.label || field;
+  }
+
+  getSortPriorityLabel(): string {
+    return this.selectedSortFields.map((field) => this.getColumnLabel(field)).join(' -> ');
+  }
+
+  get selectedColumnsTriggerLabel(): string {
+    return this.selectedTransactionColumnOptions.map((column) => column.label).join(', ');
+  }
+
+  get selectedSortTriggerLabel(): string {
+    return this.selectedSortFields.map((field) => this.getColumnLabel(field)).join(', ');
   }
 
   private restoreSelectedTransactionPairs(): void {
@@ -799,8 +1156,11 @@ export class InitiateReconComponent {
       return;
     }
 
+    const currentPageIds = new Set(this.transactions.map(tx => tx.id));
+    const rowsOnCurrentPage = rows.filter((row) => currentPageIds.has(row?.id));
+
     if (this.model.action === "UNMATCH") {
-      const selectedIds = new Set(rows.map(row => row.id));
+      const selectedIds = new Set(rowsOnCurrentPage.map(row => row.id));
       this.transactions.forEach(tx => {
         tx.selected = selectedIds.has(tx.id);
       });
@@ -811,43 +1171,48 @@ export class InitiateReconComponent {
     }
 
     if (this.isManyToManyManualEnabled()) {
-      const selectedIds = new Set(rows.map(row => row.id));
+      const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
+      const mergedSelectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
+      selectedIdsOnPage.forEach((id) => mergedSelectedIds.add(id));
+
       // Keep original row object references so DynamicTables selection highlighting remains in sync.
       this.transactions.forEach(tx => {
-        tx.selected = selectedIds.has(tx.id);
+        tx.selected = mergedSelectedIds.has(tx.id);
       });
-
       this.pendingSingleSelection = null;
       this.pairedSingleSelections.clear();
       this.singleTableSelectionInstruction = "";
 
-      this.model.transactionIds = rows.map(row => row.id);
+      this.model.transactionIds = Array.from(mergedSelectedIds);
       this.model.transactions = this.model.transactionIds.join(", ");
-      this.updateManualManyToManyNetAmount(rows);
+      this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
       return;
     }
 
-    const selectedIds = new Set(rows.map(row => row.id));
-    const currentlySelected = this.transactions.filter(tx => selectedIds.has(tx.id));
+    const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
+    const currentlySelected = this.transactions.filter(tx => selectedIdsOnPage.has(tx.id));
     this.transactions = this.transactions.map(tx => ({
       ...tx,
-      selected: selectedIds.has(tx.id),
+      selected: selectedIdsOnPage.has(tx.id) || this.isAlreadyPaired(tx.id),
     }));
 
-    if (this.pendingSingleSelection && !selectedIds.has(this.pendingSingleSelection.id)) {
+    if (this.pendingSingleSelection && currentPageIds.has(this.pendingSingleSelection.id) && !selectedIdsOnPage.has(this.pendingSingleSelection.id)) {
       this.pendingSingleSelection = null;
     }
 
     for (const [leftId, rightId] of Array.from(this.pairedSingleSelections.entries())) {
-      const leftSelected = selectedIds.has(leftId);
-      const rightSelected = selectedIds.has(rightId);
+      const leftOnPage = currentPageIds.has(leftId);
+      const rightOnPage = currentPageIds.has(rightId);
+      const leftSelected = leftOnPage ? selectedIdsOnPage.has(leftId) : true;
+      const rightSelected = rightOnPage ? selectedIdsOnPage.has(rightId) : true;
       if (leftSelected && rightSelected) {
         continue;
       }
 
       const counterpartId = leftSelected ? rightId : (rightSelected ? leftId : null);
-      if (counterpartId != null) {
-        selectedIds.delete(counterpartId);
+      if (counterpartId != null && currentPageIds.has(counterpartId)) {
+        selectedIdsOnPage.delete(counterpartId);
         const counterpart = this.transactions.find(tx => tx.id === counterpartId);
         if (counterpart) {
           counterpart.selected = false;
@@ -1024,11 +1389,22 @@ export class InitiateReconComponent {
   }
 
   private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
-  const filterValue = typeof value === 'string' 
-    ? value.toLowerCase() 
+  const filterValue = typeof value === 'string'
+    ? value.toLowerCase()
     : (value?.name || '').toLowerCase();
   
     return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
+  }
+
+  onModuleTypeSearchInput(event: Event): void {
+    const searchText = (event.target as HTMLInputElement)?.value ?? '';
+    const selectedModuleTypeId = this.step1Form.get('moduleTypeId')?.value;
+    const selectedModule = this.moduleTypes.find(module => module.id === selectedModuleTypeId);
+
+    if (selectedModule && selectedModule.name !== searchText) {
+      this.step1Form.patchValue({ moduleTypeId: null }, { emitEvent: false });
+      this.onLookupContextChanged();
+    }
   }
 
   onModuleTypeSelected(event: any): void {
@@ -1041,7 +1417,10 @@ export class InitiateReconComponent {
     this.onLookupContextChanged();
     this.prepopulateReconDateForMatch();
   }
-  displayModuleType = (item: LookupItem): string => {
-    return item.name || '';
+  displayModuleType = (item: LookupItem | string): string => {
+    if (typeof item === 'string') {
+      return item;
+    }
+    return item?.name || '';
   }
 }

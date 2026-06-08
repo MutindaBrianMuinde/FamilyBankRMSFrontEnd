@@ -91,6 +91,10 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
           value: data.isSpecialRate === 'Y' ? (data.specialRateCode || '-') : '-',
         },
         {
+          label: 'Head Office',
+          value: data.isHeadOffice ? 'Yes' : 'No',
+        },
+        {
           label: 'Settlement Account',
           value: data.settlementAccount  || '-',
         },
