@@ -386,9 +386,6 @@ export class ConfigshandlerService {
     );
   }
 
-
-
-
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
   }
@@ -553,6 +550,16 @@ export class ConfigshandlerService {
       }))
     );
   }
+
+  /**
+ * Get GL Accounts by Module Type
+ * @param moduleTypeId Module Type ID
+ */
+getGLAccountsByModuleType(moduleTypeId: number): Observable<any> {
+  return this.http.get<any>(
+    `${this.glmaintenance_url}/module-type/${moduleTypeId}`
+  );
+}
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */

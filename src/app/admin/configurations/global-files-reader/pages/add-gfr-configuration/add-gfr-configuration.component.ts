@@ -48,8 +48,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   sessions: any[] = [];
 
   // GL Maintenance
-  allGLMaintenances: LookupItem[] = []; // Store full list from API
-  glMaintenances: LookupItem[] = []; // Filtered list based on module type
+  allGLMaintenances: LookupItem[] = []; 
+  glMaintenances: LookupItem[] = []; 
   loadingGLMaintenances = false;
   filteredGLMaintenances!: Observable<LookupItem[]>;
   glMaintenanceSearchControl: string = "";

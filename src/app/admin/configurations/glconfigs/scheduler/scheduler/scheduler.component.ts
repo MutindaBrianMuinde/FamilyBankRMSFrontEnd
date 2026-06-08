@@ -66,13 +66,22 @@ export class SchedulerComponent {
       label: "Edit",
       icon: "edit",
       permission: this.PermissionsReference.EDIT_FILE_CONFIGURATION,
+      show: (row: any) => row.enabled !== false,
       onClick: (row: FileConfiguration) => this.editFileConfiguration(row),
     },
     {
       label: "Deactivate",
       icon: "delete_outline",
       permission: this.PermissionsReference.DELETE_FILE_CONFIGURATION,
+      show: (row: any) => row.enabled !== false,
       onClick: (row: FileConfiguration) => this.deleteFileConfiguration(row),
+    },
+    {
+      label: "Activate",
+      icon: "check_circle",
+      permission: this.PermissionsReference.DELETE_FILE_CONFIGURATION,
+      show: (row: any) => row.enabled === false,
+      onClick: (row: FileConfiguration) => this.activateFileConfiguration(row),
     },
   ];
 
@@ -251,6 +260,42 @@ export class SchedulerComponent {
 
             this.notificationService.alertError(
               err.error?.message || 'Failed to deactivate scheduler'
+            );
+          }
+        });
+      }
+    });
+  }
+
+  activateFileConfiguration(row: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Activate Scheduler',
+        message: `Are you sure you want to activate "${row.fileName}"?`,
+        confirmText: 'Activate',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const payload = {
+          ...row,
+          enabled: true
+        };
+
+        this.configService.updateSchedulerConfig(row.id, payload).subscribe({
+          next: () => {
+            this.notificationService.alertSuccess(
+              `"${row.fileName}" activated successfully!`
+            );
+            this.refresh();
+          },
+          error: (err) => {
+            console.error('Activate failed:', err);
+            this.notificationService.alertError(
+              err.error?.message || 'Failed to activate scheduler'
             );
           }
         });
