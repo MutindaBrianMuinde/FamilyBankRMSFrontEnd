@@ -554,6 +554,16 @@ export class ConfigshandlerService {
   searchGLsByModuleType(moduleTypeId: number): Observable<any> {
     return this.http.get(`${this.glmaintenance_url}/module-type/${moduleTypeId}`);
   }
+
+  /**
+ * Get GL Accounts by Module Type
+ * @param moduleTypeId Module Type ID
+ */
+getGLAccountsByModuleType(moduleTypeId: number): Observable<any> {
+  return this.http.get<any>(
+    `${this.glmaintenance_url}/module-type/${moduleTypeId}`
+  );
+}
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
