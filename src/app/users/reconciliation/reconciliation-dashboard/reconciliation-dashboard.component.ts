@@ -1407,57 +1407,57 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
- rebuildTabs() {
-  if (this.selectedModuleType) {
-    const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
-    const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
-    const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
+  rebuildTabs() {
+    if (this.selectedModuleType) {
+      const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
+      const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
+      const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
 
-    if (this.moduleMode === 'single-gl') {
-      // Get all status names from the fetched statuses
-      const statusTabNames = this.statuses.map(status => status.name);
+      if (this.moduleMode === 'single-gl') {
+        // Get all status names from the fetched statuses
+        const statusTabNames = this.statuses.map(status => status.name);
 
-      // Check if exceptions status exists
-      const hasExceptions = statusTabNames.some(name =>
-        name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
-      );
-
-      // Build tabs: Default tabs + dynamically created status tabs
-      let tabs = [...this.defaultTabs];
-
-      // Add all status tabs (including exceptions)
-      tabs = [...tabs, ...statusTabNames];
-
-      // If exceptions exists, add "Pending Verification" tab after it
-      if (hasExceptions) {
-        const exceptionsIndex = tabs.findIndex(tab =>
-          tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+        // Check if exceptions status exists
+        const hasExceptions = statusTabNames.some(name =>
+          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
         );
 
-        if (exceptionsIndex !== -1) {
-          // Insert "Pending Verification" after the Exceptions tab
-          tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+        // Build tabs: Default tabs + dynamically created status tabs
+        let tabs = [...this.defaultTabs];
+
+        // Add all status tabs (including exceptions)
+        tabs = [...tabs, ...statusTabNames];
+
+        // If exceptions exists, add "Pending Verification" tab after it
+        if (hasExceptions) {
+          const exceptionsIndex = tabs.findIndex(tab =>
+            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+          );
+
+          if (exceptionsIndex !== -1) {
+            // Insert "Pending Verification" after the Exceptions tab
+            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+          }
         }
+
+        // Add variance/post-variance tabs if enabled && user has access
+        this.allStatusTabs = [
+          ...(hasVariance ? ['Variance'] : []),
+          ...tabs,
+          ...(hasPostVariance ? ['Post Variance'] : []),
+        ];
+
+      } else {
+        // Multi-gl mode
+        this.allStatusTabs = [
+          ...(hasVariance ? ['Variance'] : []),
+          ...this.multiGLModuleTabs,
+          // ...(hasPostVariance ? ['Post Variance'] : []),
+        ];
       }
-
-      // Add variance/post-variance tabs if enabled && user has access
-      this.allStatusTabs = [
-        ...(hasVariance ? ['Variance'] : []),
-        ...tabs,
-        ...(hasPostVariance ? ['Post Variance'] : []),
-      ];
-
-    } else {
-      // Multi-gl mode
-      this.allStatusTabs = [
-        ...(hasVariance ? ['Variance'] : []),
-        ...this.multiGLModuleTabs,
-        // ...(hasPostVariance ? ['Post Variance'] : []),
-      ];
     }
+    this.changeDetector.detectChanges();
   }
-  this.changeDetector.detectChanges();
-}
 
   public resetUIForNewSelection(): void {
     this.tableData = [];
