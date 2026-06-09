@@ -123,6 +123,41 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   private isSelecting = false;
 
+  private getPermittedModuleTypeIds(): number[] {
+    const ids = new Set<number>();
+
+    (this.userPermissions || []).forEach((policy: any) => {
+      if (!policy || !Array.isArray(policy.modules)) {
+        return;
+      }
+
+      policy.modules.forEach((module: any) => {
+        const id = module?.id ?? module?.moduleTypeId ?? module?.moduleId;
+        const numericId = typeof id === 'string' ? Number(id) : id;
+
+        if (typeof numericId === 'number' && !isNaN(numericId)) {
+          ids.add(numericId);
+        }
+      });
+    });
+
+    return Array.from(ids);
+  }
+
+  private getPermittedModuleTypes(): ModuleTypeOption[] {
+    const permittedIds = new Set(this.getPermittedModuleTypeIds());
+    return this.moduleTypes.filter(
+      module => module.id !== null && permittedIds.has(module.id)
+    );
+  }
+
+  private updateFilteredModuleTypes(): void {
+    this.filteredModuleTypes = [this.allOption, ...this.getPermittedModuleTypes()];
+  }
+
+  private isPermittedModule(module: ModuleTypeOption | null): boolean {
+    return !!module && module.id !== null && this.getPermittedModuleTypeIds().includes(module.id);
+  }
 
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
@@ -150,6 +185,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.userPermissions = this.tokenStorage.getPolicies();
+    this.updateFilteredModuleTypes();
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),
@@ -180,15 +216,15 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['moduleTypes'] && this.moduleTypes?.length) {
-      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+    if (changes['moduleTypes'] || changes['userPermissions']) {
+      this.updateFilteredModuleTypes();
 
       const current = this.moduleControl.value;
       if (
         !current ||
         (typeof current === 'object' &&
           current.id !== null &&
-          !this.moduleTypes.some(m => m.id === current.id))
+          !this.isPermittedModule(current as ModuleTypeOption))
       ) {
         this.moduleControl.setValue(this.allOption, { emitEvent: false });
       }
@@ -225,20 +261,21 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   onModuleFocus(): void {
-    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+    this.updateFilteredModuleTypes();
   }
 
   onModuleInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     const inputValue = input.value.trim().toLowerCase();
 
+    const baseList = this.getPermittedModuleTypes();
     if (inputValue) {
       this.filteredModuleTypes = [
         this.allOption,
-        ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
+        ...baseList.filter(m => m.name.toLowerCase().includes(inputValue)),
       ];
     } else {
-      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+      this.filteredModuleTypes = [this.allOption, ...baseList];
     }
   }
 
@@ -308,7 +345,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         m => m.name.toLowerCase() === value.trim().toLowerCase()
       );
 
-      if (matched) {
+      if (matched && this.isPermittedModule(matched)) {
         this.moduleControl.setValue(matched, { emitEvent: false });
         this.moduleTypeChanged.emit(matched.id);
       } else {
@@ -588,8 +625,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
     return this.actions.filter(action => {
       const passesShow = !action.show || action.show(row);
-      const passesPermission =
-        !action.permission || userPermissionNames.includes(action.permission);
+      const passesPermission = !action.permission || userPermissionNames.includes(action.permission);
 
       return passesShow && passesPermission;
     });
@@ -600,9 +636,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       .flatMap((policy: any) => policy.permissions || [])
       .map((perm: any) => perm.permissionName);
 
-    return this.actions.some(action =>
-      !action.permission || userPermissionNames.includes(action.permission)
-    );
+    return this.actions.some(action => !action.permission || userPermissionNames.includes(action.permission));
   }
 
   getVisibleHeaderActions(): HeaderAction[] {

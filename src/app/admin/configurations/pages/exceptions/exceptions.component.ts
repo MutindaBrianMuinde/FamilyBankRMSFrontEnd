@@ -122,6 +122,17 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnInit(): void {
     this.loadModuleTypes();
+    this.onboardForm.get('moduleTypeId')?.valueChanges
+    .pipe(takeUntil(this.destroy$))
+    .subscribe((moduleTypeId: number) => {
+      if (moduleTypeId) {
+        this.loadGLAccountsByModuleType(moduleTypeId);
+      } else {
+        // Reset GL list and selection when module type is cleared
+        this.glAccounts = [];
+        this.onboardForm.get('glMaintenanceId')?.setValue(null);
+      }
+    });
     this.loadGLAccounts();
     // this.loadExceptions();
   }
@@ -172,6 +183,39 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         },
       });
   }
+
+  private loadGLAccountsByModuleType(moduleTypeId: number): void {
+  this.loadingGLAccounts = true;
+
+  this.configservice.getGLAccountsByModuleType(moduleTypeId)
+    .pipe(
+      finalize(() => (this.loadingGLAccounts = false)),
+      takeUntil(this.destroy$)
+    )
+    .subscribe({
+      next: (response) => {
+        const data = response?.result || response || [];
+
+        this.glAccounts = Array.isArray(data)
+          ? data
+              .filter((item: any) => item.status === true)
+              .map((item: any) => ({
+                id: item.id,
+                name: item.glName,
+                code: item.glNumber,
+              }))
+          : [];
+
+        // reset selected GL when module changes
+        this.onboardForm.get('glMaintenanceId')?.setValue(null);
+      },
+      error: (error) => {
+        console.error("Error loading GLs by module type:", error);
+        this.glAccounts = [];
+        this.snackbar.alertError("Failed to load GL accounts for selected module type");
+      },
+    });
+}
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
