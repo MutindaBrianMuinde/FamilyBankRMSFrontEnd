@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from "@angular/core";
-import { Observable, Subject, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
@@ -243,20 +243,17 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
         preSelectedAction: actionType,
 
         onConfirm: (decision: "APPROVE" | "REJECT", reason?: string) => {
-          let apiCall: Observable<any>;
-
-          if (decision === "APPROVE") {
-            apiCall = this.settlementService.verifyRateMaintenance(row.id);
-          } else {
-            if (!reason?.trim()) {
-              this.snackbar.alertError("Rejection reason is required");
-              return;
-            }
-            apiCall = this.settlementService.rejectRateMaintenance(
-              row.id,
-              reason.trim()
-            );
+          if (decision === "REJECT" && !reason?.trim()) {
+            this.snackbar.alertError("Rejection reason is required");
+            return;
           }
+
+          const action = decision === "APPROVE" ? "VERIFIED" : "REJECTED";
+          const apiCall = this.settlementService.verifyRateMaintenance(
+            row.id,
+            action,
+            reason?.trim()
+          );
 
           apiCall.subscribe({
             next: () => {
