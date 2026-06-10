@@ -210,8 +210,8 @@
     <app-recon-dashboard-table [moduleMode]="moduleMode" [pageTitle]="getMultiGLPageTitle()"
       [TableSubtitle]="getMultiGLTableSubtitle()" [data]="tableData" [columns]="displayedColumns"
       [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="size"
-      [totalElements]="totalElements" (pageChange)="onPageChange($event)" (triggerAnalytics)="getMutliGLData()"
-      (columnsChanged)="onColumnsChanged($event)" [isLoading]="isLoading">
+      [totalElements]="totalElements" (pageChange)="onPageChange($event)" (triggerAnalytics)="getMultiGLData()"
+      (columnsChanged)="onColumnsChanged($event)" (search)="onMultiGLSearch($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
 
     } @else {
