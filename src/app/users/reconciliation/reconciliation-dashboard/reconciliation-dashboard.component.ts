@@ -523,7 +523,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.loadingRecon = true;
     await this.getCheckedExists();
-    this.getTransactionAnalytics();
+    await this.getTransactionAnalytics();
 
     // Determine number of GLs in selected module
     this.selectedModuleType = this.moduleTypes.find(
@@ -769,53 +769,64 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
   multiGLModuleAnalytics: any[] = [];
 
-  getTransactionAnalytics() {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
-    console.log("get trans analytics")
+  async getTransactionAnalytics(): Promise<void> {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
+      .set('moduleId', this.selectedModuleTypeId);
 
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
-    console.log("summary params", params);
-    this.reconService.getTransactionAnalytics(params)
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          const analytics = res?.entity?.mode === 'module_aggregate' ? res?.entity?.aggregate : res?.entity?.glBreakdown?.[0]
-          this.multiGLModuleAnalytics = res?.entity?.glBreakdown
 
-          if (!analytics) {
-            this.resetAnalytics();
-            return;
-          }
+    try {
+      const res = await firstValueFrom(
+        this.reconService.getTransactionAnalytics(params)
+          .pipe(takeUntil(this.subject))
+      );
 
-          const distinctStatuses = Object.keys(analytics?.statusBreakdown) || [];
-          console.log("Distinct Statuses:", distinctStatuses);
-          this.statuses = distinctStatuses.map((status: string) => {
-            const normalized = this.normalizeStatus(status);
-            return {
-              name: normalized,
-              key: normalized
-            };
-          });
+      const analytics = res?.entity?.mode === 'module_aggregate'
+        ? res?.entity?.aggregate
+        : res?.entity?.glBreakdown?.[0];
 
-          this.allRecords = analytics.totalCount ?? 0;
-          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
+      this.multiGLModuleAnalytics = Array.isArray(res?.entity?.glBreakdown)
+        ? res.entity.glBreakdown
+        : [];
 
-          this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
-          this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
+      // Set total elements for multi-GL mode from the glBreakdown array length
+      if (this.multiGLMode() && this.multiGLModuleAnalytics.length > 0) {
+        this.totalElements = this.multiGLModuleAnalytics.length;
+      }
 
-          // ALWAYS rebuild cards AFTER analytics arrives
-          this.buildCards();
-        },
-        error: () => {
-          this.resetAnalytics();
-          this.buildCards();
-        }
+      if (!analytics) {
+        this.resetAnalytics();
+        this.buildCards();
+        return;
+      }
+
+      const distinctStatuses = Object.keys(analytics?.statusBreakdown ?? {}) || [];
+      this.statuses = distinctStatuses.map((status: string) => {
+        const normalized = this.normalizeStatus(status);
+        return {
+          name: normalized,
+          key: normalized
+        };
       });
 
+      this.allRecords = analytics.totalCount ?? 0;
+      this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
+      this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
+      this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
+
+      this.buildCards();
+    } catch (error) {
+      console.error('Error fetching transaction analytics', error);
+      this.resetAnalytics();
+      this.multiGLModuleAnalytics = [];
+      this.buildCards();
+    }
   }
 
   public resetAnalytics() {
@@ -1735,6 +1746,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.tableData = [];
     this.reconTable?.selection.clear();
     this.currentPage = 0;
+    this.searchTerm = '';
 
     if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
       this.computeVariance();
@@ -1771,8 +1783,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         const rows = response?.entity?.data ?? [];
 
         //Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
-        this.tableData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
+        this.originalMultiGLData  = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
+        // Apply search filter
+        if (this.searchTerm && this.searchTerm.trim() !== '') {
+          const searchLower = this.searchTerm.toLowerCase().trim();
+          this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
+            return Object.values(item).some(value => 
+              value && value.toString().toLowerCase().includes(searchLower)
+            );
+          });
+        } else {
+          this.filteredMultiGLData = [...this.originalMultiGLData];
+        }
         this.totalElements = response?.entity?.totalElements ?? 0;
+        this.updateMultiGLPaginatedData();
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;
@@ -1792,8 +1816,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         )
         this.isLoading = false
         const rows = response?.entity ?? [];
-        this.tableData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
+        this.originalMultiGLData  = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
+        // Apply search filter
+        if (this.searchTerm && this.searchTerm.trim() !== '') {
+          const searchLower = this.searchTerm.toLowerCase().trim();
+          this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
+            return Object.values(item).some(value => 
+              value && value.toString().toLowerCase().includes(searchLower)
+            );
+          });
+        } else {
+          this.filteredMultiGLData = [...this.originalMultiGLData];
+        }
         this.totalElements = response?.entity?.totalElements ?? 0;
+        this.updateMultiGLPaginatedData();
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;
@@ -1801,6 +1837,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     }
   }
+
+  searchTerm: string = '';
+  filteredMultiGLData: any[] = [];
+  originalMultiGLData: any[] = [];
 
   //Fetch List of GLs with recon summary
   async getModuleGLs() {
@@ -1819,7 +1859,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.updateColumns(this.reconTabColumns)
     this.actions = this.glTableActions
-    this.tableData = this.multiGLModuleAnalytics?.map((glBreakDown: any) => {
+    this.originalMultiGLData  = this.multiGLModuleAnalytics?.map((glBreakDown: any) => {
       const row: any = {
         glName: glBreakDown?.glName,
         glNumber: glBreakDown?.glNumber,
@@ -1836,6 +1876,45 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       return row;
     });
+
+    // Apply search filter if search term exists
+    this.applyMultiGLSearchFilter();
+  }
+
+  // Add method to apply search filter for multi-GL mode
+  applyMultiGLSearchFilter(): void {
+    if (!this.searchTerm || this.searchTerm.trim() === '') {
+      this.filteredMultiGLData = [...this.originalMultiGLData];
+    } else {
+      const searchLower = this.searchTerm.toLowerCase().trim();
+      this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
+        return Object.values(item).some(value => 
+          value && value.toString().toLowerCase().includes(searchLower)
+        );
+      });
+    }
+    
+    // Update pagination with filtered data
+    this.totalElements = this.filteredMultiGLData.length;
+    this.updateMultiGLPaginatedData();
+  }
+
+  // Add method to update paginated data for multi-GL mode
+  updateMultiGLPaginatedData(): void {
+    const start = this.currentPage * this.pageSize;
+    const end = start + this.pageSize;
+    this.tableData = this.filteredMultiGLData.slice(start, end);
+  }
+
+  // Add search method for multi-GL mode
+  onMultiGLSearch(event: any[]): void {
+    // The event from the table component is [page, size, searchValue]
+    const [page, size, searchValue] = event;
+    this.currentPage = page;
+    this.pageSize = size;
+    this.searchTerm = searchValue?.trim() || '';
+
+    this.applyMultiGLSearchFilter();
   }
 
   //Route User to GL Recon Analytics Page
@@ -1859,7 +1938,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //Reason => While in GL-Recon View we are ONLY viewing 1 GL for that Module
     return (!this.isGlReconView) && (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1)
   }
-   
+
   // GL Search in GL RECON VIEW
   glSearchControl = new FormControl<any>(null);
   glSearchValue: string = ''
