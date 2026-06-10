@@ -525,6 +525,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     await this.getCheckedExists();
     await this.getTransactionAnalytics();
 
+    // Reset column tracking for fresh data
+    this.columnsInitialized = false;
+
     // Determine number of GLs in selected module
     this.selectedModuleType = this.moduleTypes.find(
       (module: any) => module.id === this.selectedModuleTypeId
@@ -554,7 +557,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleFields: string[] = [];
   //In Multi GL Mode, parse the columns to the method
   updateColumns(selectedModuleFields?: string[]) {
-    this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
+    // If no fields provided, use the reference
+    if (!selectedModuleFields || selectedModuleFields.length === 0) {
+      selectedModuleFields = this.columnReference[this.activeTab] ?? this.defaultColumns ?? [];
+    }
+  
+    this.selectedModuleFields = [...selectedModuleFields]; // Create a new array instead of reference
 
     // Remove 'select' column in view-only mode
     if (this.isViewOnlyMode) {
@@ -1425,6 +1433,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
 
       if (this.moduleMode === 'single-gl') {
+        // Reset columns for single-gl mode
+        this.columnsInitialized = false;
+
         // Get all status names from the fetched statuses
         const statusTabNames = this.statuses.map(status => status.name);
 
@@ -1460,6 +1471,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       } else {
         // Multi-gl mode
+        // Reset columns for multi-gl mode
+        this.columnsInitialized = false;
+        this.reconTabColumns = ['glName', 'glNumber'];
+
         this.allStatusTabs = [
           ...(hasVariance ? ['Variance'] : []),
           ...this.multiGLModuleTabs,
@@ -1520,6 +1535,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     // Reset selectedSessionId when module changes
     this.selectedSessionId = 0; // or undefined
+
+    // Reset column tracking
+    this.columnsInitialized = false;
 
     //Rest reconTabColumns when module changes
     this.reconTabColumns = ['glName', 'glNumber']
@@ -1841,6 +1859,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   searchTerm: string = '';
   filteredMultiGLData: any[] = [];
   originalMultiGLData: any[] = [];
+  private columnsInitialized: boolean = false;
 
   //Fetch List of GLs with recon summary
   async getModuleGLs() {
@@ -1848,14 +1867,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
+    // Reset reconTabColumns to base columns BEFORE rebuilding
+    this.reconTabColumns = ['glName', 'glNumber'];
+
     //If Module has StatementAccNumber & column doesn't exist yet, Create it 
     if (this.selectedModuleType.postVarianceCheck) {
       if (!this.reconTabColumns.includes('netVariance')) {
         this.reconTabColumns = [...this.reconTabColumns, 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
       }
     } else {
-      this.reconTabColumns = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount'];
+      // Only add status columns if multiGLModuleAnalytics exists and has data
+      if (this.multiGLModuleAnalytics && this.multiGLModuleAnalytics.length > 0 && this.multiGLModuleAnalytics[0]?.distinctStatuses) {
+        this.reconTabColumns = [...this.reconTabColumns, ...this.multiGLModuleAnalytics[0].distinctStatuses, 'totalCount', 'totalAmount'];
+      } else {
+        // Default columns if no analytics data
+        this.reconTabColumns = [...this.reconTabColumns, 'totalCount', 'totalAmount'];
+      }
     }
+
+    // Remove duplicates while preserving order
+    this.reconTabColumns = [...new Map(this.reconTabColumns.map((col, index) => [col, index])).keys()];
 
     this.updateColumns(this.reconTabColumns)
     this.actions = this.glTableActions
