@@ -1575,7 +1575,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getPageTitle(): string {
-    const moduleName = this.getSelectedModuleName();
+    const moduleName = this.selectedModuleType?.name;
     return moduleName ? `${moduleName} Reconciliation` : 'Reconciliation Dashboard';
   }
 
