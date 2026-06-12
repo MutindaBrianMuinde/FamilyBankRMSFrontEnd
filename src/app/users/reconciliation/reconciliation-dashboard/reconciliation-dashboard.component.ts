@@ -749,14 +749,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   async getCheckedExists() {
     this.checkedExists = false;
 
-    const sessionId = this.dateForm.get('sessionId')?.value || this.selectedSessionId;
-
     let params = new HttpParams()
       .set('reconDate', this.selectedProcessingDate)
       .set('moduleTypeId', this.selectedModuleTypeId);
-    if (sessionId && this.selectedModuleType?.hasSessions) {
-      params = params.set('sessionId', sessionId.toString());
-    }
+    params = this.appendSessionParam(params);
 
     try {
       const response = await firstValueFrom(
@@ -785,7 +781,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
-
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
 
@@ -959,7 +954,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     } finally {
 
     }
-
   }
 
   async getHTTUMByFlag(status: string) {
@@ -1004,7 +998,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString())
       .set('moduleId', this.selectedModuleTypeId)
-
     params = this.appendSessionParam(params)
     params = this.appendglMaintenanceId(params)
 
@@ -1024,7 +1017,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     } finally {
 
     }
-
   }
 
   validateExceptions(exceptionIds: number[]): void {
@@ -1342,9 +1334,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       let params = new HttpParams()
         .set("reconDate", this.selectedProcessingDate)
         .set("moduleTypeId", this.selectedModuleTypeId)
-
       params = this.appendSessionParam(params);
       params = this.appendglMaintenanceId(params);
+
       console.log("Parameters for Excel report generation:", params);
       this.reconService.generateSummaryExcelReport(params).subscribe({
         next: (res) => {
@@ -1680,7 +1672,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set("page", this.currentPage.toString())
       .set("size", this.pageSize.toString())
       .set("moduleId", this.selectedModuleTypeId)
-
     params = this.appendSessionParam(params);
     params = this.appendSourceParam(params);
     params = this.appendglMaintenanceId(params);

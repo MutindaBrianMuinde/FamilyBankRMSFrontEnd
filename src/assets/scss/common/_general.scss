@@ -62,9 +62,20 @@ section {
   &.content {
     margin: 35px 27px 0 260px;
     min-height: calc(100vh - 76px);
+    width: calc(100% - 287px);
+    max-width: calc(100% - 287px);
     @include transition(0.5s);
     .content-block {
       padding: 25px 0px 0px 25px;
+      width: 100%;
+      max-width: 100%;
+    }
+    .container,
+    .container-fluid {
+      width: 100% !important;
+      max-width: 100% !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
     }
   }
 }
