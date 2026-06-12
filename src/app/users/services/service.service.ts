@@ -465,7 +465,10 @@ export class ServiceService {
     page?: number,
     size?: number,
     glMaintenanceId?: number,
-    sessionId?: number
+    sessionId?: number,
+    sortFields?: string[],
+    sortDirection?: 'asc' | 'desc',
+    searchTerm?: string
   ): Observable<any> {
     const params: any = {
       reconDate,
@@ -486,6 +489,18 @@ export class ServiceService {
 
     if (sessionId != null) {
       params.sessionId = sessionId.toString();
+    }
+
+    if (Array.isArray(sortFields) && sortFields.length > 0) {
+      params.sortFields = sortFields.join(',');
+    }
+
+    if (sortDirection) {
+      params.sortDirection = sortDirection;
+    }
+
+    if (searchTerm) {
+      params.searchTerm = searchTerm;
     }
 
     return this._http.get(`${environment.baseUrl}/api/v1/manual-execution/transactions/`, {
