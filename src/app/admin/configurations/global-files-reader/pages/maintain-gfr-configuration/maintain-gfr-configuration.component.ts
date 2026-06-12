@@ -31,19 +31,13 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   columns = [
     { label: "#", field: "index" },
     { label: "GL Maintenance", field: "glConfig", width: "20ch" },
+    { label: "File Config", field: "fileConfigDisplay", width: "30ch" },
     { label: "Mgt Type", field: "mgtType" },
-    { label: "Delimiter", field: "delimiter" },
     { label: "Total Columns", field: "totalColumns" },
-    { label: "Skip Lines", field: "skipLines" },
-    { label: "File Type", field: "fileType" },
     {
       label: "Amount Format",
       field: "amountFormat",
       width: "15ch",
-      // formatter: (value: string) =>
-      //   value === 'split_columns'
-      //     ? 'Split Columns (Debit & Credit)'
-      //     : 'Single Column (Signed Amounts)',
     },
   ];
 
@@ -94,7 +88,12 @@ export class MaintainGfrConfigurationComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          this.reconConfigs = res?.data || [];
+          this.reconConfigs = (res?.data || []).map((item: any) => ({
+            ...item,
+            fileConfigDisplay: item.fileName
+              ? `${item.fileName}${item.fileExtension || ''} (${item.fileType || ''} - ${item.sourceType || ''})`
+              : '-',
+          }));
           this.totalRows = res?.totalElements || 0;
           this.isLoading = false;
         },
