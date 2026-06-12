@@ -77,6 +77,7 @@ export class InitiateReconComponent {
   transactionsPageIndex = 0;
   transactionsPageSize = 20;
   transactionsTotalItems = 0;
+  transactionsSearchTerm = "";
 
   private readonly fixedTableColumns: ManualMatchTableColumn[] = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -511,7 +512,11 @@ export class InitiateReconComponent {
       moduleTypeId,
       this.transactionsPageIndex,
       this.transactionsPageSize,
-      glMaintenanceId
+      glMaintenanceId,
+      undefined,
+      this.selectedSortFields,
+      this.sortDirection,
+      this.transactionsSearchTerm
     ).subscribe({
       next: (res) => {
         const entity = res?.entity || {};
@@ -524,7 +529,6 @@ export class InitiateReconComponent {
         this.transactionsTotalItems = Number(entity?.totalItems ?? this.transactions.length) || 0;
         this.transactionsPageIndex = Number(entity?.currentPage ?? this.transactionsPageIndex) || 0;
         this.hydrateColumnsFromTransactions(this.transactions);
-        this.applyTransactionSorting();
         this.restoreSelectedTransactionPairs();
         this.isLoadingTransactions = false;
       },
@@ -683,7 +687,7 @@ export class InitiateReconComponent {
     }
     this.persistSelectedColumns();
     this.rebuildSingleTableColumns();
-    this.applyTransactionSorting();
+    this.refreshTransactionsForCurrentSort();
   }
 
   onSortColumnsChange(fields: string[] | null): void {
@@ -691,11 +695,21 @@ export class InitiateReconComponent {
     const allowedSet = new Set(this.selectedTransactionColumnFields);
     const filteredIncoming = incomingFields.filter((field) => allowedSet.has(field));
     this.selectedSortFields = this.mergeSelectionOrder(this.selectedSortFields, filteredIncoming);
-    this.applyTransactionSorting();
+    this.refreshTransactionsForCurrentSort();
   }
 
   toggleSortDirection(): void {
     this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.refreshTransactionsForCurrentSort();
+  }
+
+  private refreshTransactionsForCurrentSort(): void {
+    if (this.model.action === "MATCH") {
+      this.transactionsPageIndex = 0;
+      this.fetchTransactionsForManualMatching();
+      return;
+    }
+
     this.applyTransactionSorting();
   }
 
@@ -968,6 +982,16 @@ export class InitiateReconComponent {
     }
     this.transactionsPageIndex = event?.pageNumber ?? 0;
     this.transactionsPageSize = event?.pageSize ?? this.transactionsPageSize;
+    this.fetchTransactionsForManualMatching();
+  }
+
+  onTransactionsSearch(searchTerm: string): void {
+    if (this.model.action !== "MATCH") {
+      return;
+    }
+
+    this.transactionsSearchTerm = String(searchTerm || "").trim();
+    this.transactionsPageIndex = 0;
     this.fetchTransactionsForManualMatching();
   }
 
