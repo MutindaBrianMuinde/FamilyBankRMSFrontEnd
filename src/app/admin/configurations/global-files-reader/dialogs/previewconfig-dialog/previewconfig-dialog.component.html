@@ -1,19 +1,109 @@
-<section>
-    <div class="config-card text-center">
-        <div class="mb-4">
-            <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
-        </div>
-        <h4 class="mb-3">Configuration {{action}} Successfully!</h4>
-        <p class="text-muted mb-4">Your file configuration has been created and is ready to
-            use.</p>
+<div class="relative overflow-hidden" style="width: 460px"> 
 
-        <div class="d-flex justify-content-center gap-3">
-            <button class="btn btn-primary" (click)="createNewConfig()">
-                <i class="fas fa-plus me-2"></i>Create Another
-            </button>
-            <button class="btn btn-outline-secondary" (click)="viewConfigurations()">
-                <i class="fas fa-list me-2"></i>View All Configurations
-            </button>
+  <div class="px-8 pt-8 pb-7">
+    <!-- Icon burst -->
+    <div class="flex justify-center mb-5">
+      <div class="relative">
+        <!-- Outer glow ring -->
+        <div
+          class="w-20 h-20 rounded-full bg-gradient-to-br from-[#2A5CAA]/15 to-[#00A5E4]/15 flex items-center justify-center"
+        >
+          <!-- Inner ring -->
+          <div
+            class="w-14 h-14 rounded-full bg-gradient-to-br from-[#2A5CAA] to-[#00A5E4] flex items-center justify-center shadow-lg"
+          >
+            <svg
+              class="w-7 h-7 text-white"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.5"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
         </div>
+        <!-- Decorative dots -->
+        <span
+          class="absolute top-0 right-0 w-3 h-3 rounded-full bg-[#00A5E4]/30"
+        ></span>
+        <span
+          class="absolute bottom-1 left-0 w-2 h-2 rounded-full bg-[#2A5CAA]/20"
+        ></span>
+      </div>
     </div>
-</section>
+
+    <!-- Title & subtitle -->
+    <div class="text-center mb-6">
+      <h2 class="text-[18px] font-bold text-gray-900 leading-snug">
+        Configuration {{ action }} Successfully
+      </h2>
+      <p class="text-sm text-gray-500 mt-1.5">
+        Your file configuration has been
+        {{ action === "Updated" ? "updated" : "created" }} and is ready to use.
+      </p>
+    </div>
+
+    <!-- Info strip -->
+    <div
+      class="flex items-center gap-3 bg-gradient-to-r from-[#2A5CAA]/5 to-[#00A5E4]/5 border border-[#00A5E4]/20 rounded-xl px-4 py-3 mb-7"
+    >
+      <div
+        class="w-8 h-8 rounded-lg bg-[#00A5E4]/10 flex items-center justify-center flex-shrink-0"
+      >
+        <svg
+          class="w-4 h-4 text-[#00A5E4]"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
+        </svg>
+      </div>
+      <p class="text-xs text-gray-600 leading-relaxed">
+        The configuration is now active and will be applied during the next file
+        processing run.
+      </p>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex flex-col gap-2.5">
+      <button
+        (click)="viewConfigurations()"
+        class="w-full flex items-center justify-center gap-2.5 px-5 py-3 bg-gradient-to-r from-[#2A5CAA] to-[#00A5E4] hover:from-[#1F4E8C] hover:to-[#0090CC] text-white text-sm font-semibold rounded-xl shadow-sm transition-all duration-200"
+      >
+         <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 6h16M4 10h16M4 14h16M4 18h7"
+          />
+        </svg>
+        View All Configurations
+      </button> 
+    </div>
+  </div>
+
+  <!-- Subtle bottom decoration -->
+  <div
+    class="absolute -bottom-6 -right-6 w-24 h-24 rounded-full bg-[#00A5E4]/5 pointer-events-none"
+  ></div>
+  <div
+    class="absolute -bottom-3 -right-3 w-12 h-12 rounded-full bg-[#2A5CAA]/5 pointer-events-none"
+  ></div>
+</div>
