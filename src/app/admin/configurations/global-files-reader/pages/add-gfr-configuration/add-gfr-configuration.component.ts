@@ -232,7 +232,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   showOnSuccessDialog() {
     const dialogRef = this.dialog.open(PreviewconfigDialogComponent, {
-      width: "500px",
+      width: "480px",
       disableClose: true,
       data: {
         action: this.action,
@@ -427,6 +427,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   showStep(step: number) {
     this.currentStep = step;
     if (step === 3) this.renderPreview();
+    if (step === 7) this.loading = false;
     // Don't auto-load preview - user must click Test Preview button
   }
 
@@ -3999,6 +4000,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       .set("direction", this.sortDir);
 
     this.previewLoading = true;
+    this.loading = true;
 
     this.rows = [];
     this.headers = [];
@@ -4007,10 +4009,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.currentPage = 1;
     this.pageSize = 10;
 
-    this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
       next: (res: any) => {
         this.previewLoading = false;
+        this.loading = false;
         this.previewLoaded = true;
 
         //setup previewId - this is used to fetch data from backend cache since data is not stored in a db during preview
@@ -4039,6 +4041,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         this.previewLoading = false;
+        this.loading = false;
         this.previewLoaded = false;
         this.snackBar.showErrorNotification(
           "Preview test failed: " + err?.error?.message,
@@ -4754,7 +4757,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   saveConfiguration() {
-    // this.currentStep = 4;
+    this.loading = true;
 
     const configData = this.buildConfigData();
     if (this.isEditMode && this.editingConfigId) {
@@ -5157,6 +5160,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (!this.validateStep(this.currentStep)) return;
     }
     this.currentStep = step;
+    if (step === 7) this.loading = false;
     if (step === 6) {
       // Auto-preview balances when entering step 6
       if (this.balanceConfig.enabled && this.rows.length > 0) {

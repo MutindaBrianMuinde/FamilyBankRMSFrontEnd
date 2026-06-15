@@ -204,9 +204,11 @@
             [pageSize]="transactionsPageSize"
             [pageIndex]="transactionsPageIndex"
             [totalDataCount]="transactionsTotalItems"
+            [serverSideSearch]="model.action === 'MATCH'"
             [maxVisibleActions]="1"
             [noRecordsMessage]="'No transactions found.'"
             [checkboxDisabled]="isSingleTableCheckboxDisabled"
+            (search)="onTransactionsSearch($event)"
             (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"
             (selectionToggle)="onSingleTableSelectionToggle($event)">
