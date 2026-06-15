@@ -62,8 +62,8 @@
 
           <div *appHasPermission="[permissionsReference.VIEW_FILE_CONFIGURATION]; warnUser: true">
             <label class="block text-xs font-medium text-gray-600 mb-1">Recon File*</label>
-            <mat-select formControlName="reconFileConfigId" placeholder="Select Recon File">
-              <mat-option *ngFor="let config of reconFileConfigs" [value]="config.id">
+            <mat-select formControlName="reconFileConfigId" placeholder="Select Recon File" panelClass="recon-file-panel">
+              <mat-option *ngFor="let config of reconFileConfigs" [value]="config.id" style="width: 600px">
                 {{ config.fileName }} - ({{config.glMaintenanceName}})
               </mat-option>
             </mat-select>

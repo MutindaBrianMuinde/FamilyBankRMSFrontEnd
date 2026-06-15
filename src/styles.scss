@@ -360,6 +360,7 @@ section.content .content-block {
   padding: 6px !important;                 
   background-color: #ffffff;
   border-radius: 0.5em !important;
+  min-width: 400px !important;
 }
 
 .mat-mdc-option.mdc-list-item{
@@ -421,6 +422,15 @@ section.content .content-block {
    
   color: white;
   display: none !important;
+}
+
+.recon-file-panel.mat-mdc-select-panel {
+  min-width: 570px !important;
+}
+
+.cdk-overlay-pane.recon-file-panel {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
 }
 
 .mat-mdc-select-panel .mat-option-text {
