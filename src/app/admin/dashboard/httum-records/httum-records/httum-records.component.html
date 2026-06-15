@@ -45,9 +45,9 @@
 
         <div class="bg-white rounded-xl border p-4 mb-6">
             <form [formGroup]="dateForm">
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                     <!-- Date Picker -->
-                    <div class="md:col-span-1 relative">
+                    <div class="relative">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
                         <input type="date" formControlName="date" (change)="onDateChange($event)" [max]="maxDate"
                             placeholder="Select reconciliation date" class="w-full rounded-lg border border-gray-300 bg-white 
@@ -57,7 +57,7 @@
                     </div>
 
                     <!-- Module Type -->
-                    <div class="md:col-span-1" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                    <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
                         <mat-select formControlName="moduleName" placeholder="Select Module" (change)="onModuleTypeChange($event.target.value)"
                             class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
@@ -68,7 +68,7 @@
                     </div>
 
                     <!-- Status -->
-                    <div class="md:col-span-1">
+                    <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                         <mat-select formControlName="status" placeholder="Select Status" (selectionChange)="onStatusChange($event.value)"
                             class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
