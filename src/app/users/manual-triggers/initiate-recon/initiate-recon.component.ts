@@ -76,6 +76,7 @@ export class InitiateReconComponent {
   private moduleSelectionExplicit = false;
   transactionsPageIndex = 0;
   transactionsPageSize = 20;
+  manualMatchingPageSizeOptions = [5, 10, 20, 25, 50, 100, 500];
   transactionsTotalItems = 0;
   transactionsSearchTerm = "";
 
@@ -84,12 +85,11 @@ export class InitiateReconComponent {
     { label: "#", field: "index", width: "5ch" }
   ];
   private readonly defaultSelectableColumns: ManualMatchTableColumn[] = [
-    { label: "Source", field: "source", width: "10ch" },
     { label: "RRN", field: "rrn", width: "12ch" },
-    { label: "Type", field: "tranType", width: "10ch" },
     { label: "Amount", field: "tranAmount", formatter: (row: any) => this.formatAmount(row?.tranAmount) },
-    { label: "Particulars", field: "tranParticular", width: "18ch" },
-    { label: "GL Name", field: "glName", width: "14ch" },
+    { label: "Tran Type", field: "tranType", width: "10ch" },
+    { label: "Source", field: "source", width: "10ch" },
+    { label: "Tran Particular", field: "tranParticular", width: "18ch" },
     { label: "Status", field: "status", type: "badge", width: "10ch" },
   ];
   singleTableColumns = [...this.fixedTableColumns, ...this.defaultSelectableColumns];
@@ -97,10 +97,12 @@ export class InitiateReconComponent {
   selectedTransactionColumnFields: string[] = this.defaultSelectableColumns.map((column) => column.field);
   columnFilterCtrl = new FormControl('');
   filteredAvailableTransactionColumns: ManualMatchTableColumn[] = [];
-  selectedSortFields: string[] = [];
-  sortDirection: 'asc' | 'desc' = 'asc';
+  private readonly defaultSortFields = ["tranAmount", "rrn"];
+  selectedSortFields: string[] = [...this.defaultSortFields];
+  sortDirection: 'asc' | 'desc' = 'desc';
   loadingTransactionColumns = false;
   private readonly manualMatchingColumnsStorageKey = "manualMatchingSelectedColumns";
+  private readonly manualMatchingPreferencesStorageKey = "manualMatchingTablePreferences";
   singleTableActions = [
     {
       label: "View",
@@ -167,6 +169,7 @@ export class InitiateReconComponent {
         if (!moduleTypeId) {
           return;
         }
+        this.initializeSelectedColumns();
         if (this.model.action === "MATCH" && this.moduleSelectionExplicit) {
           this.prepopulateReconDateForMatch();
         }
@@ -541,7 +544,11 @@ export class InitiateReconComponent {
   fetchTransactionsForManualUnmatching(): void {
     this.isLoadingTransactions = true;
     this.transactionsTotalItems = 0;
-    this.reconService.getTransactionPairs(0, 200).subscribe({
+    const moduleTypeId = this.step1Form.value.moduleTypeId;
+    const transactionDate = this.getSelectedTransactionDate();
+    const formattedDate = transactionDate ? this.toDateInputValue(transactionDate) : null;
+
+    this.reconService.getTransactionPairs(0, 200, formattedDate, moduleTypeId).subscribe({
       next: (res: any) => {
         const content = res?.entity?.content || [];
         const flattened: any[] = [];
@@ -695,11 +702,13 @@ export class InitiateReconComponent {
     const allowedSet = new Set(this.selectedTransactionColumnFields);
     const filteredIncoming = incomingFields.filter((field) => allowedSet.has(field));
     this.selectedSortFields = this.mergeSelectionOrder(this.selectedSortFields, filteredIncoming);
+    this.persistManualMatchingPreferences();
     this.refreshTransactionsForCurrentSort();
   }
 
   toggleSortDirection(): void {
     this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.persistManualMatchingPreferences();
     this.refreshTransactionsForCurrentSort();
   }
 
@@ -741,23 +750,42 @@ export class InitiateReconComponent {
   }
 
   private initializeSelectedColumns(): void {
-    const saved = localStorage.getItem(this.manualMatchingColumnsStorageKey);
-    const savedFields = saved ? this.parseSavedColumnFields(saved) : [];
+    if (this.availableTransactionColumns.length === 0) {
+      return;
+    }
+
     const availableFields = new Set(this.availableTransactionColumns.map((column) => column.field));
+    const preferences = this.getManualMatchingPreferencesForCurrentModule();
+    const savedFields = preferences?.columns || this.getLegacySavedColumnFields();
     const filteredSaved = savedFields.filter((field) => availableFields.has(field));
+    const defaultFields = this.defaultSelectableColumns
+      .map((column) => column.field)
+      .filter((field) => availableFields.has(field));
 
     this.selectedTransactionColumnFields = filteredSaved.length > 0
       ? filteredSaved
-      : this.defaultSelectableColumns
-          .map((column) => column.field)
-          .filter((field) => availableFields.has(field));
+      : defaultFields;
 
     if (this.selectedTransactionColumnFields.length === 0 && this.availableTransactionColumns.length > 0) {
       this.selectedTransactionColumnFields = [this.availableTransactionColumns[0].field];
     }
+
+    const selectedSet = new Set(this.selectedTransactionColumnFields);
+    const savedSortFields = preferences?.sortFields || [];
+    const filteredSavedSort = savedSortFields.filter((field) => selectedSet.has(field));
+    const defaultSort = this.defaultSortFields.filter((field) => selectedSet.has(field));
+
+    this.selectedSortFields = filteredSavedSort.length > 0
+      ? filteredSavedSort
+      : defaultSort;
+
     if (this.selectedSortFields.length === 0 && this.selectedTransactionColumnFields.length > 0) {
       this.selectedSortFields = [this.selectedTransactionColumnFields[0]];
     }
+
+    this.sortDirection = preferences?.sortDirection === 'asc' || preferences?.sortDirection === 'desc'
+      ? preferences.sortDirection
+      : 'desc';
 
     this.applyColumnFilter(this.columnFilterCtrl.value);
     this.rebuildSingleTableColumns();
@@ -772,8 +800,62 @@ export class InitiateReconComponent {
     }
   }
 
+  private getLegacySavedColumnFields(): string[] {
+    const saved = localStorage.getItem(this.manualMatchingColumnsStorageKey);
+    return saved ? this.parseSavedColumnFields(saved) : [];
+  }
+
+  private getManualMatchingPreferencesForCurrentModule(): { columns: string[]; sortFields: string[]; sortDirection: 'asc' | 'desc' } | null {
+    const moduleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!moduleTypeId) {
+      return null;
+    }
+
+    try {
+      const allPreferences = JSON.parse(localStorage.getItem(this.manualMatchingPreferencesStorageKey) || '{}');
+      const preference = allPreferences?.[String(moduleTypeId)];
+      if (!preference || typeof preference !== 'object') {
+        return null;
+      }
+
+      return {
+        columns: Array.isArray(preference.columns) ? preference.columns.map((item: unknown) => String(item)) : [],
+        sortFields: Array.isArray(preference.sortFields) ? preference.sortFields.map((item: unknown) => String(item)) : [],
+        sortDirection: preference.sortDirection === 'asc' ? 'asc' : 'desc',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private persistManualMatchingPreferences(): void {
+    const moduleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!moduleTypeId) {
+      return;
+    }
+
+    try {
+      const allPreferences = JSON.parse(localStorage.getItem(this.manualMatchingPreferencesStorageKey) || '{}');
+      allPreferences[String(moduleTypeId)] = {
+        columns: this.selectedTransactionColumnFields,
+        sortFields: this.selectedSortFields,
+        sortDirection: this.sortDirection,
+      };
+      localStorage.setItem(this.manualMatchingPreferencesStorageKey, JSON.stringify(allPreferences));
+    } catch {
+      localStorage.setItem(this.manualMatchingPreferencesStorageKey, JSON.stringify({
+        [String(moduleTypeId)]: {
+          columns: this.selectedTransactionColumnFields,
+          sortFields: this.selectedSortFields,
+          sortDirection: this.sortDirection,
+        }
+      }));
+    }
+  }
+
   private persistSelectedColumns(): void {
     localStorage.setItem(this.manualMatchingColumnsStorageKey, JSON.stringify(this.selectedTransactionColumnFields));
+    this.persistManualMatchingPreferences();
   }
 
   private rebuildSingleTableColumns(): void {
@@ -1413,9 +1495,11 @@ export class InitiateReconComponent {
   }
 
   private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
-  const filterValue = typeof value === 'string'
-    ? value.toLowerCase()
-    : (value?.name || '').toLowerCase();
+    if (value && typeof value === 'object') {
+      return this.moduleTypes;
+    }
+
+    const filterValue = typeof value === 'string' ? value.toLowerCase() : '';
   
     return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
   }
@@ -1436,8 +1520,9 @@ export class InitiateReconComponent {
     this.moduleSelectionExplicit = true;
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
-      moduleTypeSearch: this.displayModuleType(moduleType)
+      moduleTypeSearch: moduleType
     });
+    this.initializeSelectedColumns();
     this.onLookupContextChanged();
     this.prepopulateReconDateForMatch();
   }

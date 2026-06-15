@@ -450,12 +450,22 @@ export class ServiceService {
     });
   }
 
-  getTransactionPairs(page: number = 0, size: number = 20): Observable<any> {
+  getTransactionPairs(page: number = 0, size: number = 20, date?: string | null, moduleTypeId?: number | null): Observable<any> {
+    const params: any = {
+      page: page.toString(),
+      size: size.toString()
+    };
+
+    if (date) {
+      params.date = date;
+    }
+
+    if (moduleTypeId != null) {
+      params.moduleTypeId = moduleTypeId.toString();
+    }
+
     return this._http.get(`${environment.baseUrl}/api/v1/manual-execution/transactions/pairs`, {
-      params: {
-        page: page.toString(),
-        size: size.toString()
-      }
+      params
     });
   }
 
@@ -553,13 +563,17 @@ export class ServiceService {
   }
 
 
-  fetchPendingManualExecutions(page = 0, size = 200): Observable<any> {
+  fetchPendingManualExecutions(page = 0, size = 200, moduleTypeId?: number | null): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('manualMatchStatus', 'PENDING')
       .set('page', page.toString())
       .set('size', size.toString());
+
+    if (moduleTypeId != null) {
+      params = params.set('moduleTypeId', moduleTypeId.toString());
+    }
 
     return this._http.get<any>(API_URL, { params });
   }
@@ -569,24 +583,32 @@ export class ServiceService {
     return this._http.get<any>(API_URL);
   }
 
-  fetchActiveManualRequests(page = 0, size = 200): Observable<any> {
+  fetchActiveManualRequests(page = 0, size = 200, moduleTypeId?: number | null): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('manualMatchStatus', 'APPROVED')
       .set('page', page.toString())
       .set('size', size.toString());
 
+    if (moduleTypeId != null) {
+      params = params.set('moduleTypeId', moduleTypeId.toString());
+    }
+
     return this._http.get<any>(API_URL, { params });
   }
 
-  fetchRejectedManualRequests(page = 0, size = 200): Observable<any> {
+  fetchRejectedManualRequests(page = 0, size = 200, moduleTypeId?: number | null): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('manualMatchStatus', 'REJECTED')
       .set('page', page.toString())
       .set('size', size.toString());
+
+    if (moduleTypeId != null) {
+      params = params.set('moduleTypeId', moduleTypeId.toString());
+    }
 
     return this._http.get<any>(API_URL, { params });
   }
