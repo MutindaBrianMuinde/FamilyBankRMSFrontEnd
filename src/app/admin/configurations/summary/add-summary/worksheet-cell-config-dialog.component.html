@@ -53,6 +53,14 @@
                 </mat-option>
             </mat-select>
             <p class="text-[11px] text-gray-500 mt-1">Select one or more sections to render as one combined section.</p>
+            <label class="mt-3 flex items-center gap-2 text-xs font-medium text-gray-600">
+                <input
+                    type="checkbox"
+                    [(ngModel)]="sortByTranAmount"
+                    class="rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]"
+                >
+                Sort by `tranAmount` descending
+            </label>
         </div>
 
         <div *ngIf="kind === 'formula'">
