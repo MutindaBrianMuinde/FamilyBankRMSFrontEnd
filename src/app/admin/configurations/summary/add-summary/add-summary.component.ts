@@ -42,6 +42,7 @@ const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'status', label: 'Status' },
     { field: 'tranType', label: 'Type' },
     { field: 'tranAmount', label: 'Amount' },
+    { field: 'absoluteValue', label: 'Absolute Value' },
     { field: 'totalAmount', label: 'Total Amount' },
     { field: 'commissionAmount', label: 'Commission' },
     { field: 'feeAmount', label: 'Fee' },
@@ -2226,8 +2227,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     ? withGlNumber
                     : [...withGlNumber, { field: 'glCurrency', label: 'GL Currency' }];
 
-                if (withGlCurrency.length > 0) {
-                    this.availableStatusColumnOptions = withGlCurrency;
+                const withAbsoluteValue = withGlCurrency.some((option) => option.field === 'absoluteValue')
+                    ? withGlCurrency
+                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Absolute Value' }];
+
+                if (withAbsoluteValue.length > 0) {
+                    this.availableStatusColumnOptions = withAbsoluteValue;
                 }
             },
             error: () => {
