@@ -38,6 +38,14 @@ interface ManualMatchTableColumn {
   formatter?: (row: any) => string;
 }
 
+interface GlSelectionState {
+  selectedIds: number[];
+  pairedSelections: Array<{ leftId: number; rightId: number }>;
+  pendingSelectionId: number | null;
+  netAmount: number;
+  withinTolerance: boolean | null;
+}
+
 @Component({
   selector: "app-initiate-recon",
   standalone: false,
@@ -65,6 +73,7 @@ export class InitiateReconComponent {
   pendingSingleSelection: any = null;
   pairedSingleSelections = new Map<number, number>();
   unmatchPairLookup = new Map<number, number>();
+  private glSelectionState = new Map<string, GlSelectionState>();
   private suppressSingleTableSelectionChange = false;
   viewedTransaction: any = null;
   manualManyToManyNetAmount = 0;
@@ -649,8 +658,9 @@ export class InitiateReconComponent {
       return;
     }
 
+    this.saveCurrentGlSelectionState();
     this.selectedGlTabId = glMaintenanceId;
-    this.clearCurrentSelectionState();
+    this.resetVisibleSelectionState();
     this.fetchTransactionsForManualMatching();
   }
 
@@ -1000,15 +1010,17 @@ export class InitiateReconComponent {
   private restoreSelectedTransactionPairs(): void {
     this.pairedSingleSelections.clear();
     this.pendingSingleSelection = null;
+    const currentState = this.getCurrentGlSelectionState();
 
     if (this.isManyToManyManualEnabled()) {
-      const selectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      const selectedIds = new Set<number>(currentState?.selectedIds || []);
       this.transactions = this.transactions.map((tx) => ({
         ...tx,
         selected: selectedIds.has(tx.id),
       }));
       this.singleTableSelectionInstruction = "";
-      this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
+      this.manualManyToManyNetAmount = currentState?.netAmount ?? 0;
+      this.manualManyToManyWithinTolerance = currentState?.withinTolerance ?? null;
       this.suppressSingleTableSelectionChange = true;
       setTimeout(() => {
         this.transactionsTable?.syncSelectionState();
@@ -1017,7 +1029,7 @@ export class InitiateReconComponent {
       return;
     }
 
-    if (!Array.isArray(this.model.transactionIds) || this.model.transactionIds.length === 0) {
+    if (!currentState || (currentState.pairedSelections.length === 0 && currentState.pendingSelectionId == null)) {
       this.singleTableSelectionInstruction = "";
       this.suppressSingleTableSelectionChange = true;
       setTimeout(() => {
@@ -1027,9 +1039,9 @@ export class InitiateReconComponent {
       return;
     }
 
-    for (let i = 0; i < this.model.transactionIds.length; i += 2) {
-      const leftId = this.model.transactionIds[i];
-      const rightId = this.model.transactionIds[i + 1];
+    for (const pair of currentState.pairedSelections) {
+      const leftId = pair.leftId;
+      const rightId = pair.rightId;
       if (leftId != null && rightId != null) {
         this.pairedSingleSelections.set(leftId, rightId);
       }
@@ -1037,8 +1049,12 @@ export class InitiateReconComponent {
 
     this.transactions = this.transactions.map((tx) => ({
       ...tx,
-      selected: this.isAlreadyPaired(tx.id),
+      selected: this.isAlreadyPaired(tx.id) || tx.id === currentState.pendingSelectionId,
     }));
+
+    if (currentState.pendingSelectionId != null) {
+      this.pendingSingleSelection = this.transactions.find((tx) => tx.id === currentState.pendingSelectionId) || null;
+    }
 
     this.updateSingleTableInstruction();
     this.suppressSingleTableSelectionChange = true;
@@ -1055,6 +1071,7 @@ export class InitiateReconComponent {
     this.glTabs = [];
     this.selectedGlTabId = null;
     this.unmatchPairLookup.clear();
+    this.glSelectionState.clear();
     this.clearCurrentSelectionState();
   }
 
@@ -1078,14 +1095,19 @@ export class InitiateReconComponent {
   }
 
   private clearCurrentSelectionState(): void {
+    this.glSelectionState.clear();
+    this.resetVisibleSelectionState();
+    this.model.transactionIds = [];
+    this.model.transactions = "";
+  }
+
+  private resetVisibleSelectionState(): void {
     this.pendingSingleSelection = null;
     this.pairedSingleSelections.clear();
     this.singleTableSelectionInstruction = "";
     this.manualManyToManyNetAmount = 0;
     this.manualManyToManyWithinTolerance = null;
     this.viewedTransaction = null;
-    this.model.transactionIds = [];
-    this.model.transactions = "";
   }
 
   isSingleTableCheckboxDisabled = (row: any): boolean => {
@@ -1278,7 +1300,8 @@ export class InitiateReconComponent {
 
     if (this.isManyToManyManualEnabled()) {
       const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
-      const mergedSelectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      const currentState = this.ensureCurrentGlSelectionState();
+      const mergedSelectedIds = new Set<number>(currentState.selectedIds);
       currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
       selectedIdsOnPage.forEach((id) => mergedSelectedIds.add(id));
 
@@ -1290,9 +1313,13 @@ export class InitiateReconComponent {
       this.pairedSingleSelections.clear();
       this.singleTableSelectionInstruction = "";
 
-      this.model.transactionIds = Array.from(mergedSelectedIds);
-      this.model.transactions = this.model.transactionIds.join(", ");
+      currentState.selectedIds = Array.from(mergedSelectedIds);
+      currentState.pairedSelections = [];
+      currentState.pendingSelectionId = null;
       this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
+      currentState.netAmount = this.manualManyToManyNetAmount;
+      currentState.withinTolerance = this.manualManyToManyWithinTolerance;
+      this.rebuildSelectionModel();
       return;
     }
 
@@ -1338,21 +1365,90 @@ export class InitiateReconComponent {
   }
 
   private syncSelectedTransactions(): void {
-    const pairedIds: number[] = [];
-    const displayStrings: string[] = [];
-
-    for (const [sourceId, destinationId] of this.pairedSingleSelections.entries()) {
-      pairedIds.push(sourceId, destinationId);
-      displayStrings.push(`${sourceId}-${destinationId}`);
-    }
-
-    this.model.transactionIds = pairedIds;
-    this.model.transactions = displayStrings.join(", ");
+    this.saveCurrentGlSelectionState();
+    this.rebuildSelectionModel();
     this.suppressSingleTableSelectionChange = true;
     setTimeout(() => {
       this.transactionsTable?.syncSelectionState();
       this.suppressSingleTableSelectionChange = false;
     });
+  }
+
+  private getCurrentSelectionStateKey(): string {
+    return this.selectedGlTabId != null ? `gl:${this.selectedGlTabId}` : "__module__";
+  }
+
+  private getCurrentGlSelectionState(): GlSelectionState | null {
+    return this.glSelectionState.get(this.getCurrentSelectionStateKey()) || null;
+  }
+
+  private ensureCurrentGlSelectionState(): GlSelectionState {
+    const key = this.getCurrentSelectionStateKey();
+    const existing = this.glSelectionState.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const created: GlSelectionState = {
+      selectedIds: [],
+      pairedSelections: [],
+      pendingSelectionId: null,
+      netAmount: 0,
+      withinTolerance: null,
+    };
+    this.glSelectionState.set(key, created);
+    return created;
+  }
+
+  private saveCurrentGlSelectionState(): void {
+    const state = this.ensureCurrentGlSelectionState();
+    state.pendingSelectionId = this.pendingSingleSelection?.id ?? null;
+    state.netAmount = this.manualManyToManyNetAmount;
+    state.withinTolerance = this.manualManyToManyWithinTolerance;
+
+    if (this.isManyToManyManualEnabled()) {
+      const currentPageIds = new Set(this.transactions.map((tx) => tx.id));
+      const mergedSelectedIds = new Set<number>(state.selectedIds);
+      currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
+      this.transactions
+        .filter((tx) => tx.selected)
+        .map((tx) => tx.id)
+        .filter((id) => id != null)
+        .forEach((id) => mergedSelectedIds.add(id));
+      state.selectedIds = Array.from(mergedSelectedIds);
+      state.pairedSelections = [];
+      return;
+    }
+
+    state.pairedSelections = Array.from(this.pairedSingleSelections.entries()).map(([leftId, rightId]) => ({
+      leftId,
+      rightId,
+    }));
+    state.selectedIds = state.pairedSelections.flatMap((pair) => [pair.leftId, pair.rightId]);
+    if (state.pendingSelectionId != null && !state.selectedIds.includes(state.pendingSelectionId)) {
+      state.selectedIds.push(state.pendingSelectionId);
+    }
+  }
+
+  private rebuildSelectionModel(): void {
+    const transactionIds: number[] = [];
+    const displayValues: string[] = [];
+
+    for (const state of this.glSelectionState.values()) {
+      if (this.isManyToManyManualEnabled()) {
+        transactionIds.push(...state.selectedIds);
+        displayValues.push(...state.selectedIds.map((id) => String(id)));
+        continue;
+      }
+
+      for (const pair of state.pairedSelections) {
+        transactionIds.push(pair.leftId, pair.rightId);
+        displayValues.push(`${pair.leftId}-${pair.rightId}`);
+      }
+    }
+
+    this.model.transactionIds = transactionIds;
+    this.model.transactions = displayValues.join(", ");
   }
 
   private isAlreadyPaired(transactionId: number): boolean {

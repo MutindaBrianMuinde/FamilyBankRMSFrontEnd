@@ -2699,6 +2699,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
     }
 
+    private getAllWorksheetOutputCells(): WorksheetCell[] {
+        this.persistActiveWorksheetSheet();
+        return this.worksheetSheets
+            .flatMap((sheet) => Object.values(sheet.cells || {}))
+            .filter((cell) => !!cell.outputName)
+            .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+    }
+
     selectCell(address: string): void {
         this.selectedCellAddress = this.normalizeWorksheetAddress(address);
         this.syncSelectedCellEditor();
@@ -3420,27 +3428,35 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private refreshCalculationsFromWorksheet(): void {
         const nextCalculations: CalculationStep[] = [];
-        for (const cell of this.worksheetOutputCells) {
-            const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>());
-            if (calculation) {
-                nextCalculations.push(calculation);
+        this.persistActiveWorksheetSheet();
+        for (const sheet of this.worksheetSheets) {
+            const sheetCells = this.cloneWorksheetCells(sheet.cells);
+            const outputCells = Object.values(sheetCells)
+                .filter((cell) => !!cell.outputName)
+                .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+
+            for (const cell of outputCells) {
+                const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>(), sheetCells);
+                if (calculation) {
+                    nextCalculations.push(calculation);
+                }
             }
         }
         this.calculations = nextCalculations;
     }
 
-    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>): CalculationStep | null {
-        const expression = this.expressionFromCell(address, path);
+    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationStep | null {
+        const expression = this.expressionFromCell(address, path, cells);
         if (!expression) return null;
         return { computed_name: outputName, expression };
     }
 
-    private expressionFromCell(address: string, path: Set<string>): CalculationGroupNode | null {
+    private expressionFromCell(address: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationGroupNode | null {
         if (path.has(address)) {
             throw new Error(`Circular reference detected at ${address}`);
         }
 
-        const cell = this.getWorksheetCell(address);
+        const cell = this.getWorksheetCellFromMap(cells, address);
         if (cell.kind === 'source' && cell.source) {
             return this.createGroupNode([this.createSourceNode(cell.source)]);
         }
@@ -3452,13 +3468,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'formula' && cell.formula) {
             const nextPath = new Set(path);
             nextPath.add(address);
-            return this.parseFormulaToExpression(cell.formula, nextPath);
+            return this.parseFormulaToExpression(cell.formula, nextPath, cells);
         }
 
         return null;
     }
 
-    private parseFormulaToExpression(formula: string, path: Set<string>): CalculationGroupNode {
+    private getWorksheetCellFromMap(cells: Record<string, WorksheetCell>, address: string): WorksheetCell {
+        return cells[address] || this.createEmptyWorksheetCell(address);
+    }
+
+    private parseFormulaToExpression(formula: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationGroupNode {
         const tokens = this.tokenizeFormula(formula);
         let index = 0;
 
@@ -3518,7 +3538,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             }
 
             if (/^[A-Z]+\d+$/.test(token)) {
-                const refCell = this.getWorksheetCell(token);
+                const refCell = this.getWorksheetCellFromMap(cells, token);
                 if (refCell.kind === 'empty') {
                     throw new Error(`Cell ${token} is empty`);
                 }
@@ -3527,7 +3547,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     return this.createGroupNode([this.createSourceNode(refCell.outputName)]);
                 }
 
-                const referencedExpression = this.expressionFromCell(token, path);
+                const referencedExpression = this.expressionFromCell(token, path, cells);
                 if (!referencedExpression) {
                     throw new Error(`Cell ${token} cannot be resolved`);
                 }
@@ -3718,7 +3738,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private findOutputCellAddress(outputName: string): string | null {
-        const match = Object.values(this.worksheetCells).find((cell) => cell.outputName === outputName);
+        this.persistActiveWorksheetSheet();
+        const normalizedOutputName = this.normalizeOutputNameKey(outputName);
+        const match = this.worksheetSheets
+            .flatMap((sheet) => Object.values(sheet.cells || {}))
+            .find((cell) => this.normalizeOutputNameKey(cell.outputName || '') === normalizedOutputName);
         return match?.address || null;
     }
 
