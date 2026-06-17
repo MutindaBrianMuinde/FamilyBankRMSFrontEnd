@@ -38,6 +38,14 @@ interface ManualMatchTableColumn {
   formatter?: (row: any) => string;
 }
 
+interface GlSelectionState {
+  selectedIds: number[];
+  pairedSelections: Array<{ leftId: number; rightId: number }>;
+  pendingSelectionId: number | null;
+  netAmount: number;
+  withinTolerance: boolean | null;
+}
+
 @Component({
   selector: "app-initiate-recon",
   standalone: false,
@@ -65,6 +73,7 @@ export class InitiateReconComponent {
   pendingSingleSelection: any = null;
   pairedSingleSelections = new Map<number, number>();
   unmatchPairLookup = new Map<number, number>();
+  private glSelectionState = new Map<string, GlSelectionState>();
   private suppressSingleTableSelectionChange = false;
   viewedTransaction: any = null;
   manualManyToManyNetAmount = 0;
@@ -76,6 +85,7 @@ export class InitiateReconComponent {
   private moduleSelectionExplicit = false;
   transactionsPageIndex = 0;
   transactionsPageSize = 20;
+  manualMatchingPageSizeOptions = [5, 10, 20, 25, 50, 100, 500];
   transactionsTotalItems = 0;
   transactionsSearchTerm = "";
 
@@ -84,12 +94,11 @@ export class InitiateReconComponent {
     { label: "#", field: "index", width: "5ch" }
   ];
   private readonly defaultSelectableColumns: ManualMatchTableColumn[] = [
-    { label: "Source", field: "source", width: "10ch" },
     { label: "RRN", field: "rrn", width: "12ch" },
-    { label: "Type", field: "tranType", width: "10ch" },
     { label: "Amount", field: "tranAmount", formatter: (row: any) => this.formatAmount(row?.tranAmount) },
-    { label: "Particulars", field: "tranParticular", width: "18ch" },
-    { label: "GL Name", field: "glName", width: "14ch" },
+    { label: "Tran Type", field: "tranType", width: "10ch" },
+    { label: "Source", field: "source", width: "10ch" },
+    { label: "Tran Particular", field: "tranParticular", width: "18ch" },
     { label: "Status", field: "status", type: "badge", width: "10ch" },
   ];
   singleTableColumns = [...this.fixedTableColumns, ...this.defaultSelectableColumns];
@@ -97,10 +106,12 @@ export class InitiateReconComponent {
   selectedTransactionColumnFields: string[] = this.defaultSelectableColumns.map((column) => column.field);
   columnFilterCtrl = new FormControl('');
   filteredAvailableTransactionColumns: ManualMatchTableColumn[] = [];
-  selectedSortFields: string[] = [];
-  sortDirection: 'asc' | 'desc' = 'asc';
+  private readonly defaultSortFields = ["tranAmount", "rrn"];
+  selectedSortFields: string[] = [...this.defaultSortFields];
+  sortDirection: 'asc' | 'desc' = 'desc';
   loadingTransactionColumns = false;
   private readonly manualMatchingColumnsStorageKey = "manualMatchingSelectedColumns";
+  private readonly manualMatchingPreferencesStorageKey = "manualMatchingTablePreferences";
   singleTableActions = [
     {
       label: "View",
@@ -167,6 +178,7 @@ export class InitiateReconComponent {
         if (!moduleTypeId) {
           return;
         }
+        this.initializeSelectedColumns();
         if (this.model.action === "MATCH" && this.moduleSelectionExplicit) {
           this.prepopulateReconDateForMatch();
         }
@@ -541,7 +553,11 @@ export class InitiateReconComponent {
   fetchTransactionsForManualUnmatching(): void {
     this.isLoadingTransactions = true;
     this.transactionsTotalItems = 0;
-    this.reconService.getTransactionPairs(0, 200).subscribe({
+    const moduleTypeId = this.step1Form.value.moduleTypeId;
+    const transactionDate = this.getSelectedTransactionDate();
+    const formattedDate = transactionDate ? this.toDateInputValue(transactionDate) : null;
+
+    this.reconService.getTransactionPairs(0, 200, formattedDate, moduleTypeId).subscribe({
       next: (res: any) => {
         const content = res?.entity?.content || [];
         const flattened: any[] = [];
@@ -642,8 +658,9 @@ export class InitiateReconComponent {
       return;
     }
 
+    this.saveCurrentGlSelectionState();
     this.selectedGlTabId = glMaintenanceId;
-    this.clearCurrentSelectionState();
+    this.resetVisibleSelectionState();
     this.fetchTransactionsForManualMatching();
   }
 
@@ -695,11 +712,13 @@ export class InitiateReconComponent {
     const allowedSet = new Set(this.selectedTransactionColumnFields);
     const filteredIncoming = incomingFields.filter((field) => allowedSet.has(field));
     this.selectedSortFields = this.mergeSelectionOrder(this.selectedSortFields, filteredIncoming);
+    this.persistManualMatchingPreferences();
     this.refreshTransactionsForCurrentSort();
   }
 
   toggleSortDirection(): void {
     this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.persistManualMatchingPreferences();
     this.refreshTransactionsForCurrentSort();
   }
 
@@ -741,23 +760,42 @@ export class InitiateReconComponent {
   }
 
   private initializeSelectedColumns(): void {
-    const saved = localStorage.getItem(this.manualMatchingColumnsStorageKey);
-    const savedFields = saved ? this.parseSavedColumnFields(saved) : [];
+    if (this.availableTransactionColumns.length === 0) {
+      return;
+    }
+
     const availableFields = new Set(this.availableTransactionColumns.map((column) => column.field));
+    const preferences = this.getManualMatchingPreferencesForCurrentModule();
+    const savedFields = preferences?.columns || this.getLegacySavedColumnFields();
     const filteredSaved = savedFields.filter((field) => availableFields.has(field));
+    const defaultFields = this.defaultSelectableColumns
+      .map((column) => column.field)
+      .filter((field) => availableFields.has(field));
 
     this.selectedTransactionColumnFields = filteredSaved.length > 0
       ? filteredSaved
-      : this.defaultSelectableColumns
-          .map((column) => column.field)
-          .filter((field) => availableFields.has(field));
+      : defaultFields;
 
     if (this.selectedTransactionColumnFields.length === 0 && this.availableTransactionColumns.length > 0) {
       this.selectedTransactionColumnFields = [this.availableTransactionColumns[0].field];
     }
+
+    const selectedSet = new Set(this.selectedTransactionColumnFields);
+    const savedSortFields = preferences?.sortFields || [];
+    const filteredSavedSort = savedSortFields.filter((field) => selectedSet.has(field));
+    const defaultSort = this.defaultSortFields.filter((field) => selectedSet.has(field));
+
+    this.selectedSortFields = filteredSavedSort.length > 0
+      ? filteredSavedSort
+      : defaultSort;
+
     if (this.selectedSortFields.length === 0 && this.selectedTransactionColumnFields.length > 0) {
       this.selectedSortFields = [this.selectedTransactionColumnFields[0]];
     }
+
+    this.sortDirection = preferences?.sortDirection === 'asc' || preferences?.sortDirection === 'desc'
+      ? preferences.sortDirection
+      : 'desc';
 
     this.applyColumnFilter(this.columnFilterCtrl.value);
     this.rebuildSingleTableColumns();
@@ -772,8 +810,62 @@ export class InitiateReconComponent {
     }
   }
 
+  private getLegacySavedColumnFields(): string[] {
+    const saved = localStorage.getItem(this.manualMatchingColumnsStorageKey);
+    return saved ? this.parseSavedColumnFields(saved) : [];
+  }
+
+  private getManualMatchingPreferencesForCurrentModule(): { columns: string[]; sortFields: string[]; sortDirection: 'asc' | 'desc' } | null {
+    const moduleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!moduleTypeId) {
+      return null;
+    }
+
+    try {
+      const allPreferences = JSON.parse(localStorage.getItem(this.manualMatchingPreferencesStorageKey) || '{}');
+      const preference = allPreferences?.[String(moduleTypeId)];
+      if (!preference || typeof preference !== 'object') {
+        return null;
+      }
+
+      return {
+        columns: Array.isArray(preference.columns) ? preference.columns.map((item: unknown) => String(item)) : [],
+        sortFields: Array.isArray(preference.sortFields) ? preference.sortFields.map((item: unknown) => String(item)) : [],
+        sortDirection: preference.sortDirection === 'asc' ? 'asc' : 'desc',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private persistManualMatchingPreferences(): void {
+    const moduleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!moduleTypeId) {
+      return;
+    }
+
+    try {
+      const allPreferences = JSON.parse(localStorage.getItem(this.manualMatchingPreferencesStorageKey) || '{}');
+      allPreferences[String(moduleTypeId)] = {
+        columns: this.selectedTransactionColumnFields,
+        sortFields: this.selectedSortFields,
+        sortDirection: this.sortDirection,
+      };
+      localStorage.setItem(this.manualMatchingPreferencesStorageKey, JSON.stringify(allPreferences));
+    } catch {
+      localStorage.setItem(this.manualMatchingPreferencesStorageKey, JSON.stringify({
+        [String(moduleTypeId)]: {
+          columns: this.selectedTransactionColumnFields,
+          sortFields: this.selectedSortFields,
+          sortDirection: this.sortDirection,
+        }
+      }));
+    }
+  }
+
   private persistSelectedColumns(): void {
     localStorage.setItem(this.manualMatchingColumnsStorageKey, JSON.stringify(this.selectedTransactionColumnFields));
+    this.persistManualMatchingPreferences();
   }
 
   private rebuildSingleTableColumns(): void {
@@ -918,15 +1010,17 @@ export class InitiateReconComponent {
   private restoreSelectedTransactionPairs(): void {
     this.pairedSingleSelections.clear();
     this.pendingSingleSelection = null;
+    const currentState = this.getCurrentGlSelectionState();
 
     if (this.isManyToManyManualEnabled()) {
-      const selectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      const selectedIds = new Set<number>(currentState?.selectedIds || []);
       this.transactions = this.transactions.map((tx) => ({
         ...tx,
         selected: selectedIds.has(tx.id),
       }));
       this.singleTableSelectionInstruction = "";
-      this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
+      this.manualManyToManyNetAmount = currentState?.netAmount ?? 0;
+      this.manualManyToManyWithinTolerance = currentState?.withinTolerance ?? null;
       this.suppressSingleTableSelectionChange = true;
       setTimeout(() => {
         this.transactionsTable?.syncSelectionState();
@@ -935,7 +1029,7 @@ export class InitiateReconComponent {
       return;
     }
 
-    if (!Array.isArray(this.model.transactionIds) || this.model.transactionIds.length === 0) {
+    if (!currentState || (currentState.pairedSelections.length === 0 && currentState.pendingSelectionId == null)) {
       this.singleTableSelectionInstruction = "";
       this.suppressSingleTableSelectionChange = true;
       setTimeout(() => {
@@ -945,9 +1039,9 @@ export class InitiateReconComponent {
       return;
     }
 
-    for (let i = 0; i < this.model.transactionIds.length; i += 2) {
-      const leftId = this.model.transactionIds[i];
-      const rightId = this.model.transactionIds[i + 1];
+    for (const pair of currentState.pairedSelections) {
+      const leftId = pair.leftId;
+      const rightId = pair.rightId;
       if (leftId != null && rightId != null) {
         this.pairedSingleSelections.set(leftId, rightId);
       }
@@ -955,8 +1049,12 @@ export class InitiateReconComponent {
 
     this.transactions = this.transactions.map((tx) => ({
       ...tx,
-      selected: this.isAlreadyPaired(tx.id),
+      selected: this.isAlreadyPaired(tx.id) || tx.id === currentState.pendingSelectionId,
     }));
+
+    if (currentState.pendingSelectionId != null) {
+      this.pendingSingleSelection = this.transactions.find((tx) => tx.id === currentState.pendingSelectionId) || null;
+    }
 
     this.updateSingleTableInstruction();
     this.suppressSingleTableSelectionChange = true;
@@ -973,6 +1071,7 @@ export class InitiateReconComponent {
     this.glTabs = [];
     this.selectedGlTabId = null;
     this.unmatchPairLookup.clear();
+    this.glSelectionState.clear();
     this.clearCurrentSelectionState();
   }
 
@@ -996,14 +1095,19 @@ export class InitiateReconComponent {
   }
 
   private clearCurrentSelectionState(): void {
+    this.glSelectionState.clear();
+    this.resetVisibleSelectionState();
+    this.model.transactionIds = [];
+    this.model.transactions = "";
+  }
+
+  private resetVisibleSelectionState(): void {
     this.pendingSingleSelection = null;
     this.pairedSingleSelections.clear();
     this.singleTableSelectionInstruction = "";
     this.manualManyToManyNetAmount = 0;
     this.manualManyToManyWithinTolerance = null;
     this.viewedTransaction = null;
-    this.model.transactionIds = [];
-    this.model.transactions = "";
   }
 
   isSingleTableCheckboxDisabled = (row: any): boolean => {
@@ -1196,7 +1300,8 @@ export class InitiateReconComponent {
 
     if (this.isManyToManyManualEnabled()) {
       const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
-      const mergedSelectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      const currentState = this.ensureCurrentGlSelectionState();
+      const mergedSelectedIds = new Set<number>(currentState.selectedIds);
       currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
       selectedIdsOnPage.forEach((id) => mergedSelectedIds.add(id));
 
@@ -1208,9 +1313,13 @@ export class InitiateReconComponent {
       this.pairedSingleSelections.clear();
       this.singleTableSelectionInstruction = "";
 
-      this.model.transactionIds = Array.from(mergedSelectedIds);
-      this.model.transactions = this.model.transactionIds.join(", ");
+      currentState.selectedIds = Array.from(mergedSelectedIds);
+      currentState.pairedSelections = [];
+      currentState.pendingSelectionId = null;
       this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
+      currentState.netAmount = this.manualManyToManyNetAmount;
+      currentState.withinTolerance = this.manualManyToManyWithinTolerance;
+      this.rebuildSelectionModel();
       return;
     }
 
@@ -1256,21 +1365,90 @@ export class InitiateReconComponent {
   }
 
   private syncSelectedTransactions(): void {
-    const pairedIds: number[] = [];
-    const displayStrings: string[] = [];
-
-    for (const [sourceId, destinationId] of this.pairedSingleSelections.entries()) {
-      pairedIds.push(sourceId, destinationId);
-      displayStrings.push(`${sourceId}-${destinationId}`);
-    }
-
-    this.model.transactionIds = pairedIds;
-    this.model.transactions = displayStrings.join(", ");
+    this.saveCurrentGlSelectionState();
+    this.rebuildSelectionModel();
     this.suppressSingleTableSelectionChange = true;
     setTimeout(() => {
       this.transactionsTable?.syncSelectionState();
       this.suppressSingleTableSelectionChange = false;
     });
+  }
+
+  private getCurrentSelectionStateKey(): string {
+    return this.selectedGlTabId != null ? `gl:${this.selectedGlTabId}` : "__module__";
+  }
+
+  private getCurrentGlSelectionState(): GlSelectionState | null {
+    return this.glSelectionState.get(this.getCurrentSelectionStateKey()) || null;
+  }
+
+  private ensureCurrentGlSelectionState(): GlSelectionState {
+    const key = this.getCurrentSelectionStateKey();
+    const existing = this.glSelectionState.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const created: GlSelectionState = {
+      selectedIds: [],
+      pairedSelections: [],
+      pendingSelectionId: null,
+      netAmount: 0,
+      withinTolerance: null,
+    };
+    this.glSelectionState.set(key, created);
+    return created;
+  }
+
+  private saveCurrentGlSelectionState(): void {
+    const state = this.ensureCurrentGlSelectionState();
+    state.pendingSelectionId = this.pendingSingleSelection?.id ?? null;
+    state.netAmount = this.manualManyToManyNetAmount;
+    state.withinTolerance = this.manualManyToManyWithinTolerance;
+
+    if (this.isManyToManyManualEnabled()) {
+      const currentPageIds = new Set(this.transactions.map((tx) => tx.id));
+      const mergedSelectedIds = new Set<number>(state.selectedIds);
+      currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
+      this.transactions
+        .filter((tx) => tx.selected)
+        .map((tx) => tx.id)
+        .filter((id) => id != null)
+        .forEach((id) => mergedSelectedIds.add(id));
+      state.selectedIds = Array.from(mergedSelectedIds);
+      state.pairedSelections = [];
+      return;
+    }
+
+    state.pairedSelections = Array.from(this.pairedSingleSelections.entries()).map(([leftId, rightId]) => ({
+      leftId,
+      rightId,
+    }));
+    state.selectedIds = state.pairedSelections.flatMap((pair) => [pair.leftId, pair.rightId]);
+    if (state.pendingSelectionId != null && !state.selectedIds.includes(state.pendingSelectionId)) {
+      state.selectedIds.push(state.pendingSelectionId);
+    }
+  }
+
+  private rebuildSelectionModel(): void {
+    const transactionIds: number[] = [];
+    const displayValues: string[] = [];
+
+    for (const state of this.glSelectionState.values()) {
+      if (this.isManyToManyManualEnabled()) {
+        transactionIds.push(...state.selectedIds);
+        displayValues.push(...state.selectedIds.map((id) => String(id)));
+        continue;
+      }
+
+      for (const pair of state.pairedSelections) {
+        transactionIds.push(pair.leftId, pair.rightId);
+        displayValues.push(`${pair.leftId}-${pair.rightId}`);
+      }
+    }
+
+    this.model.transactionIds = transactionIds;
+    this.model.transactions = displayValues.join(", ");
   }
 
   private isAlreadyPaired(transactionId: number): boolean {
@@ -1413,9 +1591,11 @@ export class InitiateReconComponent {
   }
 
   private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
-  const filterValue = typeof value === 'string'
-    ? value.toLowerCase()
-    : (value?.name || '').toLowerCase();
+    if (value && typeof value === 'object') {
+      return this.moduleTypes;
+    }
+
+    const filterValue = typeof value === 'string' ? value.toLowerCase() : '';
   
     return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
   }
@@ -1436,8 +1616,9 @@ export class InitiateReconComponent {
     this.moduleSelectionExplicit = true;
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
-      moduleTypeSearch: this.displayModuleType(moduleType)
+      moduleTypeSearch: moduleType
     });
+    this.initializeSelectedColumns();
     this.onLookupContextChanged();
     this.prepopulateReconDateForMatch();
   }

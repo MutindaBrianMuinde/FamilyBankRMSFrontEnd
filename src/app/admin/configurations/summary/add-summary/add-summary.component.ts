@@ -42,6 +42,7 @@ const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'status', label: 'Status' },
     { field: 'tranType', label: 'Type' },
     { field: 'tranAmount', label: 'Amount' },
+    { field: 'absoluteValue', label: 'Absolute Value' },
     { field: 'totalAmount', label: 'Total Amount' },
     { field: 'commissionAmount', label: 'Commission' },
     { field: 'feeAmount', label: 'Fee' },
@@ -92,6 +93,7 @@ interface WorksheetCell {
     formula?: string;
     outputName?: string;
     sheetName?: string;
+    sortByTranAmount?: boolean;
 }
 
 interface WorksheetSheetState {
@@ -687,6 +689,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     saveDraft(): void {
         if (this.mode !== 'add' || this.summaryId) return;
         this.persistActiveWorksheetSheet();
+        const worksheet = this.serializeWorksheet();
 
         const draft = {
             step1: this.step1Form.value,
@@ -697,10 +700,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statuses: this.statuses,
             calculations: this.calculations,
             calculationBuilderMode: this.calculationBuilderMode,
-            worksheetCells: this.worksheetCells,
-            selectedCellAddress: this.selectedCellAddress,
-            worksheetSheets: this.worksheetSheets,
-            activeWorksheetSheetId: this.activeWorksheetSheetId,
+            worksheet,
             currentStep: this.currentStep,
             includeBalances: this.includeBalances,
             includeStatuses: this.includeStatuses
@@ -729,15 +729,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     .map((c: any) => this.normalizeCalculation(c))
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                 this.calculationBuilderMode = draft.calculationBuilderMode || 'worksheet';
-                this.loadWorksheet(
-                    {
-                        cells: draft.worksheetCells || {},
-                        selectedCellAddress: draft.selectedCellAddress || 'A1',
-                        sheets: draft.worksheetSheets || null,
-                        activeSheetId: draft.activeWorksheetSheetId || null
-                    },
-                    this.calculations
-                );
+                const worksheetDraft = draft.worksheet || {
+                    cells: draft.worksheetCells || {},
+                    selectedCellAddress: draft.selectedCellAddress || 'A1',
+                    sheets: draft.worksheetSheets || null,
+                    activeSheetId: draft.activeWorksheetSheetId || null
+                };
+                this.loadWorksheet(worksheetDraft, this.calculations);
                 this.currentStep = draft.currentStep || 1;
                 if (draft.includeBalances !== undefined) this.includeBalances = draft.includeBalances;
                 if (draft.includeStatuses !== undefined) this.includeStatuses = draft.includeStatuses;
@@ -2226,8 +2224,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     ? withGlNumber
                     : [...withGlNumber, { field: 'glCurrency', label: 'GL Currency' }];
 
-                if (withGlCurrency.length > 0) {
-                    this.availableStatusColumnOptions = withGlCurrency;
+                const withAbsoluteValue = withGlCurrency.some((option) => option.field === 'absoluteValue')
+                    ? withGlCurrency
+                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Absolute Value' }];
+
+                if (withAbsoluteValue.length > 0) {
+                    this.availableStatusColumnOptions = withAbsoluteValue;
                 }
             },
             error: () => {
@@ -2694,6 +2696,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
     }
 
+    private getAllWorksheetOutputCells(): WorksheetCell[] {
+        this.persistActiveWorksheetSheet();
+        return this.worksheetSheets
+            .flatMap((sheet) => Object.values(sheet.cells || {}))
+            .filter((cell) => !!cell.outputName)
+            .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+    }
+
     selectCell(address: string): void {
         this.selectedCellAddress = this.normalizeWorksheetAddress(address);
         this.syncSelectedCellEditor();
@@ -2724,6 +2734,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 source: cell.source || '',
                 formula: cell.formula || '',
                 outputName: cell.outputName || '',
+                sortByTranAmount: !!cell.sortByTranAmount,
                 valueOptions: this.availableSources.map((source) => ({
                     value: source,
                     label: this.formatSource(source)
@@ -2765,6 +2776,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (result.kind === 'section' && this.isMergedSectionSource(result.source) && !(result.outputName || '').trim()) {
                 this.notificationService.alertError('Output Name is required when combining multiple sections.');
                 return;
+            }
+
+            const currentCell = this.getWorksheetCell(targetAddress);
+            if (result.kind === 'section') {
+                currentCell.sortByTranAmount = !!result.sortByTranAmount;
+            } else {
+                delete currentCell.sortByTranAmount;
             }
 
             this.calculationForm.patchValue(
@@ -3284,7 +3302,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             source: cell.source || null,
                             formula: cell.formula || null,
                             outputName: cell.outputName || null,
-                            sheetName: cell.kind === 'section' && sheetIndex > 0 ? sheet.name : null
+                            sheetName: cell.kind === 'section' && sheetIndex > 0 ? sheet.name : null,
+                            sortByTranAmount: cell.kind === 'section' ? !!cell.sortByTranAmount : false
                         }
                     ])
             )
@@ -3316,6 +3335,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (rawCell?.formula) cell.formula = rawCell.formula;
                 if (rawCell?.outputName) cell.outputName = rawCell.outputName;
                 if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
+                if (rawCell?.sortByTranAmount != null) cell.sortByTranAmount = !!rawCell.sortByTranAmount;
                 cells[address] = cell;
             });
             return {
@@ -3409,33 +3429,42 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             source: partial.source,
             formula: partial.formula,
             outputName: partial.outputName,
-            sheetName: partial.sheetName
+            sheetName: partial.sheetName,
+            sortByTranAmount: partial.sortByTranAmount
         };
     }
 
     private refreshCalculationsFromWorksheet(): void {
         const nextCalculations: CalculationStep[] = [];
-        for (const cell of this.worksheetOutputCells) {
-            const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>());
-            if (calculation) {
-                nextCalculations.push(calculation);
+        this.persistActiveWorksheetSheet();
+        for (const sheet of this.worksheetSheets) {
+            const sheetCells = this.cloneWorksheetCells(sheet.cells);
+            const outputCells = Object.values(sheetCells)
+                .filter((cell) => !!cell.outputName)
+                .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+
+            for (const cell of outputCells) {
+                const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>(), sheetCells);
+                if (calculation) {
+                    nextCalculations.push(calculation);
+                }
             }
         }
         this.calculations = nextCalculations;
     }
 
-    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>): CalculationStep | null {
-        const expression = this.expressionFromCell(address, path);
+    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationStep | null {
+        const expression = this.expressionFromCell(address, path, cells);
         if (!expression) return null;
         return { computed_name: outputName, expression };
     }
 
-    private expressionFromCell(address: string, path: Set<string>): CalculationGroupNode | null {
+    private expressionFromCell(address: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationGroupNode | null {
         if (path.has(address)) {
             throw new Error(`Circular reference detected at ${address}`);
         }
 
-        const cell = this.getWorksheetCell(address);
+        const cell = this.getWorksheetCellFromMap(cells, address);
         if (cell.kind === 'source' && cell.source) {
             return this.createGroupNode([this.createSourceNode(cell.source)]);
         }
@@ -3447,13 +3476,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'formula' && cell.formula) {
             const nextPath = new Set(path);
             nextPath.add(address);
-            return this.parseFormulaToExpression(cell.formula, nextPath);
+            return this.parseFormulaToExpression(cell.formula, nextPath, cells);
         }
 
         return null;
     }
 
-    private parseFormulaToExpression(formula: string, path: Set<string>): CalculationGroupNode {
+    private getWorksheetCellFromMap(cells: Record<string, WorksheetCell>, address: string): WorksheetCell {
+        return cells[address] || this.createEmptyWorksheetCell(address);
+    }
+
+    private parseFormulaToExpression(formula: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationGroupNode {
         const tokens = this.tokenizeFormula(formula);
         let index = 0;
 
@@ -3513,7 +3546,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             }
 
             if (/^[A-Z]+\d+$/.test(token)) {
-                const refCell = this.getWorksheetCell(token);
+                const refCell = this.getWorksheetCellFromMap(cells, token);
                 if (refCell.kind === 'empty') {
                     throw new Error(`Cell ${token} is empty`);
                 }
@@ -3522,7 +3555,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     return this.createGroupNode([this.createSourceNode(refCell.outputName)]);
                 }
 
-                const referencedExpression = this.expressionFromCell(token, path);
+                const referencedExpression = this.expressionFromCell(token, path, cells);
                 if (!referencedExpression) {
                     throw new Error(`Cell ${token} cannot be resolved`);
                 }
@@ -3713,7 +3746,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private findOutputCellAddress(outputName: string): string | null {
-        const match = Object.values(this.worksheetCells).find((cell) => cell.outputName === outputName);
+        this.persistActiveWorksheetSheet();
+        const normalizedOutputName = this.normalizeOutputNameKey(outputName);
+        const match = this.worksheetSheets
+            .flatMap((sheet) => Object.values(sheet.cells || {}))
+            .find((cell) => this.normalizeOutputNameKey(cell.outputName || '') === normalizedOutputName);
         return match?.address || null;
     }
 
