@@ -20,27 +20,12 @@
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
-        <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' :
-          'Create Matching Configuration' }}
-        </h3>
-        <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ?
-          'View details of this configuration' : 'Fill in the details to create a new configuration' }}
-        </p>
-        <!-- <div *ngIf="draftSaved && mode !== 'view'" class="flex items-center gap-2 mt-2">
-          <span class="inline-block text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-            Draft auto-saved
-          </span>
-          <button type="button" (click)="clearDraft()" class="text-xs text-red-500 hover:text-red-700 underline">
-            Clear draft
-          </button>
-        </div> -->
-
-
-        <div *ngIf="draftRestored && mode === 'create'" class="mt-2 flex items-center gap-3">
-          <span class="text-xs text-gray-400 italic">Draft restored</span>
-          <button type="button" (click)="clearDraft()"
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">
+            {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' :
+            'Create Matching Configuration' }}
+          </h3>
+          <button *ngIf="draftRestored && mode === 'create'" type="button" (click)="clearDraft()"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-all duration-200">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
               stroke="currentColor">
@@ -50,6 +35,10 @@
             Clear Draft
           </button>
         </div>
+        <p class="text-xs text-gray-500 mt-1">
+          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ?
+          'View details of this configuration' : 'Fill in the details to create a new configuration' }}
+        </p>
       </div>
 
       <div class="px-6 pt-0.5 pb-6 space-y-6">
