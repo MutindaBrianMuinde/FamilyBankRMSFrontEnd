@@ -26,14 +26,34 @@
   height: 18px;
   pointer-events: none; 
 
-
-.tran-particular-cell
-  max-width: 30ch
+.rrn-cell,
+.tran-id-cell 
+  max-width: 10ch
   white-space: normal
-  word-break: break-word
   line-height: 1.2
   overflow: hidden
   text-overflow: ellipsis
   display: -webkit-box
   -webkit-line-clamp: 2
   -webkit-box-orient: vertical
+
+
+.tran-particular-cell
+  max-width: 25ch
+  line-height: 1.2
+  overflow: hidden
+  text-overflow: ellipsis
+  display: -webkit-box
+  -webkit-line-clamp: 2
+  -webkit-box-orient: vertical
+
+:host 
+  display: flex
+  flex-direction: column
+  height: 100%
+
+
+.bg-white.border 
+  display: flex
+  flex-direction: column
+  flex: 1
