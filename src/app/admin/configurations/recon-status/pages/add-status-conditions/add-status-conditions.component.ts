@@ -546,16 +546,22 @@ private loadDraft(): void {
       this.conditionsPreview = parsed.conditionsPreview || [];
       this.currentStep = parsed.currentStep || 1;
       this.draftSaved = true;
-      this.draftRestored = true; // ← add this
+      this.draftRestored = true; 
       this.showAlert('Draft restored', 'success');
     }
   }
 }
 
-  private clearDraft(): void {
-    localStorage.removeItem(this.DRAFT_KEY);
-    this.draftSaved = false;
-  }
+  // change from private to public and add draftRestored = false
+clearDraft(): void {
+  localStorage.removeItem(this.DRAFT_KEY);
+  this.draftSaved = false;
+  this.draftRestored = false; // ← hides the button
+  this.statusConditionForm.reset();
+  this.conditionsPreview = [];
+  this.currentStep = 1;
+  this.showAlert('Draft cleared', 'success');
+}
 
   private loadStatusCondition(id: number): void {
     this.loading = true;
