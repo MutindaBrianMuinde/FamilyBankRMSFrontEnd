@@ -5,7 +5,7 @@
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 
+          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' :
           'Add Matching Configuration') }}
         </h4>
         <p class="text-sm text-gray-500">Configure matching rules and pair identifiers</p>
@@ -20,18 +20,25 @@
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
-        <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 
-          'Create Matching Configuration' }}
-        </h3>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">
+            {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' :
+            'Create Matching Configuration' }}
+          </h3>
+          <button *ngIf="draftRestored && mode === 'create'" type="button" (click)="clearDraft()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-all duration-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Clear Draft
+          </button>
+        </div>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 
+          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ?
           'View details of this configuration' : 'Fill in the details to create a new configuration' }}
         </p>
-        <span *ngIf="draftSaved && mode !== 'view'"
-          class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-          Draft auto-saved
-        </span>
       </div>
 
       <div class="px-6 pt-0.5 pb-6 space-y-6">
@@ -125,7 +132,7 @@
                     Source Column is required
                   </div>
                 </div>
-                
+
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">
                     Destination Column *
@@ -155,7 +162,7 @@
                     Destination Column is required
                   </div>
                 </div>
-                
+
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
                   <mat-select formControlName="operator" placeholder="Select Operator"
@@ -170,7 +177,7 @@
                     Operator is required
                   </div>
                 </div>
-                
+
                 <!-- Value field - shown only for operators that need it -->
                 <div *ngIf="shouldShowValueField(pairIdentifierForm.get('operator')?.value)">
                   <label class="block text-xs font-medium text-gray-600 mb-1">Value</label>
@@ -178,7 +185,7 @@
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
                     placeholder="Enter Value">
                 </div>
-                
+
                 <!-- Group field - shown only for operators that need it -->
                 <div *ngIf="shouldShowGroupField(pairIdentifierForm.get('operator')?.value)">
                   <label class="block text-xs font-medium text-gray-600 mb-1">Group *</label>
@@ -191,7 +198,7 @@
                   </div>
                 </div>
               </div>
-              
+
               <div class="flex justify-end mt-4 mb-1">
                 <button type="button" (click)="addPairIdentifierToPreview()"
                   class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
@@ -203,7 +210,8 @@
 
           <div *ngIf="pairIdentifiersPreview.length > 0">
             <app-dynamic-tables [columns]="pairColumns" [data]="pairIdentifiersPreview" [actions]="pairActions"
-              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false"
+              [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="pairIdentifiersPreview.length === 0" class="text-center text-gray-500 py-8">
             No pair identifiers configured.
@@ -271,7 +279,8 @@
                     </mat-autocomplete>
                   </div>
 
-                  <div *ngIf="ruleForm.get('sourceColumnSearch')?.invalid && ruleForm.get('sourceColumnSearch')?.touched"
+                  <div
+                    *ngIf="ruleForm.get('sourceColumnSearch')?.invalid && ruleForm.get('sourceColumnSearch')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Source Column is required
                   </div>
@@ -297,7 +306,8 @@
                     </mat-autocomplete>
                   </div>
 
-                  <div *ngIf="ruleForm.get('destinationColumnSearch')?.invalid && ruleForm.get('destinationColumnSearch')?.touched"
+                  <div
+                    *ngIf="ruleForm.get('destinationColumnSearch')?.invalid && ruleForm.get('destinationColumnSearch')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Destination Column is required
                   </div>
@@ -419,7 +429,8 @@
                           </mat-autocomplete>
                         </div>
                         <input type="hidden" formControlName="columnName">
-                        <div *ngIf="conditionForm.get('columnNameSearch')?.invalid && conditionForm.get('columnNameSearch')?.touched"
+                        <div
+                          *ngIf="conditionForm.get('columnNameSearch')?.invalid && conditionForm.get('columnNameSearch')?.touched"
                           class="text-red-600 text-xs mt-1">
                           Column Name is required
                         </div>
@@ -446,7 +457,8 @@
                         <input type="text" formControlName="conditionValue"
                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900"
                           placeholder="Enter value">
-                        <div *ngIf="conditionForm.get('conditionValue')?.invalid && conditionForm.get('conditionValue')?.touched"
+                        <div
+                          *ngIf="conditionForm.get('conditionValue')?.invalid && conditionForm.get('conditionValue')?.touched"
                           class="text-red-600 text-xs mt-1">
                           Condition Value is required
                         </div>
@@ -460,7 +472,8 @@
                           <mat-option value="AND">AND</mat-option>
                           <mat-option value="OR">OR</mat-option>
                         </mat-select>
-                        <div *ngIf="conditionForm.get('logicalOperator')?.invalid && conditionForm.get('logicalOperator')?.touched"
+                        <div
+                          *ngIf="conditionForm.get('logicalOperator')?.invalid && conditionForm.get('logicalOperator')?.touched"
                           class="text-red-600 text-xs mt-1">
                           Logical Operator is required
                         </div>
@@ -469,7 +482,8 @@
                       <!-- Apply To Specific Column (checkbox) -->
                       <div class="flex items-center h-22">
                         <label class="flex items-center gap-2 text-sm text-gray-700">
-                          <input type="checkbox" formControlName="applyToSpecificColumn" class="rounded border-gray-300">
+                          <input type="checkbox" formControlName="applyToSpecificColumn"
+                            class="rounded border-gray-300">
                           <span>Apply to specific column</span>
                         </label>
                       </div>
@@ -494,7 +508,8 @@
                     [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false">
                   </app-dynamic-tables>
                 </div>
-                <div *ngIf="ruleConditions.length === 0 && !showConditionForm" class="text-center text-gray-500 py-4 bg-gray-50 rounded-lg">
+                <div *ngIf="ruleConditions.length === 0 && !showConditionForm"
+                  class="text-center text-gray-500 py-4 bg-gray-50 rounded-lg">
                   No conditions added. Click "Add Condition" to create one.
                 </div>
               </div>
@@ -554,8 +569,7 @@
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
                     <mat-option>
                       <ngx-mat-select-search [formControl]="sourceColumnFilterCtrl"
-                        placeholderLabel="Search source columns..."
-                        noEntriesFoundLabel="No matching columns">
+                        placeholderLabel="Search source columns..." noEntriesFoundLabel="No matching columns">
                       </ngx-mat-select-search>
                     </mat-option>
                     <!-- Select All -->
@@ -582,8 +596,7 @@
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
                     <mat-option>
                       <ngx-mat-select-search [formControl]="destinationColumnFilterCtrl"
-                        placeholderLabel="Search destination columns..."
-                        noEntriesFoundLabel="No matching columns">
+                        placeholderLabel="Search destination columns..." noEntriesFoundLabel="No matching columns">
                       </ngx-mat-select-search>
                     </mat-option>
                     <!-- Select All -->
@@ -774,9 +787,9 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Classify As *</label>
-                    <input type="text" [(ngModel)]="markAsInput" formControlName="status"
-                    name="markAsInput" placeholder="Group transactions as (e.g., tax, commission, fee)"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                    <input type="text" [(ngModel)]="markAsInput" formControlName="status" name="markAsInput"
+                      placeholder="Group transactions as (e.g., tax, commission, fee)"
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   </div>
                 </div>
 
