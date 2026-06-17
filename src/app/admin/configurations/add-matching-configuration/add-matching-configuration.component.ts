@@ -163,6 +163,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   chargeIdentifiersPreview: ChargeIdentifierDisplay[] = [];
   hasCharges = false;
   draftSaved = false;
+  draftRestored = false;
   currentStep = 1;
   mode: "create" | "edit" | "view" = "create";
   private matchingConfigId: number | null = null;
@@ -1463,20 +1464,21 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
     this.draftSaved = true;
   }
-  private loadDraft(): void {
-    const draft = localStorage.getItem(this.DRAFT_KEY);
-    if (draft && this.mode === "create") {
-      const parsed = JSON.parse(draft);
-      this.step1Form.patchValue(parsed.step1);
-      this.rulesPreview = parsed.rulesPreview || [];
-      this.pairIdentifiersPreview = parsed.pairIdentifiersPreview || [];
-      this.duplicateKeysPreview = parsed.duplicateKeysPreview || null;
-      this.chargeIdentifiersPreview = parsed.chargeIdentifiersPreview || [];
-      this.hasCharges = parsed.hasCharges || false;
-      this.draftSaved = true;
-      this.showAlert("Draft restored", "success");
-    }
+private loadDraft(): void {
+  const draft = localStorage.getItem(this.DRAFT_KEY);
+  if (draft && this.mode === 'create') {
+    const parsed = JSON.parse(draft);
+    this.step1Form.patchValue(parsed.step1);
+    this.rulesPreview = parsed.rulesPreview || [];
+    this.pairIdentifiersPreview = parsed.pairIdentifiersPreview || [];
+    this.duplicateKeysPreview = parsed.duplicateKeysPreview || null;
+    this.chargeIdentifiersPreview = parsed.chargeIdentifiersPreview || [];
+    this.hasCharges = parsed.hasCharges || false;
+    this.draftSaved = true;
+    this.draftRestored = true; 
+    this.showAlert('Draft restored', 'success');
   }
+}
 clearDraft(): void {
   localStorage.removeItem(this.DRAFT_KEY);
   this.draftSaved = false;
