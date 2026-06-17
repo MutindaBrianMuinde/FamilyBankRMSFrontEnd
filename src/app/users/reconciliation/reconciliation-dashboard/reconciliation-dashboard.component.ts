@@ -227,6 +227,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     completionTime: 'Completion Time',
     hasMTs: 'Has Stmt Files',
     statementAccountNumber: 'Stmt Acc No',
+    stmtAcctNumber: 'Stmt Acc No',
     currentSourceClosingBal: 'Src. Closing Bal',
     sourceClosingBal: 'Src. Closing Bal',
     destinationClosingBal: 'Dest. Closing Bal',
@@ -1775,14 +1776,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.isLoading = true
 
-    //Create Variance Table Columns
-    this.updateColumns(this.varianceTabColumns)
 
     //If module has statementAccNumber display it
-    if (this.selectedModuleType?.glNumberMatchWithStatementAccount) {
+    if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
       console.log("Module has statementAccNumber, adding to varianceTabColumns")
       this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
     }
+
+        //Create Variance Table Columns
+    this.updateColumns(this.varianceTabColumns)
+
     console.log("Variance Tab Columns:", this.varianceTabColumns)
     this.displayedActions = []
     this.actions = this.varianceActions
@@ -1888,9 +1891,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     //Insert StatementAccNumber col if Module has it
-    if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.reconTabColumns.includes('statementAccountNumber')) {
-      console.log("Module has statementAccNumber, adding to reconTabColumns")
-      this.reconTabColumns.splice(2, 0, 'statementAccountNumber')
+    if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.reconTabColumns.includes('stmtAcctNumber')) {
+      console.log("Module has stmtAcctNumber, adding to reconTabColumns")
+      this.reconTabColumns.splice(2, 0, 'stmtAcctNumber')
     }
 
     // Remove duplicates while preserving order
