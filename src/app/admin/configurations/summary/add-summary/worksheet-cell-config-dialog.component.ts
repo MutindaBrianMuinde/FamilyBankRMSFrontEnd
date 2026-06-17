@@ -21,6 +21,7 @@ export interface WorksheetCellConfigDialogData {
     source: string;
     formula: string;
     outputName: string;
+    sortByTranAmount?: boolean;
     valueOptions: WorksheetCellConfigOption[];
     sectionOptions: WorksheetCellConfigOption[];
 }
@@ -30,6 +31,7 @@ export interface WorksheetCellConfigDialogResult {
     source: string;
     formula: string;
     outputName: string;
+    sortByTranAmount: boolean;
 }
 
 @Component({
@@ -42,6 +44,7 @@ export class WorksheetCellConfigDialogComponent {
     source: string;
     formula: string;
     outputName: string;
+    sortByTranAmount: boolean;
     sectionSources: string[] = [];
     derivedSegments: DerivedSegment[] = [];
     readonly derivedOperators: Array<{ value: DerivedOperator; label: string }> = [
@@ -59,6 +62,7 @@ export class WorksheetCellConfigDialogComponent {
         this.source = data.source || '';
         this.formula = data.formula || '';
         this.outputName = data.outputName || '';
+        this.sortByTranAmount = !!data.sortByTranAmount;
         this.sectionSources = this.decodeSectionSources(this.source);
         this.derivedSegments = this.decodeDerivedSource(this.source);
         if (this.kind === 'derived' && this.derivedSegments.length === 0) {
@@ -142,7 +146,8 @@ export class WorksheetCellConfigDialogComponent {
             kind: this.kind,
             source: sourceValue,
             formula: (this.formula || '').trim(),
-            outputName: (this.outputName || '').trim()
+            outputName: (this.outputName || '').trim(),
+            sortByTranAmount: this.kind === 'section' ? this.sortByTranAmount : false
         } as WorksheetCellConfigDialogResult);
     }
 
