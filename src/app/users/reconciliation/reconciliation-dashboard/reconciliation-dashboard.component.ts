@@ -1512,6 +1512,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleTypeId = moduleTypeId;
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
     this.selectedModuleType = selectedModule;
+    console.log("Selected Module Type:", this.selectedModuleType);
     this.moduleTypeName = selectedModule?.name || '';
 
     // Set the default GL maintenance ID if available
@@ -1779,8 +1780,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     //If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount) {
+      console.log("Module has statementAccNumber, adding to varianceTabColumns")
       this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
     }
+    console.log("Variance Tab Columns:", this.varianceTabColumns)
     this.displayedActions = []
     this.actions = this.varianceActions
 
@@ -1886,6 +1889,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     //Insert StatementAccNumber col if Module has it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.reconTabColumns.includes('statementAccountNumber')) {
+      console.log("Module has statementAccNumber, adding to reconTabColumns")
       this.reconTabColumns.splice(2, 0, 'statementAccountNumber')
     }
 
