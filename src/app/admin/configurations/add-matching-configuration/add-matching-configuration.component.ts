@@ -1477,10 +1477,18 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.showAlert("Draft restored", "success");
     }
   }
-  private clearDraft(): void {
-    localStorage.removeItem(this.DRAFT_KEY);
-    this.draftSaved = false;
-  }
+clearDraft(): void {
+  localStorage.removeItem(this.DRAFT_KEY);
+  this.draftSaved = false;
+  // Reset all previews and forms
+  this.step1Form.reset();
+  this.rulesPreview = [];
+  this.pairIdentifiersPreview = [];
+  this.duplicateKeysPreview = null;
+  this.chargeIdentifiersPreview = [];
+  this.hasCharges = false;
+  this.showAlert('Draft cleared', 'success');
+}
   private loadMatchingConfig(id: number): void {
     this.loading = true;
     this.matchingService
