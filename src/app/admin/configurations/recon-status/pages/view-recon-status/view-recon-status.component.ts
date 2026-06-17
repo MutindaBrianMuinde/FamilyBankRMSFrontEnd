@@ -70,19 +70,7 @@ ngOnInit(): void {
     });
 }
 
-  loadStatusClassification(id: number) {
-    this.configService.getAllStatusConditions(id).pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        this.statusClassification = res;
-        this.buildView(res);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.snackbar.alertError('Failed to load Status Classification');
-        this.loading = false;
-      }
-    });
-  }
+
 
   formatReconDateTime(dateTimeString: string): string {
     if (!dateTimeString) return '-';
