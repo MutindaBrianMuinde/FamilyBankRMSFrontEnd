@@ -1620,6 +1620,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               name: item.moduleName,
               currency: item.currency,
               glMaintenances: item.glMaintenances,
+              glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount,
               varianceCheck: item.varianceCheck,
               postVarianceCheck: item.postVarianceCheck,
               hasSessions: !!item.hasSessions,
