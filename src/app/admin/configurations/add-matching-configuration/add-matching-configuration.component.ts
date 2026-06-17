@@ -1482,7 +1482,7 @@ private loadDraft(): void {
 clearDraft(): void {
   localStorage.removeItem(this.DRAFT_KEY);
   this.draftSaved = false;
-  // Reset all previews and forms
+  this.draftRestored = false; // ← hides the button immediately
   this.step1Form.reset();
   this.rulesPreview = [];
   this.pairIdentifiersPreview = [];
