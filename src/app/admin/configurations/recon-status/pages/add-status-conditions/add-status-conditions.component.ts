@@ -552,11 +552,10 @@ private loadDraft(): void {
   }
 }
 
-  // change from private to public and add draftRestored = false
 clearDraft(): void {
   localStorage.removeItem(this.DRAFT_KEY);
   this.draftSaved = false;
-  this.draftRestored = false; // ← hides the button
+  this.draftRestored = false; //hides the button
   this.statusConditionForm.reset();
   this.conditionsPreview = [];
   this.currentStep = 1;
