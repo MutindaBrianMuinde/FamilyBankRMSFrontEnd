@@ -61,6 +61,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
   conditionsPreview: ConditionDisplay[] = [];
   draftSaved = false;
+  draftRestored = false; 
   currentStep = 1;
   mode: "create" | "edit" | "view" = "create";
   private statusConditionId: number | null = null;
@@ -536,19 +537,20 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.draftSaved = true;
   }
 
-  private loadDraft(): void {
-    if (this.mode === "create") {
-      const draft = localStorage.getItem(this.DRAFT_KEY);
-      if (draft) {
-        const parsed = JSON.parse(draft);
-        this.statusConditionForm.patchValue(parsed.statusCondition);
-        this.conditionsPreview = parsed.conditionsPreview || [];
-        this.currentStep = parsed.currentStep || 1;
-        this.draftSaved = true;
-        this.showAlert("Draft restored", "success");
-      }
+private loadDraft(): void {
+  if (this.mode === 'create') {
+    const draft = localStorage.getItem(this.DRAFT_KEY);
+    if (draft) {
+      const parsed = JSON.parse(draft);
+      this.statusConditionForm.patchValue(parsed.statusCondition);
+      this.conditionsPreview = parsed.conditionsPreview || [];
+      this.currentStep = parsed.currentStep || 1;
+      this.draftSaved = true;
+      this.draftRestored = true; // ← add this
+      this.showAlert('Draft restored', 'success');
     }
   }
+}
 
   private clearDraft(): void {
     localStorage.removeItem(this.DRAFT_KEY);
