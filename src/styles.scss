@@ -366,8 +366,8 @@ section.content .content-block {
 .mat-mdc-option.mdc-list-item{
   border-radius: 0.5em !important;
   margin-bottom: 0.25em !important;
-  // min-height: 30px !important;
-  max-height: 30px !important;
+  min-height: 30px !important;
+  // max-height: 30px !important;
   font-size: 12px !important;
   font-family: 'Inter';
 }
