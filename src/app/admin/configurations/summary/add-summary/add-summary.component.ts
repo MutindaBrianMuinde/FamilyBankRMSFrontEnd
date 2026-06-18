@@ -94,7 +94,10 @@ interface WorksheetCell {
     outputName?: string;
     sheetName?: string;
     sortByTranAmount?: boolean;
+    branchSplitGroupId?: string;
 }
+
+type WorksheetSelectionMode = 'none' | 'clear' | 'branchSplit';
 
 interface WorksheetSheetState {
     id: string;
@@ -108,6 +111,14 @@ type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
 interface BalanceSourceVariant {
     key: string;
     label: string;
+}
+
+interface BalanceSourceMetadata {
+    baseKey: string;
+    tag: string;
+    type: string;
+    branchCode: string;
+    branchName: string;
 }
 
 type CalculationBuilderMode = 'grouped' | 'worksheet';
@@ -130,6 +141,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     allModuleGlSelected: boolean = false;
     moduleTypesLoading: boolean = false;
     glsLoading: boolean = false;
+    pendingBalanceSourceVariantReload: boolean = false;
 
     // Forms
     step1Form: FormGroup;
@@ -145,16 +157,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // Dynamic Data
     availableStatuses: any[] = [];
     availableSources: string[] = [];
+    availableSourceSearch: string = '';
     balanceSourceVariants: Record<string, BalanceSourceVariant[]> = {};
     calculationBuilderMode: CalculationBuilderMode = 'worksheet';
     selectedGroupId: string | null = null;
     draftExpression: CalculationGroupNode;
     worksheetColumns: string[] = ['A', 'B', 'C', 'D', 'E', 'F'];
-    worksheetRows: number[] = Array.from({ length: 50 }, (_, index) => index + 1);
+    worksheetRows: number[] = Array.from({ length: 150 }, (_, index) => index + 1);
     worksheetCells: Record<string, WorksheetCell> = {};
     selectedCellAddress: string = 'A1';
     worksheetSheets: WorksheetSheetState[] = [];
     activeWorksheetSheetId: string = '';
+    worksheetOutputPreviewByName: Record<string, string> = {};
+    worksheetSelectionMode: WorksheetSelectionMode = 'none';
+    selectedWorksheetCells: string[] = [];
     selectedCellFormula: string = '';
     selectedCellOutputName: string = '';
     selectedWorksheetCellKind: WorksheetCellKind = 'empty';
@@ -479,11 +495,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
             next: (types) => {
                 this.moduleTypes = types;
+                this.moduleTypesLoading = false;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
                 if (moduleTypeId) {
                     this.updateModuleGlOptions(Number(moduleTypeId));
                 }
-                this.moduleTypesLoading = false;
             },
             error: () => {
                 this.moduleTypesLoading = false;
@@ -1008,6 +1024,25 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.refreshHeaderFieldOptions();
     }
 
+    get filteredAvailableSources(): string[] {
+        const search = (this.availableSourceSearch || '').trim().toLowerCase();
+        const filtered = !search
+            ? this.availableSources
+            : this.availableSources.filter((source) => {
+                const label = this.formatSource(source).toLowerCase();
+                return label.includes(search) || source.toLowerCase().includes(search);
+            });
+
+        return search ? filtered : filtered.slice(0, 150);
+    }
+
+    get availableSourcesOverflowCount(): number {
+        if ((this.availableSourceSearch || '').trim()) {
+            return 0;
+        }
+        return Math.max(this.availableSources.length - this.filteredAvailableSources.length, 0);
+    }
+
     private refreshHeaderFieldOptions(): void {
         const staticOptions: Array<{ label: string; value: string; kind: 'field' }> = [
             { label: 'Recon Date', value: 'reconDate', kind: 'field' },
@@ -1078,14 +1113,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (baseKey.startsWith('balance_')) {
             return {
                 value: source,
-                label: this.formatSource(baseKey),
+                label: this.formatSource(source),
                 kind: 'balance'
             };
         }
         if (baseKey.startsWith('status_')) {
             return {
                 value: source,
-                label: this.formatSource(baseKey),
+                label: this.formatSource(source),
                 kind: 'status'
             };
         }
@@ -1096,28 +1131,50 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         };
     }
 
-    private parseBalanceSourceMetadata(source: string): { baseKey: string; tag: string; type: string } {
+    private parseBalanceSourceMetadata(source: string): BalanceSourceMetadata {
         const [basePart, ...metaParts] = (source || '').split('|');
-        const metadata = { baseKey: basePart || source || '', tag: '', type: '' };
+        const metadata: BalanceSourceMetadata = {
+            baseKey: basePart || source || '',
+            tag: '',
+            type: '',
+            branchCode: '',
+            branchName: ''
+        };
         metaParts.forEach((part) => {
             const [k, ...v] = part.split('=');
             const key = (k || '').trim().toLowerCase();
             const value = decodeURIComponent((v || []).join('=').trim());
             if (key === 'tag') metadata.tag = value;
             if (key === 'type') metadata.type = value;
+            if (key === 'branchcode') metadata.branchCode = value;
+            if (key === 'branchname') metadata.branchName = value;
         });
         return metadata;
     }
 
-    private encodeBalanceSourceVariant(baseKey: string, tag?: string, type?: string): string {
+    private encodeBalanceSourceVariant(
+        baseKey: string,
+        metadata?: Partial<Pick<BalanceSourceMetadata, 'tag' | 'type' | 'branchCode' | 'branchName'>>
+    ): string {
         const bits: string[] = [baseKey];
-        if (tag) bits.push(`tag=${encodeURIComponent(tag)}`);
-        if (type) bits.push(`type=${encodeURIComponent(type)}`);
+        if (metadata?.tag) bits.push(`tag=${encodeURIComponent(metadata.tag)}`);
+        if (metadata?.type) bits.push(`type=${encodeURIComponent(metadata.type)}`);
+        if (metadata?.branchCode) bits.push(`branchCode=${encodeURIComponent(metadata.branchCode)}`);
+        if (metadata?.branchName) bits.push(`branchName=${encodeURIComponent(metadata.branchName)}`);
         return bits.join('|');
     }
 
     private loadBalanceSourceVariants(): void {
         const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
+
+        if (moduleTypeId && !selectedModuleType) {
+            this.pendingBalanceSourceVariantReload = true;
+            return;
+        }
+
+        this.pendingBalanceSourceVariantReload = false;
+        const reconType = this.normalizeEnumValue(selectedModuleType?.reconType);
         const glIds = (this.step1Form.get('glMaintenanceIds')?.value || []) as number[];
         const fallbackGl = this.step1Form.get('glMaintenanceId')?.value;
         const selectedGlIds = (glIds.length > 0 ? glIds : (fallbackGl ? [fallbackGl] : []))
@@ -1130,6 +1187,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         console.log('[SummaryConfig] loadBalanceSourceVariants called', {
             moduleTypeId,
+            reconType,
             glIds,
             fallbackGl,
             selectedGlIds,
@@ -1141,6 +1199,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.balanceSourceVariants = {};
             this.updateAvailableSources();
             console.log('[SummaryConfig] Skipping file-config fetch (missing module selection)');
+            return;
+        }
+
+        if (reconType === 'BRANCH') {
+            this.summaryService.getSettlementBranchesByModuleTypeId(moduleTypeId).subscribe({
+                next: (branches) => {
+                    this.balanceSourceVariants = this.buildBranchBalanceSourceVariants(branches);
+                    this.updateAvailableSources();
+                },
+                error: (error) => {
+                    console.error('[SummaryConfig] Failed to fetch branch configs for summary balances', {
+                        moduleTypeId,
+                        error
+                    });
+                    this.balanceSourceVariants = {};
+                    this.updateAvailableSources();
+                }
+            });
             return;
         }
 
@@ -1182,7 +1258,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const addVariant = (baseKey: string, tag: string, type: string) => {
             if (!baseKey || (!tag && !type)) return;
             if (!variants[baseKey]) variants[baseKey] = [];
-            const key = this.encodeBalanceSourceVariant(baseKey, tag, type);
+            const key = this.encodeBalanceSourceVariant(baseKey, { tag, type });
             if (variants[baseKey].some((entry) => entry.key === key)) return;
             variants[baseKey].push({ key, label: this.formatSource(key) });
         };
@@ -1200,6 +1276,37 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 addVariant('balance_closing_balance_destination', fileName, fileType);
                 addVariant('balance_opening_balance_destination', fileName, fileType);
             }
+        });
+
+        return variants;
+    }
+
+    private buildBranchBalanceSourceVariants(branches: any[]): Record<string, BalanceSourceVariant[]> {
+        const variants: Record<string, BalanceSourceVariant[]> = {};
+        const addVariant = (baseKey: string, branchName: string, branchCode: string) => {
+            const normalizedBranchName = (branchName || '').trim();
+            const normalizedBranchCode = (branchCode || '').trim();
+            if (!baseKey || (!normalizedBranchName && !normalizedBranchCode)) return;
+            if (!variants[baseKey]) variants[baseKey] = [];
+            const key = this.encodeBalanceSourceVariant(baseKey, {
+                branchName: normalizedBranchName,
+                branchCode: normalizedBranchCode
+            });
+            if (variants[baseKey].some((entry) => entry.key === key)) return;
+            variants[baseKey].push({ key, label: this.formatSource(key) });
+        };
+
+        (branches || []).forEach((branch) => {
+            const branchName = (branch?.branchName || branch?.name || '').toString().trim();
+            const branchCode = (branch?.branchCode || branch?.floatCode || '').toString().trim();
+            if (!branchName && !branchCode) {
+                return;
+            }
+
+            addVariant('balance_closing_balance_source', branchName, branchCode);
+            addVariant('balance_opening_balance_source', branchName, branchCode);
+            addVariant('balance_closing_balance_destination', branchName, branchCode);
+            addVariant('balance_opening_balance_destination', branchName, branchCode);
         });
 
         return variants;
@@ -1355,6 +1462,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (!baseSource.startsWith('balance_')) {
                 return label;
             }
+            if (metadata.branchName || metadata.branchCode) {
+                const branchLabel = metadata.branchName && metadata.branchCode
+                    ? `${metadata.branchName} (${metadata.branchCode})`
+                    : (metadata.branchName || metadata.branchCode);
+                return `${label} - ${branchLabel}`;
+            }
             const extras: string[] = [];
             if (metadata.tag) extras.push(`from file: ${metadata.tag}`);
             if (metadata.type) extras.push(`type: ${metadata.type}`);
@@ -1491,8 +1604,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return this.formatExpressionGroup(calc.expression);
         }
 
-        const outputAddress = this.findOutputCellAddress(calc.computed_name);
-        return outputAddress ? `${outputAddress} ${this.getCellFormulaPreview(outputAddress)}` : this.formatExpressionGroup(calc.expression);
+        return this.worksheetOutputPreviewByName[this.normalizeOutputNameKey(calc.computed_name)] || this.formatExpressionGroup(calc.expression);
     }
 
     onSubmit(): void {
@@ -2709,6 +2821,43 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.syncSelectedCellEditor();
     }
 
+    onWorksheetCellClick(address: string): void {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        if (this.worksheetSelectionMode === 'none') {
+            this.selectCell(normalizedAddress);
+            return;
+        }
+
+        const existingIndex = this.selectedWorksheetCells.indexOf(normalizedAddress);
+        if (existingIndex > -1) {
+            this.selectedWorksheetCells.splice(existingIndex, 1);
+            this.selectedWorksheetCells = [...this.selectedWorksheetCells];
+            return;
+        }
+
+        this.selectedWorksheetCells = [...this.selectedWorksheetCells, normalizedAddress];
+    }
+
+    toggleWorksheetMultiClearMode(): void {
+        this.worksheetSelectionMode = this.worksheetSelectionMode === 'clear' ? 'none' : 'clear';
+        this.selectedWorksheetCells = [];
+    }
+
+    isWorksheetCellSelectedForClear(address: string): boolean {
+        return this.worksheetSelectionMode === 'clear'
+            && this.selectedWorksheetCells.includes(this.normalizeWorksheetAddress(address));
+    }
+
+    toggleWorksheetBranchSplitMode(): void {
+        this.worksheetSelectionMode = this.worksheetSelectionMode === 'branchSplit' ? 'none' : 'branchSplit';
+        this.selectedWorksheetCells = [];
+    }
+
+    isWorksheetCellSelectedForBranchSplit(address: string): boolean {
+        return this.worksheetSelectionMode === 'branchSplit'
+            && this.selectedWorksheetCells.includes(this.normalizeWorksheetAddress(address));
+    }
+
     isWorksheetEditableCell(address: string): boolean {
         const column = this.extractWorksheetColumn(address);
         return column === 'A' || column === 'D';
@@ -2790,6 +2939,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 { emitEvent: false }
             );
             this.applySelectedCellOutputName();
+            if (result.replicateAcrossBranches && result.kind === 'source') {
+                this.replicateBranchSelectionAcrossRows(targetAddress, result.source);
+            }
             this.refreshCalculationsFromWorksheet();
             this.updateAvailableSources();
             this.saveDraft();
@@ -3015,6 +3167,73 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    clearMultipleWorksheetCells(): void {
+        if (this.selectedWorksheetCells.length === 0) {
+            this.notificationService.alertError('Select at least one cell to clear.');
+            return;
+        }
+
+        this.selectedWorksheetCells.forEach((address) => {
+            const current = this.getWorksheetCell(address);
+            this.worksheetCells[address] = this.createEmptyWorksheetCell(current.address);
+        });
+
+        if (this.selectedWorksheetCells.includes(this.selectedCellAddress)) {
+            this.syncSelectedCellEditor();
+        }
+
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
+        this.refreshCalculationsFromWorksheet();
+        this.updateAvailableSources();
+        this.saveDraft();
+    }
+
+    applyBranchSplitToSelectedCells(): void {
+        if (!this.isSelectedBranchModule()) {
+            this.notificationService.alertError('Split per branch is only available for branch modules.');
+            return;
+        }
+
+        if (this.selectedWorksheetCells.length === 0) {
+            this.notificationService.alertError('Select at least one configured cell.');
+            return;
+        }
+
+        const validCells = this.selectedWorksheetCells
+            .map((address) => this.getWorksheetCell(address))
+            .filter((cell) => cell.kind !== 'empty' && (cell.kind !== 'formula' || !!cell.formula) && (cell.kind !== 'section' || !!cell.source));
+
+        if (validCells.length === 0) {
+            this.notificationService.alertError('Only configured worksheet cells can be marked for branch split.');
+            return;
+        }
+
+        const groupId = `branch_split_${Date.now()}`;
+        validCells.forEach((cell) => {
+            cell.branchSplitGroupId = groupId;
+        });
+
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
+        this.saveDraft();
+    }
+
+    removeBranchSplitFromSelectedCells(): void {
+        if (this.selectedWorksheetCells.length === 0) {
+            this.notificationService.alertError('Select at least one cell.');
+            return;
+        }
+
+        this.selectedWorksheetCells
+            .map((address) => this.getWorksheetCell(address))
+            .forEach((cell) => delete cell.branchSplitGroupId);
+
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
+        this.saveDraft();
+    }
+
     removeWorksheetOutput(address: string): void {
         this.clearWorksheetDependencyChain(address);
         this.refreshCalculationsFromWorksheet();
@@ -3056,10 +3275,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
 
         if (cell.outputName || cell.kind === 'source' || cell.kind === 'derived' || (cell.kind === 'formula' && !!cell.formula)) {
-            return '';
+            return cell.branchSplitGroupId ? 'Split per branch' : '';
         }
         if (cell.kind === 'section') {
-            return 'Transaction Section';
+            return cell.branchSplitGroupId ? 'Transaction Section • Split per branch' : 'Transaction Section';
         }
 
         if (this.extractWorksheetColumn(address) === 'A') {
@@ -3076,6 +3295,18 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
         if (this.extractWorksheetColumn(address) !== 'A' && this.extractWorksheetColumn(address) !== 'D') {
             return 'border-gray-100 bg-gray-50/40';
+        }
+        if (cell.branchSplitGroupId) {
+            if (this.isWorksheetCellSelectedForBranchSplit(normalizedAddress)) {
+                return 'border-fuchsia-500 bg-fuchsia-100 shadow-sm';
+            }
+            return 'border-fuchsia-300 bg-fuchsia-50';
+        }
+        if (this.isWorksheetCellSelectedForClear(normalizedAddress)) {
+            return 'border-red-400 bg-red-50 shadow-sm';
+        }
+        if (this.isWorksheetCellSelectedForBranchSplit(normalizedAddress)) {
+            return 'border-fuchsia-500 bg-fuchsia-100 shadow-sm';
         }
         if (this.selectedCellAddress === normalizedAddress) {
             return 'border-[#00A5E4] bg-cyan-50 shadow-sm';
@@ -3130,6 +3361,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.worksheetSheets = [defaultSheet];
         this.activeWorksheetSheetId = defaultSheet.id;
         this.worksheetCells = this.createEmptyWorksheetCells();
+        this.worksheetOutputPreviewByName = {};
         this.selectedCellAddress = 'D1';
         this.selectedCellFormula = '';
         this.selectedCellOutputName = '';
@@ -3158,6 +3390,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.activeWorksheetSheetId = target.id;
         this.worksheetCells = this.cloneWorksheetCells(target.cells);
         this.selectedCellAddress = this.normalizeWorksheetAddress(target.selectedCellAddress || 'D1');
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
         this.syncSelectedCellEditor();
     }
 
@@ -3302,8 +3536,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             source: cell.source || null,
                             formula: cell.formula || null,
                             outputName: cell.outputName || null,
-                            sheetName: cell.kind === 'section' && sheetIndex > 0 ? sheet.name : null,
-                            sortByTranAmount: cell.kind === 'section' ? !!cell.sortByTranAmount : false
+                            sheetName: sheetIndex > 0 ? (cell.sheetName || sheet.name) : null,
+                            sortByTranAmount: cell.kind === 'section' ? !!cell.sortByTranAmount : false,
+                            branchSplitGroupId: cell.branchSplitGroupId || null
                         }
                     ])
             )
@@ -3336,6 +3571,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (rawCell?.outputName) cell.outputName = rawCell.outputName;
                 if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
                 if (rawCell?.sortByTranAmount != null) cell.sortByTranAmount = !!rawCell.sortByTranAmount;
+                if (rawCell?.branchSplitGroupId) cell.branchSplitGroupId = rawCell.branchSplitGroupId;
+                if (rawCell?.splitPerBranch) cell.branchSplitGroupId = `legacy_branch_split_${address}`;
                 cells[address] = cell;
             });
             return {
@@ -3430,8 +3667,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             formula: partial.formula,
             outputName: partial.outputName,
             sheetName: partial.sheetName,
-            sortByTranAmount: partial.sortByTranAmount
+            sortByTranAmount: partial.sortByTranAmount,
+            branchSplitGroupId: partial.branchSplitGroupId
         };
+    }
+
+    private isSelectedBranchModule(): boolean {
+        const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        if (!moduleTypeId) {
+            return false;
+        }
+
+        const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
+        return this.normalizeEnumValue(selectedModuleType?.reconType) === 'BRANCH';
     }
 
     private refreshCalculationsFromWorksheet(): void {
@@ -3451,6 +3699,22 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             }
         }
         this.calculations = nextCalculations;
+        this.rebuildWorksheetOutputPreviewMap();
+    }
+
+    private rebuildWorksheetOutputPreviewMap(): void {
+        const previewMap: Record<string, string> = {};
+        for (const sheet of this.worksheetSheets) {
+            for (const cell of Object.values(sheet.cells || {})) {
+                const outputName = (cell.outputName || '').trim();
+                if (!outputName) {
+                    continue;
+                }
+                const key = this.normalizeOutputNameKey(outputName);
+                previewMap[key] = cell.formula ? `${cell.address} ${cell.formula}` : cell.address;
+            }
+        }
+        this.worksheetOutputPreviewByName = previewMap;
     }
 
     private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationStep | null {
@@ -3743,6 +4007,46 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private isValidDerivedSource(source: string): boolean {
         return this.decodeDerivedSource(source).length > 0;
+    }
+
+    private replicateBranchSelectionAcrossRows(address: string, source: string): void {
+        const baseKey = this.parseBalanceSourceMetadata(source).baseKey;
+        const branchVariants = this.availableSources
+            .filter((candidate) => {
+                const metadata = this.parseBalanceSourceMetadata(candidate);
+                return metadata.baseKey === baseKey && (!!metadata.branchCode || !!metadata.branchName);
+            });
+
+        if (branchVariants.length <= 1) {
+            return;
+        }
+
+        const orderedVariants = [
+            source,
+            ...branchVariants.filter((candidate) => candidate !== source)
+        ];
+        const startRow = this.extractWorksheetRow(address);
+        const maxRows = this.worksheetRows.length;
+
+        orderedVariants.forEach((variant, index) => {
+            const row = startRow + index;
+            if (row > maxRows) {
+                return;
+            }
+
+            const branchMetadata = this.parseBalanceSourceMetadata(variant);
+            const branchName = (branchMetadata.branchName || branchMetadata.branchCode || '').trim();
+            const targetAddress = `D${row}`;
+            this.setWorksheetCellSilently(targetAddress, {
+                address: targetAddress,
+                kind: 'source',
+                source: variant,
+                outputName: branchName
+            });
+        });
+
+        this.persistActiveWorksheetSheet();
+        this.syncSelectedCellEditor();
     }
 
     private findOutputCellAddress(outputName: string): string | null {
