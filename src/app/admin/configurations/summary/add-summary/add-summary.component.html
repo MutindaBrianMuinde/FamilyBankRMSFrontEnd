@@ -725,24 +725,53 @@
                                             </div>
                                         </div>
 
-                                        <div class="mb-3 flex items-center gap-2 flex-wrap">
-                                            <button
-                                                type="button"
-                                                *ngFor="let sheet of worksheetSheets"
-                                                (click)="selectWorksheetSheet(sheet.id)"
-                                                class="h-8 px-3 rounded-md border text-xs font-medium"
-                                                [ngClass]="activeWorksheetSheetId === sheet.id
-                                                    ? 'border-blue-500 bg-blue-50 !text-blue-700'
-                                                    : 'border-gray-300 bg-white !text-gray-700 hover:bg-gray-50'">
-                                                {{ sheet.name }}
-                                            </button>
-                                            <button
-                                                *ngIf="mode !== 'view'"
-                                                type="button"
-                                                (click)="addWorksheetSheet()"
-                                                class="h-8 px-3 rounded-md border border-green-300 bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100">
-                                                + Sheet
-                                            </button>
+                                        <div class="mb-3 flex flex-col gap-3">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <ng-container *ngFor="let sheet of worksheetSheets">
+                                                    <button
+                                                        *ngIf="!isWorksheetSheetBeingEdited(sheet.id)"
+                                                        type="button"
+                                                        (click)="selectWorksheetSheet(sheet.id)"
+                                                        (dblclick)="$event.stopPropagation(); selectWorksheetSheet(sheet.id); beginWorksheetSheetRename(sheet.id)"
+                                                        class="h-8 px-3 rounded-md border text-xs font-medium"
+                                                        [ngClass]="activeWorksheetSheetId === sheet.id
+                                                            ? 'border-blue-500 bg-blue-50 !text-blue-700'
+                                                            : 'border-gray-300 bg-white !text-gray-700 hover:bg-gray-50'">
+                                                        {{ sheet.name }}
+                                                    </button>
+
+                                                    <input
+                                                        *ngIf="isWorksheetSheetBeingEdited(sheet.id)"
+                                                        #sheetTabRenameInput
+                                                        type="text"
+                                                        [value]="worksheetSheetNameDraft"
+                                                        (input)="worksheetSheetNameDraft = sheetTabRenameInput.value"
+                                                        (blur)="commitWorksheetSheetRename(sheet.id, sheetTabRenameInput.value)"
+                                                        (keydown.enter)="commitWorksheetSheetRename(sheet.id, sheetTabRenameInput.value); $event.preventDefault()"
+                                                        (keydown.escape)="cancelWorksheetSheetRename(); $event.preventDefault()"
+                                                        class="h-8 w-36 rounded-md border border-blue-400 bg-white px-3 text-xs font-medium text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                                        autofocus>
+                                                </ng-container>
+                                                <button
+                                                    *ngIf="mode !== 'view'"
+                                                    type="button"
+                                                    (click)="addWorksheetSheet()"
+                                                    class="h-8 px-3 rounded-md border border-green-300 bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100">
+                                                    + Sheet
+                                                </button>
+                                            </div>
+
+                                            <div *ngIf="mode !== 'view'" class="flex items-center gap-3 flex-wrap" >
+                                                <label class="text-xs font-medium text-gray-600">Sheet Name</label>
+                                                <input
+                                                    #sheetNameInput
+                                                    type="text"
+                                                    [value]="activeWorksheetSheetName"
+                                                    (blur)="updateActiveWorksheetSheetName(sheetNameInput.value); sheetNameInput.value = activeWorksheetSheetName"
+                                                    (keydown.enter)="updateActiveWorksheetSheetName(sheetNameInput.value); sheetNameInput.value = activeWorksheetSheetName; $event.preventDefault()"
+                                                    class="h-9 w-full max-w-xs rounded-md border border-gray-300 px-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                                    placeholder="Enter sheet name">
+                                            </div>
                                         </div>
 
                                         <div class="max-h-[34rem] overflow-auto">

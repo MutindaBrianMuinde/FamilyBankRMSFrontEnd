@@ -168,6 +168,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedCellAddress: string = 'A1';
     worksheetSheets: WorksheetSheetState[] = [];
     activeWorksheetSheetId: string = '';
+    editingWorksheetSheetId: string = '';
+    worksheetSheetNameDraft: string = '';
     worksheetOutputPreviewByName: Record<string, string> = {};
     worksheetSelectionMode: WorksheetSelectionMode = 'none';
     selectedWorksheetCells: string[] = [];
@@ -3371,7 +3373,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     addWorksheetSheet(): void {
         const nextIndex = this.worksheetSheets.length + 1;
-        const newSheet = this.createWorksheetSheetState(`Sheet${nextIndex}`);
+        const newSheet = this.createWorksheetSheetState(this.buildNextWorksheetSheetName(nextIndex));
         this.persistActiveWorksheetSheet();
         this.worksheetSheets = [...this.worksheetSheets, newSheet];
         this.selectWorksheetSheet(newSheet.id);
@@ -3382,6 +3384,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (!sheetId || this.activeWorksheetSheetId === sheetId) {
             return;
         }
+        this.cancelWorksheetSheetRename();
         this.persistActiveWorksheetSheet();
         const target = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
         if (!target) {
@@ -3398,6 +3401,82 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     get activeWorksheetSheetName(): string {
         const active = this.worksheetSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId);
         return active?.name || 'Sheet';
+    }
+
+    updateActiveWorksheetSheetName(rawName: string): void {
+        const activeSheet = this.worksheetSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId);
+        if (!activeSheet) {
+            return;
+        }
+
+        const sanitizedName = this.sanitizeWorksheetSheetName(rawName);
+        if (!sanitizedName) {
+            this.notificationService.alertError('Sheet name is required.');
+            return;
+        }
+
+        if (this.isWorksheetSheetNameTaken(sanitizedName, activeSheet.id)) {
+            this.notificationService.alertError(`Duplicate sheet name detected: ${sanitizedName}`);
+            return;
+        }
+
+        if (sanitizedName === activeSheet.name) {
+            return;
+        }
+
+        this.worksheetSheets = this.worksheetSheets.map((sheet) => {
+            if (sheet.id !== activeSheet.id) {
+                return sheet;
+            }
+            return {
+                ...sheet,
+                name: sanitizedName,
+                cells: this.applyWorksheetSheetNameToCells(sheet.cells, sanitizedName)
+            };
+        });
+        if (this.activeWorksheetSheetId === activeSheet.id) {
+            this.worksheetCells = this.applyWorksheetSheetNameToCells(this.worksheetCells, sanitizedName);
+        }
+        this.saveDraft();
+    }
+
+    beginWorksheetSheetRename(sheetId: string): void {
+        const targetSheet = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (!targetSheet || this.mode === 'view') {
+            return;
+        }
+
+        this.editingWorksheetSheetId = sheetId;
+        this.worksheetSheetNameDraft = targetSheet.name;
+    }
+
+    commitWorksheetSheetRename(sheetId: string, rawName?: string): void {
+        const targetSheet = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (!targetSheet) {
+            this.cancelWorksheetSheetRename();
+            return;
+        }
+
+        this.editingWorksheetSheetId = sheetId;
+        this.worksheetSheetNameDraft = rawName ?? this.worksheetSheetNameDraft;
+        const previousName = targetSheet.name;
+        this.updateActiveWorksheetSheetName(this.worksheetSheetNameDraft);
+
+        const refreshedSheet = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (refreshedSheet?.name === previousName && this.sanitizeWorksheetSheetName(this.worksheetSheetNameDraft) !== previousName) {
+            return;
+        }
+
+        this.cancelWorksheetSheetRename();
+    }
+
+    cancelWorksheetSheetRename(): void {
+        this.editingWorksheetSheetId = '';
+        this.worksheetSheetNameDraft = '';
+    }
+
+    isWorksheetSheetBeingEdited(sheetId: string): boolean {
+        return this.editingWorksheetSheetId === sheetId;
     }
 
     private persistActiveWorksheetSheet(): void {
@@ -3419,6 +3498,41 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             cells: this.createEmptyWorksheetCells(),
             selectedCellAddress: 'D1'
         };
+    }
+
+    private applyWorksheetSheetNameToCells(cells: Record<string, WorksheetCell>, sheetName: string): Record<string, WorksheetCell> {
+        const nextCells = this.cloneWorksheetCells(cells);
+        Object.values(nextCells).forEach((cell) => {
+            if (cell.kind === 'empty' && !cell.outputName) {
+                return;
+            }
+            cell.sheetName = sheetName;
+        });
+        return nextCells;
+    }
+
+    private buildNextWorksheetSheetName(nextIndex: number): string {
+        let candidate = `Sheet${nextIndex}`;
+        let suffix = nextIndex;
+        while (this.isWorksheetSheetNameTaken(candidate)) {
+            suffix++;
+            candidate = `Sheet${suffix}`;
+        }
+        return candidate;
+    }
+
+    private sanitizeWorksheetSheetName(rawName: string): string {
+        return (rawName || '')
+            .replace(/[\\/*?:[\]]/g, ' ')
+            .trim()
+            .slice(0, 31);
+    }
+
+    private isWorksheetSheetNameTaken(name: string, excludeSheetId?: string): boolean {
+        const normalizedName = name.trim().toLowerCase();
+        return this.worksheetSheets.some((sheet) =>
+            sheet.id !== excludeSheetId && sheet.name.trim().toLowerCase() === normalizedName
+        );
     }
 
     private cloneWorksheetCells(cells: Record<string, WorksheetCell>): Record<string, WorksheetCell> {
