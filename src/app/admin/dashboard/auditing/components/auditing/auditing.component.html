@@ -6,13 +6,11 @@
       <form
         [formGroup]="dateForm"
         (ngSubmit)="fetchByDate()"
-        class="flex flex-row gap-4 items-end mt-8"
-      >
+        class="flex flex-row gap-4 items-end mt-8">
         <div class="w-64">
           <label
             for="audit-date"
-            class="block text-sm font-medium text-gray-700 mb-1"
-          >
+            class="block text-sm font-medium text-gray-700 mb-1">
             Choose a date
           </label>
           <input
@@ -27,22 +25,19 @@
         <button
           type="submit"
           class="bg-[#0693e3] text-white px-4 py-2 rounded hover:bg-cyan-500 disabled:opacity-50"
-          [disabled]="dateForm.invalid || loading"
-        >
+          [disabled]="dateForm.invalid || loading">
           Fetch
         </button>
       </form>
     </div>
     <div
-      class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-x-auto mt-6"
-    >
+      class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-x-auto mt-6">
       <table class="w-full text-sm border-collapse">
         <thead class="bg-[#2A5CAA]/5 border-b border-[#2A5CAA]/30">
           <tr>
             <th
               *ngFor="let col of columns"
-              class="px-4 py-3 text-left text-xs font-semibold uppercase text-[#2A5CAA]"
-            >
+              class="px-4 py-3 text-left text-xs font-semibold uppercase text-[#2A5CAA]">
               {{ col.label }}
             </th>
           </tr>
@@ -71,8 +66,7 @@
             <tr
             *ngFor="let audit of auditData; let i = index"
             class="transition-colors hover:bg-gray-50"
-            [class.bg-gray-50]="i % 2 === 1"
-          >
+            [class.bg-gray-50]="i % 2 === 1">
             <td class="px-4 py-2 text-xs text-gray-700 font-medium">
               {{ i + 1 }}
             </td>
@@ -93,8 +87,7 @@
                 class="text-xs font-medium text-gray-700"
                 [class.!text-[#2A5CAA]]="audit.status === 'Success'"
                 [class.!text-yellow-500]="audit.status === 'Pending'"
-                [class.!text-red-500]="audit.status === 'Failed'"
-              >
+                [class.!text-red-500]="audit.status === 'Failed'">
                 {{ audit.status }}
               </span>
             </td>
@@ -109,8 +102,7 @@
     <!-- </div> -->
       <div
         *ngIf="auditData.length > 0"
-        class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white"
-      >
+        class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white">
         <span class="text-gray-500">
           Showing {{ startRecord }}–{{ endRecord }} of {{ totalRows }}
         </span>

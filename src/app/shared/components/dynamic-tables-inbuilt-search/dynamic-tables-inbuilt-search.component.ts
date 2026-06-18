@@ -171,16 +171,20 @@ export class DynamicTablesInbuiltSearchComponent {
   setPageSize() {
     const height = window.innerHeight;
 
+    let newPageSize = 10;
+
     if (height > 1200) {
-      this.pageSize = 20;
+      newPageSize = 30;
     } else if (height > 900) {
-      this.pageSize = 15;
-    } else {
-      this.pageSize = 10;
+      newPageSize = 15;
     }
 
-    this.reconcileSelectionFromIds()
-    this.initializeSelection();
+    if (this.pageSize !== newPageSize) {
+      this.pageSize = newPageSize;
+      this.pageIndex = 0;
+
+      this.pageChangeEvent(); // fetch records again
+    }
   }
 
   displayModuleType(option: any): string {
