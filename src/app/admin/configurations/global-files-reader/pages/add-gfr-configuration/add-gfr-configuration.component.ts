@@ -219,16 +219,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         ?.setValue(0);
     }
   }
-
-  // private setupAutoConfigName(): void {
-  //   this.fileTypeConfigForm.valueChanges.subscribe(value => {
-  //     if (value.reconType && value.fileType && value.mgtType) {
-  //       this.fileTypeConfigForm.patchValue({
-  //         configName: `${value.reconType}_${value.fileType}_${value.mgtType}_CONFIG`.toUpperCase()
-  //       }, { emitEvent: false });
-  //     }
-  //   });
-  // }
+  
 
   showOnSuccessDialog() {
     const dialogRef = this.dialog.open(PreviewconfigDialogComponent, {
@@ -253,9 +244,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   alerts: Alert[] = [];
   private alertSeq = 0;
-
-  // columns
-  // columnMappings: ColumnMapping[] = [];
 
   validationMessages: string[] = [];
   validationClass = "alert alert-success";
