@@ -82,6 +82,7 @@ export interface ModuleType {
   id: number;
   name: string;
   moduleName?: string;
+  reconType?: string;
 }
 
 export interface Column {
