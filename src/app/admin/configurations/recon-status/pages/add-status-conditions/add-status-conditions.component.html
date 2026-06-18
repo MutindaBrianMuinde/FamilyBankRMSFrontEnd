@@ -26,21 +26,31 @@
     </div>
 
     <!-- Main Card -->
-    <div class="bg-white rounded-lg border border-blue-200">
-      <div class="px-4 pt-3 pb-1">
-        <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Status Condition' : mode === 'view' ? 'View Status Condition' : 
-          'Create Status Condition' }}
-        </h3>
-        <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the status condition details below' : mode === 'view' ? 
-          'View details of this status condition' : 'Fill in the details to create a new status condition' }}
-        </p>
-        <span *ngIf="draftSaved && mode !== 'view'"
-          class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-          Draft auto-saved
-        </span>
-      </div>
+   <div class="bg-white rounded-lg border border-blue-200">
+  <div class="px-4 pt-3 pb-1">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-semibold !text-[#2A5CAA]">
+        {{ mode === 'edit' ? 'Edit Status Condition' : mode === 'view' ? 'View Status Condition' :
+        'Create Status Condition' }}
+      </h3>
+      <button
+        *ngIf="draftRestored && mode === 'create'"
+        type="button"
+        (click)="clearDraft()"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-all duration-200"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+        Clear Draft
+      </button>
+    </div>
+    <p class="text-xs text-gray-500 mt-1">
+      {{ mode === 'edit' ? 'Update the status condition details below' : mode === 'view' ?
+      'View details of this status condition' : 'Fill in the details to create a new status condition' }}
+    </p>
+  </div>
 
 
 

@@ -41,49 +41,36 @@ export class ViewReconStatusComponent implements OnInit, OnDestroy {
     private snackbar: SnackbarService
   ) { }
 
-  ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (!idParam) return;
+ // view-recon-status.component.ts  — ngOnInit
 
-    const id = Number(idParam);
-    this.loading = true;
+ngOnInit(): void {
+  const idParam = this.route.snapshot.paramMap.get('id');
+  if (!idParam) return;
 
-    this.configService.getAllStatusConditions().pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        const statuses = res || [];
-        const status = statuses.find(s => s.id === id);
+  const id = Number(idParam);
+  this.loading = true;
 
+  this.configService.getStatusConditionById(id)
+    .pipe(takeUntil(this.subject))
+    .subscribe({
+      next: (status) => {
         if (!status) {
           this.snackbar.alertError('Status Classification not found');
           this.loading = false;
           return;
         }
-
         this.statusClassification = status;
         this.buildView(status);
         this.loading = false;
       },
       error: (err) => {
-        this.snackbar.alertError('Failed to load status classifications');
+        this.snackbar.alertError('Failed to load status classification');
         this.loading = false;
       }
     });
-  }
+}
 
 
-  loadStatusClassification(id: number) {
-    this.configService.getAllStatusConditions(id).pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        this.statusClassification = res;
-        this.buildView(res);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.snackbar.alertError('Failed to load Status Classification');
-        this.loading = false;
-      }
-    });
-  }
 
   formatReconDateTime(dateTimeString: string): string {
     if (!dateTimeString) return '-';
