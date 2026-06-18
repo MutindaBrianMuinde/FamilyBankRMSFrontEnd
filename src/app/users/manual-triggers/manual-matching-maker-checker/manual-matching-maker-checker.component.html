@@ -14,7 +14,7 @@
                 <input
                     type="text"
                     [(ngModel)]="searchTerm"
-                    placeholder="Search by ID, RRN, source, type, particulars, status or amount..."
+                    placeholder="Search by ID, RRN, GL name, source, type, particulars, status or amount..."
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
             </div>
             <div class="border border-gray-300 rounded-xl overflow-hidden mb-4">
@@ -27,6 +27,7 @@
                                 </th>
                                 <th class="px-3 py-2 text-left">ID</th>
                                 <th class="px-3 py-2 text-left">Source</th>
+                                <th class="px-3 py-2 text-left">GL Name</th>
                                 <th class="px-3 py-2 text-left">RRN</th>
                                 <th class="px-3 py-2 text-left">Type</th>
                                 <th class="px-3 py-2 text-left">Amount</th>
@@ -41,6 +42,7 @@
                                 </td>
                                 <td class="px-3 py-2">{{ tx.id }}</td>
                                 <td class="px-3 py-2">{{ tx.source || '-' }}</td>
+                                <td class="px-3 py-2">{{ tx.glName || '-' }}</td>
                                 <td class="px-3 py-2">{{ tx.rrn || '-' }}</td>
                                 <td class="px-3 py-2">{{ tx.tranType || '-' }}</td>
                                 <td class="px-3 py-2">{{ formatAmount(tx.tranAmount) }}</td>

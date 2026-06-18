@@ -219,16 +219,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         ?.setValue(0);
     }
   }
-
-  // private setupAutoConfigName(): void {
-  //   this.fileTypeConfigForm.valueChanges.subscribe(value => {
-  //     if (value.reconType && value.fileType && value.mgtType) {
-  //       this.fileTypeConfigForm.patchValue({
-  //         configName: `${value.reconType}_${value.fileType}_${value.mgtType}_CONFIG`.toUpperCase()
-  //       }, { emitEvent: false });
-  //     }
-  //   });
-  // }
+  
 
   showOnSuccessDialog() {
     const dialogRef = this.dialog.open(PreviewconfigDialogComponent, {
@@ -253,9 +244,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   alerts: Alert[] = [];
   private alertSeq = 0;
-
-  // columns
-  // columnMappings: ColumnMapping[] = [];
 
   validationMessages: string[] = [];
   validationClass = "alert alert-success";
@@ -3820,6 +3808,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   fallbackValue:
                     balanceConfigObj.openingBalanceRule.fallbackValue,
                   description: balanceConfigObj.openingBalanceRule.description,
+                  useConditionalFiltering:
+                    balanceConfigObj.openingBalanceRule.useConditionalFiltering ?? false,
+                  searchDirection:
+                    balanceConfigObj.openingBalanceRule.searchDirection ?? "FIRST",
+                  conditionLogic:
+                    balanceConfigObj.openingBalanceRule.conditionLogic ?? "AND",
+                  conditions: (balanceConfigObj.openingBalanceRule.conditions || []).map(
+                    (c: any) => ({
+                      id: c.id ?? null,
+                      columnIndex: c.columnIndex,
+                      matchType: c.matchType ?? "CONTAINS",
+                      value: c.value ?? null,
+                      regexPattern: c.regexPattern ?? null,
+                      regexFlags: c.regexFlags ?? null,
+                    }),
+                  ),
                 }
               : {
                   // Default disabled opening balance rule when null from backend
@@ -3834,6 +3838,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   xmlValuePath: "Amt",
                   xmlConditionPath: "Tp.CdOrPrtry.Cd",
                   xmlConditionValue: "PRCD",
+                  useConditionalFiltering: false,
+                  searchDirection: "FIRST",
+                  conditionLogic: "AND",
+                  conditions: [],
                 },
             closingBalanceRule: balanceConfigObj.closingBalanceRule
               ? {
@@ -3930,6 +3938,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   fallbackValue:
                     balanceConfigObj.closingBalanceRule.fallbackValue,
                   description: balanceConfigObj.closingBalanceRule.description,
+                  useConditionalFiltering:
+                    balanceConfigObj.closingBalanceRule.useConditionalFiltering ?? false,
+                  searchDirection:
+                    balanceConfigObj.closingBalanceRule.searchDirection ?? "LAST",
+                  conditionLogic:
+                    balanceConfigObj.closingBalanceRule.conditionLogic ?? "AND",
+                  conditions: (balanceConfigObj.closingBalanceRule.conditions || []).map(
+                    (c: any) => ({
+                      id: c.id ?? null,
+                      columnIndex: c.columnIndex,
+                      matchType: c.matchType ?? "CONTAINS",
+                      value: c.value ?? null,
+                      regexPattern: c.regexPattern ?? null,
+                      regexFlags: c.regexFlags ?? null,
+                    }),
+                  ),
                 }
               : {
                   // Default disabled closing balance rule when null from backend
@@ -3944,6 +3968,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   xmlValuePath: "Amt",
                   xmlConditionPath: "Tp.CdOrPrtry.Cd",
                   xmlConditionValue: "CLBD",
+                  useConditionalFiltering: false,
+                  searchDirection: "LAST",
+                  conditionLogic: "AND",
+                  conditions: [],
                 },
           };
         }
@@ -4967,6 +4995,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (missingColumns.length) {
         this.columnMappings = [...this.columnMappings, ...missingColumns];
       }
+
+      // Rebuild the FormArray to sync with loaded columnMappings (fixes mandatory override bug)
+      this.rebuildColumnsFormArray();
     } else {
       this.columnMappings = COLUMN_FIELDS.map((field) => ({
         ...field,
@@ -4993,6 +5024,40 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       text: "text",
     };
     return formats[type] || "text";
+  }
+
+  /**
+   * Rebuild the columns FormArray to match current columnMappings state.
+   * This ensures the form reflects saved mandatory values from the backend
+   * instead of the static COLUMN_FIELDS defaults set during buildForms().
+   */
+  private rebuildColumnsFormArray(): void {
+    const newFormArray = this.fb.array(
+      this.columnMappings.map((col) =>
+        this.fb.group({
+          id: [col.id || null],
+          colName: [col.colName],
+          colIndex: [
+            col.colIndex,
+            [Validators.pattern("^[0-9]*$"), Validators.min(0)],
+          ],
+          format: [col.format || ""],
+          mandatory: [col.mandatory],
+          startPosition: [col.startPosition || null],
+          endPosition: [col.endPosition || null],
+          defaultValue: [col.defaultValue || ""],
+          regexPattern: [col.regexPattern || ""],
+          regexGroup: [col.regexGroup || null],
+          type: [col.type || "text"],
+          header: [col.header || ""],
+          xmlPath: [col.xmlPath || ""],
+          extractionType: [col.extractionType || "element"],
+          attributeName: [col.attributeName || ""],
+          advancedType: [col.advancedType || "none"],
+        }),
+      ),
+    );
+    this.columnTypeConfigForm.setControl("columns", newFormArray);
   }
 
   showAlert(message: string, type: Alert["type"] = "info"): void {
@@ -7473,6 +7538,30 @@ const COLUMN_FIELDS: ColumnField[] = [
     type: "number",
     required: false,
     header: "Running balance",
+  },
+  {
+    colName: "openingBalance",
+    type: "number",
+    required: false,
+    header: "Opening balance",
+  },
+  {
+    colName: "closingBalance",
+    type: "number",
+    required: false,
+    header: "Closing balance",
+  },
+  {
+    colName: "senderAccount",
+    type: "text",
+    required: false,
+    header: "Sender account",
+  },
+  {
+    colName: "receiverAccount",
+    type: "text",
+    required: false,
+    header: "Receiver account",
   },
   { colName: "columnA", type: "number", required: false, header: "Column A" },
   { colName: "columnB", type: "number", required: false, header: "Column B" },

@@ -21,6 +21,7 @@ export interface WorksheetCellConfigDialogData {
     source: string;
     formula: string;
     outputName: string;
+    sortByTranAmount?: boolean;
     valueOptions: WorksheetCellConfigOption[];
     sectionOptions: WorksheetCellConfigOption[];
 }
@@ -30,6 +31,8 @@ export interface WorksheetCellConfigDialogResult {
     source: string;
     formula: string;
     outputName: string;
+    sortByTranAmount: boolean;
+    replicateAcrossBranches: boolean;
 }
 
 @Component({
@@ -42,6 +45,8 @@ export class WorksheetCellConfigDialogComponent {
     source: string;
     formula: string;
     outputName: string;
+    sortByTranAmount: boolean;
+    isBulkAddingDerivedBranches: boolean = false;
     sectionSources: string[] = [];
     derivedSegments: DerivedSegment[] = [];
     readonly derivedOperators: Array<{ value: DerivedOperator; label: string }> = [
@@ -59,6 +64,7 @@ export class WorksheetCellConfigDialogComponent {
         this.source = data.source || '';
         this.formula = data.formula || '';
         this.outputName = data.outputName || '';
+        this.sortByTranAmount = !!data.sortByTranAmount;
         this.sectionSources = this.decodeSectionSources(this.source);
         this.derivedSegments = this.decodeDerivedSource(this.source);
         if (this.kind === 'derived' && this.derivedSegments.length === 0) {
@@ -94,6 +100,23 @@ export class WorksheetCellConfigDialogComponent {
         return true;
     }
 
+    get canReplicateAcrossBranches(): boolean {
+        if (this.kind !== 'source' || !this.source) {
+            return false;
+        }
+        if (!this.source.includes('|branchCode=') && !this.source.includes('|branchName=')) {
+            return false;
+        }
+        const baseKey = this.extractBaseKey(this.source);
+        return this.data.valueOptions.filter((option) => this.extractBaseKey(option.value) === baseKey).length > 1;
+    }
+
+    get canBulkAddDerivedBranches(): boolean {
+        return !this.isBulkAddingDerivedBranches
+            && this.kind === 'derived'
+            && this.getDerivedBranchOptions().length > 1;
+    }
+
     onKindChange(kind: WorksheetCellKind): void {
         this.kind = kind;
         if (kind === 'source' || kind === 'section') {
@@ -127,11 +150,35 @@ export class WorksheetCellConfigDialogComponent {
         }
     }
 
+    onBulkAddDerivedBranches(): void {
+        const branchOptions = this.getDerivedBranchOptions();
+        if (branchOptions.length === 0) {
+            return;
+        }
+
+        this.isBulkAddingDerivedBranches = true;
+        setTimeout(() => {
+            this.derivedSegments = branchOptions.map((option, index) => ({
+                source: option.value,
+                operator: index < branchOptions.length - 1 ? 'plus' : undefined
+            }));
+            this.isBulkAddingDerivedBranches = false;
+        });
+    }
+
     onCancel(): void {
         this.dialogRef.close(null);
     }
 
     onConfirm(): void {
+        this.closeWithResult(false);
+    }
+
+    onReplicateAcrossBranches(): void {
+        this.closeWithResult(true);
+    }
+
+    private closeWithResult(replicateAcrossBranches: boolean): void {
         const sourceValue = this.kind === 'section'
             ? this.encodeSectionSources(this.sectionSources)
             : this.kind === 'derived'
@@ -142,8 +189,33 @@ export class WorksheetCellConfigDialogComponent {
             kind: this.kind,
             source: sourceValue,
             formula: (this.formula || '').trim(),
-            outputName: (this.outputName || '').trim()
+            outputName: (this.outputName || '').trim(),
+            sortByTranAmount: this.kind === 'section' ? this.sortByTranAmount : false,
+            replicateAcrossBranches
         } as WorksheetCellConfigDialogResult);
+    }
+
+    private extractBaseKey(source: string): string {
+        const normalized = (source || '').trim();
+        const separatorIndex = normalized.indexOf('|');
+        return separatorIndex >= 0 ? normalized.substring(0, separatorIndex) : normalized;
+    }
+
+    private isBranchScopedSource(source: string): boolean {
+        return source.includes('|branchCode=') || source.includes('|branchName=');
+    }
+
+    private getDerivedBranchOptions(): WorksheetCellConfigOption[] {
+        const selectedBranchSource = this.derivedSegments.find((segment) => this.isBranchScopedSource(segment.source || ''))?.source
+            || '';
+        if (!selectedBranchSource) {
+            return [];
+        }
+
+        const baseKey = this.extractBaseKey(selectedBranchSource);
+        return this.data.valueOptions.filter((option) =>
+            this.extractBaseKey(option.value) === baseKey && this.isBranchScopedSource(option.value)
+        );
     }
 
     private decodeSectionSources(source: string): string[] {

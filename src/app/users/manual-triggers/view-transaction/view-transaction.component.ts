@@ -10,6 +10,7 @@ import { RejectReasonDialogComponent } from './reject-reason-dialog.component';
 interface ManualBatchTransaction {
   id: number;
   source?: string;
+  glName?: string;
   rrn?: string;
   tranType?: string;
   tranAmount?: number | string;
@@ -42,6 +43,7 @@ export class ViewTransactionComponent implements OnInit {
       formatter: (row: ManualBatchTransaction) => String(row.source || '-').toUpperCase(),
       width: '10ch',
     },
+    { label: 'GL Name', field: 'glName', width: '16ch' },
     { label: 'RRN', field: 'rrn', width: '16ch' },
     { label: 'Type', field: 'tranType', width: '10ch' },
     { label: 'Amount', field: 'tranAmount', width: '10ch' },

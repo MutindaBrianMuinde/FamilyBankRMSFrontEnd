@@ -77,4 +77,20 @@ export class SummaryService {
     getFileConfigsByModuleTypeId(moduleTypeId: number): Observable<any[]> {
         return this.http.get<any[]>(`${environment.apiUrl}/api/v1/file-configs/module-type/${moduleTypeId}`);
     }
+
+    getSettlementBranchesByModuleTypeId(moduleTypeId: number): Observable<any[]> {
+        const params = new HttpParams()
+            .set('page', '0')
+            .set('size', '2000')
+            .set('moduleTypeId', moduleTypeId.toString())
+            .set('branchType', 'BRANCH');
+
+        return this.http.get<any>(`${environment.apiUrl}/api/v1/branches`, { params }).pipe(
+            map((response) => {
+                const result = response?.result ?? response?.entity ?? response ?? {};
+                const data = result?.data ?? result?.content ?? [];
+                return Array.isArray(data) ? data : [];
+            })
+        );
+    }
 }

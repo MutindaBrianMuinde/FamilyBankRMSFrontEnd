@@ -6,6 +6,7 @@ import { ServiceService } from '../../services/service.service';
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ModuleTypeHandlerService } from 'src/app/admin/configurations/glconfigs/services/module-type-handler.service';
 export interface ManualReconInitPayload {
   transactions: string;
   moduleTypeId: number;
@@ -46,11 +47,13 @@ export class ManualTriggersComponent implements OnInit {
   selectedTabIndex = 0;
 
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+  selectedModuleTypeId: number | null = null;
   protected readonly PermissionsReference = PermissionsReference;
 
   baseColumns = [
     { label: '#', field: 'index' },
     { label: 'action', field: 'action' },
+    { label: 'Module Name', field: 'moduleName', width: "16ch" },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
     { label: 'Requested At', field: 'requestedAt', type: 'date' },
     { label: 'Requested By', field: 'requestedBy', width: "12ch" },
@@ -61,6 +64,7 @@ export class ManualTriggersComponent implements OnInit {
   rejectedColumns = [
     { label: '#', field: 'index' },
     { label: 'action', field: 'action' },
+    { label: 'Module Name', field: 'moduleName', width: "16ch" },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
     { label: 'Requested At', field: 'requestedAt', type: 'date' },
     { label: 'Requested By', field: 'requestedBy', width: "12ch" },
@@ -73,6 +77,7 @@ export class ManualTriggersComponent implements OnInit {
   pendingColumns = [
     { label: '#', field: 'index' },
     { label: 'action', field: 'action' },
+    { label: 'Module Name', field: 'moduleName', width: "16ch" },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
     { label: 'Requested At', field: 'requestedAt', type: 'date' },
     { label: 'Requested By', field: 'requestedBy', width: "12ch" },
@@ -160,15 +165,32 @@ export class ManualTriggersComponent implements OnInit {
     private dialog: MatDialog,
     private router: Router,
     private snackbar: SnackbarService,
-    private reconService: ServiceService
+    private reconService: ServiceService,
+    private moduleTypeHandler: ModuleTypeHandlerService
   ) { }
 
   ngOnInit(): void {
-    this.loadRequests();
+    this.moduleTypeHandler.loadModuleTypes(
+      () => this.loadRequests(),
+      () => {
+        this.snackbar.alertError('Failed to load module types');
+        this.loadRequests();
+      }
+    );
   }
+
+  get moduleTypeOptions() {
+    return this.moduleTypeHandler.moduleTypeOptions;
+  }
+
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
     this.onApprovalStatusFilterChange(status);
+  }
+
+  onModuleTypeFilterChange(moduleTypeId: number | null): void {
+    this.selectedModuleTypeId = moduleTypeId;
+    this.loadRequests();
   }
 
   onApprovalStatusFilterChange(statusId: 'APPROVED' | 'PENDING' | 'REJECTED') {
@@ -205,9 +227,9 @@ export class ManualTriggersComponent implements OnInit {
     this.isLoading = true;
 
     forkJoin({
-      active: this.reconService.fetchActiveManualRequests(),
-      pending: this.reconService.fetchPendingManualExecutions(0, 200),
-      rejected: this.reconService.fetchRejectedManualRequests()
+      active: this.reconService.fetchActiveManualRequests(0, 200, this.selectedModuleTypeId),
+      pending: this.reconService.fetchPendingManualExecutions(0, 200, this.selectedModuleTypeId),
+      rejected: this.reconService.fetchRejectedManualRequests(0, 200, this.selectedModuleTypeId)
     }).subscribe({
       next: (res) => {
         this.isLoading = false;

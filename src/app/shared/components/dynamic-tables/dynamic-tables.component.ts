@@ -8,7 +8,6 @@ import {
   OnDestroy,
   SimpleChanges,
   ViewChild,
-  Pipe,
   HostListener,
   ChangeDetectorRef,
 } from '@angular/core';
@@ -17,7 +16,6 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import * as XLSX from 'xlsx';
-import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
@@ -161,8 +159,8 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
+  @Input() pageSizeOptions: number[] = [5, 10, 20, 25, 50, 100];
   @Input() checkboxDisabled: (row: any) => boolean = () => false;
-  pageSizeOptions: number[] = [5, 10, 20, 25, 50, 100];
 
   @Output() rowClick = new EventEmitter<any>();
   @Output() selectionChange = new EventEmitter<any[]>();

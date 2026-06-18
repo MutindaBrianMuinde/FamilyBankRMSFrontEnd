@@ -687,7 +687,7 @@
                                             </div>
                                             <div class="flex items-center gap-2">
                                                 <button *ngIf="mode !== 'view'" type="button" (click)="openWorksheetCellConfig()"
-                                                    [disabled]="!isWorksheetEditableCell(selectedCellAddress)"
+                                                    [disabled]="!isWorksheetEditableCell(selectedCellAddress) || worksheetSelectionMode !== 'none'"
                                                     class="rounded-md border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-semibold text-cyan-700 hover:bg-cyan-100 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     Configure
                                                 </button>
@@ -695,31 +695,83 @@
                                                     class="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
                                                     Refresh Outputs
                                                 </button>
-                                                <button type="button" (click)="clearSelectedWorksheetCell()"
+                                                <button type="button" (click)="toggleWorksheetMultiClearMode()"
+                                                    class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 hover:bg-amber-100">
+                                                    {{ worksheetSelectionMode === 'clear' ? 'Cancel Multi Select' : 'Multi Select Clear' }}
+                                                </button>
+                                                <button *ngIf="isSelectedBranchModule()" type="button" (click)="toggleWorksheetBranchSplitMode()"
+                                                    class="rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-xs font-medium text-fuchsia-700 hover:bg-fuchsia-100">
+                                                    {{ worksheetSelectionMode === 'branchSplit' ? 'Cancel Split Select' : 'Multi Select Split' }}
+                                                </button>
+                                                <button *ngIf="worksheetSelectionMode === 'clear'" type="button" (click)="clearMultipleWorksheetCells()"
+                                                    [disabled]="selectedWorksheetCells.length === 0"
+                                                    class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    Clear Selected ({{ selectedWorksheetCells.length }})
+                                                </button>
+                                                <button *ngIf="worksheetSelectionMode === 'branchSplit'" type="button" (click)="applyBranchSplitToSelectedCells()"
+                                                    [disabled]="selectedWorksheetCells.length === 0"
+                                                    class="rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-xs font-medium text-fuchsia-700 hover:bg-fuchsia-100 disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    Split Per Branch ({{ selectedWorksheetCells.length }})
+                                                </button>
+                                                <button *ngIf="worksheetSelectionMode === 'branchSplit'" type="button" (click)="removeBranchSplitFromSelectedCells()"
+                                                    [disabled]="selectedWorksheetCells.length === 0"
+                                                    class="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium !text-blue-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    Remove Split
+                                                </button>
+                                                <button *ngIf="worksheetSelectionMode === 'none'" type="button" (click)="clearSelectedWorksheetCell()"
                                                     class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-100">
                                                     Clear Cell
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <div class="mb-3 flex items-center gap-2 flex-wrap">
-                                            <button
-                                                type="button"
-                                                *ngFor="let sheet of worksheetSheets"
-                                                (click)="selectWorksheetSheet(sheet.id)"
-                                                class="h-8 px-3 rounded-md border text-xs font-medium"
-                                                [ngClass]="activeWorksheetSheetId === sheet.id
-                                                    ? 'border-blue-500 bg-blue-50 !text-blue-700'
-                                                    : 'border-gray-300 bg-white !text-gray-700 hover:bg-gray-50'">
-                                                {{ sheet.name }}
-                                            </button>
-                                            <button
-                                                *ngIf="mode !== 'view'"
-                                                type="button"
-                                                (click)="addWorksheetSheet()"
-                                                class="h-8 px-3 rounded-md border border-green-300 bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100">
-                                                + Sheet
-                                            </button>
+                                        <div class="mb-3 flex flex-col gap-3">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <ng-container *ngFor="let sheet of worksheetSheets">
+                                                    <button
+                                                        *ngIf="!isWorksheetSheetBeingEdited(sheet.id)"
+                                                        type="button"
+                                                        (click)="selectWorksheetSheet(sheet.id)"
+                                                        (dblclick)="$event.stopPropagation(); selectWorksheetSheet(sheet.id); beginWorksheetSheetRename(sheet.id)"
+                                                        class="h-8 px-3 rounded-md border text-xs font-medium"
+                                                        [ngClass]="activeWorksheetSheetId === sheet.id
+                                                            ? 'border-blue-500 bg-blue-50 !text-blue-700'
+                                                            : 'border-gray-300 bg-white !text-gray-700 hover:bg-gray-50'">
+                                                        {{ sheet.name }}
+                                                    </button>
+
+                                                    <input
+                                                        *ngIf="isWorksheetSheetBeingEdited(sheet.id)"
+                                                        #sheetTabRenameInput
+                                                        type="text"
+                                                        [value]="worksheetSheetNameDraft"
+                                                        (input)="worksheetSheetNameDraft = sheetTabRenameInput.value"
+                                                        (blur)="commitWorksheetSheetRename(sheet.id, sheetTabRenameInput.value)"
+                                                        (keydown.enter)="commitWorksheetSheetRename(sheet.id, sheetTabRenameInput.value); $event.preventDefault()"
+                                                        (keydown.escape)="cancelWorksheetSheetRename(); $event.preventDefault()"
+                                                        class="h-8 w-36 rounded-md border border-blue-400 bg-white px-3 text-xs font-medium text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                                        autofocus>
+                                                </ng-container>
+                                                <button
+                                                    *ngIf="mode !== 'view'"
+                                                    type="button"
+                                                    (click)="addWorksheetSheet()"
+                                                    class="h-8 px-3 rounded-md border border-green-300 bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100">
+                                                    + Sheet
+                                                </button>
+                                            </div>
+
+                                            <div *ngIf="mode !== 'view'" class="flex items-center gap-3 flex-wrap" >
+                                                <label class="text-xs font-medium text-gray-600">Sheet Name</label>
+                                                <input
+                                                    #sheetNameInput
+                                                    type="text"
+                                                    [value]="activeWorksheetSheetName"
+                                                    (blur)="updateActiveWorksheetSheetName(sheetNameInput.value); sheetNameInput.value = activeWorksheetSheetName"
+                                                    (keydown.enter)="updateActiveWorksheetSheetName(sheetNameInput.value); sheetNameInput.value = activeWorksheetSheetName; $event.preventDefault()"
+                                                    class="h-9 w-full max-w-xs rounded-md border border-gray-300 px-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                                    placeholder="Enter sheet name">
+                                            </div>
                                         </div>
 
                                         <div class="max-h-[34rem] overflow-auto">
@@ -738,7 +790,7 @@
                                                     <div *ngFor="let col of worksheetColumns"
                                                         class="h-14 border px-2 py-1.5 transition cursor-pointer"
                                                         [ngClass]="getWorksheetCellClasses(col + row)"
-                                                        (click)="selectCell(col + row)">
+                                                        (click)="onWorksheetCellClick(col + row)">
                                                         <div class="flex h-full flex-col justify-between">
                                                             <div class="text-[10px] font-semibold text-gray-500" *ngIf="!getWorksheetCellDisplay(col + row)">
                                                                 {{ col + row }}
@@ -746,7 +798,7 @@
                                                             <div *ngIf="selectedCellAddress !== (col + row)" class="text-[13px] font-semibold text-gray-900 truncate">
                                                                 {{ getWorksheetCellDisplay(col + row) || (col === 'A' || col === 'D' ? '--' : '') }}
                                                             </div>
-                                                            <div *ngIf="selectedCellAddress === (col + row)" class="space-y-1">
+                                                            <div *ngIf="selectedCellAddress === (col + row) && worksheetSelectionMode === 'none'" class="space-y-1">
                                                                 <div class="text-[13px] font-semibold text-gray-900 truncate">
                                                                     {{ getWorksheetCellDisplay(col + row) || (col === 'A' || col === 'D' ? '--' : '') }}
                                                                 </div>
@@ -776,8 +828,21 @@
                                         <p class="mt-1 text-xs text-gray-500">Drag or click items into the selected group.</p>
                                     </div>
 
+                                    <div class="space-y-2">
+                                        <input
+                                            [(ngModel)]="availableSourceSearch"
+                                            [ngModelOptions]="{standalone: true}"
+                                            type="text"
+                                            placeholder="Search available values"
+                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                        >
+                                        <p *ngIf="availableSourcesOverflowCount > 0" class="text-[11px] text-gray-500">
+                                            Showing first {{ filteredAvailableSources.length }} of {{ availableSources.length }} values. Search to narrow the list.
+                                        </p>
+                                    </div>
+
                                     <div class="flex flex-wrap gap-2">
-                                        <button *ngFor="let src of availableSources" type="button" draggable="true"
+                                        <button *ngFor="let src of filteredAvailableSources" type="button" draggable="true"
                                             (dragstart)="onExpressionTokenDragStart($event, { type: 'source', value: src })"
                                             (click)="addSourceToSelectedGroup(src)"
                                             class="cursor-move rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100">

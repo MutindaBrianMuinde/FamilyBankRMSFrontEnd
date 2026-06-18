@@ -45,22 +45,7 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A"
     },
-    // {
-    //   label: "Rules",
-    //   field: "rulesCount",
-    // },
-    // {
-    //   label: "Pair Identifiers",
-    //   field: "pairIdentifiersCount",
-    // },
-    // {
-    //   label: "Duplicate Keys",
-    //   field: "duplicateKeysCount",
-    // },
-    // {
-    //   label: "Charge Identifiers",
-    //   field: "chargeIdentifiersCount",
-    // },
+  
     {
       label: "Status",
       field: "status",
