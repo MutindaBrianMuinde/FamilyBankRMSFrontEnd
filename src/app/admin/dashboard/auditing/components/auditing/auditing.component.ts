@@ -101,6 +101,9 @@ export class AuditingComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.setPageSize();
+    window.addEventListener('resize', () => this.setPageSize());
+
     this.fetchByDate();
   }
 
@@ -115,6 +118,20 @@ export class AuditingComponent implements OnInit {
     if (observables.length > 0) {
       merge(...observables).pipe(tap(() => this.fetchByDate())).subscribe();
     }
+  }
+
+  setPageSize() {
+    const height = window.innerHeight;
+
+    if (height > 1200) {
+      this.pageSize = 20;
+    } else if (height > 900) {
+      this.pageSize = 15;
+    } else {
+      this.pageSize = 10;
+    }
+
+    this.pageChanged(this.pageSize);
   }
 
   applyFilter(event: any) {
