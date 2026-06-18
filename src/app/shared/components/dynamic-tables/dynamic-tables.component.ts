@@ -182,6 +182,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.setPageSize();
+    window.addEventListener('resize', () => this.setPageSize());
+    
     this.userPermissions = this.tokenStorage.getPolicies();
     this.updateFilteredModuleTypes();
     this.valueChangesSub = this.moduleControl.valueChanges
@@ -231,6 +234,20 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (changes['data']) {
       this.syncDisplayData();
     }
+  }
+
+  setPageSize() {
+    const height = window.innerHeight;
+
+    if (height > 1200) {
+      this.pageSize = 20;
+    } else if (height > 900) {
+      this.pageSize = 15;
+    } else {
+      this.pageSize = 10;
+    }
+
+    this.syncDisplayData();
   }
 
   /**

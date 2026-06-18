@@ -1,6 +1,6 @@
-<section class="min-h-screen pt-25 pl-0 lg:pl-64 transition-all"
+<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col "
     style="font-family: Inter, Helvetica, Arial, sans-serif">
-    <div class="max-w-7xl mx-auto px-6">
+    <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
         <div class="mb-1 flex items-start justify-between">
             <div>
                 <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">{{ headerTitle }}</h4>
@@ -164,119 +164,121 @@
 
             <!-- Table -->
             <div class="overflow-x-auto hide-scrollbar">
-                <table class="w-full border-collapse text-[14px]"
-                    style="font-family: Inter, Helvetica, Arial, sans-serif">
-                    <thead class="relative">
-                        <tr class="relative after:absolute after:content-['']
-                            after:bottom-0 after:left-4 after:right-4
-                            after:h-[2px] after:bg-[#2a5caa]">
+                <!-- <div class="table-content flex-1"> -->
+                    <table class="w-full border-collapse text-[14px]"
+                        style="font-family: Inter, Helvetica, Arial, sans-serif">
+                        <thead class="relative">
+                            <tr class="relative after:absolute after:content-['']
+                                after:bottom-0 after:left-4 after:right-4
+                                after:h-[2px] after:bg-[#2a5caa]">
 
-                            <th *ngFor="let col of tabs[activeTabIndex].columns"
-                                class="px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
-                                <div class="flex" [ngClass]="{
-                                    'justify-center': col.type === 'badge' || col.type === 'date',
-                                    'justify-start': col.type !== 'badge' && col.type !== 'date'
-                                    }">
-                                    {{ col.label }}
-                                </div>
-                            </th>
+                                <th *ngFor="let col of tabs[activeTabIndex].columns"
+                                    class="px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+                                    <div class="flex" [ngClass]="{
+                                        'justify-center': col.type === 'badge' || col.type === 'date',
+                                        'justify-start': col.type !== 'badge' && col.type !== 'date'
+                                        }">
+                                        {{ col.label }}
+                                    </div>
+                                </th>
 
-                            <th *ngIf="hasAnyVisibleActions(tabs[activeTabIndex])"
-                                class="px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center align-middle">
-                                <div class="flex justify-center">
-                                    Actions
-                                </div>
-                            </th>
-                        </tr>
-                    </thead>
+                                <th *ngIf="hasAnyVisibleActions(tabs[activeTabIndex])"
+                                    class="px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center align-middle">
+                                    <div class="flex justify-center">
+                                        Actions
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
 
-                    <tbody>
-                        <!-- ✅ Loading State -->
-                        <tr *ngIf="isLoading">
-                            <td [colSpan]="tabs[activeTabIndex].columns.length + (hasAnyVisibleActions(tabs[activeTabIndex]) ? 1 : 0)"
-                                class="px-4 py-10 text-center">
-                                <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
-                                    <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
-                                        fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10"
-                                                stroke="currentColor" stroke-width="4"></circle>
-                                        <path class="opacity-75" fill="currentColor"
-                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                                    </svg>
-                                    <span class="text-sm">Loading records...</span>
-                                </div>
-                            </td>
-                        </tr>
+                        <tbody>
+                            <!-- ✅ Loading State -->
+                            <tr *ngIf="isLoading">
+                                <td [colSpan]="tabs[activeTabIndex].columns.length + (hasAnyVisibleActions(tabs[activeTabIndex]) ? 1 : 0)"
+                                    class="px-4 py-10">
+                                    <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                                        <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
+                                            fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10"
+                                                    stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <span class="text-sm">Loading records...</span>
+                                    </div>
+                                </td>
+                            </tr>
 
-                        <!-- ✅ No Records State -->
-                        <tr *ngIf="!isLoading && pagedData.length === 0">
-                            <td [colSpan]="tabs[activeTabIndex].columns.length + (hasAnyVisibleActions(tabs[activeTabIndex]) ? 1 : 0)"
-                                class="px-4 py-4 text-center">
-                                <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
-                                    <p class="text-sm text-gray-400">
-                                        {{ noRecordsMessage }}
-                                    </p>
-                                </div>
-                            </td>
-                        </tr>
+                            <!-- ✅ No Records State -->
+                            <tr *ngIf="!isLoading && pagedData.length === 0">
+                                <td [colSpan]="tabs[activeTabIndex].columns.length + (hasAnyVisibleActions(tabs[activeTabIndex]) ? 1 : 0)"
+                                    class="px-4 py-4">
+                                    <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                                        <p class="text-sm text-gray-400">
+                                            {{ noRecordsMessage }}
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
 
-                        <tr *ngFor="let row of pagedData; let i = index"
-                            class="transition odd:bg-white even:bg-gray-100 hover:bg-gray-50">
-                            <td *ngFor="let col of tabs[activeTabIndex].columns"
-                                class="px-3 py-2 text-sm text-gray-900 align-middle text-center"
-                                style="font-family: Inter, Helvetica, Arial, sans-serif"
-                                [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
+                            <tr *ngFor="let row of pagedData; let i = index"
+                                class="transition odd:bg-white even:bg-gray-100 hover:bg-gray-50">
+                                <td *ngFor="let col of tabs[activeTabIndex].columns"
+                                    class="px-3 py-2 text-sm text-gray-900 align-middle text-center"
+                                    style="font-family: Inter, Helvetica, Arial, sans-serif"
+                                    [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
 
-                                <span *ngIf="col.type === 'badge'" [ngClass]="{
-                                    'text-[#2A5CAA] bg-[#2A5CAA]/10':
-                                    transformStatus(row[col.field]) === 'Active' ||
-                                    transformStatus(row[col.field]) === 'Success' ||
-                                    transformStatus(row[col.field]) === 'Approved' ||
-                                    transformStatus(row[col.field]) === 'Completed',
+                                    <span *ngIf="col.type === 'badge'" [ngClass]="{
+                                        'text-[#2A5CAA] bg-[#2A5CAA]/10':
+                                        transformStatus(row[col.field]) === 'Active' ||
+                                        transformStatus(row[col.field]) === 'Success' ||
+                                        transformStatus(row[col.field]) === 'Approved' ||
+                                        transformStatus(row[col.field]) === 'Completed',
 
-                                    'text-white bg-[#2A5CAA]':
-                                    transformStatus(row[col.field]) === 'Inactive' ||
-                                    transformStatus(row[col.field]) === 'Locked' ||
-                                    transformStatus(row[col.field]) === 'Pending' ||
-                                    transformStatus(row[col.field]) === 'Rejected' ||
-                                    transformStatus(row[col.field]) === 'Failed'
-                                    }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
-                                    {{ transformStatus(row[col.field]) }}
-                                </span>
-                                <span *ngIf="col.type !== 'badge'" class="truncate">
-                                    {{ row[col.field] }}
-                                </span>
-                            </td>
+                                        'text-white bg-[#2A5CAA]':
+                                        transformStatus(row[col.field]) === 'Inactive' ||
+                                        transformStatus(row[col.field]) === 'Locked' ||
+                                        transformStatus(row[col.field]) === 'Pending' ||
+                                        transformStatus(row[col.field]) === 'Rejected' ||
+                                        transformStatus(row[col.field]) === 'Failed'
+                                        }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
+                                        {{ transformStatus(row[col.field]) }}
+                                    </span>
+                                    <span *ngIf="col.type !== 'badge'" class="truncate">
+                                        {{ row[col.field] }}
+                                    </span>
+                                </td>
 
-                            <!-- Actions -->
-                            <td *ngIf="hasAnyVisibleActions(tabs[activeTabIndex])" class="px-2 py-2 text-center align-middle">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <ng-container *ngFor="let action of getVisibleActions(tabs[activeTabIndex].actions || [], row)">
-                                        <button *ngIf="!action.show || action.show(row)"
-                                            (click)="action.onClick(row); $event.stopPropagation()" matTooltip="{{
-                                                !action.label ? getActionLabel(action.icon) : ''
-                                            }}" matTooltipPosition="below"
-                                            class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
-                                            style="font-family: Inter, Helvetica, Arial, sans-serif">
-                                            <mat-icon class="!text-[14px] leading-none text-black">
-                                                {{ action.icon }}
-                                            </mat-icon>
+                                <!-- Actions -->
+                                <td *ngIf="hasAnyVisibleActions(tabs[activeTabIndex])" class="px-2 py-2 text-center align-middle">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <ng-container *ngFor="let action of getVisibleActions(tabs[activeTabIndex].actions || [], row)">
+                                            <button *ngIf="!action.show || action.show(row)"
+                                                (click)="action.onClick(row); $event.stopPropagation()" matTooltip="{{
+                                                    !action.label ? getActionLabel(action.icon) : ''
+                                                }}" matTooltipPosition="below"
+                                                class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                                                style="font-family: Inter, Helvetica, Arial, sans-serif">
+                                                <mat-icon class="!text-[14px] leading-none text-black">
+                                                    {{ action.icon }}
+                                                </mat-icon>
 
-                                            <span *ngIf="action.label"
-                                                class="text-[11px] leading-none tracking-tight text-black">
-                                                {{ action.label }}
-                                            </span>
-                                        </button>
-                                    </ng-container>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                                <span *ngIf="action.label"
+                                                    class="text-[11px] leading-none tracking-tight text-black">
+                                                    {{ action.label }}
+                                                </span>
+                                            </button>
+                                        </ng-container>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                <!-- </div> -->
             </div>
 
             <!-- Pagination -->
-            <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
+            <div class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white">
                 <span class="text-gray-500">
                     Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
                 </span>

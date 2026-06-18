@@ -74,7 +74,7 @@
     </ng-container>
 </div>
 
-<div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
+<div class="bg-white border border-gray-300 rounded-lg  overflow-visible relative overflow-x-auto">
     <div class="overflow-x-auto hide-scrollbar">
         <div class="flex items-center justify-between px-4 pt-3 pb-2">
             <div>
@@ -105,6 +105,7 @@
                 </button>
             </div>
         </div>
+        <div class="table-content flex-1">
             <table class="w-full border-collapse">
                 <thead>
                     <tr class="!border-b border-gray-400">
@@ -142,8 +143,8 @@
                     <!-- Loading State -->
                     <tr *ngIf="isLoading">
                         <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
-                            class="px-4 py-10 text-center">
-                            <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
+                            class="px-4 py-10">
+                            <div class="flex flex-col items-center justify-center h-full text-gray-400">
                                 <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
                                     fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10"
@@ -159,8 +160,8 @@
                     <!-- No Records State -->
                     <tr *ngIf="!isLoading && pagedData.length === 0">
                         <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
-                            class="px-4 py-4 text-center">
-                            <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
+                            class="px-4 py-4">
+                            <div class="flex flex-col items-center justify-center h-full text-gray-400">
                                 <!-- Empty Icon -->
                                 <p class="text-sm text-gray-400">
                                     {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
@@ -234,9 +235,10 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
     </div>
 
-    <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
+    <div class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white">
         <span class="text-gray-500">
             Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
         </span>

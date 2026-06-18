@@ -20,7 +20,7 @@ export class ReconManagementComponent implements OnInit {
   private readonly baseColumns = [
     { label: "#", field: "index" },
     { label: "Recon Type", field: "reconType" },
-    { label: "Module Type", field: "moduleName" },
+    { label: "Module Type", field: "moduleName", width: "17ch" },
     { label: "Recon Date", field: "reconDate" },
     { label: "Processing time(s)", field: "processingTimeSeconds" },
     { label: "Retry Count", field: "retryCount" },
