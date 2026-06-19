@@ -74,6 +74,7 @@
                   type="text"
                   formControlName="glMaintenanceSearch"
                   [matAutocomplete]="autoGl"
+                  (click)="checkGlAccountsOnClick()"
                   placeholder="Select GL Account..."
                   class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 cursor-pointer placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
                 <img src="assets/images/down-arrow.png" alt="dropdown icon"
