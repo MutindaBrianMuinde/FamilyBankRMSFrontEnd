@@ -469,7 +469,7 @@
                                 <div class="flex items-end">
                                     <button type="button" (click)="addSummaryDisplayColumn()"
                                         class="h-10 px-4 bg-white border border-blue-300 !text-blue-700 rounded-md font-medium hover:bg-blue-50">
-                                        Add Column To Section
+                                        {{ editingSummaryDisplayColumnIndex !== null ? 'Update Column' : 'Add Column To Section' }}
                                     </button>
                                 </div>
                             </div>
@@ -482,22 +482,25 @@
                                      (cdkDropListDropped)="onSummaryDisplayColumnsDrop($event)">
                                 <div *ngFor="let column of summaryDisplayColumns; let i = index"
                                     cdkDrag
+                                    (click)="startEditingSummaryDisplayColumn(i)"
+                                    [class.ring-2]="editingSummaryDisplayColumnIndex === i"
+                                    [class.ring-cyan-300]="editingSummaryDisplayColumnIndex === i"
                                     class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                     <span class="font-medium text-gray-900">{{ column.label }}</span>
                                     <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                    <button type="button" (click)="moveSummaryDisplayColumnUp(i)"
+                                    <button type="button" (click)="moveSummaryDisplayColumnUp(i); $event.stopPropagation()"
                                         [disabled]="i === 0"
                                         class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
                                         title="Move left">
                                         ↑
                                     </button>
-                                    <button type="button" (click)="moveSummaryDisplayColumnDown(i)"
+                                    <button type="button" (click)="moveSummaryDisplayColumnDown(i); $event.stopPropagation()"
                                         [disabled]="i === summaryDisplayColumns.length - 1"
                                         class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
                                         title="Move right">
                                         ↓
                                     </button>
-                                    <button type="button" (click)="removeSummaryDisplayColumn(i)"
+                                    <button type="button" (click)="removeSummaryDisplayColumn(i); $event.stopPropagation()"
                                         class="text-red-500 hover:text-red-700">
                                         ×
                                         </button>
@@ -558,7 +561,7 @@
                                         <div class="flex items-end">
                                             <button type="button" (click)="addSplitSummaryDisplayColumn('credit')"
                                                 class="h-10 px-4 bg-white border border-emerald-300 !text-emerald-700 rounded-md font-medium hover:bg-emerald-50">
-                                                Add Credit Column
+                                                {{ editingSplitSummaryDisplayColumnIndex.credit !== null ? 'Update Credit Column' : 'Add Credit Column' }}
                                             </button>
                                         </div>
                                     </div>
@@ -570,16 +573,19 @@
                                              (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('credit', $event)">
                                             <div *ngFor="let column of creditSummaryDisplayColumns; let i = index"
                                                 cdkDrag
+                                                (click)="startEditingSplitSummaryDisplayColumn('credit', i)"
+                                                [class.ring-2]="editingSplitSummaryDisplayColumnIndex.credit === i"
+                                                [class.ring-emerald-300]="editingSplitSummaryDisplayColumnIndex.credit === i"
                                                 class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                                 <span class="font-medium text-gray-900">{{ column.label }}</span>
                                                 <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('credit', i)"
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('credit', i); $event.stopPropagation()"
                                                     [disabled]="i === 0"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↑</button>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('credit', i)"
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('credit', i); $event.stopPropagation()"
                                                     [disabled]="i === creditSummaryDisplayColumns.length - 1"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↓</button>
-                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('credit', i)"
+                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('credit', i); $event.stopPropagation()"
                                                     class="text-red-500 hover:text-red-700">×</button>
                                             </div>
                                         </div>
@@ -633,7 +639,7 @@
                                         <div class="flex items-end">
                                             <button type="button" (click)="addSplitSummaryDisplayColumn('debit')"
                                                 class="h-10 px-4 bg-white border border-amber-300 !text-amber-700 rounded-md font-medium hover:bg-amber-50">
-                                                Add Debit Column
+                                                {{ editingSplitSummaryDisplayColumnIndex.debit !== null ? 'Update Debit Column' : 'Add Debit Column' }}
                                             </button>
                                         </div>
                                     </div>
@@ -645,16 +651,19 @@
                                              (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('debit', $event)">
                                             <div *ngFor="let column of debitSummaryDisplayColumns; let i = index"
                                                 cdkDrag
+                                                (click)="startEditingSplitSummaryDisplayColumn('debit', i)"
+                                                [class.ring-2]="editingSplitSummaryDisplayColumnIndex.debit === i"
+                                                [class.ring-amber-300]="editingSplitSummaryDisplayColumnIndex.debit === i"
                                                 class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                                 <span class="font-medium text-gray-900">{{ column.label }}</span>
                                                 <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('debit', i)"
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('debit', i); $event.stopPropagation()"
                                                     [disabled]="i === 0"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↑</button>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('debit', i)"
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('debit', i); $event.stopPropagation()"
                                                     [disabled]="i === debitSummaryDisplayColumns.length - 1"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↓</button>
-                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('debit', i)"
+                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('debit', i); $event.stopPropagation()"
                                                     class="text-red-500 hover:text-red-700">×</button>
                                             </div>
                                         </div>

@@ -205,10 +205,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedSummaryDisplayColumnLabel: string = '';
     summaryDisplayColumnSearch: string = '';
     selectedSummaryDisplayColumnTemplate: string = '';
+    editingSummaryDisplayColumnIndex: number | null = null;
     creditSummaryDisplayColumns: StatusDisplayColumnConfig[] = [];
     debitSummaryDisplayColumns: StatusDisplayColumnConfig[] = [];
     creditDisplayColumnEditor: StatusDisplayColumnEditorState = this.createStatusDisplayColumnEditorState();
     debitDisplayColumnEditor: StatusDisplayColumnEditorState = this.createStatusDisplayColumnEditorState();
+    editingSplitSummaryDisplayColumnIndex: { credit: number | null; debit: number | null } = { credit: null, debit: null };
     headerRows: Array<{ label: string; type: string; value?: string; field?: string; template?: string }> = [];
     headerForm: FormGroup;
     headerCalculationExpression: string = '';
@@ -2054,6 +2056,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const type = this.summaryDisplayColumnType;
         const field = (this.selectedSummaryDisplayColumnField || '').trim();
         const template = (this.selectedSummaryDisplayColumnTemplate || '').trim();
+        const editingIndex = this.editingSummaryDisplayColumnIndex;
         if (type === 'field' && !field) {
             this.notificationService.alertError('Select a transaction column to display');
             return;
@@ -2069,22 +2072,34 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        if (type === 'field' && this.summaryDisplayColumns.some((column) => column.type !== 'template' && column.field === field)) {
+        if (type === 'field' && this.summaryDisplayColumns.some((column, index) =>
+            index !== editingIndex && column.type !== 'template' && column.field === field
+        )) {
             this.notificationService.alertError('That transaction column has already been added');
             return;
         }
 
-        if (type === 'template' && this.summaryDisplayColumns.some((column) => column.type === 'template' && (column.template || '') === template)) {
+        if (type === 'template' && this.summaryDisplayColumns.some((column, index) =>
+            index !== editingIndex && column.type === 'template' && (column.template || '') === template
+        )) {
             this.notificationService.alertError('That custom column template has already been added');
             return;
         }
 
-        this.summaryDisplayColumns = [...this.summaryDisplayColumns, {
+        const nextColumn: StatusDisplayColumnConfig = {
             type,
             field: type === 'template' ? '' : field,
             label,
             template: type === 'template' ? template : ''
-        }];
+        };
+
+        if (editingIndex !== null && editingIndex >= 0 && editingIndex < this.summaryDisplayColumns.length) {
+            const columns = [...this.summaryDisplayColumns];
+            columns[editingIndex] = nextColumn;
+            this.summaryDisplayColumns = columns;
+        } else {
+            this.summaryDisplayColumns = [...this.summaryDisplayColumns, nextColumn];
+        }
         this.resetSummaryDisplaySelection();
         this.saveDraft();
     }
@@ -2094,6 +2109,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const type = editor.type;
         const field = (editor.field || '').trim();
         const template = (editor.template || '').trim();
+        const editingIndex = this.editingSplitSummaryDisplayColumnIndex[target];
         if (type === 'field' && !field) {
             this.notificationService.alertError(`Select a transaction column to display for ${target} columns`);
             return;
@@ -2110,25 +2126,37 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         const existingColumns = this.getSplitSummaryDisplayColumns(target);
-        if (type === 'field' && existingColumns.some((column) => column.type !== 'template' && column.field === field)) {
+        if (type === 'field' && existingColumns.some((column, index) =>
+            index !== editingIndex && column.type !== 'template' && column.field === field
+        )) {
             this.notificationService.alertError(`That transaction column has already been added for ${target} columns`);
             return;
         }
 
-        if (type === 'template' && existingColumns.some((column) => column.type === 'template' && (column.template || '') === template)) {
+        if (type === 'template' && existingColumns.some((column, index) =>
+            index !== editingIndex && column.type === 'template' && (column.template || '') === template
+        )) {
             this.notificationService.alertError(`That custom column template has already been added for ${target} columns`);
             return;
         }
 
-        this.setSplitSummaryDisplayColumns(target, [
-            ...existingColumns,
-            {
-                type,
-                field: type === 'template' ? '' : field,
-                label,
-                template: type === 'template' ? template : ''
-            }
-        ]);
+        const nextColumn: StatusDisplayColumnConfig = {
+            type,
+            field: type === 'template' ? '' : field,
+            label,
+            template: type === 'template' ? template : ''
+        };
+
+        if (editingIndex !== null && editingIndex >= 0 && editingIndex < existingColumns.length) {
+            const columns = [...existingColumns];
+            columns[editingIndex] = nextColumn;
+            this.setSplitSummaryDisplayColumns(target, columns);
+        } else {
+            this.setSplitSummaryDisplayColumns(target, [
+                ...existingColumns,
+                nextColumn
+            ]);
+        }
         this.resetSplitSummaryDisplaySelection(target);
         this.saveDraft();
     }
@@ -2273,6 +2301,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     removeSummaryDisplayColumn(index: number): void {
         this.summaryDisplayColumns.splice(index, 1);
         this.summaryDisplayColumns = [...this.summaryDisplayColumns];
+        if (this.editingSummaryDisplayColumnIndex === index) {
+            this.resetSummaryDisplaySelection();
+        } else if (this.editingSummaryDisplayColumnIndex !== null && this.editingSummaryDisplayColumnIndex > index) {
+            this.editingSummaryDisplayColumnIndex -= 1;
+        }
         this.saveDraft();
     }
 
@@ -2280,6 +2313,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const columns = this.getSplitSummaryDisplayColumns(target);
         columns.splice(index, 1);
         this.setSplitSummaryDisplayColumns(target, [...columns]);
+        const editingIndex = this.editingSplitSummaryDisplayColumnIndex[target];
+        if (editingIndex === index) {
+            this.resetSplitSummaryDisplaySelection(target);
+        } else if (editingIndex !== null && editingIndex > index) {
+            this.editingSplitSummaryDisplayColumnIndex[target] = editingIndex - 1;
+        }
         this.saveDraft();
     }
 
@@ -2330,6 +2369,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const columns = [...this.summaryDisplayColumns];
         moveItemInArray(columns, event.previousIndex, event.currentIndex);
         this.summaryDisplayColumns = columns;
+        this.editingSummaryDisplayColumnIndex = this.getMovedIndex(this.editingSummaryDisplayColumnIndex, event.previousIndex, event.currentIndex);
         this.saveDraft();
     }
 
@@ -2340,7 +2380,42 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const columns = [...this.getSplitSummaryDisplayColumns(target)];
         moveItemInArray(columns, event.previousIndex, event.currentIndex);
         this.setSplitSummaryDisplayColumns(target, columns);
+        this.editingSplitSummaryDisplayColumnIndex[target] = this.getMovedIndex(
+            this.editingSplitSummaryDisplayColumnIndex[target],
+            event.previousIndex,
+            event.currentIndex
+        );
         this.saveDraft();
+    }
+
+    startEditingSummaryDisplayColumn(index: number): void {
+        const column = this.summaryDisplayColumns[index];
+        if (!column) {
+            return;
+        }
+
+        this.editingSummaryDisplayColumnIndex = index;
+        this.summaryDisplayColumnType = column.type || 'field';
+        this.selectedSummaryDisplayColumnField = column.type === 'template' ? '' : (column.field || '');
+        this.summaryDisplayColumnSearch = column.type === 'template' ? '' : this.displaySummaryDisplayColumn(column);
+        this.selectedSummaryDisplayColumnTemplate = column.type === 'template' ? (column.template || '') : '';
+        this.selectedSummaryDisplayColumnLabel = column.label || this.getDefaultStatusColumnLabel(column.field);
+    }
+
+    startEditingSplitSummaryDisplayColumn(target: 'credit' | 'debit', index: number): void {
+        const columns = this.getSplitSummaryDisplayColumns(target);
+        const column = columns[index];
+        if (!column) {
+            return;
+        }
+
+        const editor = this.getSplitDisplayColumnEditor(target);
+        this.editingSplitSummaryDisplayColumnIndex[target] = index;
+        editor.type = column.type || 'field';
+        editor.field = column.type === 'template' ? '' : (column.field || '');
+        editor.search = column.type === 'template' ? '' : this.displaySummaryDisplayColumn(column);
+        editor.template = column.type === 'template' ? (column.template || '') : '';
+        editor.label = column.label || this.getDefaultStatusColumnLabel(column.field);
     }
 
     onSummaryDisplayColumnSelected(column: StatusDisplayColumnConfig): void {
@@ -2560,6 +2635,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.selectedSummaryDisplayColumnLabel = '';
         this.summaryDisplayColumnSearch = '';
         this.selectedSummaryDisplayColumnTemplate = '';
+        this.editingSummaryDisplayColumnIndex = null;
     }
 
     private createStatusDisplayColumnEditorState(): StatusDisplayColumnEditorState {
@@ -2595,6 +2671,23 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         editor.label = '';
         editor.search = '';
         editor.template = '';
+        this.editingSplitSummaryDisplayColumnIndex[target] = null;
+    }
+
+    private getMovedIndex(currentIndex: number | null, previousIndex: number, newIndex: number): number | null {
+        if (currentIndex === null) {
+            return null;
+        }
+        if (currentIndex === previousIndex) {
+            return newIndex;
+        }
+        if (previousIndex < newIndex && currentIndex > previousIndex && currentIndex <= newIndex) {
+            return currentIndex - 1;
+        }
+        if (previousIndex > newIndex && currentIndex >= newIndex && currentIndex < previousIndex) {
+            return currentIndex + 1;
+        }
+        return currentIndex;
     }
 
     private onSplitCreditsDebitsChanged(enabled: boolean): void {
