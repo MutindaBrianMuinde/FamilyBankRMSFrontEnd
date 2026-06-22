@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { firstValueFrom, takeUntil } from 'rxjs';
+import { finalize, firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -47,6 +47,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   });
 
   isLoading: boolean = false;
+  loadingModules = false;
   isDownloading: boolean = false;
   isDownloadingReport: boolean = false;
   isDownloadingParticipantFile: boolean = false;
@@ -118,6 +119,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     settlementDate: 'date',
     settlementAmount: 'amount',
   };
+
+  private destroy$ = new Subject<void>();
 
   @ViewChild('settlementTable') settlementTable!: SettlementsDashboardTableComponent;
 
@@ -209,7 +212,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Module Loading ──────────────────────────────────────────────────────────
   getModules(): void {
-    this.isLoading = true;
+    this.loadingModules = true;
 
     const params = new HttpParams()
       .set('page', 0)
@@ -217,7 +220,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .set('sortBy', 'id')
       .set('direction', 'desc');
 
-    this.reconService.fetchModules(params).subscribe({
+    this.reconService.fetchModules(params, true).pipe(finalize(() => {
+      this.loadingModules = false;
+    }),
+    takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         this.moduleTypes = (res.result?.data || [])
           .filter((m: any) => m.status === true && m.processType === 'SETTLEMENT')
@@ -245,6 +251,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         this.isLoading = false;
       }
     });
+  }
+
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found');
+    }
   }
 
   // ─── Form Change Handlers ────────────────────────────────────────────────────

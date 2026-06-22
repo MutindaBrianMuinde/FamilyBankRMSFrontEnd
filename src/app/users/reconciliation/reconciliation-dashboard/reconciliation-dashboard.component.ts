@@ -1266,7 +1266,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const status = card.statusKey;
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: '700px',
       disableClose: true,
       data: {
         title: `Generate ${status} Transaction Records Excel`,
@@ -1322,7 +1322,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   generateSummaryExcelReport(card: Card): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: '700px',
       disableClose: true,
       data: {
         title: `Generate Summary Transaction Records Excel`,
@@ -1819,7 +1819,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.filteredMultiGLData = [...this.originalMultiGLData];
         }
         this.totalElements = response?.entity?.totalElements ?? 0;
-        this.updateMultiGLPaginatedData();
+        this.applyMultiGLSearchFilter();
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;
@@ -1852,7 +1852,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.filteredMultiGLData = [...this.originalMultiGLData];
         }
         this.totalElements = response?.entity?.totalElements ?? 0;
-        this.updateMultiGLPaginatedData();
+        this.applyMultiGLSearchFilter();
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;

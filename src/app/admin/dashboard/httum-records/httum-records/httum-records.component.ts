@@ -293,6 +293,12 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found');
+    }
+  }
+
   viewHTTUMRecords(row: any) {
     console.log('Navigating to view HTTUM records...', row);
     const navigationExtras: NavigationExtras = {
@@ -341,7 +347,7 @@ export class HttumRecordsComponent implements OnInit {
     const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: '700px',
       disableClose: true,
       data: {
         title: `Generate ${status} upload file records excel`,

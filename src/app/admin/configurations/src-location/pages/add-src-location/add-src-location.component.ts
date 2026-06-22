@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, FormArray, FormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
-import { takeUntil } from "rxjs/operators";
+import { finalize, takeUntil } from "rxjs/operators";
 import { MatDialog } from "@angular/material/dialog";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
@@ -99,6 +99,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   loading = false;
   isEditMode = false;
   isViewMode = false;
+  loadingReconFileConfigs = false;
   fileSourceId: number | null = null;
   mode: "add" | "edit" | "view" = "add";
 
@@ -577,9 +578,10 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
 
   private loadReconFileConfigs(): void {
+    this.loadingReconFileConfigs = true;
     this.configService
       .getAllFileConfigurationsForDropdown()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(finalize(() => (this.loadingReconFileConfigs = false)),takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           const configs = res.result?.data || res;
@@ -595,6 +597,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           this.snackbar.alertError("Failed to load recon file configs");
         },
       });
+  }
+
+  checkReconFileConfigsOnClick() {
+    if (this.reconFileConfigs.length === 0 && !this.loadingReconFileConfigs) {
+      this.snackbar.alertError('No file configs found');
+    }
   }
 
   private createForm(): UntypedFormGroup {

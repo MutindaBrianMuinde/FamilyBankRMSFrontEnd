@@ -49,7 +49,8 @@
                                 Module Type *
                             </label>
 
-                            <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
+                            <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
+                                 (click)="checkModulesOnClick()">
 
                                 <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
 
@@ -58,7 +59,7 @@
                                 </mat-option>
 
                             </mat-select>
-
+                            <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
                             <div *ngIf="engineContextForm.get('moduleTypeId')?.invalid
                                 && engineContextForm.get('moduleTypeId')?.touched" class="text-red-600 text-xs mt-1">
 

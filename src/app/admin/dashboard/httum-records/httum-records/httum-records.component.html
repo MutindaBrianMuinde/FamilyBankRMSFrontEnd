@@ -61,7 +61,8 @@
                         *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
                         <mat-select formControlName="moduleName" placeholder="Select Module" (change)="onModuleTypeChange($event.target.value)"
-                            class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+                            class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 
+                            focus:ring-blue-500 focus:border-blue-500 text-gray-700" (click)="checkModulesOnClick()">
                             <mat-option *ngFor="let module of moduleTypes" [value]="module.name">
                                 {{ module.name }}
                             </mat-option>

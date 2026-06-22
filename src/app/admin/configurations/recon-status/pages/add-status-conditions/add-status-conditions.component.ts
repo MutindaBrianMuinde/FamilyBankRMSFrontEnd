@@ -502,6 +502,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModuleTypes) {
+      this.showAlert("No modules found", "error");
+    }
+  }
+
   private loadColumns(): void {
     this.loadingColumns = true;
     this.columnsService
@@ -514,6 +520,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         next: (columns) => (this.columns = columns),
         error: () => this.showAlert("Failed to load columns", "error"),
       });
+  }
+
+  checkColumnsOnClick() {
+    if (this.columns.length === 0 && !this.loadingColumns) {
+      this.showAlert("No columns found", "error");
+    }
   }
 
   getFilteredColumns(searchTerm: string = ""): Column[] {
