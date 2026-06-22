@@ -354,32 +354,16 @@ private populateForm(data: any): void {
   }, 300);
 }
 
-branch = {
-    "name": "Kiambu",
-    "branchCode": "001",
-    "terminalId": "",
-    "type": "BRANCH",
-    "currency": "KES",
-    "subsidiaryId": 1,
-    "moduleTypeId": 1,
-    "moduleTypeIds": [
-        1
-    ],
-    "isSpecialRate": "N",
-    "isHeadOffice": false,
-    "settlementAccount": "L50220001"
-}
 private loadBranch(id: number): void {
   console.log("Loading branch with ID:", id);
   this.loading = true;
-  // this.settlementService.getBranchById(id).pipe(
-  //   finalize(() => this.loading = false)
-  //   takeUntil(this.destroy$)
-  // ).subscribe({
-  //   next: (response: any) => this.populateForm(response.result ?? response), // ← fix here
-  //   error: () => this.showError('Failed to load branch details'),
-  // });
-  this.populateForm(this.branch);
+  this.settlementService.getBranchById(id).pipe(
+    finalize(() => this.loading = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (response: any) => this.populateForm(response.result ?? response), // ← fix here
+    error: () => this.showError('Failed to load branch details'),
+  });
 }
 
 //Module Selection
