@@ -9,6 +9,10 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { MatSelectChange } from '@angular/material/select';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 
 interface LookupItem {
   id: number;
@@ -31,9 +35,10 @@ export interface AgentAccountOption {
   selector: 'app-add-branches',
   standalone: false,
   templateUrl: './add-branches.component.html',
-  styleUrls: ['./add-branches.component.sass'],
+  styleUrls: ['./add-branches.component.scss'],
 })
 export class AddBranchesComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
 
   branchForm!: FormGroup;
   loading             = false;
@@ -141,7 +146,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       currencySearch:   ['', Validators.required],
       subsidiaryId:     [null, Validators.required],
       subsidiarySearch: ['',   Validators.required],
-      moduleTypeId:     [null, Validators.required],
+      moduleTypeIds:     [[], Validators.required],
+      moduleTypeId:     [1],
       commissionAccount: [''],
       settlementAccount: [''],
       fxgainAccount:     [''],
@@ -176,7 +182,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
 
 
   private loadLookupData(): void {
-    this.loadModuleTypes();
+    // this.loadModuleTypes();
+    this.searchModuleTypes();
     this.loadCurrencies();
     this.loadSubsidiaries();
   }
@@ -187,9 +194,44 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: data => this.moduleTypes = data,
+      next: data => {
+        this.moduleTypes = data
+        this.initializeModuleSelection();
+      },
       error: ()   => this.showError('Failed to load module types'),
     });
+  }
+
+  //Search Modules
+  searchModuleTypes(searchTerm?: string) {
+    this.loadingModuleTypes = true
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    }
+
+    this.configService
+      .searchAllModuleTypes(params)
+      .pipe(finalize(() => this.loadingModuleTypes = false), takeUntil(this.destroy$))
+      .subscribe({
+
+        next: (res: any) => {
+          console.log('Modules',res);
+          this.filteredModuleTypes = (res?.data || []).filter((item: any) => item.status === true).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
+
+          console.log('Fetched module types:', this.filteredModuleTypes);
+          if (this.branchForm.get('name')?.value !== '') this.initializeModuleSelection()
+        },
+        error: (err) => {
+          this.showError('Failed to load module types');}
+      });
+    this.patchNewModulesIfAllSelected();
   }
 
   private loadCurrencies(): void {
@@ -265,7 +307,8 @@ private populateForm(data: any): void {
     type:               data.type,
     currency:           data.currency,
     subsidiaryId:       data.subsidiaryId,
-    moduleTypeId:       data.moduleTypeId,
+    moduleTypeId:      data.moduleTypeId,
+    moduleTypeIds:      data.moduleTypeIds,
     commissionAccount:  data.commissionAccount || '',
     settlementAccount:  data.settlementAccount || '',
     fxgainAccount:      data.fxgainAccount     || '',
@@ -275,7 +318,8 @@ private populateForm(data: any): void {
     specialRateCode:    data.specialRateCode   || '',
     isHeadOffice:       data.isHeadOffice      ?? false,
   });
-
+  console.log("BranchForm patched",this.branchForm.value)
+  this.initializeModuleSelection()
   // Determine which account type is populated and set the dropdown + active control
   const accountTypeMap: { field: string; value: string; controlName: string }[] = [
     { field: 'commissionAccount', value: 'COMMISSION_ACCOUNT', controlName: 'commissionAccount' },
@@ -309,16 +353,110 @@ private populateForm(data: any): void {
     });
   }, 300);
 }
-private loadBranch(id: number): void {
-  this.loading = true;
-  this.settlementService.getBranchById(id).pipe(
-    finalize(() => this.loading = false),
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: (response: any) => this.populateForm(response.result ?? response), // ← fix here
-    error: () => this.showError('Failed to load branch details'),
-  });
+
+branch = {
+    "name": "Kiambu",
+    "branchCode": "001",
+    "terminalId": "",
+    "type": "BRANCH",
+    "currency": "KES",
+    "subsidiaryId": 1,
+    "moduleTypeId": 1,
+    "moduleTypeIds": [
+        1
+    ],
+    "isSpecialRate": "N",
+    "isHeadOffice": false,
+    "settlementAccount": "L50220001"
 }
+private loadBranch(id: number): void {
+  console.log("Loading branch with ID:", id);
+  this.loading = true;
+  // this.settlementService.getBranchById(id).pipe(
+  //   finalize(() => this.loading = false)
+  //   takeUntil(this.destroy$)
+  // ).subscribe({
+  //   next: (response: any) => this.populateForm(response.result ?? response), // ← fix here
+  //   error: () => this.showError('Failed to load branch details'),
+  // });
+  this.populateForm(this.branch);
+}
+
+//Module Selection
+selectedModuleIds: Set<number> = new Set();
+isAllSelected = false;
+filteredModuleTypes: any[] = []
+
+onModuleSelectionChange(event: MatSelectChange) {
+  const values: number[] = event.value;
+  this.selectedModuleIds = new Set(values);
+  this.branchForm.get('moduleTypeIds')?.setValue(values);
+  this.isAllSelected = values.length === this.filteredModuleTypes.length;
+}
+
+
+  initializeModuleSelection() {
+    if (this.filteredModuleTypes.length === 0) return
+    console.log("Initializing Module Selection")
+    console.log("BranchForm",this.branchForm.get('moduleTypeIds')?.value)
+    this.branchForm.get('moduleTypeIds')?.value.forEach((selectedModuleId: number) => {
+      console.log("Filteredmoduletypes",this.filteredModuleTypes)
+      const matchingModule = this.filteredModuleTypes.find(module => module.id === selectedModuleId)
+      if (matchingModule) {
+        console.log("Matching Module for ID", selectedModuleId, ":", matchingModule)
+        this.selectedModuleIds.add(selectedModuleId)
+      }
+    })
+    this.branchForm.get('moduleTypeIds')?.setValue(Array.from(this.selectedModuleIds)); 
+  }
+
+  
+toggleSelectAll() {
+  
+  console.log("isAllSelected", this.isAllSelected);
+  if (this.isAllSelected) {
+    console.log("Deselecting....")
+    // Deselect everything
+    this.selectedModuleIds.clear();
+    this.branchForm.get('moduleTypeIds')?.setValue([]);
+    this.isAllSelected = false;
+  } else {
+    console.log("Selecting...")
+    // Select all (ONLY real IDs)
+    const allIds = this.filteredModuleTypes.map(m => m.id);
+    console.log("allids", allIds);
+    this.selectedModuleIds = new Set(allIds);
+    console.log("selectedModuleIds", this.selectedModuleIds);
+    this.branchForm.get('moduleTypeIds')?.setValue(allIds);
+    console.log("branchForm moduleTypeIds", this.branchForm.get('moduleTypeIds')?.value);
+    this.isAllSelected = true;
+  }
+}
+
+  // Call this after backend returns new results while isAllSelected is true
+patchNewModulesIfAllSelected() {
+  if (!this.isAllSelected) return;
+
+  const allIds = this.filteredModuleTypes.map(m => m.id);
+  this.branchForm.get('moduleTypeIds')?.setValue(allIds);
+  this.selectedModuleIds = new Set(allIds);
+}
+
+  onPanelOpen(isOpen: boolean) {
+    if (isOpen && this.isAllSelected) {
+      this.patchNewModulesIfAllSelected();
+    }
+  }
+
+  hasSelectedModules(): boolean {
+    return this.selectedModuleIds.size > 0 || this.isAllSelected;
+  }
+
+  clearModuleFilter() {
+    this.branchForm.get('moduleTypeIds')?.setValue([]);
+    this.selectedModuleIds.clear();
+    this.isAllSelected = false;
+  }
 
 
 onSubmit(): void {
@@ -340,6 +478,7 @@ onSubmit(): void {
     currency:      fv.currency,
     subsidiaryId:  fv.subsidiaryId,
     moduleTypeId:  fv.moduleTypeId,
+    moduleTypeIds: fv.moduleTypeIds,
     isSpecialRate: fv.isSpecialRate,
     isHeadOffice:  fv.isHeadOffice ?? false,
   };
