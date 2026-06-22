@@ -16,7 +16,9 @@ import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/vi
 import { ParticipantConfigsComponent } from './settlement-configs/participants/participant-configs/participant-configs.component';
 import { AddParticipantComponent } from './settlement-configs/participants/add-participant/add-participant.component';
 import { ViewParticipantComponent } from './settlement-configs/participants/view-participant/view-participant.component';
-
+import { AuthGuard } from 'src/app/core/guard/auth.guard';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+const Permissions = PermissionsReference;
 
 
 const routes: Routes = [
@@ -25,9 +27,30 @@ const routes: Routes = [
   path: 'branches',
   children: [
     { path: '', component: BranchesConfigsComponent },
-    { path: 'configure', component: AddBranchesComponent },
-    { path: 'view/:id', component: ViewBranchesComponent },
-    { path: 'edit/:id', component: AddBranchesComponent },
+    { path: 'configure', 
+      component: AddBranchesComponent, 
+      canActivate: [AuthGuard],
+        data: { permissions: [
+          Permissions.CREATE_BRANCH_CONFIG,
+          Permissions.EDIT_BRANCH_CONFIG,
+        ]} 
+      },
+    { path: 'view/:id', 
+      component: ViewBranchesComponent,
+      canActivate: [AuthGuard],
+      data: { permissions: [
+        Permissions.VIEW_BRANCH_CONFIG,
+      ]}  
+    },
+    { path: 'edit/:id', 
+      component: AddBranchesComponent,
+      canActivate: [AuthGuard],
+      data: { permissions: [
+        Permissions.EDIT_BRANCH_CONFIG,
+        Permissions.APPROVE_BRANCH_CONFIG,  
+        Permissions.CREATE_BRANCH_CONFIG
+      ]}
+    },
   ]
 
   },
