@@ -310,6 +310,11 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkGlsOnClick() {
+    if (this.glAccounts.length === 0 && !this.loadingGLAccounts) {
+      this.snackbar.alertError('No GL accounts found');
+    }
+  }
 
   private createForm(): FormGroup {
     return this.fb.group({

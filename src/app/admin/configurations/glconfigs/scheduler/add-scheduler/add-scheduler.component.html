@@ -31,11 +31,13 @@
                     <!-- Source Location -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
-                        <mat-select formControlName="sourceLocationId" placeholder="Select Source Location">
+                        <mat-select formControlName="sourceLocationId" placeholder="Select Source Location"
+                            (click)="checkFileSourcesOnClick()">
                             <mat-option *ngFor="let src of fileSources" [value]="src.id">
                                 {{ src.sourceType }} - {{ src.reconFileConfigName }}
                             </mat-option>
                         </mat-select>
+                        <div *ngIf="loadingFileSources" class="text-blue-600 text-xs mt-1">Loading file sources...</div>
                         <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
                             class="text-xs text-red-600 mt-1">
                             Source Location is required

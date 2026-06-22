@@ -31,6 +31,7 @@
                   <mat-select 
                     formControlName="moduleTypeId"
                     (selectionChange)="onModuleChange($event.value)"
+                    (click)="checkModulesOnClick()"
                     placeholder="Select Module Type"
                     class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
                     <mat-option *ngFor="let module of modules" [value]="module.id">

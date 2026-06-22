@@ -125,7 +125,7 @@
                 </ng-container>
                 <ng-template #glSelect>
                   <mat-select formControlName="glMaintenanceId" [disabled]="mode === 'view'"
-                    placeholder="Select GL account">
+                    placeholder="Select GL account" (click)="checkGlsOnClick()">
                     <mat-option *ngFor="let gl of glAccounts" [value]="gl.id">
                       {{ gl.name }}<span *ngIf="gl.code"> ({{ gl.code }})</span>
                     </mat-option>

@@ -1819,7 +1819,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.filteredMultiGLData = [...this.originalMultiGLData];
         }
         this.totalElements = response?.entity?.totalElements ?? 0;
-        this.updateMultiGLPaginatedData();
+        this.applyMultiGLSearchFilter();
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;
@@ -1852,7 +1852,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.filteredMultiGLData = [...this.originalMultiGLData];
         }
         this.totalElements = response?.entity?.totalElements ?? 0;
-        this.updateMultiGLPaginatedData();
+        this.applyMultiGLSearchFilter();
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;

@@ -5,6 +5,7 @@ import { ConfigshandlerService } from '../../services/configshandler.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { Subject, finalize, takeUntil } from 'rxjs';
 
 export enum ScheduleType {
   EMAIL = "EMAIL",
@@ -49,10 +50,12 @@ export class AddSchedulerComponent {
   sourceLocations: any[] = [];
   showApiConfiguration = false;
   isLoading = false;
+  loadingFileSources = false;
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isEditMode = false;
   schedulerId: number | null = null;
+  private destroy$ = new Subject<void>();
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -118,7 +121,11 @@ export class AddSchedulerComponent {
   }
 
   loadFileSources(callback?: () => void): void {
-    this.configService.getAllFileSourcesForDropdown().subscribe({
+    this.loadingFileSources = true;
+    this.configService.getAllFileSourcesForDropdown().pipe(
+      finalize(() => this.loadingFileSources = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
       next: (res: any) => {
         const rawData = (res.result?.data || res.data || res) || [];
 
@@ -136,6 +143,12 @@ export class AddSchedulerComponent {
         if (callback) callback();
       }
     });
+  }
+
+  checkFileSourcesOnClick() {
+    if (this.filteredFileSources.length === 0 && !this.loadingFileSources) {
+      this.notificationService.alertError('No File Sources found');
+    }
   }
 
   onscheduleTypeChange(): void {
