@@ -129,6 +129,15 @@ interface BalanceSourceMetadata {
     branchName: string;
 }
 
+type StandardBalanceSourceType = 'SOURCE' | 'DESTINATION' | 'SWEEPING_SUMMARY' | 'REVENUE_COLLECTION';
+
+const STANDARD_BALANCE_SOURCE_TYPES: StandardBalanceSourceType[] = [
+    'SOURCE',
+    'DESTINATION',
+    'SWEEPING_SUMMARY',
+    'REVENUE_COLLECTION'
+];
+
 type CalculationBuilderMode = 'grouped' | 'worksheet';
 
 @Component({
@@ -229,8 +238,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     headerBalanceOptionsList: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [
         { label: 'Closing Balance (Source)', value: 'balance_closing_balance_source', kind: 'balance' },
         { label: 'Closing Balance (Destination)', value: 'balance_closing_balance_destination', kind: 'balance' },
+        { label: 'Closing Balance (Sweeping Summary)', value: 'balance_closing_balance_sweeping_summary', kind: 'balance' },
+        { label: 'Closing Balance (Revenue Collection)', value: 'balance_closing_balance_revenue_collection', kind: 'balance' },
         { label: 'Opening Balance (Source)', value: 'balance_opening_balance_source', kind: 'balance' },
-        { label: 'Opening Balance (Destination)', value: 'balance_opening_balance_destination', kind: 'balance' }
+        { label: 'Opening Balance (Destination)', value: 'balance_opening_balance_destination', kind: 'balance' },
+        { label: 'Opening Balance (Sweeping Summary)', value: 'balance_opening_balance_sweeping_summary', kind: 'balance' },
+        { label: 'Opening Balance (Revenue Collection)', value: 'balance_opening_balance_revenue_collection', kind: 'balance' }
     ];
 
     availableStatusColumnOptions: Array<{ field: string; label: string }> = [...DEFAULT_STATUS_COLUMN_OPTIONS];
@@ -390,8 +403,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             'float destination',
             'closing balance source',
             'closing balance destination',
+            'closing balance sweeping summary',
+            'closing balance revenue collection',
             'opening bal source',
-            'opening balance destination'
+            'opening balance destination',
+            'opening balance sweeping summary',
+            'opening balance revenue collection'
         ];
     }
 
@@ -1310,15 +1327,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const sourceType = this.normalizeEnumValue(config?.sourceType);
             const fileType = this.normalizeEnumValue(config?.fileType);
             const fileName = (config?.fileName || '').toString().trim();
-            if (sourceType !== 'SOURCE' && sourceType !== 'DESTINATION') return;
+            const normalizedSourceType = this.toBalanceSourceSuffix(sourceType);
+            if (!normalizedSourceType) return;
 
-            if (sourceType === 'SOURCE') {
-                addVariant('balance_closing_balance_source', fileName, fileType);
-                addVariant('balance_opening_balance_source', fileName, fileType);
-            } else {
-                addVariant('balance_closing_balance_destination', fileName, fileType);
-                addVariant('balance_opening_balance_destination', fileName, fileType);
-            }
+            addVariant(`balance_closing_balance_${normalizedSourceType}`, fileName, fileType);
+            addVariant(`balance_opening_balance_${normalizedSourceType}`, fileName, fileType);
         });
 
         return variants;
@@ -1346,10 +1359,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 return;
             }
 
-            addVariant('balance_closing_balance_source', branchName, branchCode);
-            addVariant('balance_opening_balance_source', branchName, branchCode);
-            addVariant('balance_closing_balance_destination', branchName, branchCode);
-            addVariant('balance_opening_balance_destination', branchName, branchCode);
+            STANDARD_BALANCE_SOURCE_TYPES.forEach((sourceType) => {
+                const suffix = this.toBalanceSourceSuffix(sourceType);
+                if (!suffix) {
+                    return;
+                }
+                addVariant(`balance_closing_balance_${suffix}`, branchName, branchCode);
+                addVariant(`balance_opening_balance_${suffix}`, branchName, branchCode);
+            });
         });
 
         return variants;
@@ -1531,14 +1548,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const label = `${creditDebit} ${baseName}`.replace(/\b\w/g, l => l.toUpperCase()).trim();
             return withBalanceMetadata(baseName ? `${label} (${side})` : `${creditDebit} (${side})`);
         }
-        const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
+        const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination|sweeping_summary|revenue_collection)$/i);
 
         if (sourceMatch) {
             const baseName = (sourceMatch[1] || '')
                 .replace(/_/g, ' ')
                 .replace(/\b\w/g, l => l.toUpperCase())
                 .trim();
-            const side = (sourceMatch[2] || '').toLowerCase();
+            const side = (sourceMatch[2] || '')
+                .replace(/_/g, ' ')
+                .toLowerCase();
             return withBalanceMetadata(baseName ? `${baseName} (${side})` : side);
         }
 
@@ -1834,7 +1853,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 calculationControl?.setValue('');
             }
         } else {
-            if (fromValue && !['SOURCE', 'DESTINATION'].includes(fromValue)) {
+            if (fromValue && !STANDARD_BALANCE_SOURCE_TYPES.includes(fromValue)) {
                 fromControl?.setValue('');
             }
             fromControl?.setValidators([Validators.required]);
@@ -2751,10 +2770,22 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         normalized = normalized.replace(/\bfloat\s+destination\b/gi, 'float_destination');
         normalized = normalized.replace(/\bclosing\s+balance\s+source\b/gi, 'closing_balance_source');
         normalized = normalized.replace(/\bclosing\s+balance\s+destination\b/gi, 'closing_balance_destination');
+        normalized = normalized.replace(/\bclosing\s+balance\s+sweeping\s+summary\b/gi, 'closing_balance_sweeping_summary');
+        normalized = normalized.replace(/\bclosing\s+balance\s+revenue\s+collection\b/gi, 'closing_balance_revenue_collection');
         normalized = normalized.replace(/\bopening\s+bal\s+source\b/gi, 'opening_bal_source');
         normalized = normalized.replace(/\bopening\s+balance\s+destination\b/gi, 'opening_balance_destination');
+        normalized = normalized.replace(/\bopening\s+balance\s+sweeping\s+summary\b/gi, 'opening_balance_sweeping_summary');
+        normalized = normalized.replace(/\bopening\s+balance\s+revenue\s+collection\b/gi, 'opening_balance_revenue_collection');
 
         return normalized.replace(/\s+/g, ' ').trim();
+    }
+
+    private toBalanceSourceSuffix(sourceType: string): string | null {
+        const normalized = this.normalizeEnumValue(sourceType);
+        if (!STANDARD_BALANCE_SOURCE_TYPES.includes(normalized as StandardBalanceSourceType)) {
+            return null;
+        }
+        return normalized.toLowerCase();
     }
 
     private toSnakeCase(value: string): string {
