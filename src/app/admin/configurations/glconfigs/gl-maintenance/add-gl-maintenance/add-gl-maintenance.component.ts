@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
@@ -22,7 +22,8 @@ interface GLAccountData {
   glName: string;
   glNumber: string;
   statementAccountNumber: string;
-  currencyId: number;
+  currencyIds: number[];
+  // currencyId: number;
   // currencyCode: string;
   moduleTypeId: number;
   tolerance: number;
@@ -57,6 +58,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Loading states for lookups
   loadingCurrencies = false;
   loadingModuleTypes = false;
+  // ADD THESE
+  selectedCurrencies: LookupItem[] = [];
+  filteredCurrencyOptions: LookupItem[] = [];
+  showCurrencyDropdown = false;
+  currencySearchQuery = '';
 
   // Filtered Lookup Data (for autocomplete)
   filteredCurrencies!: Observable<LookupItem[]>;
@@ -74,21 +80,30 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   mode: 'create' | 'edit' | 'view' = 'create';
   private glAccountId: number | null = null;
 
+  @ViewChild('currencyWrapper') currencyWrapper!: ElementRef;
+
   constructor(
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private el: ElementRef
   ) {
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
   }
 
   ngOnInit(): void {
+    console.log('✅ ngOnInit called');
+    console.log('Component mode:', this.mode);
+    console.log('Router URL:', this.router.url);
+
     this.setupAutocomplete();
+    console.log('✅ setupAutocomplete done');
     this.loadLookupData();
+    console.log('✅ loadLookupData() called');
     this.loadDraftFromSession();
     this.setupFormSubscriptions();
 
@@ -118,14 +133,14 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.setupModuleTypeWatcher();
   }
   private setupModuleTypeWatcher(): void {
-  this.step1Form.get('moduleTypeId')?.valueChanges
-    .pipe(takeUntil(this.destroy$))
-    .subscribe((moduleTypeId: number) => {
-      if (!moduleTypeId || !this.moduleTypes.length) return;
+    this.step1Form.get('moduleTypeId')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((moduleTypeId: number) => {
+        if (!moduleTypeId || !this.moduleTypes.length) return;
 
-      this.toggleStatementField(moduleTypeId);
-    });
-}
+        this.toggleStatementField(moduleTypeId);
+      });
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -181,15 +196,18 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     const form = this.fb.group({
       glName: ['', [Validators.required, Validators.maxLength(100)]],
       glNumber: ['', [Validators.required, Validators.maxLength(50)]],
-      statementAccountNumber: [{ value: '', disabled: true }],
-      currencyId: [null, Validators.required],
-      currencySearch: ['', Validators.required],
+      statementAccountNumber: [''],
+      // currencyId: [null, Validators.required],
+      currencyIds: [[], [Validators.required, Validators.minLength(1)]],
+      currencySearch: [''],
       moduleTypeId: [null, Validators.required],
-      moduleTypeSearch: ['', Validators.required],
+      moduleTypeSearch: [''],
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]],
       allowFileMiss: [false],
     });
+
+    form.get('statementAccountNumber')?.disable();
 
     // Add status field only in edit mode using setControl
     if (this.mode === 'edit') {
@@ -222,53 +240,57 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-private populateForm(gl: any): void {
-  this.step1Form.patchValue({
-    glName: gl.glName,
-    glNumber: gl.glNumber,
-    statementAccountNumber: gl.statementAccountNumber,
-    currencyId: gl.currencyId,
-    moduleTypeId: gl.moduleTypeId,
-    tolerance: gl.tolerance,
-    accessFee: gl.accessFee,
-    allowFileMiss: gl.allowFileMiss,
-  });
+  private populateForm(gl: any): void {
+    this.step1Form.patchValue({
+      glName: gl.glName,
+      glNumber: gl.glNumber,
+      statementAccountNumber: gl.statementAccountNumber,
+      currencyId: gl.currencyId,
+      moduleTypeId: gl.moduleTypeId,
+      tolerance: gl.tolerance,
+      accessFee: gl.accessFee,
+      allowFileMiss: gl.allowFileMiss,
+    });
 
-  // If module types are already loaded, patch the search field immediately
-  if (this.moduleTypes.length > 0) {
-    this.toggleStatementField(gl.moduleTypeId);
-    this.patchModuleTypeSearch(gl.moduleTypeId);
-  } else {
-    // If not loaded, loadModuleTypes() (called in ngOnInit) will handle patching
-    // because it now checks for existing moduleTypeId value
-    console.log('Module types not yet loaded, waiting for loadModuleTypes...');
-  }
-
-  // Patch currency search separately
-  setTimeout(() => {
-    const currency = this.currencies.find(c => c.id === gl.currencyId);
-    if (currency) {
-      this.step1Form.patchValue({ currencySearch: this.displayCurrency(currency) });
+    // If module types are already loaded, patch the search field immediately
+    if (this.moduleTypes.length > 0) {
+      this.toggleStatementField(gl.moduleTypeId);
+      this.patchModuleTypeSearch(gl.moduleTypeId);
+    } else {
+      // If not loaded, loadModuleTypes() (called in ngOnInit) will handle patching
+      // because it now checks for existing moduleTypeId value
+      console.log('Module types not yet loaded, waiting for loadModuleTypes...');
     }
-  }, 300);
-}
 
-private patchModuleTypeSearch(moduleTypeId: number): void {
-  const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
-  if (moduleType) {
-    this.step1Form.patchValue({ moduleTypeSearch: this.displayModuleType(moduleType) });
-  }
-}
+    // Patch currency search separately
+    setTimeout(() => {
+      const currency = this.currencies.find(c => c.id === gl.currencyId);
+      if (currency) {
+        this.step1Form.patchValue({ currencySearch: this.displayCurrency(currency) });
+      }
+    }, 300);
 
-private toggleStatementField(moduleTypeId: number) {
-  const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
-  if (moduleType?.glNumberMatchWithStatementAccount) {
-    this.step1Form.get('statementAccountNumber')?.enable();
-  } else {
-    this.step1Form.get('statementAccountNumber')?.disable();
+    const ids: number[] = Array.isArray(gl.currencyIds) ? gl.currencyIds : (gl.currencyId ? [gl.currencyId] : []);
+    this.selectedCurrencies = this.currencies.filter(c => ids.includes(c.id));
+    this.step1Form.patchValue({ currencyIds: ids });
   }
-  console.log('Selected module:', moduleType);
-}
+
+  private patchModuleTypeSearch(moduleTypeId: number): void {
+    const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
+    if (moduleType) {
+      this.step1Form.patchValue({ moduleTypeSearch: this.displayModuleType(moduleType) });
+    }
+  }
+
+  private toggleStatementField(moduleTypeId: number) {
+    const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
+    if (moduleType?.glNumberMatchWithStatementAccount) {
+      this.step1Form.get('statementAccountNumber')?.enable();
+    } else {
+      this.step1Form.get('statementAccountNumber')?.disable();
+    }
+    console.log('Selected module:', moduleType);
+  }
 
   private setupAutocomplete(): void {
     this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
@@ -281,10 +303,10 @@ private toggleStatementField(moduleTypeId: number) {
     // Combine value changes with moduleTypes$ to ensure refresh when data arrives
     this.filteredModuleTypes = Observable.create((observer: any) => {
       const trigger$ = new Subject<void>();
-      
+
       const sub1 = this.step1Form.get('moduleTypeSearch')!.valueChanges.subscribe(() => trigger$.next());
       const sub2 = this.moduleTypes$.subscribe(() => trigger$.next());
-      
+
       const combined = trigger$.pipe(
         startWith(null),
         map(() => {
@@ -314,11 +336,16 @@ private toggleStatementField(moduleTypeId: number) {
   }
 
   private loadLookupData(): void {
+    console.log('🔵 loadLookupData() START');
     this.loadCurrencies();
     this.loadModuleTypes();
+    console.log('🔵 loadLookupData() END (both loadCurrencies and loadModuleTypes called)');
   }
 
   private loadCurrencies(): void {
+    console.log('🔵 loadCurrencies called');
+    console.log('🔵 configservice.getAllCurrencies exists?', typeof this.configservice.getAllCurrencies);
+
     this.loadingCurrencies = true;
     this.configservice.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
       finalize(() => this.loadingCurrencies = false),
@@ -333,7 +360,10 @@ private toggleStatementField(moduleTypeId: number) {
         this.currencies = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
           name: item.currencyName,
+          // code: item.currencyCode,
         })) : [];
+
+        this.filteredCurrencyOptions = [...this.currencies];
 
         console.log('Mapped currencies:', this.currencies);
       },
@@ -344,37 +374,40 @@ private toggleStatementField(moduleTypeId: number) {
     });
   }
 
-private loadModuleTypes(): void {
-  this.loadingModuleTypes = true;
-  // Using configservice consistently as requested
-  this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
-    .pipe(
-      finalize(() => this.loadingModuleTypes = false),
-      takeUntil(this.destroy$)
-    )
-    .subscribe({
-      next: (moduleTypes: LookupItem[]) => {
-        this.moduleTypes = moduleTypes;
-        this.moduleTypes$.next(moduleTypes);
-        console.log('Loaded module types:', this.moduleTypes);
+  private loadModuleTypes(): void {
+    console.log('🔵 loadModuleTypes called');
+    console.log('🔵 configservice.getAllModuleTypes exists?', typeof this.configservice.getAllModuleTypes);
 
-        const selectedId = this.step1Form.get('moduleTypeId')?.value;
-        if (selectedId) {
-          this.toggleStatementField(selectedId);
-          this.patchModuleTypeSearch(selectedId);
+    this.loadingModuleTypes = true;
+    // Using configservice consistently as requested
+    this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
+      .pipe(
+        finalize(() => this.loadingModuleTypes = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (moduleTypes: LookupItem[]) => {
+          this.moduleTypes = moduleTypes;
+          this.moduleTypes$.next(moduleTypes);
+          console.log('Loaded module types:', this.moduleTypes);
+
+          const selectedId = this.step1Form.get('moduleTypeId')?.value;
+          if (selectedId) {
+            this.toggleStatementField(selectedId);
+            this.patchModuleTypeSearch(selectedId);
+          }
+        },
+        error: (error) => {
+          console.error('Error loading module types:', error);
+          this.snackbar.alertError('Failed to load module types');
         }
-      },
-      error: (error) => {
-        console.error('Error loading module types:', error);
-        this.snackbar.alertError('Failed to load module types');
-      }
-    });
-}
+      });
+  }
 
 
   private _filterCurrencies(value: string): LookupItem[] {
     if (typeof value !== 'string' || !value) return this.currencies;
-    
+
     const filterValue = value.toLowerCase();
     const filtered = this.currencies.filter(c =>
       c.name.toLowerCase().includes(filterValue) ||
@@ -393,10 +426,10 @@ private loadModuleTypes(): void {
 
   private _filterModuleTypes(value: string): LookupItem[] {
     if (typeof value !== 'string' || !value) return this.moduleTypes;
-    
+
     const filterValue = value.toLowerCase();
-    const filtered = this.moduleTypes.filter(m => 
-      (m.name && m.name.toLowerCase().includes(filterValue)) || 
+    const filtered = this.moduleTypes.filter(m =>
+      (m.name && m.name.toLowerCase().includes(filterValue)) ||
       (m.moduleName && m.moduleName.toLowerCase().includes(filterValue))
     );
 
@@ -499,7 +532,15 @@ private loadModuleTypes(): void {
   }
 
   isAllDataComplete(): boolean {
-    return this.step1Form.valid
+    const form = this.step1Form;
+    return !!(
+      form.get('glName')?.valid &&
+      form.get('glNumber')?.valid &&
+      form.get('moduleTypeId')?.valid &&
+      form.get('currencyIds')?.valid &&
+      form.get('tolerance')?.valid &&
+      form.get('accessFee')?.valid
+    );
   }
 
   // Step submission
@@ -599,6 +640,55 @@ private loadModuleTypes(): void {
     this.showBulkUpload = !this.showBulkUpload;
   }
 
+ @HostListener('document:click', ['$event'])
+onDocumentClick(e: Event): void {
+  if (this.currencyWrapper && !this.currencyWrapper.nativeElement.contains(e.target)) {
+    this.showCurrencyDropdown = false;
+  }
+}
+
+  toggleCurrencyDropdown(): void {
+    if (this.mode === 'view') return;
+    this.showCurrencyDropdown = !this.showCurrencyDropdown;
+  }
+
+  isCurrencySelected(c: LookupItem): boolean {
+    return this.selectedCurrencies.some(s => s.id === c.id);
+  }
+
+  toggleCurrency(c: LookupItem): void {
+    if (this.isCurrencySelected(c)) {
+      this.selectedCurrencies = this.selectedCurrencies.filter(s => s.id !== c.id);
+    } else {
+      this.selectedCurrencies = [...this.selectedCurrencies, c];
+    }
+    this.step1Form.patchValue({ currencyIds: this.selectedCurrencies.map(s => s.id) });
+    this.step1Form.get('currencyIds')?.markAsTouched();
+  }
+
+  removeCurrency(c: LookupItem, event: Event): void {
+    event.stopPropagation();
+    this.selectedCurrencies = this.selectedCurrencies.filter(s => s.id !== c.id);
+    this.step1Form.patchValue({ currencyIds: this.selectedCurrencies.map(s => s.id) });
+  }
+
+  selectAllCurrencies(): void {
+    this.selectedCurrencies = [...this.filteredCurrencyOptions];
+    this.step1Form.patchValue({ currencyIds: this.selectedCurrencies.map(s => s.id) });
+  }
+
+  clearAllCurrencies(): void {
+    this.selectedCurrencies = [];
+    this.step1Form.patchValue({ currencyIds: [] });
+  }
+
+  filterCurrencyOptions(): void {
+    const q = this.currencySearchQuery.toLowerCase();
+    this.filteredCurrencyOptions = this.currencies.filter(c =>
+      c.name.toLowerCase().includes(q) || (c.code?.toLowerCase().includes(q) ?? false)
+    );
+  }
+
   // Form submission for both creation and updation
   onSubmit(): void {
     if (!this.isAllDataComplete()) {
@@ -611,7 +701,8 @@ private loadModuleTypes(): void {
       glName: this.step1Form.value.glName!,
       glNumber: this.step1Form.value.glNumber!,
       statementAccountNumber: this.step1Form.value.statementAccountNumber!,
-      currencyId: this.step1Form.value.currencyId!,
+      currencyIds: this.step1Form.value.currencyIds!,
+      // currencyId: this.step1Form.value.currencyId!,
       moduleTypeId: this.step1Form.value.moduleTypeId!,
       tolerance: this.step1Form.value.tolerance!,
       accessFee: this.step1Form.value.accessFee!,
