@@ -214,28 +214,31 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   reconTypes: ReconType[] = Object.values(ReconType);
   onReconTypeChange(event: string) {
+    console.log("Event",event)
     //Filter Modules by Selected Recon Type
     this.getModules();
   }
 
   private getReconTypeEnumKey(value: string): string | null {
-    const entry = Object.entries(ReconType).find(([, v]) => v === value);
-    return entry ? entry[0] : null;
+    //return the key corresponding the parsed value
+    return Object.keys(ReconType).find(key => ReconType[key as keyof typeof ReconType] === value) || null;
   }
 
   // ─── Module Loading ──────────────────────────────────────────────────────────
   getModules(): void {
     this.loadingModules = true;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
-    
+
     if(this.dateForm.get('reconType')?.value) {
-      params.set('reconType',this.getReconTypeEnumKey(this.dateForm.get('reconType')?.value));
+      console.log("dateForm.reconType",this.dateForm.get("reconType")?.value)
+      params = params.set('reconType', this.getReconTypeEnumKey(this.dateForm.get('reconType')?.value));
     }
+    console.log("Params",params)
 
     this.reconService.fetchModules(params, true).pipe(finalize(() => {
       this.loadingModules = false;
