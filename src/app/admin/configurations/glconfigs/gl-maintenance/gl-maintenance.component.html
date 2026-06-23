@@ -5,6 +5,10 @@
     [pageSubtitle]="'Manage GL Accounts in the system'"
     [TableSubtitle]="'List of all configured GL Accounts.'"
     [addButtonLabel]="'Add GL Account'"
+    [secondaryButtonLabel]="'Import GL Config'"
+    [showSecondaryButton]="true"
+    [secondaryButtonPermission]="PermissionsReference.CREATE_GL_MAINTENANCE"
+    [secondaryButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#00a5e4]'"
     [showAddButton]="true"
     searchPlaceholder="Search GL Accounts..." 
     filterPlaceholder="Filter by Approval Status..."
@@ -21,6 +25,7 @@
     [pageSize]="pageSize"
     [totalDataCount]="totalItemsForSelectedStatus"
     (paginationChange)="pageChangeEvent($event)"
+    (secondaryButtonClick)="onImportGlConfiguration()"
     [serverSideSearch]="true">
       <div page-widgets class="kpi-grid mb-4">
         <app-card
