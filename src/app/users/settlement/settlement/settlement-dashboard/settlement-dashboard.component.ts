@@ -214,7 +214,17 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   reconTypes: ReconType[] = Object.values(ReconType);
   onReconTypeChange(event: string) {
-    console.log("Event",event)
+    //Reset Displayed Modules, Selected Modules and Sessions
+    this.moduleTypes = [];
+    this.selectedModuleTypeId = 0;
+    this.selectedModuleType = null;
+    this.dateForm.get('moduleTypeId')?.setValue(null, { emitEvent: false });
+    this.dateForm.get('sessionId')?.setValue(null, { emitEvent: false });
+    this.dateForm.get('reconDate')?.setValue(null, { emitEvent: false });
+    this.sessions = []
+    this.selectedSessionId = null;
+    this.resetTable();
+    this.resetPreview();
     //Filter Modules by Selected Recon Type
     this.getModules();
   }
