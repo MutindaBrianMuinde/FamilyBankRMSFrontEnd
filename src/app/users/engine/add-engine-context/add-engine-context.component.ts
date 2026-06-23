@@ -152,6 +152,12 @@ removeAmountOperation(index: number): void {
       });
   }
 
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModuleTypes) {
+      this.notificationService.alertError('No modules found');
+    }
+  }
+
   private loadAmountColumns(): void {
     this.loadingColumns = true;
     this.configservice

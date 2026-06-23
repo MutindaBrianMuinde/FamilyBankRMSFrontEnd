@@ -92,6 +92,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     "MM.dd.yyyy",
     "yyyy.MM.dd",
     "dd-MM-yy",
+    "dd.MM.yy"
   ];
 
   loading = false;
@@ -315,6 +316,11 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkGlsOnClick() {
+    if (this.glAccounts.length === 0 && !this.loadingGLAccounts) {
+      this.snackbar.alertError('No GL accounts found');
+    }
+  }
 
   private createForm(): FormGroup {
     return this.fb.group({

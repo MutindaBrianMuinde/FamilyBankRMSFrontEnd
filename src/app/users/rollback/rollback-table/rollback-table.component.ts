@@ -82,6 +82,9 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.setPageSize();
+    window.addEventListener('resize', () => this.setPageSize());
+    
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),
@@ -133,6 +136,20 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (changes['pageSize']) {
       this.rowsPerPage = this.pageSize;
     }
+  }
+
+  setPageSize() {
+    const height = window.innerHeight;
+
+    if (height > 1200) {
+      this.pageSize = 20;
+    } else if (height > 900) {
+      this.pageSize = 15;
+    } else {
+      this.pageSize = 10;
+    }
+
+    this.updatePagedData();
   }
 
   displayModuleType(option: any): string {

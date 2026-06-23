@@ -101,7 +101,10 @@ export class AuditingComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.fetchByDate();
+    this.setPageSize();
+    window.addEventListener('resize', () => this.setPageSize());
+
+    // this.fetchByDate();
   }
 
   ngAfterViewInit(): void {
@@ -115,6 +118,22 @@ export class AuditingComponent implements OnInit {
     if (observables.length > 0) {
       merge(...observables).pipe(tap(() => this.fetchByDate())).subscribe();
     }
+  }
+
+  setPageSize() {
+    const height = window.innerHeight;
+
+    if (height > 1200) {
+      this.pageSize = 20;
+    } else if (height > 900) {
+      this.pageSize = 15;
+    } else {
+      this.pageSize = 10;
+    }
+
+    this.currentPage = 0;
+    this.page = 0;
+    this.fetchByDate();
   }
 
   applyFilter(event: any) {
@@ -133,6 +152,8 @@ export class AuditingComponent implements OnInit {
     const sortBy = this.sort?.active || "id";
     const direction = this.sort?.direction || "asc";
 
+    console.log('Current page:', this.currentPage);
+    console.log('Page size:', this.pageSize);
     this._auditService
       .getAllByDate(
         dateString,
@@ -186,7 +207,7 @@ export class AuditingComponent implements OnInit {
     this.pageSize = value;
     this.currentPage = 0;
     this.page = 0;
-    this.fetchByDate();
+    this.pageChanged(this.pageSize);
   }
 
   getCategoryClass(category: string): string {

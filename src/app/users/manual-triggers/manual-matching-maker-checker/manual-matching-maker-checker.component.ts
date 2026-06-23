@@ -17,6 +17,7 @@ interface BatchTransaction {
   id: number;
   rrn: string;
   source: string;
+  glName?: string;
   tranType: string;
   tranAmount: string | number;
   tranParticular: string;
@@ -123,6 +124,7 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
 
       return String(tx.id).includes(term) ||
         (tx.source || '').toLowerCase().includes(term) ||
+        (tx.glName || '').toLowerCase().includes(term) ||
         (tx.rrn || '').toLowerCase().includes(term) ||
         (tx.tranType || '').toLowerCase().includes(term) ||
         (tx.tranParticular || '').toLowerCase().includes(term) ||

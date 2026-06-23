@@ -173,7 +173,7 @@ export class ReconService {
 
   getStatusConditionById(id: number): Observable<StatusCondition> {
     console.log('Fetching status condition by ID:', id);
-    return this.http.get<StatusCondition>(`${this.reconStatusUrl}/${id}`).pipe(
+    return this.http.get<StatusCondition>(`${this.reconStatusUrl}/id/${id}`).pipe(
       map(res => {
         console.log('Get by ID response:', res);
         return res['entity'] || res;

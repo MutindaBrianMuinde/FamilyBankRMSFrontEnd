@@ -364,6 +364,12 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found');
+    }
+  }
+
   loadGlMaintenances(): void {
     this.loadingGlMaintenances = true;
     this.matchingService
@@ -387,6 +393,12 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
           this.showAlert('Failed to load GL maintenances', 'error');
         }
       });
+  }
+
+  checkGlsOnClick() {
+    if (this.glMaintenances.length === 0 && !this.loadingGlMaintenances) {
+      this.snackbar.alertError('No GLs found');
+    }
   }
 
   onGLSelect(glNumber: string) {
@@ -443,7 +455,13 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       },
     });
   }
-  
+
+  checkCurrenciesOnClick() {
+    if (this.currencies.length === 0 && !this.loadingCurrencies) {
+      this.snackbar.alertError('No currencies found');
+    }
+  }
+
   private loadColumns(): void {
     this.loadingColumns = true;
 
@@ -459,6 +477,12 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       },
       error: () => this.showAlert('Failed to load columns', 'error')
     });
+  }
+
+  checkColumnsOnClick() {
+    if (this.columns.length === 0 && !this.loadingColumns) {
+      this.snackbar.alertError('No columns found');
+    }
   }
 
   private formatHeader(column: string): string {

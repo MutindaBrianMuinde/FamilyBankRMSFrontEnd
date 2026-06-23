@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { firstValueFrom, takeUntil } from 'rxjs';
+import { finalize, firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -14,6 +14,7 @@ import { SettlementsDashboardTableComponent } from '../settlements-dashboard-tab
 import { SettlementService } from '../../services/settlement-service';
 import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
 import { SettlementProfileComponent } from '../settlement-profile/settlement-profile.component';
+import { ReconType } from 'src/app/users/reconciliation/reconciliation-dashboard/reconciliation-dashboard.component';
 
 interface Session {
   id: number;
@@ -41,12 +42,14 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   protected readonly PermissionsReference = PermissionsReference;
 
   dateForm: FormGroup = new FormGroup({
+    reconType: new FormControl(''),
     moduleTypeId: new FormControl('', Validators.required),
     reconDate: new FormControl('', Validators.required),
     sessionId: new FormControl('')
   });
 
   isLoading: boolean = false;
+  loadingModules = false;
   isDownloading: boolean = false;
   isDownloadingReport: boolean = false;
   isDownloadingParticipantFile: boolean = false;
@@ -118,6 +121,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     settlementDate: 'date',
     settlementAmount: 'amount',
   };
+
+  private destroy$ = new Subject<void>();
 
   @ViewChild('settlementTable') settlementTable!: SettlementsDashboardTableComponent;
 
@@ -207,20 +212,50 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     }
   }
 
+  reconTypes: ReconType[] = Object.values(ReconType);
+  onReconTypeChange(event: string) {
+    console.log("Event",event)
+    //Filter Modules by Selected Recon Type
+    this.getModules();
+  }
+
+  private getReconTypeEnumKey(value: string): string | null {
+    //return the key corresponding the parsed value
+    return Object.keys(ReconType).find(key => ReconType[key as keyof typeof ReconType] === value) || null;
+  }
+
   // ─── Module Loading ──────────────────────────────────────────────────────────
   getModules(): void {
-    this.isLoading = true;
+    this.loadingModules = true;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
 
-    this.reconService.fetchModules(params).subscribe({
+    if(this.dateForm.get('reconType')?.value) {
+      console.log("dateForm.reconType",this.dateForm.get("reconType")?.value)
+      params = params.set('reconType', this.getReconTypeEnumKey(this.dateForm.get('reconType')?.value));
+    }
+    console.log("Params",params)
+
+    this.reconService.fetchModules(params, true).pipe(finalize(() => {
+      this.loadingModules = false;
+    }),
+    takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         this.moduleTypes = (res.result?.data || [])
-          .filter((m: any) => m.status === true && m.processType === 'SETTLEMENT')
+          .filter((m: any) => { 
+            //If UTILITIES, return all modules regardless of processType -> (KRA Dependendent)
+            if(this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+              return true;
+            }
+            //Else filter for modules where processType is SETTLEMENT
+            else {
+              return  m.status === true && m.processType === 'SETTLEMENT' 
+            }          
+          })
           .map((item: any) => ({
             id: item.id,
             name: item.moduleName,
@@ -245,6 +280,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         this.isLoading = false;
       }
     });
+  }
+
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found');
+    }
   }
 
   // ─── Form Change Handlers ────────────────────────────────────────────────────

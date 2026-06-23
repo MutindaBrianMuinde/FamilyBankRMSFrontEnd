@@ -28,6 +28,14 @@ interface StatusDisplayColumnConfig {
     template?: string;
 }
 
+interface StatusDisplayColumnEditorState {
+    type: 'field' | 'template';
+    field: string;
+    label: string;
+    search: string;
+    template: string;
+}
+
 const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'reconDate', label: 'Date' },
     { field: 'tranDate', label: 'Transaction Date' },
@@ -42,6 +50,7 @@ const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'status', label: 'Status' },
     { field: 'tranType', label: 'Type' },
     { field: 'tranAmount', label: 'Amount' },
+    { field: 'absoluteValue', label: 'Absolute Value' },
     { field: 'totalAmount', label: 'Total Amount' },
     { field: 'commissionAmount', label: 'Commission' },
     { field: 'feeAmount', label: 'Fee' },
@@ -92,7 +101,11 @@ interface WorksheetCell {
     formula?: string;
     outputName?: string;
     sheetName?: string;
+    sortByTranAmount?: boolean;
+    branchSplitGroupId?: string;
 }
+
+type WorksheetSelectionMode = 'none' | 'clear' | 'branchSplit';
 
 interface WorksheetSheetState {
     id: string;
@@ -106,6 +119,14 @@ type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
 interface BalanceSourceVariant {
     key: string;
     label: string;
+}
+
+interface BalanceSourceMetadata {
+    baseKey: string;
+    tag: string;
+    type: string;
+    branchCode: string;
+    branchName: string;
 }
 
 type CalculationBuilderMode = 'grouped' | 'worksheet';
@@ -128,6 +149,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     allModuleGlSelected: boolean = false;
     moduleTypesLoading: boolean = false;
     glsLoading: boolean = false;
+    pendingBalanceSourceVariantReload: boolean = false;
 
     // Forms
     step1Form: FormGroup;
@@ -143,16 +165,22 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // Dynamic Data
     availableStatuses: any[] = [];
     availableSources: string[] = [];
+    availableSourceSearch: string = '';
     balanceSourceVariants: Record<string, BalanceSourceVariant[]> = {};
     calculationBuilderMode: CalculationBuilderMode = 'worksheet';
     selectedGroupId: string | null = null;
     draftExpression: CalculationGroupNode;
     worksheetColumns: string[] = ['A', 'B', 'C', 'D', 'E', 'F'];
-    worksheetRows: number[] = Array.from({ length: 50 }, (_, index) => index + 1);
+    worksheetRows: number[] = Array.from({ length: 150 }, (_, index) => index + 1);
     worksheetCells: Record<string, WorksheetCell> = {};
     selectedCellAddress: string = 'A1';
     worksheetSheets: WorksheetSheetState[] = [];
     activeWorksheetSheetId: string = '';
+    editingWorksheetSheetId: string = '';
+    worksheetSheetNameDraft: string = '';
+    worksheetOutputPreviewByName: Record<string, string> = {};
+    worksheetSelectionMode: WorksheetSelectionMode = 'none';
+    selectedWorksheetCells: string[] = [];
     selectedCellFormula: string = '';
     selectedCellOutputName: string = '';
     selectedWorksheetCellKind: WorksheetCellKind = 'empty';
@@ -177,6 +205,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedSummaryDisplayColumnLabel: string = '';
     summaryDisplayColumnSearch: string = '';
     selectedSummaryDisplayColumnTemplate: string = '';
+    editingSummaryDisplayColumnIndex: number | null = null;
+    creditSummaryDisplayColumns: StatusDisplayColumnConfig[] = [];
+    debitSummaryDisplayColumns: StatusDisplayColumnConfig[] = [];
+    creditDisplayColumnEditor: StatusDisplayColumnEditorState = this.createStatusDisplayColumnEditorState();
+    debitDisplayColumnEditor: StatusDisplayColumnEditorState = this.createStatusDisplayColumnEditorState();
+    editingSplitSummaryDisplayColumnIndex: { credit: number | null; debit: number | null } = { credit: null, debit: null };
     headerRows: Array<{ label: string; type: string; value?: string; field?: string; template?: string }> = [];
     headerForm: FormGroup;
     headerCalculationExpression: string = '';
@@ -222,6 +256,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: "#", field: "index" },
         { label: 'Status Name', field: 'statusName' },
         { label: 'From', field: 'from' },
+        { label: 'Columns', field: 'displayColumnsLabel' },
         { label: 'Include Pending', field: 'includePendingLabel' },
         { label: 'Include Charges', field: 'includeChargesLabel' },
         { label: 'Charge Mode', field: 'chargeModeLabel' },
@@ -272,6 +307,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             inlineChargeField: [''],
             splitCreditsDebits: [false]
         });
+        this.statusForm.get('splitCreditsDebits')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((enabled) => this.onSplitCreditsDebitsChanged(!!enabled));
 
         this.calculationForm = this.fb.group({
             computed_name: ['', Validators.required]
@@ -477,11 +515,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
             next: (types) => {
                 this.moduleTypes = types;
+                this.moduleTypesLoading = false;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
                 if (moduleTypeId) {
                     this.updateModuleGlOptions(Number(moduleTypeId));
                 }
-                this.moduleTypesLoading = false;
             },
             error: () => {
                 this.moduleTypesLoading = false;
@@ -600,7 +638,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 }
 
                 if (data.statuses) {
-                    this.statuses = this.normalizeStatuses(data.statuses);
+                    this.statuses = this.normalizeStatuses(data.statuses, this.summaryDisplayColumns);
                     this.includeStatuses = this.statuses.length > 0;
                 } else {
                     this.includeStatuses = false;
@@ -627,7 +665,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             }
 
                             if (tree.statuses) {
-                                this.statuses = this.normalizeStatuses(tree.statuses);
+                                this.statuses = this.normalizeStatuses(tree.statuses, this.summaryDisplayColumns);
                                 this.includeStatuses = this.statuses.length > 0;
                             } else {
                                 this.includeStatuses = false;
@@ -687,6 +725,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     saveDraft(): void {
         if (this.mode !== 'add' || this.summaryId) return;
         this.persistActiveWorksheetSheet();
+        const worksheet = this.serializeWorksheet();
 
         const draft = {
             step1: this.step1Form.value,
@@ -697,10 +736,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statuses: this.statuses,
             calculations: this.calculations,
             calculationBuilderMode: this.calculationBuilderMode,
-            worksheetCells: this.worksheetCells,
-            selectedCellAddress: this.selectedCellAddress,
-            worksheetSheets: this.worksheetSheets,
-            activeWorksheetSheetId: this.activeWorksheetSheetId,
+            worksheet,
             currentStep: this.currentStep,
             includeBalances: this.includeBalances,
             includeStatuses: this.includeStatuses
@@ -724,20 +760,18 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     ...b,
                     from: b.from || b.obtainFrom || ''
                 }));
-                this.statuses = this.normalizeStatuses(draft.statuses || []);
+                this.statuses = this.normalizeStatuses(draft.statuses || [], this.summaryDisplayColumns);
                 this.calculations = (draft.calculations || [])
                     .map((c: any) => this.normalizeCalculation(c))
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                 this.calculationBuilderMode = draft.calculationBuilderMode || 'worksheet';
-                this.loadWorksheet(
-                    {
-                        cells: draft.worksheetCells || {},
-                        selectedCellAddress: draft.selectedCellAddress || 'A1',
-                        sheets: draft.worksheetSheets || null,
-                        activeSheetId: draft.activeWorksheetSheetId || null
-                    },
-                    this.calculations
-                );
+                const worksheetDraft = draft.worksheet || {
+                    cells: draft.worksheetCells || {},
+                    selectedCellAddress: draft.selectedCellAddress || 'A1',
+                    sheets: draft.worksheetSheets || null,
+                    activeSheetId: draft.activeWorksheetSheetId || null
+                };
+                this.loadWorksheet(worksheetDraft, this.calculations);
                 this.currentStep = draft.currentStep || 1;
                 if (draft.includeBalances !== undefined) this.includeBalances = draft.includeBalances;
                 if (draft.includeStatuses !== undefined) this.includeStatuses = draft.includeStatuses;
@@ -909,9 +943,22 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         const selected = this.availableStatuses.find(s => s.id == val.statusId);
+        const sharedDisplayColumns = this.normalizeStatusDisplayColumns(this.summaryDisplayColumns);
+        const creditDisplayColumns = val.splitCreditsDebits
+            ? this.normalizeStatusDisplayColumns(this.creditSummaryDisplayColumns.length > 0 ? this.creditSummaryDisplayColumns : sharedDisplayColumns)
+            : [];
+        const debitDisplayColumns = val.splitCreditsDebits
+            ? this.normalizeStatusDisplayColumns(this.debitSummaryDisplayColumns.length > 0 ? this.debitSummaryDisplayColumns : sharedDisplayColumns)
+            : [];
         const item = {
             ...val,
             statusName: selected ? selected.statusName : 'Unknown',
+            displayColumns: sharedDisplayColumns,
+            creditDisplayColumns,
+            debitDisplayColumns,
+            displayColumnsLabel: val.splitCreditsDebits
+                ? this.formatSplitStatusColumns(creditDisplayColumns, debitDisplayColumns)
+                : this.formatStatusColumns(sharedDisplayColumns),
             includePendingLabel: val.includePending ? 'Yes' : 'No',
             includeChargesLabel: val.includeCharges ? 'Yes' : 'No',
             chargeModeLabel: val.includeCharges ? ((val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
@@ -944,6 +991,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             inlineChargeField: '',
             splitCreditsDebits: false
         });
+        this.creditSummaryDisplayColumns = [];
+        this.debitSummaryDisplayColumns = [];
+        this.creditDisplayColumnEditor = this.createStatusDisplayColumnEditorState();
+        this.debitDisplayColumnEditor = this.createStatusDisplayColumnEditorState();
         this.saveDraft();
     }
 
@@ -962,6 +1013,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             inlineChargeField: item?.inlineChargeField || '',
             splitCreditsDebits: !!item?.splitCreditsDebits
         });
+        this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.displayColumns);
+        this.creditSummaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.creditDisplayColumns || item?.displayColumns);
+        this.debitSummaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.debitDisplayColumns || item?.displayColumns);
+        this.resetSummaryDisplaySelection();
+        this.creditDisplayColumnEditor = this.createStatusDisplayColumnEditorState();
+        this.debitDisplayColumnEditor = this.createStatusDisplayColumnEditorState();
     }
 
     removeStatus(row: any): void {
@@ -1008,6 +1065,25 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.availableSources.push(c.computed_name);
         });
         this.refreshHeaderFieldOptions();
+    }
+
+    get filteredAvailableSources(): string[] {
+        const search = (this.availableSourceSearch || '').trim().toLowerCase();
+        const filtered = !search
+            ? this.availableSources
+            : this.availableSources.filter((source) => {
+                const label = this.formatSource(source).toLowerCase();
+                return label.includes(search) || source.toLowerCase().includes(search);
+            });
+
+        return search ? filtered : filtered.slice(0, 150);
+    }
+
+    get availableSourcesOverflowCount(): number {
+        if ((this.availableSourceSearch || '').trim()) {
+            return 0;
+        }
+        return Math.max(this.availableSources.length - this.filteredAvailableSources.length, 0);
     }
 
     private refreshHeaderFieldOptions(): void {
@@ -1080,14 +1156,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (baseKey.startsWith('balance_')) {
             return {
                 value: source,
-                label: this.formatSource(baseKey),
+                label: this.formatSource(source),
                 kind: 'balance'
             };
         }
         if (baseKey.startsWith('status_')) {
             return {
                 value: source,
-                label: this.formatSource(baseKey),
+                label: this.formatSource(source),
                 kind: 'status'
             };
         }
@@ -1098,28 +1174,50 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         };
     }
 
-    private parseBalanceSourceMetadata(source: string): { baseKey: string; tag: string; type: string } {
+    private parseBalanceSourceMetadata(source: string): BalanceSourceMetadata {
         const [basePart, ...metaParts] = (source || '').split('|');
-        const metadata = { baseKey: basePart || source || '', tag: '', type: '' };
+        const metadata: BalanceSourceMetadata = {
+            baseKey: basePart || source || '',
+            tag: '',
+            type: '',
+            branchCode: '',
+            branchName: ''
+        };
         metaParts.forEach((part) => {
             const [k, ...v] = part.split('=');
             const key = (k || '').trim().toLowerCase();
             const value = decodeURIComponent((v || []).join('=').trim());
             if (key === 'tag') metadata.tag = value;
             if (key === 'type') metadata.type = value;
+            if (key === 'branchcode') metadata.branchCode = value;
+            if (key === 'branchname') metadata.branchName = value;
         });
         return metadata;
     }
 
-    private encodeBalanceSourceVariant(baseKey: string, tag?: string, type?: string): string {
+    private encodeBalanceSourceVariant(
+        baseKey: string,
+        metadata?: Partial<Pick<BalanceSourceMetadata, 'tag' | 'type' | 'branchCode' | 'branchName'>>
+    ): string {
         const bits: string[] = [baseKey];
-        if (tag) bits.push(`tag=${encodeURIComponent(tag)}`);
-        if (type) bits.push(`type=${encodeURIComponent(type)}`);
+        if (metadata?.tag) bits.push(`tag=${encodeURIComponent(metadata.tag)}`);
+        if (metadata?.type) bits.push(`type=${encodeURIComponent(metadata.type)}`);
+        if (metadata?.branchCode) bits.push(`branchCode=${encodeURIComponent(metadata.branchCode)}`);
+        if (metadata?.branchName) bits.push(`branchName=${encodeURIComponent(metadata.branchName)}`);
         return bits.join('|');
     }
 
     private loadBalanceSourceVariants(): void {
         const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
+
+        if (moduleTypeId && !selectedModuleType) {
+            this.pendingBalanceSourceVariantReload = true;
+            return;
+        }
+
+        this.pendingBalanceSourceVariantReload = false;
+        const reconType = this.normalizeEnumValue(selectedModuleType?.reconType);
         const glIds = (this.step1Form.get('glMaintenanceIds')?.value || []) as number[];
         const fallbackGl = this.step1Form.get('glMaintenanceId')?.value;
         const selectedGlIds = (glIds.length > 0 ? glIds : (fallbackGl ? [fallbackGl] : []))
@@ -1132,6 +1230,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         console.log('[SummaryConfig] loadBalanceSourceVariants called', {
             moduleTypeId,
+            reconType,
             glIds,
             fallbackGl,
             selectedGlIds,
@@ -1143,6 +1242,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.balanceSourceVariants = {};
             this.updateAvailableSources();
             console.log('[SummaryConfig] Skipping file-config fetch (missing module selection)');
+            return;
+        }
+
+        if (reconType === 'BRANCH') {
+            this.summaryService.getSettlementBranchesByModuleTypeId(moduleTypeId).subscribe({
+                next: (branches) => {
+                    this.balanceSourceVariants = this.buildBranchBalanceSourceVariants(branches);
+                    this.updateAvailableSources();
+                },
+                error: (error) => {
+                    console.error('[SummaryConfig] Failed to fetch branch configs for summary balances', {
+                        moduleTypeId,
+                        error
+                    });
+                    this.balanceSourceVariants = {};
+                    this.updateAvailableSources();
+                }
+            });
             return;
         }
 
@@ -1184,7 +1301,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const addVariant = (baseKey: string, tag: string, type: string) => {
             if (!baseKey || (!tag && !type)) return;
             if (!variants[baseKey]) variants[baseKey] = [];
-            const key = this.encodeBalanceSourceVariant(baseKey, tag, type);
+            const key = this.encodeBalanceSourceVariant(baseKey, { tag, type });
             if (variants[baseKey].some((entry) => entry.key === key)) return;
             variants[baseKey].push({ key, label: this.formatSource(key) });
         };
@@ -1202,6 +1319,37 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 addVariant('balance_closing_balance_destination', fileName, fileType);
                 addVariant('balance_opening_balance_destination', fileName, fileType);
             }
+        });
+
+        return variants;
+    }
+
+    private buildBranchBalanceSourceVariants(branches: any[]): Record<string, BalanceSourceVariant[]> {
+        const variants: Record<string, BalanceSourceVariant[]> = {};
+        const addVariant = (baseKey: string, branchName: string, branchCode: string) => {
+            const normalizedBranchName = (branchName || '').trim();
+            const normalizedBranchCode = (branchCode || '').trim();
+            if (!baseKey || (!normalizedBranchName && !normalizedBranchCode)) return;
+            if (!variants[baseKey]) variants[baseKey] = [];
+            const key = this.encodeBalanceSourceVariant(baseKey, {
+                branchName: normalizedBranchName,
+                branchCode: normalizedBranchCode
+            });
+            if (variants[baseKey].some((entry) => entry.key === key)) return;
+            variants[baseKey].push({ key, label: this.formatSource(key) });
+        };
+
+        (branches || []).forEach((branch) => {
+            const branchName = (branch?.branchName || branch?.name || '').toString().trim();
+            const branchCode = (branch?.branchCode || branch?.floatCode || '').toString().trim();
+            if (!branchName && !branchCode) {
+                return;
+            }
+
+            addVariant('balance_closing_balance_source', branchName, branchCode);
+            addVariant('balance_opening_balance_source', branchName, branchCode);
+            addVariant('balance_closing_balance_destination', branchName, branchCode);
+            addVariant('balance_opening_balance_destination', branchName, branchCode);
         });
 
         return variants;
@@ -1357,6 +1505,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (!baseSource.startsWith('balance_')) {
                 return label;
             }
+            if (metadata.branchName || metadata.branchCode) {
+                const branchLabel = metadata.branchName && metadata.branchCode
+                    ? `${metadata.branchName} (${metadata.branchCode})`
+                    : (metadata.branchName || metadata.branchCode);
+                return `${label} - ${branchLabel}`;
+            }
             const extras: string[] = [];
             if (metadata.tag) extras.push(`from file: ${metadata.tag}`);
             if (metadata.type) extras.push(`type: ${metadata.type}`);
@@ -1493,8 +1647,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return this.formatExpressionGroup(calc.expression);
         }
 
-        const outputAddress = this.findOutputCellAddress(calc.computed_name);
-        return outputAddress ? `${outputAddress} ${this.getCellFormulaPreview(outputAddress)}` : this.formatExpressionGroup(calc.expression);
+        return this.worksheetOutputPreviewByName[this.normalizeOutputNameKey(calc.computed_name)] || this.formatExpressionGroup(calc.expression);
     }
 
     onSubmit(): void {
@@ -1557,7 +1710,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
-            statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, splitCreditsDebitsLabel, ...rest }) => rest)
+            statuses: this.statuses.map(({
+                includePendingLabel,
+                includeChargesLabel,
+                splitCreditsDebitsLabel,
+                chargeModeLabel,
+                inlineChargeFieldLabel,
+                displayColumnsLabel,
+                ...rest
+            }) => rest)
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -1863,15 +2024,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return `status_${statusName}${pendingSegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
     }
 
-    private normalizeStatuses(statuses: any[]): any[] {
+    private normalizeStatuses(statuses: any[], fallbackColumns: StatusDisplayColumnConfig[] = this.summaryDisplayColumns): any[] {
         return (statuses || []).map((status) => ({
             ...status,
+            displayColumns: this.normalizeStatusDisplayColumns(status?.displayColumns || fallbackColumns),
+            creditDisplayColumns: this.normalizeStatusDisplayColumns(status?.creditDisplayColumns || status?.displayColumns || fallbackColumns),
+            debitDisplayColumns: this.normalizeStatusDisplayColumns(status?.debitDisplayColumns || status?.displayColumns || fallbackColumns),
             from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
             includeCharges: !!status?.includeCharges,
             chargeMode: status?.chargeMode || 'RELATED_TXN',
             inlineChargeField: status?.inlineChargeField || '',
             splitCreditsDebits: !!status?.splitCreditsDebits,
+            displayColumnsLabel: status?.splitCreditsDebits
+                ? this.formatSplitStatusColumns(
+                    status?.creditDisplayColumns || status?.displayColumns || fallbackColumns,
+                    status?.debitDisplayColumns || status?.displayColumns || fallbackColumns
+                )
+                : this.formatStatusColumns(status?.displayColumns || fallbackColumns),
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
             includeChargesLabel: status?.includeCharges ? 'Yes' : 'No',
             chargeModeLabel: status?.includeCharges ? ((status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
@@ -1886,6 +2056,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const type = this.summaryDisplayColumnType;
         const field = (this.selectedSummaryDisplayColumnField || '').trim();
         const template = (this.selectedSummaryDisplayColumnTemplate || '').trim();
+        const editingIndex = this.editingSummaryDisplayColumnIndex;
         if (type === 'field' && !field) {
             this.notificationService.alertError('Select a transaction column to display');
             return;
@@ -1901,23 +2072,92 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        if (type === 'field' && this.summaryDisplayColumns.some((column) => column.type !== 'template' && column.field === field)) {
+        if (type === 'field' && this.summaryDisplayColumns.some((column, index) =>
+            index !== editingIndex && column.type !== 'template' && column.field === field
+        )) {
             this.notificationService.alertError('That transaction column has already been added');
             return;
         }
 
-        if (type === 'template' && this.summaryDisplayColumns.some((column) => column.type === 'template' && (column.template || '') === template)) {
+        if (type === 'template' && this.summaryDisplayColumns.some((column, index) =>
+            index !== editingIndex && column.type === 'template' && (column.template || '') === template
+        )) {
             this.notificationService.alertError('That custom column template has already been added');
             return;
         }
 
-        this.summaryDisplayColumns = [...this.summaryDisplayColumns, {
+        const nextColumn: StatusDisplayColumnConfig = {
             type,
             field: type === 'template' ? '' : field,
             label,
             template: type === 'template' ? template : ''
-        }];
+        };
+
+        if (editingIndex !== null && editingIndex >= 0 && editingIndex < this.summaryDisplayColumns.length) {
+            const columns = [...this.summaryDisplayColumns];
+            columns[editingIndex] = nextColumn;
+            this.summaryDisplayColumns = columns;
+        } else {
+            this.summaryDisplayColumns = [...this.summaryDisplayColumns, nextColumn];
+        }
         this.resetSummaryDisplaySelection();
+        this.saveDraft();
+    }
+
+    addSplitSummaryDisplayColumn(target: 'credit' | 'debit'): void {
+        const editor = this.getSplitDisplayColumnEditor(target);
+        const type = editor.type;
+        const field = (editor.field || '').trim();
+        const template = (editor.template || '').trim();
+        const editingIndex = this.editingSplitSummaryDisplayColumnIndex[target];
+        if (type === 'field' && !field) {
+            this.notificationService.alertError(`Select a transaction column to display for ${target} columns`);
+            return;
+        }
+        if (type === 'template' && !template) {
+            this.notificationService.alertError(`Enter a custom column template for ${target} columns`);
+            return;
+        }
+
+        const label = (editor.label || this.getDefaultStatusColumnLabel(field)).trim();
+        if (!label) {
+            this.notificationService.alertError('Enter a column header label');
+            return;
+        }
+
+        const existingColumns = this.getSplitSummaryDisplayColumns(target);
+        if (type === 'field' && existingColumns.some((column, index) =>
+            index !== editingIndex && column.type !== 'template' && column.field === field
+        )) {
+            this.notificationService.alertError(`That transaction column has already been added for ${target} columns`);
+            return;
+        }
+
+        if (type === 'template' && existingColumns.some((column, index) =>
+            index !== editingIndex && column.type === 'template' && (column.template || '') === template
+        )) {
+            this.notificationService.alertError(`That custom column template has already been added for ${target} columns`);
+            return;
+        }
+
+        const nextColumn: StatusDisplayColumnConfig = {
+            type,
+            field: type === 'template' ? '' : field,
+            label,
+            template: type === 'template' ? template : ''
+        };
+
+        if (editingIndex !== null && editingIndex >= 0 && editingIndex < existingColumns.length) {
+            const columns = [...existingColumns];
+            columns[editingIndex] = nextColumn;
+            this.setSplitSummaryDisplayColumns(target, columns);
+        } else {
+            this.setSplitSummaryDisplayColumns(target, [
+                ...existingColumns,
+                nextColumn
+            ]);
+        }
+        this.resetSplitSummaryDisplaySelection(target);
         this.saveDraft();
     }
 
@@ -2061,6 +2301,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     removeSummaryDisplayColumn(index: number): void {
         this.summaryDisplayColumns.splice(index, 1);
         this.summaryDisplayColumns = [...this.summaryDisplayColumns];
+        if (this.editingSummaryDisplayColumnIndex === index) {
+            this.resetSummaryDisplaySelection();
+        } else if (this.editingSummaryDisplayColumnIndex !== null && this.editingSummaryDisplayColumnIndex > index) {
+            this.editingSummaryDisplayColumnIndex -= 1;
+        }
+        this.saveDraft();
+    }
+
+    removeSplitSummaryDisplayColumn(target: 'credit' | 'debit', index: number): void {
+        const columns = this.getSplitSummaryDisplayColumns(target);
+        columns.splice(index, 1);
+        this.setSplitSummaryDisplayColumns(target, [...columns]);
+        const editingIndex = this.editingSplitSummaryDisplayColumnIndex[target];
+        if (editingIndex === index) {
+            this.resetSplitSummaryDisplaySelection(target);
+        } else if (editingIndex !== null && editingIndex > index) {
+            this.editingSplitSummaryDisplayColumnIndex[target] = editingIndex - 1;
+        }
         this.saveDraft();
     }
 
@@ -2084,6 +2342,26 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    moveSplitSummaryDisplayColumnUp(target: 'credit' | 'debit', index: number): void {
+        const columns = [...this.getSplitSummaryDisplayColumns(target)];
+        if (index <= 0 || index >= columns.length) {
+            return;
+        }
+        [columns[index - 1], columns[index]] = [columns[index], columns[index - 1]];
+        this.setSplitSummaryDisplayColumns(target, columns);
+        this.saveDraft();
+    }
+
+    moveSplitSummaryDisplayColumnDown(target: 'credit' | 'debit', index: number): void {
+        const columns = [...this.getSplitSummaryDisplayColumns(target)];
+        if (index < 0 || index >= columns.length - 1) {
+            return;
+        }
+        [columns[index], columns[index + 1]] = [columns[index + 1], columns[index]];
+        this.setSplitSummaryDisplayColumns(target, columns);
+        this.saveDraft();
+    }
+
     onSummaryDisplayColumnsDrop(event: CdkDragDrop<StatusDisplayColumnConfig[]>): void {
         if (event.previousIndex === event.currentIndex) {
             return;
@@ -2091,7 +2369,53 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const columns = [...this.summaryDisplayColumns];
         moveItemInArray(columns, event.previousIndex, event.currentIndex);
         this.summaryDisplayColumns = columns;
+        this.editingSummaryDisplayColumnIndex = this.getMovedIndex(this.editingSummaryDisplayColumnIndex, event.previousIndex, event.currentIndex);
         this.saveDraft();
+    }
+
+    onSplitSummaryDisplayColumnsDrop(target: 'credit' | 'debit', event: CdkDragDrop<StatusDisplayColumnConfig[]>): void {
+        if (event.previousIndex === event.currentIndex) {
+            return;
+        }
+        const columns = [...this.getSplitSummaryDisplayColumns(target)];
+        moveItemInArray(columns, event.previousIndex, event.currentIndex);
+        this.setSplitSummaryDisplayColumns(target, columns);
+        this.editingSplitSummaryDisplayColumnIndex[target] = this.getMovedIndex(
+            this.editingSplitSummaryDisplayColumnIndex[target],
+            event.previousIndex,
+            event.currentIndex
+        );
+        this.saveDraft();
+    }
+
+    startEditingSummaryDisplayColumn(index: number): void {
+        const column = this.summaryDisplayColumns[index];
+        if (!column) {
+            return;
+        }
+
+        this.editingSummaryDisplayColumnIndex = index;
+        this.summaryDisplayColumnType = column.type || 'field';
+        this.selectedSummaryDisplayColumnField = column.type === 'template' ? '' : (column.field || '');
+        this.summaryDisplayColumnSearch = column.type === 'template' ? '' : this.displaySummaryDisplayColumn(column);
+        this.selectedSummaryDisplayColumnTemplate = column.type === 'template' ? (column.template || '') : '';
+        this.selectedSummaryDisplayColumnLabel = column.label || this.getDefaultStatusColumnLabel(column.field);
+    }
+
+    startEditingSplitSummaryDisplayColumn(target: 'credit' | 'debit', index: number): void {
+        const columns = this.getSplitSummaryDisplayColumns(target);
+        const column = columns[index];
+        if (!column) {
+            return;
+        }
+
+        const editor = this.getSplitDisplayColumnEditor(target);
+        this.editingSplitSummaryDisplayColumnIndex[target] = index;
+        editor.type = column.type || 'field';
+        editor.field = column.type === 'template' ? '' : (column.field || '');
+        editor.search = column.type === 'template' ? '' : this.displaySummaryDisplayColumn(column);
+        editor.template = column.type === 'template' ? (column.template || '') : '';
+        editor.label = column.label || this.getDefaultStatusColumnLabel(column.field);
     }
 
     onSummaryDisplayColumnSelected(column: StatusDisplayColumnConfig): void {
@@ -2106,6 +2430,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
     }
 
+    onSplitSummaryDisplayColumnSelected(target: 'credit' | 'debit', column: StatusDisplayColumnConfig): void {
+        if (!column) {
+            return;
+        }
+
+        const editor = this.getSplitDisplayColumnEditor(target);
+        editor.field = column.field;
+        editor.search = this.displaySummaryDisplayColumn(column);
+        if (!editor.label.trim()) {
+            editor.label = column.label;
+        }
+    }
+
     onSummaryDisplayColumnTypeChange(type: 'field' | 'template'): void {
         this.summaryDisplayColumnType = type;
         this.selectedSummaryDisplayColumnField = '';
@@ -2113,6 +2450,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.selectedSummaryDisplayColumnTemplate = '';
         if (!this.selectedSummaryDisplayColumnLabel.trim()) {
             this.selectedSummaryDisplayColumnLabel = '';
+        }
+    }
+
+    onSplitSummaryDisplayColumnTypeChange(target: 'credit' | 'debit', type: 'field' | 'template'): void {
+        const editor = this.getSplitDisplayColumnEditor(target);
+        editor.type = type;
+        editor.field = '';
+        editor.search = '';
+        editor.template = '';
+        if (!editor.label.trim()) {
+            editor.label = '';
         }
     }
 
@@ -2146,6 +2494,18 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const search = (this.summaryDisplayColumnSearch || '').trim().toLowerCase();
         return this.availableStatusColumnOptions
             .filter((option) => !this.summaryDisplayColumns.some((column) => column.field === option.field))
+            .filter((option) =>
+                !search ||
+                option.label.toLowerCase().includes(search) ||
+                option.field.toLowerCase().includes(search)
+            );
+    }
+
+    filterSplitSummaryDisplayColumnOptions(target: 'credit' | 'debit'): StatusDisplayColumnConfig[] {
+        const editor = this.getSplitDisplayColumnEditor(target);
+        const search = (editor.search || '').trim().toLowerCase();
+        return this.availableStatusColumnOptions
+            .filter((option) => !this.getSplitSummaryDisplayColumns(target).some((column) => column.field === option.field))
             .filter((option) =>
                 !search ||
                 option.label.toLowerCase().includes(search) ||
@@ -2226,8 +2586,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     ? withGlNumber
                     : [...withGlNumber, { field: 'glCurrency', label: 'GL Currency' }];
 
-                if (withGlCurrency.length > 0) {
-                    this.availableStatusColumnOptions = withGlCurrency;
+                const withAbsoluteValue = withGlCurrency.some((option) => option.field === 'absoluteValue')
+                    ? withGlCurrency
+                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Absolute Value' }];
+
+                if (withAbsoluteValue.length > 0) {
+                    this.availableStatusColumnOptions = withAbsoluteValue;
                 }
             },
             error: () => {
@@ -2256,6 +2620,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             .join(', ');
     }
 
+    formatSplitStatusColumns(creditColumns: any[], debitColumns: any[]): string {
+        return `Credit: ${this.formatStatusColumns(creditColumns)} | Debit: ${this.formatStatusColumns(debitColumns)}`;
+    }
+
     private resetSummaryDisplayColumns(): void {
         this.summaryDisplayColumns = this.getDefaultStatusColumns();
         this.resetSummaryDisplaySelection();
@@ -2267,6 +2635,73 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.selectedSummaryDisplayColumnLabel = '';
         this.summaryDisplayColumnSearch = '';
         this.selectedSummaryDisplayColumnTemplate = '';
+        this.editingSummaryDisplayColumnIndex = null;
+    }
+
+    private createStatusDisplayColumnEditorState(): StatusDisplayColumnEditorState {
+        return {
+            type: 'field',
+            field: '',
+            label: '',
+            search: '',
+            template: ''
+        };
+    }
+
+    private getSplitDisplayColumnEditor(target: 'credit' | 'debit'): StatusDisplayColumnEditorState {
+        return target === 'credit' ? this.creditDisplayColumnEditor : this.debitDisplayColumnEditor;
+    }
+
+    private getSplitSummaryDisplayColumns(target: 'credit' | 'debit'): StatusDisplayColumnConfig[] {
+        return target === 'credit' ? this.creditSummaryDisplayColumns : this.debitSummaryDisplayColumns;
+    }
+
+    private setSplitSummaryDisplayColumns(target: 'credit' | 'debit', columns: StatusDisplayColumnConfig[]): void {
+        if (target === 'credit') {
+            this.creditSummaryDisplayColumns = columns;
+            return;
+        }
+        this.debitSummaryDisplayColumns = columns;
+    }
+
+    private resetSplitSummaryDisplaySelection(target: 'credit' | 'debit'): void {
+        const editor = this.getSplitDisplayColumnEditor(target);
+        editor.type = 'field';
+        editor.field = '';
+        editor.label = '';
+        editor.search = '';
+        editor.template = '';
+        this.editingSplitSummaryDisplayColumnIndex[target] = null;
+    }
+
+    private getMovedIndex(currentIndex: number | null, previousIndex: number, newIndex: number): number | null {
+        if (currentIndex === null) {
+            return null;
+        }
+        if (currentIndex === previousIndex) {
+            return newIndex;
+        }
+        if (previousIndex < newIndex && currentIndex > previousIndex && currentIndex <= newIndex) {
+            return currentIndex - 1;
+        }
+        if (previousIndex > newIndex && currentIndex >= newIndex && currentIndex < previousIndex) {
+            return currentIndex + 1;
+        }
+        return currentIndex;
+    }
+
+    private onSplitCreditsDebitsChanged(enabled: boolean): void {
+        if (!enabled) {
+            return;
+        }
+
+        const baseColumns = this.normalizeStatusDisplayColumns(this.summaryDisplayColumns);
+        if (this.creditSummaryDisplayColumns.length === 0) {
+            this.creditSummaryDisplayColumns = [...baseColumns];
+        }
+        if (this.debitSummaryDisplayColumns.length === 0) {
+            this.debitSummaryDisplayColumns = [...baseColumns];
+        }
     }
 
     private normalizeEnumValue(value: any): string {
@@ -2694,9 +3129,54 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
     }
 
+    private getAllWorksheetOutputCells(): WorksheetCell[] {
+        this.persistActiveWorksheetSheet();
+        return this.worksheetSheets
+            .flatMap((sheet) => Object.values(sheet.cells || {}))
+            .filter((cell) => !!cell.outputName)
+            .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+    }
+
     selectCell(address: string): void {
         this.selectedCellAddress = this.normalizeWorksheetAddress(address);
         this.syncSelectedCellEditor();
+    }
+
+    onWorksheetCellClick(address: string): void {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        if (this.worksheetSelectionMode === 'none') {
+            this.selectCell(normalizedAddress);
+            return;
+        }
+
+        const existingIndex = this.selectedWorksheetCells.indexOf(normalizedAddress);
+        if (existingIndex > -1) {
+            this.selectedWorksheetCells.splice(existingIndex, 1);
+            this.selectedWorksheetCells = [...this.selectedWorksheetCells];
+            return;
+        }
+
+        this.selectedWorksheetCells = [...this.selectedWorksheetCells, normalizedAddress];
+    }
+
+    toggleWorksheetMultiClearMode(): void {
+        this.worksheetSelectionMode = this.worksheetSelectionMode === 'clear' ? 'none' : 'clear';
+        this.selectedWorksheetCells = [];
+    }
+
+    isWorksheetCellSelectedForClear(address: string): boolean {
+        return this.worksheetSelectionMode === 'clear'
+            && this.selectedWorksheetCells.includes(this.normalizeWorksheetAddress(address));
+    }
+
+    toggleWorksheetBranchSplitMode(): void {
+        this.worksheetSelectionMode = this.worksheetSelectionMode === 'branchSplit' ? 'none' : 'branchSplit';
+        this.selectedWorksheetCells = [];
+    }
+
+    isWorksheetCellSelectedForBranchSplit(address: string): boolean {
+        return this.worksheetSelectionMode === 'branchSplit'
+            && this.selectedWorksheetCells.includes(this.normalizeWorksheetAddress(address));
     }
 
     isWorksheetEditableCell(address: string): boolean {
@@ -2724,6 +3204,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 source: cell.source || '',
                 formula: cell.formula || '',
                 outputName: cell.outputName || '',
+                sortByTranAmount: !!cell.sortByTranAmount,
                 valueOptions: this.availableSources.map((source) => ({
                     value: source,
                     label: this.formatSource(source)
@@ -2767,11 +3248,21 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 return;
             }
 
+            const currentCell = this.getWorksheetCell(targetAddress);
+            if (result.kind === 'section') {
+                currentCell.sortByTranAmount = !!result.sortByTranAmount;
+            } else {
+                delete currentCell.sortByTranAmount;
+            }
+
             this.calculationForm.patchValue(
                 { computed_name: result.outputName || '' },
                 { emitEvent: false }
             );
             this.applySelectedCellOutputName();
+            if (result.replicateAcrossBranches && result.kind === 'source') {
+                this.replicateBranchSelectionAcrossRows(targetAddress, result.source);
+            }
             this.refreshCalculationsFromWorksheet();
             this.updateAvailableSources();
             this.saveDraft();
@@ -2997,6 +3488,73 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    clearMultipleWorksheetCells(): void {
+        if (this.selectedWorksheetCells.length === 0) {
+            this.notificationService.alertError('Select at least one cell to clear.');
+            return;
+        }
+
+        this.selectedWorksheetCells.forEach((address) => {
+            const current = this.getWorksheetCell(address);
+            this.worksheetCells[address] = this.createEmptyWorksheetCell(current.address);
+        });
+
+        if (this.selectedWorksheetCells.includes(this.selectedCellAddress)) {
+            this.syncSelectedCellEditor();
+        }
+
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
+        this.refreshCalculationsFromWorksheet();
+        this.updateAvailableSources();
+        this.saveDraft();
+    }
+
+    applyBranchSplitToSelectedCells(): void {
+        if (!this.isSelectedBranchModule()) {
+            this.notificationService.alertError('Split per branch is only available for branch modules.');
+            return;
+        }
+
+        if (this.selectedWorksheetCells.length === 0) {
+            this.notificationService.alertError('Select at least one configured cell.');
+            return;
+        }
+
+        const validCells = this.selectedWorksheetCells
+            .map((address) => this.getWorksheetCell(address))
+            .filter((cell) => cell.kind !== 'empty' && (cell.kind !== 'formula' || !!cell.formula) && (cell.kind !== 'section' || !!cell.source));
+
+        if (validCells.length === 0) {
+            this.notificationService.alertError('Only configured worksheet cells can be marked for branch split.');
+            return;
+        }
+
+        const groupId = `branch_split_${Date.now()}`;
+        validCells.forEach((cell) => {
+            cell.branchSplitGroupId = groupId;
+        });
+
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
+        this.saveDraft();
+    }
+
+    removeBranchSplitFromSelectedCells(): void {
+        if (this.selectedWorksheetCells.length === 0) {
+            this.notificationService.alertError('Select at least one cell.');
+            return;
+        }
+
+        this.selectedWorksheetCells
+            .map((address) => this.getWorksheetCell(address))
+            .forEach((cell) => delete cell.branchSplitGroupId);
+
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
+        this.saveDraft();
+    }
+
     removeWorksheetOutput(address: string): void {
         this.clearWorksheetDependencyChain(address);
         this.refreshCalculationsFromWorksheet();
@@ -3038,10 +3596,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
 
         if (cell.outputName || cell.kind === 'source' || cell.kind === 'derived' || (cell.kind === 'formula' && !!cell.formula)) {
-            return '';
+            return cell.branchSplitGroupId ? 'Split per branch' : '';
         }
         if (cell.kind === 'section') {
-            return 'Transaction Section';
+            return cell.branchSplitGroupId ? 'Transaction Section • Split per branch' : 'Transaction Section';
         }
 
         if (this.extractWorksheetColumn(address) === 'A') {
@@ -3058,6 +3616,18 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
         if (this.extractWorksheetColumn(address) !== 'A' && this.extractWorksheetColumn(address) !== 'D') {
             return 'border-gray-100 bg-gray-50/40';
+        }
+        if (cell.branchSplitGroupId) {
+            if (this.isWorksheetCellSelectedForBranchSplit(normalizedAddress)) {
+                return 'border-fuchsia-500 bg-fuchsia-100 shadow-sm';
+            }
+            return 'border-fuchsia-300 bg-fuchsia-50';
+        }
+        if (this.isWorksheetCellSelectedForClear(normalizedAddress)) {
+            return 'border-red-400 bg-red-50 shadow-sm';
+        }
+        if (this.isWorksheetCellSelectedForBranchSplit(normalizedAddress)) {
+            return 'border-fuchsia-500 bg-fuchsia-100 shadow-sm';
         }
         if (this.selectedCellAddress === normalizedAddress) {
             return 'border-[#00A5E4] bg-cyan-50 shadow-sm';
@@ -3112,6 +3682,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.worksheetSheets = [defaultSheet];
         this.activeWorksheetSheetId = defaultSheet.id;
         this.worksheetCells = this.createEmptyWorksheetCells();
+        this.worksheetOutputPreviewByName = {};
         this.selectedCellAddress = 'D1';
         this.selectedCellFormula = '';
         this.selectedCellOutputName = '';
@@ -3121,7 +3692,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     addWorksheetSheet(): void {
         const nextIndex = this.worksheetSheets.length + 1;
-        const newSheet = this.createWorksheetSheetState(`Sheet${nextIndex}`);
+        const newSheet = this.createWorksheetSheetState(this.buildNextWorksheetSheetName(nextIndex));
         this.persistActiveWorksheetSheet();
         this.worksheetSheets = [...this.worksheetSheets, newSheet];
         this.selectWorksheetSheet(newSheet.id);
@@ -3132,6 +3703,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (!sheetId || this.activeWorksheetSheetId === sheetId) {
             return;
         }
+        this.cancelWorksheetSheetRename();
         this.persistActiveWorksheetSheet();
         const target = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
         if (!target) {
@@ -3140,12 +3712,90 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.activeWorksheetSheetId = target.id;
         this.worksheetCells = this.cloneWorksheetCells(target.cells);
         this.selectedCellAddress = this.normalizeWorksheetAddress(target.selectedCellAddress || 'D1');
+        this.selectedWorksheetCells = [];
+        this.worksheetSelectionMode = 'none';
         this.syncSelectedCellEditor();
     }
 
     get activeWorksheetSheetName(): string {
         const active = this.worksheetSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId);
         return active?.name || 'Sheet';
+    }
+
+    updateActiveWorksheetSheetName(rawName: string): void {
+        const activeSheet = this.worksheetSheets.find((sheet) => sheet.id === this.activeWorksheetSheetId);
+        if (!activeSheet) {
+            return;
+        }
+
+        const sanitizedName = this.sanitizeWorksheetSheetName(rawName);
+        if (!sanitizedName) {
+            this.notificationService.alertError('Sheet name is required.');
+            return;
+        }
+
+        if (this.isWorksheetSheetNameTaken(sanitizedName, activeSheet.id)) {
+            this.notificationService.alertError(`Duplicate sheet name detected: ${sanitizedName}`);
+            return;
+        }
+
+        if (sanitizedName === activeSheet.name) {
+            return;
+        }
+
+        this.worksheetSheets = this.worksheetSheets.map((sheet) => {
+            if (sheet.id !== activeSheet.id) {
+                return sheet;
+            }
+            return {
+                ...sheet,
+                name: sanitizedName,
+                cells: this.applyWorksheetSheetNameToCells(sheet.cells, sanitizedName)
+            };
+        });
+        if (this.activeWorksheetSheetId === activeSheet.id) {
+            this.worksheetCells = this.applyWorksheetSheetNameToCells(this.worksheetCells, sanitizedName);
+        }
+        this.saveDraft();
+    }
+
+    beginWorksheetSheetRename(sheetId: string): void {
+        const targetSheet = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (!targetSheet || this.mode === 'view') {
+            return;
+        }
+
+        this.editingWorksheetSheetId = sheetId;
+        this.worksheetSheetNameDraft = targetSheet.name;
+    }
+
+    commitWorksheetSheetRename(sheetId: string, rawName?: string): void {
+        const targetSheet = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (!targetSheet) {
+            this.cancelWorksheetSheetRename();
+            return;
+        }
+
+        this.editingWorksheetSheetId = sheetId;
+        this.worksheetSheetNameDraft = rawName ?? this.worksheetSheetNameDraft;
+        const previousName = targetSheet.name;
+        this.updateActiveWorksheetSheetName(this.worksheetSheetNameDraft);
+
+        const refreshedSheet = this.worksheetSheets.find((sheet) => sheet.id === sheetId);
+        if (refreshedSheet?.name === previousName && this.sanitizeWorksheetSheetName(this.worksheetSheetNameDraft) !== previousName) {
+            return;
+        }
+
+        this.cancelWorksheetSheetRename();
+    }
+
+    cancelWorksheetSheetRename(): void {
+        this.editingWorksheetSheetId = '';
+        this.worksheetSheetNameDraft = '';
+    }
+
+    isWorksheetSheetBeingEdited(sheetId: string): boolean {
+        return this.editingWorksheetSheetId === sheetId;
     }
 
     private persistActiveWorksheetSheet(): void {
@@ -3167,6 +3817,41 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             cells: this.createEmptyWorksheetCells(),
             selectedCellAddress: 'D1'
         };
+    }
+
+    private applyWorksheetSheetNameToCells(cells: Record<string, WorksheetCell>, sheetName: string): Record<string, WorksheetCell> {
+        const nextCells = this.cloneWorksheetCells(cells);
+        Object.values(nextCells).forEach((cell) => {
+            if (cell.kind === 'empty' && !cell.outputName) {
+                return;
+            }
+            cell.sheetName = sheetName;
+        });
+        return nextCells;
+    }
+
+    private buildNextWorksheetSheetName(nextIndex: number): string {
+        let candidate = `Sheet${nextIndex}`;
+        let suffix = nextIndex;
+        while (this.isWorksheetSheetNameTaken(candidate)) {
+            suffix++;
+            candidate = `Sheet${suffix}`;
+        }
+        return candidate;
+    }
+
+    private sanitizeWorksheetSheetName(rawName: string): string {
+        return (rawName || '')
+            .replace(/[\\/*?:[\]]/g, ' ')
+            .trim()
+            .slice(0, 31);
+    }
+
+    private isWorksheetSheetNameTaken(name: string, excludeSheetId?: string): boolean {
+        const normalizedName = name.trim().toLowerCase();
+        return this.worksheetSheets.some((sheet) =>
+            sheet.id !== excludeSheetId && sheet.name.trim().toLowerCase() === normalizedName
+        );
     }
 
     private cloneWorksheetCells(cells: Record<string, WorksheetCell>): Record<string, WorksheetCell> {
@@ -3284,7 +3969,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             source: cell.source || null,
                             formula: cell.formula || null,
                             outputName: cell.outputName || null,
-                            sheetName: cell.kind === 'section' && sheetIndex > 0 ? sheet.name : null
+                            sheetName: sheetIndex > 0 ? (cell.sheetName || sheet.name) : null,
+                            sortByTranAmount: cell.kind === 'section' ? !!cell.sortByTranAmount : false,
+                            branchSplitGroupId: cell.branchSplitGroupId || null
                         }
                     ])
             )
@@ -3316,6 +4003,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (rawCell?.formula) cell.formula = rawCell.formula;
                 if (rawCell?.outputName) cell.outputName = rawCell.outputName;
                 if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
+                if (rawCell?.sortByTranAmount != null) cell.sortByTranAmount = !!rawCell.sortByTranAmount;
+                if (rawCell?.branchSplitGroupId) cell.branchSplitGroupId = rawCell.branchSplitGroupId;
+                if (rawCell?.splitPerBranch) cell.branchSplitGroupId = `legacy_branch_split_${address}`;
                 cells[address] = cell;
             });
             return {
@@ -3409,33 +4099,69 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             source: partial.source,
             formula: partial.formula,
             outputName: partial.outputName,
-            sheetName: partial.sheetName
+            sheetName: partial.sheetName,
+            sortByTranAmount: partial.sortByTranAmount,
+            branchSplitGroupId: partial.branchSplitGroupId
         };
+    }
+
+    private isSelectedBranchModule(): boolean {
+        const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        if (!moduleTypeId) {
+            return false;
+        }
+
+        const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
+        return this.normalizeEnumValue(selectedModuleType?.reconType) === 'BRANCH';
     }
 
     private refreshCalculationsFromWorksheet(): void {
         const nextCalculations: CalculationStep[] = [];
-        for (const cell of this.worksheetOutputCells) {
-            const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>());
-            if (calculation) {
-                nextCalculations.push(calculation);
+        this.persistActiveWorksheetSheet();
+        for (const sheet of this.worksheetSheets) {
+            const sheetCells = this.cloneWorksheetCells(sheet.cells);
+            const outputCells = Object.values(sheetCells)
+                .filter((cell) => !!cell.outputName)
+                .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+
+            for (const cell of outputCells) {
+                const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>(), sheetCells);
+                if (calculation) {
+                    nextCalculations.push(calculation);
+                }
             }
         }
         this.calculations = nextCalculations;
+        this.rebuildWorksheetOutputPreviewMap();
     }
 
-    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>): CalculationStep | null {
-        const expression = this.expressionFromCell(address, path);
+    private rebuildWorksheetOutputPreviewMap(): void {
+        const previewMap: Record<string, string> = {};
+        for (const sheet of this.worksheetSheets) {
+            for (const cell of Object.values(sheet.cells || {})) {
+                const outputName = (cell.outputName || '').trim();
+                if (!outputName) {
+                    continue;
+                }
+                const key = this.normalizeOutputNameKey(outputName);
+                previewMap[key] = cell.formula ? `${cell.address} ${cell.formula}` : cell.address;
+            }
+        }
+        this.worksheetOutputPreviewByName = previewMap;
+    }
+
+    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationStep | null {
+        const expression = this.expressionFromCell(address, path, cells);
         if (!expression) return null;
         return { computed_name: outputName, expression };
     }
 
-    private expressionFromCell(address: string, path: Set<string>): CalculationGroupNode | null {
+    private expressionFromCell(address: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationGroupNode | null {
         if (path.has(address)) {
             throw new Error(`Circular reference detected at ${address}`);
         }
 
-        const cell = this.getWorksheetCell(address);
+        const cell = this.getWorksheetCellFromMap(cells, address);
         if (cell.kind === 'source' && cell.source) {
             return this.createGroupNode([this.createSourceNode(cell.source)]);
         }
@@ -3447,13 +4173,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'formula' && cell.formula) {
             const nextPath = new Set(path);
             nextPath.add(address);
-            return this.parseFormulaToExpression(cell.formula, nextPath);
+            return this.parseFormulaToExpression(cell.formula, nextPath, cells);
         }
 
         return null;
     }
 
-    private parseFormulaToExpression(formula: string, path: Set<string>): CalculationGroupNode {
+    private getWorksheetCellFromMap(cells: Record<string, WorksheetCell>, address: string): WorksheetCell {
+        return cells[address] || this.createEmptyWorksheetCell(address);
+    }
+
+    private parseFormulaToExpression(formula: string, path: Set<string>, cells: Record<string, WorksheetCell> = this.worksheetCells): CalculationGroupNode {
         const tokens = this.tokenizeFormula(formula);
         let index = 0;
 
@@ -3513,7 +4243,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             }
 
             if (/^[A-Z]+\d+$/.test(token)) {
-                const refCell = this.getWorksheetCell(token);
+                const refCell = this.getWorksheetCellFromMap(cells, token);
                 if (refCell.kind === 'empty') {
                     throw new Error(`Cell ${token} is empty`);
                 }
@@ -3522,7 +4252,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     return this.createGroupNode([this.createSourceNode(refCell.outputName)]);
                 }
 
-                const referencedExpression = this.expressionFromCell(token, path);
+                const referencedExpression = this.expressionFromCell(token, path, cells);
                 if (!referencedExpression) {
                     throw new Error(`Cell ${token} cannot be resolved`);
                 }
@@ -3712,8 +4442,52 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return this.decodeDerivedSource(source).length > 0;
     }
 
+    private replicateBranchSelectionAcrossRows(address: string, source: string): void {
+        const baseKey = this.parseBalanceSourceMetadata(source).baseKey;
+        const branchVariants = this.availableSources
+            .filter((candidate) => {
+                const metadata = this.parseBalanceSourceMetadata(candidate);
+                return metadata.baseKey === baseKey && (!!metadata.branchCode || !!metadata.branchName);
+            });
+
+        if (branchVariants.length <= 1) {
+            return;
+        }
+
+        const orderedVariants = [
+            source,
+            ...branchVariants.filter((candidate) => candidate !== source)
+        ];
+        const startRow = this.extractWorksheetRow(address);
+        const maxRows = this.worksheetRows.length;
+
+        orderedVariants.forEach((variant, index) => {
+            const row = startRow + index;
+            if (row > maxRows) {
+                return;
+            }
+
+            const branchMetadata = this.parseBalanceSourceMetadata(variant);
+            const branchName = (branchMetadata.branchName || branchMetadata.branchCode || '').trim();
+            const targetAddress = `D${row}`;
+            this.setWorksheetCellSilently(targetAddress, {
+                address: targetAddress,
+                kind: 'source',
+                source: variant,
+                outputName: branchName
+            });
+        });
+
+        this.persistActiveWorksheetSheet();
+        this.syncSelectedCellEditor();
+    }
+
     private findOutputCellAddress(outputName: string): string | null {
-        const match = Object.values(this.worksheetCells).find((cell) => cell.outputName === outputName);
+        this.persistActiveWorksheetSheet();
+        const normalizedOutputName = this.normalizeOutputNameKey(outputName);
+        const match = this.worksheetSheets
+            .flatMap((sheet) => Object.values(sheet.cells || {}))
+            .find((cell) => this.normalizeOutputNameKey(cell.outputName || '') === normalizedOutputName);
         return match?.address || null;
     }
 

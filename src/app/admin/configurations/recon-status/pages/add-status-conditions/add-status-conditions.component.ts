@@ -61,6 +61,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
   conditionsPreview: ConditionDisplay[] = [];
   draftSaved = false;
+  draftRestored = false; 
   currentStep = 1;
   mode: "create" | "edit" | "view" = "create";
   private statusConditionId: number | null = null;
@@ -501,6 +502,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModuleTypes) {
+      this.showAlert("No modules found", "error");
+    }
+  }
+
   private loadColumns(): void {
     this.loadingColumns = true;
     this.columnsService
@@ -513,6 +520,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         next: (columns) => (this.columns = columns),
         error: () => this.showAlert("Failed to load columns", "error"),
       });
+  }
+
+  checkColumnsOnClick() {
+    if (this.columns.length === 0 && !this.loadingColumns) {
+      this.showAlert("No columns found", "error");
+    }
   }
 
   getFilteredColumns(searchTerm: string = ""): Column[] {
@@ -536,24 +549,30 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.draftSaved = true;
   }
 
-  private loadDraft(): void {
-    if (this.mode === "create") {
-      const draft = localStorage.getItem(this.DRAFT_KEY);
-      if (draft) {
-        const parsed = JSON.parse(draft);
-        this.statusConditionForm.patchValue(parsed.statusCondition);
-        this.conditionsPreview = parsed.conditionsPreview || [];
-        this.currentStep = parsed.currentStep || 1;
-        this.draftSaved = true;
-        this.showAlert("Draft restored", "success");
-      }
+private loadDraft(): void {
+  if (this.mode === 'create') {
+    const draft = localStorage.getItem(this.DRAFT_KEY);
+    if (draft) {
+      const parsed = JSON.parse(draft);
+      this.statusConditionForm.patchValue(parsed.statusCondition);
+      this.conditionsPreview = parsed.conditionsPreview || [];
+      this.currentStep = parsed.currentStep || 1;
+      this.draftSaved = true;
+      this.draftRestored = true; 
+      this.showAlert('Draft restored', 'success');
     }
   }
+}
 
-  private clearDraft(): void {
-    localStorage.removeItem(this.DRAFT_KEY);
-    this.draftSaved = false;
-  }
+clearDraft(): void {
+  localStorage.removeItem(this.DRAFT_KEY);
+  this.draftSaved = false;
+  this.draftRestored = false; //hides the button
+  this.statusConditionForm.reset();
+  this.conditionsPreview = [];
+  this.currentStep = 1;
+  this.showAlert('Draft cleared', 'success');
+}
 
   private loadStatusCondition(id: number): void {
     this.loading = true;

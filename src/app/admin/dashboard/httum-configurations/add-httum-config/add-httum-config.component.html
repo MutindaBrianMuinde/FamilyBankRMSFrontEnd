@@ -1,5 +1,5 @@
-<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-7xl mx-auto px-6 py-6">
+<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col ">
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
       <div>
@@ -80,7 +80,7 @@
             <!-- Currency -->
             <div *appHasPermission="[permissionsReference.VIEW_CURRENCY]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
-              <mat-select formControlName="ccyCd" placeholder="Select Currency"
+              <mat-select formControlName="ccyCd" placeholder="Select Currency" (click)="checkCurrenciesOnClick()"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                 <mat-option *ngFor="let currency of currencies" [value]="currency.currencyName">
                   {{ currency.currencyName }}
@@ -114,7 +114,7 @@
             <!-- Module Type -->
             <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type" (click)="checkModulesOnClick()"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                 <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.name }}
@@ -156,6 +156,7 @@
                   [disabled]="customerAccountMode === 'column'"
                   placeholder="Select GL Account"
                   (selectionChange)="onGLSelect($event.value)"
+                  (click)="checkGlsOnClick()"
                   class="w-full pr-10">
                   <mat-option *ngFor="let gl of glMaintenances" [value]="gl.glNumber">
                     {{ gl.glName }} ({{ gl.glNumber }})
@@ -185,6 +186,7 @@
                   [value]="customerAccountMode === 'column' ? httumForm.get('customerAccountColumn')?.value : null"
                   [disabled]="customerAccountMode === 'gl'"
                   placeholder="Select Column"
+                  (click)="checkColumnsOnClick()"
                   (selectionChange)="onColumnSelect($event.value)"
                   class="w-full pr-10">
                   <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
@@ -263,7 +265,7 @@
                 <!-- Instrument No -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Instrument No *</label>
-                  <mat-select formControlName="instrumentNo" placeholder="Select Instrument No"
+                  <mat-select formControlName="instrumentNo" placeholder="Select Instrument No" (click)="checkColumnsOnClick()"
                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
                     <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
                       {{ col.headerName }} ({{ col.columnName }})
@@ -343,7 +345,7 @@
                   <!-- Column Name -->
                   <div *ngIf="glEntryForm.get('amountSource')?.value === 'COLUMN'">
                     <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
-                    <mat-select formControlName="amountColumn" placeholder="Select Column"
+                    <mat-select formControlName="amountColumn" placeholder="Select Column" (click)="checkColumnsOnClick()"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
                       <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})

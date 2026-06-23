@@ -87,12 +87,29 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   }
 
   ngOnInit(): void {
+    this.setPageSize();
+    window.addEventListener('resize', () => this.setPageSize());
+    
     if (!this.userPermissions || this.userPermissions.length === 0) {
       this.userPermissions = this.tokenStorage.getPolicies();
     }
     if (this.tabs.length > 0) {
       this.applyFilter();
     }
+  }
+
+  setPageSize() {
+    const height = window.innerHeight;
+
+    if (height > 1200) {
+      this.pageSize = 20;
+    } else if (height > 900) {
+      this.pageSize = 15;
+    } else {
+      this.pageSize = 10;
+    }
+
+    this.updatePagedData();
   }
 
   updatePagedData() {

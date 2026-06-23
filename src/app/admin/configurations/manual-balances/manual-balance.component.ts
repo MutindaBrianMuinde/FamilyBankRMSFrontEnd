@@ -386,6 +386,12 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkGlAccountsOnClick() {
+    if (this.filteredGlAccounts.length === 0) {
+      this.notificationService.alertError('No GL accounts found for this module type');
+    }
+  }
+
   private fetchSessionsForGl(glMaintenanceId: number): void {
     this.loadingSessions = true;
     this.configService

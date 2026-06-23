@@ -28,11 +28,10 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         data: { permissions: [Permissions.CREATE_STATUS_CLASSIFICATION] },
         component: AddStatusConditionsComponent },
-      // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
       { path: 'view/:id',
         canActivate: [AuthGuard],
         data: { permissions: [Permissions.VIEW_STATUS_CLASSIFICATION] },
-        component: ViewReconStatusComponent } // ✅ put view here
+        component: ViewReconStatusComponent } 
     ]
   },
   {
