@@ -14,6 +14,7 @@ import { SettlementsDashboardTableComponent } from '../settlements-dashboard-tab
 import { SettlementService } from '../../services/settlement-service';
 import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
 import { SettlementProfileComponent } from '../settlement-profile/settlement-profile.component';
+import { ReconType } from 'src/app/users/reconciliation/reconciliation-dashboard/reconciliation-dashboard.component';
 
 interface Session {
   id: number;
@@ -41,6 +42,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   protected readonly PermissionsReference = PermissionsReference;
 
   dateForm: FormGroup = new FormGroup({
+    reconType: new FormControl(''),
     moduleTypeId: new FormControl('', Validators.required),
     reconDate: new FormControl('', Validators.required),
     sessionId: new FormControl('')
@@ -210,6 +212,17 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     }
   }
 
+  reconTypes: ReconType[] = Object.values(ReconType);
+  onReconTypeChange(event: string) {
+    //Filter Modules by Selected Recon Type
+    this.getModules();
+  }
+
+  private getReconTypeEnumKey(value: string): string | null {
+    const entry = Object.entries(ReconType).find(([, v]) => v === value);
+    return entry ? entry[0] : null;
+  }
+
   // ─── Module Loading ──────────────────────────────────────────────────────────
   getModules(): void {
     this.loadingModules = true;
@@ -219,6 +232,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'desc');
+    
+    if(this.dateForm.get('reconType')?.value) {
+      params.set('reconType',this.getReconTypeEnumKey(this.dateForm.get('reconType')?.value));
+    }
 
     this.reconService.fetchModules(params, true).pipe(finalize(() => {
       this.loadingModules = false;
@@ -226,7 +243,16 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         this.moduleTypes = (res.result?.data || [])
-          .filter((m: any) => m.status === true && m.processType === 'SETTLEMENT')
+          .filter((m: any) => { 
+            //If UTILITIES, return all modules regardless of processType -> (KRA Dependendent)
+            if(this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+              return true;
+            }
+            //Else filter for modules where processType is SETTLEMENT
+            else {
+              return  m.status === true && m.processType === 'SETTLEMENT' 
+            }          
+          })
           .map((item: any) => ({
             id: item.id,
             name: item.moduleName,
