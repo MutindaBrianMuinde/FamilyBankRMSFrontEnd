@@ -245,6 +245,13 @@ export const PermissionsReference = {
   EDIT_FLOAT_BRANCH_CONFIG:'EDIT_FLOAT_BRANCH_CONFIG',
   DELETE_FLOAT_BRANCH_CONFIG:'DELETE_FLOAT_BRANCH_CONFIG',
 
+
+  //Recon Branch Maintenance
+  CREATE_RECON_BRANCH: 'CREATE_RECON_BRANCH',
+  READ_RECON_BRANCH: 'READ_RECON_BRANCH',
+  UPDATE_RECON_BRANCH: 'UPDATE_RECON_BRANCH',
+  DELETE_RECON_BRANCH: 'DELETE_RECON_BRANCH',
+
 } as const;
 
 // This ensures the values are strictly typed and immutable
