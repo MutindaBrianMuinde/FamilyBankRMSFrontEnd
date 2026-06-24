@@ -18,6 +18,7 @@ import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-das
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
+import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -661,10 +662,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         }
 
         this.runPostReconLoad();
-        this.snackbar.showNotification(
-          response?.message || 'Reconciliation initiated successfully',
-          'snackbar-success'
-        );
+        this.openResponseMessageDialog({
+          statusCode: response?.statusCode,
+          message: response?.message || 'Reconciliation initiated successfully'
+        });
         this.openGlDetailsDialog(response?.entity);
       },
       error: (err) => {
@@ -677,9 +678,44 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           return;
         }
 
-        console.error('Recon initiation error:', err);
-        const message = err?.error?.message || err?.message;
-        this.snackbar.alertError(message || 'Failed to initiate reconciliation');
+        this.openResponseMessageDialog({
+          statusCode: errBody?.statusCode || err?.status,
+          message: errBody?.message || err?.message || 'Failed to initiate reconciliation'
+        });
+      }
+    });
+  }
+
+  private openResponseMessageDialog(responseBody: {statusCode: number; message: string;}): void {
+    const isSuccess = responseBody.statusCode >= 200 && responseBody.statusCode < 300;
+
+    this.dialog.open(NotificationDialogComponent, {
+      disableClose: true,
+      width: '520px',
+      maxWidth: '90vw',
+      panelClass: 'app-confirm-dialog',
+      data: {
+        title: isSuccess
+          ? 'Reconciliation Successfull'
+          : 'Reconciliation Failed',
+
+        message: `
+          <div class="space-y-3 mt-2">
+            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide
+              ${isSuccess
+                ? 'border border-green-200 bg-green-50 text-green-700'
+                : 'border border-red-200 bg-red-50 text-red-700'}">
+              Status Code: ${responseBody.statusCode}
+            </span>
+
+            <p class="text-sm text-gray-700 leading-relaxed mt-3">
+              ${responseBody.message}
+            </p>
+          </div>
+        `,
+        confirmText: 'OK',
+        hideCancel: false,
+        isWarning: isSuccess
       }
     });
   }
