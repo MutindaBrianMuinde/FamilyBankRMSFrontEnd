@@ -334,9 +334,10 @@ const admin = [
 
     submenu: [],
   },
+
   {
-    path: "/admin/configurations/branch-maintenance",
-    title: "Float Branch Maintenance",
+    path: "/admin/configurations/recon-branch-maintenance",
+    title: "Branches",
     moduleName: "branch-maintenance",
     iconType: "feather",
     icon: "git-branch",
@@ -346,13 +347,58 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     permissions: [
+      permissions.CREATE_RECON_BRANCH,
+      permissions.UPDATE_RECON_BRANCH,
+      permissions.READ_RECON_BRANCH,
+      permissions.DELETE_RECON_BRANCH,
+
       permissions.CREATE_FLOAT_BRANCH_CONFIG,
       permissions.EDIT_FLOAT_BRANCH_CONFIG,
       permissions.VIEW_FLOAT_BRANCH_CONFIG,
       permissions.DELETE_FLOAT_BRANCH_CONFIG,
     ],
+    submenu: [
+      {
+        path: "/admin/configurations/recon-branch-maintenance",
+        title: "Recon Branches",
+        moduleName: "branch-maintenance",
+        iconType: "feather",
+        icon: "",
+        class: "",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: [
+          permissions.CREATE_RECON_BRANCH,
+          permissions.UPDATE_RECON_BRANCH,
+          permissions.READ_RECON_BRANCH,
+          permissions.DELETE_RECON_BRANCH,
+        ],
+        submenu: [
 
-    submenu: [],
+        ],
+      },
+      {
+        path: "/admin/configurations/branch-maintenance",
+        title: "Float Branches",
+        moduleName: "branch-maintenance",
+        iconType: "feather",
+        icon: "",
+        class: "",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: [
+          permissions.CREATE_FLOAT_BRANCH_CONFIG,
+          permissions.EDIT_FLOAT_BRANCH_CONFIG,
+          permissions.VIEW_FLOAT_BRANCH_CONFIG,
+          permissions.DELETE_FLOAT_BRANCH_CONFIG,
+        ],
+        submenu: [],
+      },
+    ],
   },
 ];
 
