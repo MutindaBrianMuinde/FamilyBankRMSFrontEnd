@@ -1,4 +1,3 @@
-import { HttpParams } from '@angular/common/http';
 import { Component, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,15 +20,9 @@ export class ViewRollbackComponent {
   private subject = new Subject<void>();
   loading = true;
 
-  page = 0;
-  size = 10;
-  sortBy = "id";
-  direction = "desc";
-
   rollback!: any;
   rollbackId!: number;
 
-  isLoading = true;
   moduleTypes: any[] = [];
 
   glAccounts: any[] = [];
@@ -38,7 +31,6 @@ export class ViewRollbackComponent {
   leftColumnFields: any[] = [];
   rightColumnFields: any[] = [];
   entityActions: any[] = [];
-  statusParam: string;
 
   headerTitle = 'Rollback Details';
   headerSubtitle = 'View rollback details';
@@ -61,34 +53,21 @@ export class ViewRollbackComponent {
 
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
-    this.statusParam = this.route.snapshot.queryParamMap.get('status');
     console.log('ID Param:', idParam);
-    console.log('Status Param:', this.statusParam); 
     if (idParam) {
       this.rollbackId = Number(idParam);
-      this.loadRollbackDetails(this.rollbackId, this.statusParam);
+      this.loadRollbackDetails(this.rollbackId);
     }
   }
 
-  loadRollbackDetails(id: number, status?: string): void {
+  loadRollbackDetails(id: number): void {
     this.loading = true;
 
-    const params = new HttpParams()
-      .set('requestStatus', this.statusParam ?? '')
-      .set('page', 0)
-      .set('size', 1000)
-      .set('sortBy', 'id')
-      .set('direction', 'desc');
-    this.rollbackService.fetchRollback(params)
+    this.rollbackService.fetchRollbackById(id)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (response) => {
-          const rollbackList = response?.result?.data ?? [];
-
-          // Find rollback by ID from route
-          const rollbackData = rollbackList.find(
-            (item: any) => item.id === id
-          );
+          const rollbackData = response?.result;
 
           if (!rollbackData) {
             this.snackbar.alertError('Rollback not found for ID: ' + id);
@@ -98,7 +77,6 @@ export class ViewRollbackComponent {
 
           this.rollback = rollbackData;
 
-          // Build features
           this.rollbackFeatures = {
             leftColumn: [
               { label: 'Maker Reason', value: rollbackData.reason },
@@ -107,8 +85,11 @@ export class ViewRollbackComponent {
             rightColumn: [
               { label: 'Checker Reason', value: rollbackData.verifierRemarks },
               { label: 'Verified By', value: rollbackData.verifiedBy },
-              { label: 'Verified At', value: this.formatReconDateTime(rollbackData.verifiedAt) },
-            ]
+              {
+                label: 'Verified At',
+                value: this.formatReconDateTime(rollbackData.verifiedAt),
+              },
+            ],
           };
 
           this.buildView(rollbackData);
@@ -121,7 +102,7 @@ export class ViewRollbackComponent {
             return;
           }
 
-          const glRequests = glIds.map(glId =>
+          const glRequests = glIds.map((glId) =>
             this.configService.getGLAccountById(glId)
           );
 
@@ -129,21 +110,25 @@ export class ViewRollbackComponent {
             .pipe(takeUntil(this.subject))
             .subscribe({
               next: (glAccounts) => {
-                const allGLAccounts = glAccounts;
-                this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
+                this.glAccounts = glAccounts.filter(
+                  (gl: any) => gl.status === true
+                );
+
                 this.buildTabs(this.glAccounts);
                 this.loading = false;
               },
               error: (err) => {
-                this.snackbar.alertError('Failed to load GL accounts: ' + err.message);
+                this.snackbar.alertError(
+                  'Failed to load GL accounts: ' + err.message
+                );
                 this.loading = false;
-              }
+              },
             });
         },
         error: (err) => {
           this.snackbar.alertError('Failed to load rollback data: ' + err.message);
           this.loading = false;
-        }
+        },
       });
   }
 
@@ -233,7 +218,7 @@ export class ViewRollbackComponent {
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result === 'success') {
-        this.loadRollbackDetails(this.rollbackId, this.statusParam);
+        this.loadRollbackDetails(this.rollbackId);
       }
     });
   }

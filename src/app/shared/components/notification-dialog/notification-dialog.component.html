@@ -1,18 +1,26 @@
-<mat-dialog-content>
-    <div class="row">
-        <div class="col-1">
-            <mat-icon [color]="status === 'error' ? 'warn' : 'primary' " *ngIf="icon"
-                      style="font-size: 36px">{{icon | lowercase}}</mat-icon>
-        </div>
-        <div class="col-11">
-            {{message}}
+<div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col">
+  <div class="px-8 pt-6 border-b">
+    <h3 class="text-base font-semibold !text-[#2A5CAA]">
+      {{ title }}
+    </h3>
 
-        </div>
+    <p class="text-xs text-gray-500 mt-1" [innerHTML]="message"></p>
+  </div>
+  <mat-dialog-content class="overflow-visible">
+    <div class="px-4 py-2 flex justify-end gap-3">
+      <button
+        type="button"
+        [disabled]="isLoading"
+        (click)="onConfirm()"
+        [ngClass]="{
+          'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': !isWarning,
+          'bg-red-600 hover:bg-red-700 text-white': isWarning
+        }"
+        class="w-32 h-10 text-sm font-medium rounded-md transition"
+      >
+      <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+        {{ isLoading ? 'Loading...' : confirmText }}
+      </button>
     </div>
-
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-    <button mat-raised-button [color]="status == 'error'? 'warn' : 'primary'" mat-dialog-close>
-        {{buttonText}}
-    </button>
-</mat-dialog-actions>
+  </mat-dialog-content>
+</div>
