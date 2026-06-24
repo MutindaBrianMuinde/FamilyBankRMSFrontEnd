@@ -1,7 +1,13 @@
-import { Component, Inject, OnInit } from "@angular/core";
+import { Component, EventEmitter, Inject, OnInit, Output } from "@angular/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NotificationDialogData } from "../../data/notification-dialog-data";
-import Swal from "sweetalert2";
+
+export interface ConfirmDialogData {
+  title?: string;           
+  message: string;          
+  confirmText?: string;     
+  cancelText?: string;     
+  isWarning?: boolean;      
+}
 
 @Component({
   selector: "app-notification-dialog",
@@ -9,24 +15,36 @@ import Swal from "sweetalert2";
   styleUrls: ["./notification-dialog.component.sass"],
   standalone: false
 })
-export class NotificationDialogComponent implements OnInit {
+export class NotificationDialogComponent {
+  @Output() confirmed = new EventEmitter<void>();
 
-  icon = "info";
-  message = "----";
-  buttonText = "Ok"
-  status = "error"
+  title: string;
+  message: string;
+  confirmText: string;
+  cancelText: string;
+  isWarning: boolean;
+  isLoading: boolean = false;
+
   constructor(
-    @Inject(MAT_DIALOG_DATA)
-    private data: NotificationDialogData,
-    private dialogRef: MatDialogRef<NotificationDialogComponent>
+    public dialogRef: MatDialogRef<NotificationDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: ConfirmDialogData
   ) {
-    if (data?.icon) this.icon = data.icon;
-    if (data?.message) this.message = data.message;
-    if (data?.buttonText) this.buttonText = data.buttonText;
-    if (data?.status) this.status = data.status
+    this.title = data.title || 'Confirm';
+    this.message = data.message;
+    this.confirmText = data.confirmText || 'Yes';
+    this.cancelText = data.cancelText || 'Cancel';
+    this.isWarning = data.isWarning || false;
   }
-  closeDialog() {
-    this.dialogRef.close();
+
+  onConfirm(): void {
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+    if (this.confirmed.observers.length) {
+      this.confirmed.emit();
+    } else {
+      this.dialogRef.close(true);
+    }
   }
-  ngOnInit(): void { }
 }
