@@ -644,35 +644,70 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Download ────────────────────────────────────────────────────────────────
 
-  downloadPostingFile(): void {
-    if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
-      this.snackbar.alertError('Please select a module type and date first');
-      return;
-    }
+  // downloadPostingFile(): void {
+  //   if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+  //     this.snackbar.alertError('Please select a module type and date first');
+  //     return;
+  //   }
 
-    this.isDownloading = true;
+  //   this.isDownloading = true;
 
-    this.settlementService.downloadTransactions(
-      this.buildSettlementPayload()
-    ).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsm`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        this.isDownloading = false;
-        this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
-      },
-      error: (err) => {
-        this.isDownloading = false;
-        this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
-      }
-    });
+  //   this.settlementService.downloadTransactions(
+  //     this.buildSettlementPayload()
+  //   ).subscribe({
+  //     next: (blob: Blob) => {
+  //       const url = window.URL.createObjectURL(blob);
+  //       const a = document.createElement('a');
+  //       a.href = url;
+  //       a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsm`;
+  //       document.body.appendChild(a);
+  //       a.click();
+  //       document.body.removeChild(a);
+  //       window.URL.revokeObjectURL(url);
+  //       this.isDownloading = false;
+  //       this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
+  //     },
+  //     error: (err) => {
+  //       this.isDownloading = false;
+  //       this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
+  //     }
+  //   });
+  // }
+// settlement-dashboard.component.ts - downloadPostingFile method ONLY
+
+downloadPostingFile(): void {
+  if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+    this.snackbar.alertError('Please select a module type and date first');
+    return;
   }
+
+  this.isDownloading = true;
+
+  this.settlementService.downloadTransactions(
+    this.buildSettlementPayload()
+  ).subscribe({
+    next: (blob: Blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+const reconType = this.dateForm.get('reconType')?.value;
+console.log('reconType value:', reconType); // check this in browser console
+const extension = reconType?.toLowerCase() === 'utilities' ? 'pdf' : 'xlsm';
+a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.${extension}`;
+
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      this.isDownloading = false;
+      this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
+    },
+    error: (err) => {
+      this.isDownloading = false;
+      this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
+    }
+  });
+}
 
   downloadActivityReport(): void {
     if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
