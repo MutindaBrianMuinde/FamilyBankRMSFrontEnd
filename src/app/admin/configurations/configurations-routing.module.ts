@@ -37,6 +37,9 @@ import { ViewManualBalanceComponent } from "./manual-balances/view-manual-balanc
 import { BranchMaintenanceListComponent } from "./branch-maintenance/branch-maintenance-list/branch-maintenance-list.component";
 import { AddBranchMaintenanceComponent } from "./branch-maintenance/add-branch-maintenance/add-branch-maintenance.component";
 import { ViewBranchMaintenanceComponent } from "./branch-maintenance/view-branch-maintenance/view-branch-maintenance.component";
+import { ViewReconBranchComponent } from "./recon-branch-maintenance/view-recon-branch/view-recon-branch.component";
+import { ManageReconBranchComponent } from "./recon-branch-maintenance/manage-recon-branch/manage-recon-branch.component";
+import { ReconBranchProfileComponent } from "./recon-branch-maintenance/recon-branch-profile/recon-branch-profile.component";
 
 
 const Permissions = PermissionsReference;
@@ -65,9 +68,11 @@ const routes: Routes = [
   {
     path: "subsidiary",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_SUBSIDIARY,
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_SUBSIDIARY,
+      ]
+    },
     component: SubsidiaryComponent,
   },
   {
@@ -219,21 +224,27 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: MatchingConfigurationsComponent },
-      { path: 'add', 
+      {
+        path: 'add',
         canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.CREATE_MATCHING_CONFIGURATION
-        ] }, 
-        component: AddMatchingConfigurationComponent 
+        data: {
+          permissions: [
+            Permissions.CREATE_MATCHING_CONFIGURATION
+          ]
+        },
+        component: AddMatchingConfigurationComponent
       },
       // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
-      { path: 'view/:id',
+      {
+        path: 'view/:id',
         canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.VIEW_MATCHING_CONFIGURATION
-        ] }, 
+        data: {
+          permissions: [
+            Permissions.VIEW_MATCHING_CONFIGURATION
+          ]
+        },
         component: ViewMatchingConfigurationComponent
-       }
+      }
     ]
   },
   {
@@ -251,18 +262,26 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: ManualBalancesComponent },
-      { path: 'add',
+      {
+        path: 'add',
         canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.CREATE_MANUAL_BALANCE
-        ] },
-        component: ManualBalanceComponent },
-      { path: 'view/:id',
+        data: {
+          permissions: [
+            Permissions.CREATE_MANUAL_BALANCE
+          ]
+        },
+        component: ManualBalanceComponent
+      },
+      {
+        path: 'view/:id',
         canActivate: [AuthGuard],
-        data: { permissions: [Permissions.VIEW_MANUAL_BALANCE] }, component: ViewManualBalanceComponent },
-      { path: 'edit/:id',
+        data: { permissions: [Permissions.VIEW_MANUAL_BALANCE] }, component: ViewManualBalanceComponent
+      },
+      {
+        path: 'edit/:id',
         canActivate: [AuthGuard],
-        data: { permissions: [Permissions.EDIT_MANUAL_BALANCE] }, component: ManualBalanceComponent },
+        data: { permissions: [Permissions.EDIT_MANUAL_BALANCE] }, component: ManualBalanceComponent
+      },
     ]
   },
   {
@@ -293,12 +312,12 @@ const routes: Routes = [
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
   },
- {
-  path: 'settlement',
-  loadChildren: () =>
-    import('../../users/settlement/settlements.module')
-      .then(m => m.SettlementsModule)
-},
+  {
+    path: 'settlement',
+    loadChildren: () =>
+      import('../../users/settlement/settlements.module')
+        .then(m => m.SettlementsModule)
+  },
   {
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
@@ -306,9 +325,11 @@ const routes: Routes = [
   {
     path: 'summary',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_SUMMARY_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_SUMMARY_CONFIGURATION
+      ]
+    },
     component: SummaryListComponent,
   },
   {
@@ -323,11 +344,11 @@ const routes: Routes = [
   },
 
   {
-  path: 'settlement',
-  loadChildren: () =>
-    import('../../users/settlement/settlements.module')
-      .then(m => m.SettlementsModule)
-},
+    path: 'settlement',
+    loadChildren: () =>
+      import('../../users/settlement/settlements.module')
+        .then(m => m.SettlementsModule)
+  },
   {
     path: 'summary/edit/:id',
     canActivate: [AuthGuard],
@@ -364,6 +385,49 @@ const routes: Routes = [
       { path: 'add', component: AddBranchMaintenanceComponent },
       { path: 'edit/:id', component: AddBranchMaintenanceComponent },
       { path: 'view/:id', component: ViewBranchMaintenanceComponent }
+    ]
+  },
+  {
+    path: 'recon-branch-maintenance',
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+        Permissions.CREATE_RECON_BRANCH,
+        Permissions.READ_RECON_BRANCH,
+        Permissions.UPDATE_RECON_BRANCH,
+        Permissions.DELETE_RECON_BRANCH
+      ]
+    },
+    children: [
+      { path: '', component: ViewReconBranchComponent },
+      {
+        path: 'create',
+        canActivate: [AuthGuard],
+        data: {
+          permissions: [
+            Permissions.CREATE_RECON_BRANCH,
+          ]
+        },
+        component: ManageReconBranchComponent
+      },
+      {
+        path: 'edit/:id',
+        canActivate: [AuthGuard],
+        data: {
+          permissions: [
+            Permissions.UPDATE_RECON_BRANCH
+          ]
+        },
+        component: ManageReconBranchComponent
+      },
+      { path: 'view/:id', 
+        canActivate: [AuthGuard],
+        data: {
+          permissions: [
+            Permissions.READ_RECON_BRANCH,
+          ]
+        },
+        component: ReconBranchProfileComponent }
     ]
   }
 ];

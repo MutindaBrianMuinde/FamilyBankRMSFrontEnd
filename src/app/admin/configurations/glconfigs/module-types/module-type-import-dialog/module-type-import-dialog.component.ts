@@ -1,5 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, Inject } from '@angular/core';
+import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatDialogRef } from '@angular/material/dialog';
+import { ModuleType } from '../../services/configshandler.service';
+
+export interface ImportDialogData {
+  mode?: 'module' | 'gl';
+  title?: string;
+  hint?: string;
+  moduleTypes?: ModuleType[];
+}
 
 @Component({
   selector: 'app-module-type-import-dialog',
@@ -12,8 +21,31 @@ export class ModuleTypeImportDialogComponent {
   parsedPayload: any = null;
   parsingError = '';
   isDragOver = false;
+  selectedModuleTypeId: number | null = null;
 
-  constructor(private dialogRef: MatDialogRef<ModuleTypeImportDialogComponent>) {}
+  constructor(
+    private dialogRef: MatDialogRef<ModuleTypeImportDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: ImportDialogData | null
+  ) {}
+
+  get isGlImport(): boolean {
+    return this.data?.mode === 'gl';
+  }
+
+  get title(): string {
+    return this.data?.title || (this.isGlImport ? 'Import GL Configuration' : 'Import Module Type');
+  }
+
+  get hint(): string {
+    return this.data?.hint
+      || (this.isGlImport
+        ? 'Drop the GL export JSON file here, then choose the module it should be imported under.'
+        : 'Drop the module JSON file here or choose one from your device.');
+  }
+
+  get moduleTypes(): ModuleType[] {
+    return this.data?.moduleTypes || [];
+  }
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();
@@ -55,7 +87,14 @@ export class ModuleTypeImportDialogComponent {
   }
 
   importFile(): void {
-    if (!this.parsedPayload) {
+    if (!this.parsedPayload || (this.isGlImport && !this.selectedModuleTypeId)) {
+      return;
+    }
+    if (this.isGlImport) {
+      this.dialogRef.close({
+        payload: this.parsedPayload,
+        moduleTypeId: this.selectedModuleTypeId
+      });
       return;
     }
     this.dialogRef.close(this.parsedPayload);
