@@ -13,6 +13,8 @@ import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/m
 import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ModuleTypeImportDialogComponent } from "../module-types/module-type-import-dialog/module-type-import-dialog.component";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 interface GLAccount {
   id?: number;
@@ -88,6 +90,12 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
         permission: this.PermissionsReference.VIEW_GL_MAINTENANCE,
         onClick: (row: any) => this.onView(row),
       },
+      {
+        label: "Export",
+        icon: "file_download",
+        permission: this.PermissionsReference.EXPORT_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.exportGlConfiguration(row),
+      },
       { 
         label: 'Edit', 
         icon: 'edit', 
@@ -150,7 +158,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private snackbar: SnackbarService
   ) { }
 
   statusCards = [
@@ -276,6 +285,74 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   ngOnDestroy(): void {
     this.searchSubject.complete();
+  }
+
+  onImportGlConfiguration(): void {
+    this.configService.getAllModuleTypes(0, 1000, 'moduleName', 'asc').subscribe({
+      next: (moduleTypes) => {
+        const dialogRef = this.dialog.open(ModuleTypeImportDialogComponent, {
+          width: '560px',
+          panelClass: 'app-confirm-dialog',
+          data: {
+            mode: 'gl',
+            title: 'Import GL Configuration',
+            hint: 'Upload a GL-only export file, then choose the module it should be created under.',
+            moduleTypes: moduleTypes.map((module: any) => ({
+              id: module.id,
+              name: module.moduleName || module.name
+            }))
+          }
+        });
+
+        dialogRef.afterClosed().subscribe((result: any) => {
+          if (!result?.payload || !result?.moduleTypeId) {
+            return;
+          }
+
+          this.configService.importGlConfiguration(result.moduleTypeId, result.payload).subscribe({
+            next: (res: any) => {
+              this.snackbar.alertSuccess(res?.message || 'GL import completed successfully');
+              this.loadAllGLAccounts();
+            },
+            error: (err) => {
+              this.snackbar.alertError(err?.error?.message || err?.message || 'GL import failed');
+            }
+          });
+        });
+      },
+      error: () => {
+        this.snackbar.alertError('Failed to load module types for import');
+      }
+    });
+  }
+
+  exportGlConfiguration(gl: GLAccount): void {
+    if (!gl.id) {
+      return;
+    }
+
+    this.configService.exportGlConfiguration(gl.id).subscribe({
+      next: (response: any) => {
+        const payload = response?.entity ?? response ?? {};
+        const glName = (payload?.export_meta?.gl_name ?? gl.glName ?? 'gl')
+          .toString()
+          .trim()
+          .replace(/\s+/g, '_');
+        const fileName = `${glName}_export.json`;
+        const content = JSON.stringify(payload, null, 2);
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.click();
+        window.URL.revokeObjectURL(url);
+        this.snackbar.alertSuccess('GL export generated successfully');
+      },
+      error: (err) => {
+        this.snackbar.alertError(err?.error?.message || err?.message || 'Failed to export GL configuration');
+      }
+    });
   }
 
   get totalItemsForSelectedStatus(): number {

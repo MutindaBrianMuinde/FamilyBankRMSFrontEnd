@@ -32,6 +32,28 @@
   font-size: 13px;
 }
 
+.module-picker {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.module-picker label {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.module-picker select {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #111827;
+  background: #fff;
+}
+
 .dropzone {
   border: 2px dashed #9ca3af;
   border-radius: 10px;

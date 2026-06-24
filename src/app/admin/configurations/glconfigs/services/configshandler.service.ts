@@ -407,6 +407,16 @@ export class ConfigshandlerService {
     return this.http.post(`${this.module_export_url}/import`, payload);
   }
 
+  exportGlConfiguration(id: number): Observable<any> {
+    return this.http.get(`${this.module_export_url}/gl/${id}`);
+  }
+
+  importGlConfiguration(moduleTypeId: number, payload: any): Observable<any> {
+    return this.http.post(`${this.module_export_url}/gl/import`, payload, {
+      params: new HttpParams().set('moduleTypeId', moduleTypeId.toString())
+    });
+  }
+
   hardDeleteModuleType(id: number): Observable<any> {
     return this.http.delete(`${this.module_export_url}/${id}/hard-delete`);
   }
