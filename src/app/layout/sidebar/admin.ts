@@ -347,10 +347,10 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     permissions: [
-      permissions.CREATE_RECON_BRANCH,
-      permissions.UPDATE_RECON_BRANCH,
-      permissions.READ_RECON_BRANCH,
-      permissions.DELETE_RECON_BRANCH,
+      // permissions.CREATE_RECON_BRANCH,
+      // permissions.UPDATE_RECON_BRANCH,
+      // permissions.READ_RECON_BRANCH,
+      // permissions.DELETE_RECON_BRANCH,
     ],
     submenu: [],
   },
@@ -372,7 +372,6 @@ const admin = [
       permissions.VIEW_FLOAT_BRANCH_CONFIG,
       permissions.DELETE_FLOAT_BRANCH_CONFIG,
     ],
-
     submenu: [],
   },
 ];
