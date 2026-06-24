@@ -391,7 +391,7 @@ const routes: Routes = [
     path: 'recon-branch-maintenance',
     canActivate: [AuthGuard],
     data: {
-      permission: [
+      permissions: [
         Permissions.CREATE_RECON_BRANCH,
         Permissions.READ_RECON_BRANCH,
         Permissions.UPDATE_RECON_BRANCH,
@@ -404,7 +404,7 @@ const routes: Routes = [
         path: 'create',
         canActivate: [AuthGuard],
         data: {
-          permission: [
+          permissions: [
             Permissions.CREATE_RECON_BRANCH,
           ]
         },
@@ -414,7 +414,7 @@ const routes: Routes = [
         path: 'edit/:id',
         canActivate: [AuthGuard],
         data: {
-          permission: [
+          permissions: [
             Permissions.UPDATE_RECON_BRANCH
           ]
         },
@@ -423,7 +423,7 @@ const routes: Routes = [
       { path: 'view/:id', 
         canActivate: [AuthGuard],
         data: {
-          permission: [
+          permissions: [
             Permissions.READ_RECON_BRANCH,
           ]
         },
