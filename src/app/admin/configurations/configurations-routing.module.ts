@@ -68,9 +68,11 @@ const routes: Routes = [
   {
     path: "subsidiary",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_SUBSIDIARY,
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_SUBSIDIARY,
+      ]
+    },
     component: SubsidiaryComponent,
   },
   {
@@ -222,21 +224,27 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: MatchingConfigurationsComponent },
-      { path: 'add', 
+      {
+        path: 'add',
         canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.CREATE_MATCHING_CONFIGURATION
-        ] }, 
-        component: AddMatchingConfigurationComponent 
+        data: {
+          permissions: [
+            Permissions.CREATE_MATCHING_CONFIGURATION
+          ]
+        },
+        component: AddMatchingConfigurationComponent
       },
       // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
-      { path: 'view/:id',
+      {
+        path: 'view/:id',
         canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.VIEW_MATCHING_CONFIGURATION
-        ] }, 
+        data: {
+          permissions: [
+            Permissions.VIEW_MATCHING_CONFIGURATION
+          ]
+        },
         component: ViewMatchingConfigurationComponent
-       }
+      }
     ]
   },
   {
@@ -254,18 +262,26 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: ManualBalancesComponent },
-      { path: 'add',
+      {
+        path: 'add',
         canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.CREATE_MANUAL_BALANCE
-        ] },
-        component: ManualBalanceComponent },
-      { path: 'view/:id',
+        data: {
+          permissions: [
+            Permissions.CREATE_MANUAL_BALANCE
+          ]
+        },
+        component: ManualBalanceComponent
+      },
+      {
+        path: 'view/:id',
         canActivate: [AuthGuard],
-        data: { permissions: [Permissions.VIEW_MANUAL_BALANCE] }, component: ViewManualBalanceComponent },
-      { path: 'edit/:id',
+        data: { permissions: [Permissions.VIEW_MANUAL_BALANCE] }, component: ViewManualBalanceComponent
+      },
+      {
+        path: 'edit/:id',
         canActivate: [AuthGuard],
-        data: { permissions: [Permissions.EDIT_MANUAL_BALANCE] }, component: ManualBalanceComponent },
+        data: { permissions: [Permissions.EDIT_MANUAL_BALANCE] }, component: ManualBalanceComponent
+      },
     ]
   },
   {
@@ -296,12 +312,12 @@ const routes: Routes = [
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
   },
- {
-  path: 'settlement',
-  loadChildren: () =>
-    import('../../users/settlement/settlements.module')
-      .then(m => m.SettlementsModule)
-},
+  {
+    path: 'settlement',
+    loadChildren: () =>
+      import('../../users/settlement/settlements.module')
+        .then(m => m.SettlementsModule)
+  },
   {
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
@@ -309,9 +325,11 @@ const routes: Routes = [
   {
     path: 'summary',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_SUMMARY_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_SUMMARY_CONFIGURATION
+      ]
+    },
     component: SummaryListComponent,
   },
   {
@@ -326,11 +344,11 @@ const routes: Routes = [
   },
 
   {
-  path: 'settlement',
-  loadChildren: () =>
-    import('../../users/settlement/settlements.module')
-      .then(m => m.SettlementsModule)
-},
+    path: 'settlement',
+    loadChildren: () =>
+      import('../../users/settlement/settlements.module')
+        .then(m => m.SettlementsModule)
+  },
   {
     path: 'summary/edit/:id',
     canActivate: [AuthGuard],
@@ -381,10 +399,35 @@ const routes: Routes = [
       ]
     },
     children: [
-      {path: '', component: ViewReconBranchComponent},
-      {path: 'create', component: ManageReconBranchComponent},
-      {path: 'edit', component: ManageReconBranchComponent},
-      {path: 'view/:id', component: ReconBranchProfileComponent}
+      { path: '', component: ViewReconBranchComponent },
+      {
+        path: 'create',
+        canActivate: [AuthGuard],
+        data: {
+          permission: [
+            Permissions.CREATE_RECON_BRANCH,
+          ]
+        },
+        component: ManageReconBranchComponent
+      },
+      {
+        path: 'edit/:id',
+        canActivate: [AuthGuard],
+        data: {
+          permission: [
+            Permissions.UPDATE_RECON_BRANCH
+          ]
+        },
+        component: ManageReconBranchComponent
+      },
+      { path: 'view/:id', 
+        canActivate: [AuthGuard],
+        data: {
+          permission: [
+            Permissions.READ_RECON_BRANCH,
+          ]
+        },
+        component: ReconBranchProfileComponent }
     ]
   }
 ];

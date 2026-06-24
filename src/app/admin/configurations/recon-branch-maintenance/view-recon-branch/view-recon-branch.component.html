@@ -2,15 +2,13 @@
     <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
         <app-dynamic-tables [pageTitle]="'Recon Branch Maintenance'"
             [pageSubtitle]="'Manage Recon Branch Configurations.'" [TableSubtitle]="'List of all Configured Branches.'"
-            [addButtonLabel]="'Add Branch'" [showAddButton]="true" [secondaryButtonLabel]="'Import Branches'"
-            [showSecondaryButton]="true" [secondaryButtonPermission]="PermissionsReference.CREATE_RECON_BRANCH"
-            [secondaryButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#00a5e4]'"
+            [addButtonLabel]="'Add Branch'" [showAddButton]="true" 
             [addButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#2a5caa]'"
-            [addButtonBackground]="null" searchPlaceholder="Search branches..." [columns]="columns" [data]="branches"
+            searchPlaceholder="Search branches..." [columns]="columns" [data]="branches"
             [actions]="actions" [buttonPermission]="PermissionsReference.CREATE_RECON_BRANCH"
             [totalDataCount]="totalDataCount" [pageIndex]="page" [pageSize]="size"
             (paginationChange)="pageChangeEvent($event)" (search)="searchEvent($event)" (add)="createBranchConfig()"
-            [isLoading]="isLoading" (secondaryButtonClick)="onImportButtonClick()">
+            [isLoading]="isLoading">
         </app-dynamic-tables>
     </div>
 </section>

@@ -27,7 +27,7 @@ export class ReconBranch {
    * @returns HTTP Response
    */
   getReconBranchById(id: number): Observable<any> {
-    return this.http.get<any>(`${this.api_url}/api/v1/recon-branches/get-recon-branch-by-id/${id}`).pipe(this.accessPolicyService.handleResponse({ showSuccess: false }));
+    return this.http.get<any>(`${this.api_url}/api/v1/recon-branches/get-recon-branch-by-id/${id}`).pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
 
   /**
@@ -40,8 +40,8 @@ export class ReconBranch {
   }
 
   /**
-   * Import a recon branch
-   * @param data JSON File containing Recon Branch to import
+   * Bulk Import Recon Branches 
+   * @param Excel File containing Recon Branches to import
    * @returns 
    */
   importReconBranch(data: any): Observable<any> {

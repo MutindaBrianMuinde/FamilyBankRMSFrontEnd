@@ -71,10 +71,12 @@ export class ViewReconBranchComponent {
 
   searchReconBranches() {
     const params = {
+      search: this.searchTerm,
       page: this.page,
       size: this.size,
-      searchTerm: this.searchTerm
+      sort: 'id,desc'
     };
+
     this.isLoading = true;
     of(params).pipe(
       switchMap(p => this.reconBranchService.searchReconBranches(p)),
@@ -92,20 +94,7 @@ export class ViewReconBranchComponent {
   }
 
   editReconBranch(row: any) {
-    const branchDialogRef = this.dialog.open(ManageReconBranchComponent, {
-      data: {
-        mode: 'edit',
-        branch: row
-      }
-    });
-    branchDialogRef.afterClosed().pipe(
-      exhaustMap(result => {
-        if (result?.submit !== true) return EMPTY;
-        return this.reconBranchService.updateReconBranch(row);
-      })
-    ).subscribe(() => {
-      this.searchReconBranches();
-    });
+    this.router.navigate([`edit/${row?.id}`], { relativeTo: this.route })
   }
 
   deleteReconBranch(row: any) {
@@ -133,19 +122,7 @@ export class ViewReconBranchComponent {
   }
 
   createBranchConfig() {
-     const branchDialogRef = this.dialog.open(ManageReconBranchComponent, {
-      data: {
-        mode: 'add',
-      }
-    });
-    branchDialogRef.afterClosed().pipe(
-      exhaustMap(result => {
-        if (result?.submit !== true) return EMPTY;
-        return this.reconBranchService.createReconBranch(result?.data);
-      })
-    ).subscribe(() => {
-      this.searchReconBranches();
-    });
+    this.router.navigate(['create'], { relativeTo: this.route })
   }
 
   searchEvent(event: any) {
