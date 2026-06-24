@@ -696,7 +696,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       panelClass: 'app-confirm-dialog',
       data: {
         title: isSuccess
-          ? 'Reconciliation Successfull'
+          ? 'Reconciliation Status'
           : 'Reconciliation Failed',
 
         message: `
