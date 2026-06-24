@@ -91,7 +91,7 @@ export class ViewReconBranchComponent {
   }
 
   viewReconBranch(row: any) {
-
+    this.router.navigate([`view/${row?.id}`], {relativeTo: this.route})
   }
 
   editReconBranch(row: any) {

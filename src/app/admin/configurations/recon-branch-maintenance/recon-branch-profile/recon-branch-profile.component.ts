@@ -86,7 +86,6 @@ export class ReconBranchProfileComponent {
   buildView(branch: any): void {
     this.leftColumnFields = [
       { label: 'Branch Name', value: branch.name },
-      { label: 'Branch Code', value: branch?.branchCode },
     ];
 
     this.rightColumnFields = [
@@ -106,7 +105,7 @@ export class ReconBranchProfileComponent {
     this.tabs = [
       {
         label: 'GL Accounts',
-        icon: 'audit_icon.svg',
+        icon: 'gl_icon.svg',
         data: branch.glMaintenances ?? [],
         columns: [
           { label: 'GL Name', field: 'glNumber' },
@@ -124,6 +123,7 @@ export class ReconBranchProfileComponent {
       }
     ];
   }
+
 
   editReconBranch() {
     this.router.navigate([`/admin/configurations/recon-branch-maintenance/edit/${this.branch?.id}`])
