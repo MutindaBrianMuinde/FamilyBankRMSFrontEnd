@@ -115,7 +115,7 @@ export class ManageReconBranchComponent {
       next: (response: any) => {
         console.log("Response", response)
         this.gls = response?.data ?? [];
-        this.filteredGLs = this.gls.filter(gl => gl.approvalStatus === 'PENDING');
+        this.filteredGLs = this.gls.filter(gl => gl.approvalStatus === 'APPROVED' && gl.status === true);
         this.initializeGLSelection()
       }
     });

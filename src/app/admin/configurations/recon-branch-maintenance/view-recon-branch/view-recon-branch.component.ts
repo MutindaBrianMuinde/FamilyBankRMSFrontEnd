@@ -70,12 +70,13 @@ export class ViewReconBranchComponent {
 
 
   searchReconBranches() {
-    const params = {
-      search: this.searchTerm,
+    let params: any = {
       page: this.page,
       size: this.size,
-      sort: 'id,desc'
+      sort: 'id,desc',
+      // search: this.searchTerm === '' ? null : this.searchTerm
     };
+    if (this.searchTerm !== '') params = { ...params, search: this.searchTerm };
 
     this.isLoading = true;
     of(params).pipe(

@@ -27,7 +27,7 @@ export class ReconBranch {
    * @returns HTTP Response
    */
   getReconBranchById(id: number): Observable<any> {
-    return this.http.get<any>(`${this.api_url}/api/v1/recon-branches/get-recon-branch-by-id/${id}`).pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
+    return this.http.get<any>(`${this.api_url}/api/v1/recon-branches/${id}`).pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
 
   /**
