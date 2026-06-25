@@ -24,8 +24,33 @@
 
   <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-2 sidebar-scroll">
     <div class="mx-auto w-full max-w-[220px]">
+      <div class="mb-3 sticky top-0 z-10 bg-white pb-2">
+        <div class="relative">
+          <i-feather
+            name="search"
+            class="absolute left-3 top-1/2 -translate-y-1/2 !w-4 !h-4 text-gray-400"
+          ></i-feather>
+          <input
+            type="text"
+            [ngModel]="sidebarSearchTerm"
+            (ngModelChange)="onSidebarSearch($event)"
+            placeholder="Search menu..."
+            class="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-300 focus:bg-white focus:outline-none"
+          />
+          <button
+            *ngIf="isSearchActive()"
+            type="button"
+            (click)="clearSidebarSearch()"
+            class="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+            aria-label="Clear sidebar search"
+          >
+            <i-feather name="x" class="!w-4 !h-4"></i-feather>
+          </button>
+        </div>
+      </div>
+
       <ul class="space-y-0.5">
-        <li *ngFor="let sidebarItem of sidebarItems">
+        <li *ngFor="let sidebarItem of filteredSidebarItems">
           <div
             *ngIf="sidebarItem.groupTitle"
             class="mt-6 mb-1 px-3 text-[11px] font-semibold text-gray-400 capitalize tracking-widest"
@@ -37,13 +62,13 @@
             <a
               (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
               [routerLink]="
-                sidebarItem.submenu?.length === 0 ? [sidebarItem.path] : null
+                !hasChildren(sidebarItem) ? [sidebarItem.path] : null
               "
               routerLinkActive="bg-blue-50 text-blue-600"
               [routerLinkActiveOptions]="{ exact: true }"
               [state]="{ data: { permissions: sidebarItem.permissions } }"
               class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
-              [class.bg-blue-50]="level1Menu === sidebarItem.moduleName"
+              [class.bg-blue-50]="isLevel1Expanded(sidebarItem)"
             >
               <div class="flex items-center gap-3">
                 <div
@@ -65,18 +90,18 @@
               </div>
 
               <img
-                *ngIf="sidebarItem.submenu?.length > 0"
+                *ngIf="hasChildren(sidebarItem)"
                 src="assets/images/down-arrow.png"
                 alt="dropdown icon"
                 class="w-3 h-3 transition-transform duration-200 text-gray-400"
-                [class.rotate-180]="level1Menu === sidebarItem.moduleName"
+                [class.rotate-180]="isLevel1Expanded(sidebarItem)"
               />
             </a>
 
             <ul
               *ngIf="
-                sidebarItem.submenu?.length > 0 &&
-                level1Menu === sidebarItem.moduleName
+                hasChildren(sidebarItem) &&
+                isLevel1Expanded(sidebarItem)
               "
               class="mt-0.5 ml-10 space-y-0.5"
             >
@@ -85,7 +110,7 @@
                   *ngIf="canView(sidebarSubItem)"
                   (click)="callLevel2Toggle($event, sidebarSubItem.moduleName)"
                   [routerLink]="
-                    sidebarSubItem.submenu?.length === 0
+                    !hasChildren(sidebarSubItem)
                       ? [sidebarSubItem.path]
                       : null
                   "
@@ -103,19 +128,17 @@
                   </span>
 
                   <img
-                    *ngIf="sidebarSubItem.submenu?.length > 0"
+                    *ngIf="hasChildren(sidebarSubItem)"
                     src="assets/images/down-arrow.png"
                     alt="dropdown icon"
                     class="w-3 h-3 ml-auto ml-3 transition-transform duration-200 opacity-60"
-                    [class.rotate-180]="
-                      level2Menu === sidebarSubItem.moduleName
-                    "
+                    [class.rotate-180]="isLevel2Expanded(sidebarSubItem)"
                   />
                 </a>
                 <ul
                   *ngIf="
-                    sidebarSubItem.submenu?.length > 0 &&
-                    level2Menu === sidebarSubItem.moduleName
+                    hasChildren(sidebarSubItem) &&
+                    isLevel2Expanded(sidebarSubItem)
                   "
                   class="mt-0.5 ml-6 space-y-0.5 transition-all duration-200"
                 >
@@ -148,6 +171,13 @@
           </div>
         </li>
       </ul>
+
+      <div
+        *ngIf="isSearchActive() && filteredSidebarItems.length === 0"
+        class="px-3 py-6 text-center text-xs font-medium text-gray-400"
+      >
+        No menu items found.
+      </div>
     </div>
   </nav>
   <div class="h-14 border-t border-gray-100 mt-auto">
