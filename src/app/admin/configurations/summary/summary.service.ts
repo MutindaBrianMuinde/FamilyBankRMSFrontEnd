@@ -78,19 +78,19 @@ export class SummaryService {
         return this.http.get<any[]>(`${environment.apiUrl}/api/v1/file-configs/module-type/${moduleTypeId}`);
     }
 
-    getSettlementBranchesByModuleTypeId(moduleTypeId: number): Observable<any[]> {
+    getAllReconBranches(): Observable<any[]> {
         const params = new HttpParams()
             .set('page', '0')
-            .set('size', '2000')
-            .set('moduleTypeId', moduleTypeId.toString())
-            .set('branchType', 'BRANCH');
+            .set('size', '200')
+            .set('sort', 'name,asc');
 
-        return this.http.get<any>(`${environment.apiUrl}/api/v1/branches`, { params }).pipe(
+        return this.http.get<any>(`${environment.apiUrl}/api/v1/recon-branches/all`, { params }).pipe(
             map((response) => {
                 const result = response?.result ?? response?.entity ?? response ?? {};
-                const data = result?.data ?? result?.content ?? [];
+                const data = result?.data ?? result?.content ?? response?.data ?? response?.content ?? [];
                 return Array.isArray(data) ? data : [];
             })
         );
     }
+
 }

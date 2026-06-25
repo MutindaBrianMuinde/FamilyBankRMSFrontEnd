@@ -168,8 +168,18 @@ export class ServiceService {
     return this._http.get<any>(allUrl, { params });
   }
 
+  public getBranchTransactionAnalytics(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/analytics/branch/summary`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
   public getByStatus(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  public getBranchTransactionsByStatus(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/branch/transactions`;
     return this._http.get<any>(API_URL, { params });
   }
 
@@ -200,6 +210,11 @@ export class ServiceService {
 
   public getBySource(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/by-source`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  public getBranchTransactionsBySource(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/branch/transactions/by-source`;
     return this._http.get<any>(API_URL, { params });
   }
 
@@ -246,6 +261,27 @@ export class ServiceService {
   public globalSearch(params): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/search`;
     return this._http.get<any[]>(API_URL, { params });
+  }
+
+  public branchGlobalSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/branch/transactions/search`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
+
+  public getBranchesByModuleType(moduleTypeId: number): Observable<any[]> {
+    const API_URL = `${environment.baseUrl}/api/v1/branches`;
+    const params = new HttpParams()
+      .set('page', '0')
+      .set('size', '1000')
+      .set('sortBy', 'name')
+      .set('direction', 'asc')
+      .set('moduleTypeId', String(moduleTypeId))
+      .set('branchType', 'BRANCH')
+      .set('status', 'VERIFIED');
+
+    return this._http.get<any>(API_URL, { params }).pipe(
+      map((response) => response?.result?.data || response?.result?.content || response?.data || response?.content || [])
+    );
   }
 
 

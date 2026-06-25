@@ -1263,7 +1263,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         if (reconType === 'BRANCH') {
-            this.summaryService.getSettlementBranchesByModuleTypeId(moduleTypeId).subscribe({
+            this.summaryService.getAllReconBranches().subscribe({
                 next: (branches) => {
                     this.balanceSourceVariants = this.buildBranchBalanceSourceVariants(branches);
                     this.updateAvailableSources();
