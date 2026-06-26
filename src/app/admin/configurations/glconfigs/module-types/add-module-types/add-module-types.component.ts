@@ -18,6 +18,7 @@ export enum ReconType {
   PESALINK = 'PESALINK',
   FLOAT = 'FLOAT',
   BRANCH = 'BRANCH',
+  FINANCE = 'FINANCE',
   UTILITIES = 'UTILITIES',
   CLEARING = 'CLEARING'
 }
