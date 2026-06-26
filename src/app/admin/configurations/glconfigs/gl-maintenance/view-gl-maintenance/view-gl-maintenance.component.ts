@@ -189,6 +189,12 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
     this.entityActions = [
       {
+        label: 'Export',
+        icon: 'file_download',
+        permission: this.permissionsReference.EXPORT_GL_MAINTENANCE,
+        onClick: () => this.exportGlAccount()
+      },
+      {
         label: 'Edit',
         icon: 'edit.svg',
         permission: this.permissionsReference.EDIT_GL_MAINTENANCE,
@@ -326,6 +332,29 @@ export class ViewGlMaintenanceComponent implements OnInit {
       '/admin/configurations/gl-maintenance/edit',
       this.glAccount.id
     ]);
+  }
+
+  exportGlAccount(): void {
+    if (!this.glAccount?.id) {
+      this.snackbar.alertError('GL account details are not available for export');
+      return;
+    }
+
+    this.glService.exportGlConfiguration(this.glAccount.id).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `${this.glAccount.glName || 'gl-configuration'}.json`;
+        anchor.click();
+        window.URL.revokeObjectURL(url);
+        this.snackbar.alertSuccess('GL configuration exported successfully');
+      },
+      error: (error) => {
+        const message = error?.error?.message || 'Failed to export GL configuration';
+        this.snackbar.alertError(message);
+      }
+    });
   }
 
   viewFile(row: any): void {

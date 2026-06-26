@@ -27,9 +27,11 @@ import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 })
 export class SidebarComponent implements OnInit, OnDestroy {
   public sidebarItems: RouteInfo[];
+  public filteredSidebarItems: RouteInfo[] = [];
   level1Menu = "";
   level2Menu = "";
   level3Menu = "";
+  sidebarSearchTerm = "";
   public innerHeight: any;
   public bodyTag: any;
   listMaxHeight: string;
@@ -185,6 +187,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
       this.sidebarItems = this.filterSidebarMenus(ROUTES);
+      this.filteredSidebarItems = [...this.sidebarItems];
     }
 
     this.bodyTag = this.document.body;
@@ -229,6 +232,85 @@ export class SidebarComponent implements OnInit, OnDestroy {
     };
 
     return filterItems(menus);
+  }
+
+  onSidebarSearch(term: string): void {
+    this.sidebarSearchTerm = String(term || "").trim();
+    this.filteredSidebarItems = this.filterSidebarItemsBySearch(this.sidebarItems, this.sidebarSearchTerm);
+  }
+
+  clearSidebarSearch(): void {
+    this.onSidebarSearch("");
+  }
+
+  isSearchActive(): boolean {
+    return this.sidebarSearchTerm.length > 0;
+  }
+
+  hasChildren(route?: RouteInfo): boolean {
+    return Array.isArray(route?.submenu) && route!.submenu!.length > 0;
+  }
+
+  isLevel1Expanded(route: RouteInfo): boolean {
+    return this.isSearchActive() || this.level1Menu === route.moduleName;
+  }
+
+  isLevel2Expanded(route: RouteInfo): boolean {
+    return this.isSearchActive() || this.level2Menu === route.moduleName;
+  }
+
+  private filterSidebarItemsBySearch(items: RouteInfo[], term: string): RouteInfo[] {
+    if (!term) {
+      return [...items];
+    }
+
+    const normalizedTerm = term.toLowerCase();
+    const results: RouteInfo[] = [];
+    let pendingGroup: RouteInfo | null = null;
+
+    for (const item of items) {
+      if (item.groupTitle) {
+        pendingGroup = item;
+        continue;
+      }
+
+      const matchedItem = this.filterRouteItemBySearch(item, normalizedTerm);
+      if (!matchedItem) {
+        continue;
+      }
+
+      if (pendingGroup) {
+        results.push(pendingGroup);
+        pendingGroup = null;
+      }
+
+      results.push(matchedItem);
+    }
+
+    return results;
+  }
+
+  private filterRouteItemBySearch(item: RouteInfo, normalizedTerm: string): RouteInfo | null {
+    const title = (item.title || "").toLowerCase();
+    const moduleName = (item.moduleName || "").toLowerCase();
+    const path = (item.path || "").toLowerCase();
+    const directMatch = title.includes(normalizedTerm)
+      || moduleName.includes(normalizedTerm)
+      || path.includes(normalizedTerm);
+
+    const children = Array.isArray(item.submenu) ? item.submenu : [];
+    const filteredChildren = children
+      .map((child) => this.filterRouteItemBySearch(child, normalizedTerm))
+      .filter((child): child is RouteInfo => !!child);
+
+    if (directMatch || filteredChildren.length > 0) {
+      return {
+        ...item,
+        submenu: filteredChildren.length > 0 ? filteredChildren : children,
+      };
+    }
+
+    return null;
   }
 
   initializeSidebarState() {
