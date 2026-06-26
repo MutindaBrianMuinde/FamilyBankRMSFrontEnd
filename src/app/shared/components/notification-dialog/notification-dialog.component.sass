@@ -1,0 +1,35 @@
+.notification-message
+  white-space: pre-wrap
+  word-break: break-word
+  overflow-wrap: anywhere
+  line-height: 1.7
+  margin-top: 12px
+  max-height: 55vh
+  overflow-y: auto
+  padding-right: 8px
+
+.status-code-badge
+  display: inline-block
+  padding: 6px 12px
+  border-radius: 16px
+  font-size: 12px
+  font-weight: 600
+  margin-bottom: 12px
+
+.status-success
+  background: #e8f5e9
+  color: #2e7d32
+  border: 1px solid #81c784
+
+.status-error
+  background: #ffebee
+  color: #c62828
+  border: 1px solid #ef9a9a
+
+::ng-deep .notification-dialog-panel .mat-mdc-dialog-container
+  max-height: 90vh
+  overflow: hidden
+
+::ng-deep .notification-dialog-panel mat-dialog-content
+  max-height: 70vh
+  overflow-y: auto

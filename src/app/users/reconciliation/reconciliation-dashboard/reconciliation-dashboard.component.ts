@@ -686,14 +686,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  private openResponseMessageDialog(responseBody: {statusCode: number; message: string;}): void {
-    const isSuccess = responseBody.statusCode >= 200 && responseBody.statusCode < 300;
+  private openResponseMessageDialog(responseBody: {statusCode: number; message: string; }): void {
+
+    const isSuccess =
+      responseBody.statusCode >= 200 &&
+      responseBody.statusCode < 300;
 
     this.dialog.open(NotificationDialogComponent, {
       disableClose: true,
-      width: '520px',
-      maxWidth: '90vw',
-      panelClass: 'app-confirm-dialog',
+      width: isSuccess ? '600px' : '900px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      autoFocus: false,
+      panelClass: 'notification-dialog-panel',
       data: {
         title: isSuccess
           ? 'Reconciliation Status'
