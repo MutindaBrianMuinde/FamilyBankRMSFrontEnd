@@ -73,6 +73,7 @@ interface ApiResponse {
 export interface ModuleType {
   id: number;
   name: string;
+  reconType?: string;
 }
 @Injectable({
   providedIn: "root",
