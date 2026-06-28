@@ -353,6 +353,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       return;
     }
 
+    if (this.moduleAutocomplete?.isOpen) {
+      return;
+    }
+
     const value = this.moduleControl.value;
 
     if (typeof value === 'string' && value.trim()) {

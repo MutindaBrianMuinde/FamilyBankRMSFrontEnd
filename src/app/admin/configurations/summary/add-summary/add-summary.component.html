@@ -63,6 +63,15 @@
                                 <mat-option value="PER_GL">Per GL </mat-option>
                             </mat-select>
                         </div>
+                        <div *ngIf="showBranchModeSelector">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Branch Mode *</label>
+                            <mat-select formControlName="branchMode" placeholder="Select Branch Mode"
+                                [disabled]="mode === 'view'"
+                                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                <mat-option value="ACCUMULATED">Accumulated</mat-option>
+                                <mat-option value="PER_BRANCH">Per Branch</mat-option>
+                            </mat-select>
+                        </div>
                         <div *ngIf="showSummaryScopeSelector && step1Form.get('summaryScope')?.value === 'PER_GL'">
                             <label class="block text-xs font-medium text-gray-600 mb-1">GL Accounts *</label>
                             <mat-select formControlName="glMaintenanceIds" placeholder="Select GLs" multiple
@@ -874,7 +883,7 @@
                                                     class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 hover:bg-amber-100">
                                                     {{ worksheetSelectionMode === 'clear' ? 'Cancel Multi Select' : 'Multi Select Clear' }}
                                                 </button>
-                                                <button *ngIf="isSelectedBranchModule()" type="button" (click)="toggleWorksheetBranchSplitMode()"
+                                                <button *ngIf="isSelectedBranchModule() && !isPerBranchSummaryMode()" type="button" (click)="toggleWorksheetBranchSplitMode()"
                                                     class="rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-xs font-medium text-fuchsia-700 hover:bg-fuchsia-100">
                                                     {{ worksheetSelectionMode === 'branchSplit' ? 'Cancel Split Select' : 'Multi Select Split' }}
                                                 </button>
