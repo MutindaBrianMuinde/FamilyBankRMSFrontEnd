@@ -269,18 +269,10 @@ export class ServiceService {
   }
 
   public getBranchesByModuleType(moduleTypeId: number): Observable<any[]> {
-    const API_URL = `${environment.baseUrl}/api/v1/branches`;
-    const params = new HttpParams()
-      .set('page', '0')
-      .set('size', '1000')
-      .set('sortBy', 'name')
-      .set('direction', 'asc')
-      .set('moduleTypeId', String(moduleTypeId))
-      .set('branchType', 'BRANCH')
-      .set('status', 'VERIFIED');
-
-    return this._http.get<any>(API_URL, { params }).pipe(
-      map((response) => response?.result?.data || response?.result?.content || response?.data || response?.content || [])
+    const API_URL = `${environment.baseUrl}/api/v1/recon-branches/module-type/${moduleTypeId}`;
+    return this._http.get<any>(API_URL).pipe(
+      map((response) => response?.data || response?.content || response || []),
+      map((rows: any[]) => Array.isArray(rows) ? rows : [])
     );
   }
 

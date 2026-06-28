@@ -50,7 +50,7 @@ const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'status', label: 'Status' },
     { field: 'tranType', label: 'Type' },
     { field: 'tranAmount', label: 'Amount' },
-    { field: 'absoluteValue', label: 'Absolute Value' },
+    { field: 'absoluteValue', label: 'Signed Amount' },
     { field: 'totalAmount', label: 'Total Amount' },
     { field: 'commissionAmount', label: 'Commission' },
     { field: 'feeAmount', label: 'Fee' },
@@ -155,6 +155,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     allGlMaintenances: any[] = [];
     moduleGlOptions: any[] = [];
     showSummaryScopeSelector: boolean = false;
+    showBranchModeSelector: boolean = false;
     allModuleGlSelected: boolean = false;
     moduleTypesLoading: boolean = false;
     glsLoading: boolean = false;
@@ -300,6 +301,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.step1Form = this.fb.group({
             moduleTypeId: ['', Validators.required],
             summaryScope: ['GENERAL'],
+            branchMode: ['ACCUMULATED'],
             glMaintenanceId: [null],
             glMaintenanceIds: [[]]
         });
@@ -474,7 +476,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.availableStatuses = [];
                     this.moduleGlOptions = [];
                     this.showSummaryScopeSelector = false;
-                    this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
+                    this.showBranchModeSelector = false;
+                    this.step1Form.patchValue({ summaryScope: 'GENERAL', branchMode: 'ACCUMULATED', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
                 }
                 this.saveDraft();
             });
@@ -488,6 +491,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 } else if (this.moduleGlOptions.length > 0 && (this.step1Form.get('glMaintenanceIds')?.value || []).length === 0) {
                     this.step1Form.patchValue({ glMaintenanceIds: [this.moduleGlOptions[0].id] }, { emitEvent: false });
                 }
+                this.saveDraft();
+            });
+
+        this.step1Form.get('branchMode')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(() => {
+                if (this.isPerBranchSummaryMode() && this.worksheetSelectionMode === 'branchSplit') {
+                    this.worksheetSelectionMode = 'none';
+                    this.selectedWorksheetCells = [];
+                }
+                this.loadBalanceSourceVariants();
                 this.saveDraft();
             });
 
@@ -565,6 +579,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private updateModuleGlOptions(moduleTypeId: number): void {
         const moduleType = this.moduleTypes.find((type) => Number(type.id) === Number(moduleTypeId));
+        const isBranchModule = this.normalizeEnumValue(moduleType?.reconType) === 'BRANCH';
         const moduleGlIds = Array.isArray(moduleType?.glMaintenances)
             ? moduleType.glMaintenances.map((gl: any) => Number(gl?.id ?? gl))
             : [];
@@ -575,9 +590,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.moduleGlOptions = activeGlOptions;
         const currentScope = this.step1Form.get('summaryScope')?.value || 'GENERAL';
+        this.showBranchModeSelector = isBranchModule;
         this.showSummaryScopeSelector = activeGlOptions.length > 1
             || (this.mode !== 'add' && currentScope === 'PER_GL');
         this.syncSelectAllState();
+
+        if (!isBranchModule) {
+            this.step1Form.patchValue({ branchMode: 'ACCUMULATED' }, { emitEvent: false });
+        }
 
         if (!this.showSummaryScopeSelector) {
             this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
@@ -635,6 +655,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 this.step1Form.patchValue({
                     moduleTypeId: data.moduleTypeId,
                     summaryScope: data.summaryScope || 'GENERAL',
+                    branchMode: data.branchMode || 'ACCUMULATED',
                     glMaintenanceId: data.glMaintenanceId ?? null,
                     glMaintenanceIds: data.glMaintenanceIds ?? []
                 });
@@ -1262,7 +1283,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        if (reconType === 'BRANCH') {
+        if (reconType === 'BRANCH' && !this.isPerBranchSummaryMode()) {
             this.summaryService.getAllReconBranches().subscribe({
                 next: (branches) => {
                     this.balanceSourceVariants = this.buildBranchBalanceSourceVariants(branches);
@@ -1708,6 +1729,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryScope: this.step1Form.value.summaryScope || 'GENERAL',
+            branchMode: this.isSelectedBranchModule() ? (this.step1Form.value.branchMode || 'ACCUMULATED') : 'ACCUMULATED',
             glMaintenanceId: null,
             glMaintenanceIds: this.step1Form.value.summaryScope === 'PER_GL'
                 ? (this.step1Form.value.glMaintenanceIds || []).map((id: any) => Number(id))
@@ -2607,7 +2629,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
                 const withAbsoluteValue = withGlCurrency.some((option) => option.field === 'absoluteValue')
                     ? withGlCurrency
-                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Absolute Value' }];
+                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Signed Amount' }];
 
                 if (withAbsoluteValue.length > 0) {
                     this.availableStatusColumnOptions = withAbsoluteValue;
@@ -3236,6 +3258,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 formula: cell.formula || '',
                 outputName: cell.outputName || '',
                 sortByTranAmount: !!cell.sortByTranAmount,
+                allowBranchBulkActions: this.isSelectedBranchModule() && !this.isPerBranchSummaryMode(),
                 valueOptions: this.availableSources.map((source) => ({
                     value: source,
                     label: this.formatSource(source)
@@ -4144,6 +4167,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
         return this.normalizeEnumValue(selectedModuleType?.reconType) === 'BRANCH';
+    }
+
+    isPerBranchSummaryMode(): boolean {
+        return this.isSelectedBranchModule()
+            && this.normalizeEnumValue(this.step1Form.get('branchMode')?.value) === 'PER_BRANCH';
     }
 
     private refreshCalculationsFromWorksheet(): void {

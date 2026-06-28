@@ -12,6 +12,7 @@ export interface SummaryConfig {
     balances?: any[];
     statuses?: any[];
     summaryScope?: string;
+    branchMode?: string;
     glMaintenanceId?: number | null;
     glMaintenanceIds?: number[];
     headerConfig?: any[];
