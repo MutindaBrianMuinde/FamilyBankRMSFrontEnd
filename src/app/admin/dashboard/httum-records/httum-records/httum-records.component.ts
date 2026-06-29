@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Subject, take, takeUntil } from 'rxjs';
+import { finalize, Subject, take, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
@@ -50,6 +50,7 @@ export class HttumRecordsComponent implements OnInit {
   failedRecords: number = 0;
 
   isLoading = true;
+  loadingModules = false;
   selectedModuleTypeId!: number;
   destroy$: Subject<boolean> = new Subject<boolean>();
   moduleTypes: { id: number; name: string }[] = [];
@@ -261,7 +262,7 @@ export class HttumRecordsComponent implements OnInit {
   }
 
   getModules(): void {
-    this.isLoading = true;
+    this.loadingModules = true;
 
     const params = new HttpParams()
       .set('page', 0)
@@ -269,7 +270,9 @@ export class HttumRecordsComponent implements OnInit {
       .set('sortBy', "id")
       .set('direction', "desc");
     this.httumService
-      .fetchModules(params, true)
+      .fetchModules(params, true).pipe(finalize(() => {
+        this.loadingModules = false;
+      }))
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
@@ -282,10 +285,18 @@ export class HttumRecordsComponent implements OnInit {
           this.isLoading = false;
         },
         error: (err) => {
-          console.log("error loading auto reversal", err);
+          console.log("error loading modules", err);
+          const message = err?.error?.message || err?.message;
+          this.snackbar.alertError(message);
           this.isLoading = false;
         }
       });
+  }
+
+  checkModulesOnClick() {
+    if (this.moduleTypes.length === 0 && !this.loadingModules) {
+      this.snackbar.alertError('No modules found');
+    }
   }
 
   viewHTTUMRecords(row: any) {
@@ -336,7 +347,7 @@ export class HttumRecordsComponent implements OnInit {
     const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: '700px',
       disableClose: true,
       data: {
         title: `Generate ${status} upload file records excel`,

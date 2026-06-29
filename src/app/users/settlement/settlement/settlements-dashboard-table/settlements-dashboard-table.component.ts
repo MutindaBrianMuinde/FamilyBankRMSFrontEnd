@@ -126,6 +126,23 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
     this.destroy$.complete();
   }
 
+  setPageSize() {
+    const height = window.innerHeight;
+
+    if (height > 1200) {
+      this.pageSize = 20;
+    } else if (height > 900) {
+      this.pageSize = 15;
+    } else {
+      this.pageSize = 10;
+    }
+
+    this.pageChange.emit({
+      pageIndex: 0,
+      pageSize: this.pageSize
+    });
+  }
+
   // ─── Backend Pagination Input ────────────────────────────────────────────────
 
   @Input() set backendData(res: BackendPagination<any> | null) {

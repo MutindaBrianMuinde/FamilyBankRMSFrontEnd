@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { FormBuilder, FormControl, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, finalize } from "rxjs/operators";
@@ -88,6 +88,8 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     "dd-MM-yy",
     "dd.MM.yy"
   ];
+  filteredDateFormats: string[] = [...this.dateFormats];
+  readonly fileDateFormatFilterCtrl = new FormControl("");
 
   loading = false;
   uploadingFile = false;
@@ -135,6 +137,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.loadGLAccounts();
     this.listenToGLChanges();
     this.setupFileDateFormatValidation();
+    this.setupDateFormatSearch();
   }
 
   //Reactive listeners 
@@ -167,6 +170,17 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           fileDateFormatControl?.setValue("");
         }
         fileDateFormatControl?.updateValueAndValidity();
+      });
+  }
+
+  private setupDateFormatSearch(): void {
+    this.fileDateFormatFilterCtrl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((searchTerm) => {
+        const term = String(searchTerm || "").trim().toLowerCase();
+        this.filteredDateFormats = term
+          ? this.dateFormats.filter((format) => format.toLowerCase().includes(term))
+          : [...this.dateFormats];
       });
   }
 
@@ -310,6 +324,11 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       });
   }
 
+  checkGlsOnClick() {
+    if (this.glAccounts.length === 0 && !this.loadingGLAccounts) {
+      this.snackbar.alertError('No GL accounts found');
+    }
+  }
 
   private createForm(): FormGroup {
     return this.fb.group({

@@ -111,6 +111,9 @@ export class DynamicTablesInbuiltSearchComponent {
   }
 
   ngOnInit(): void {
+    this.setPageSize();
+    window.addEventListener('resize', () => this.setPageSize());
+    
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),
@@ -162,6 +165,25 @@ export class DynamicTablesInbuiltSearchComponent {
 
     if (changes['selectedData']) {
       this.initializeSelection();
+    }
+  }
+
+  setPageSize() {
+    const height = window.innerHeight;
+
+    let newPageSize = 10;
+
+    if (height > 1200) {
+      newPageSize = 30;
+    } else if (height > 900) {
+      newPageSize = 15;
+    }
+
+    if (this.pageSize !== newPageSize) {
+      this.pageSize = newPageSize;
+      this.pageIndex = 0;
+
+      this.pageChangeEvent(); // fetch records again
     }
   }
 

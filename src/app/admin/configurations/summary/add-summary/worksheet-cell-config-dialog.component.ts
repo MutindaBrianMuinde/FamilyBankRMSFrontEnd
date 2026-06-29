@@ -24,6 +24,7 @@ export interface WorksheetCellConfigDialogData {
     sortByTranAmount?: boolean;
     valueOptions: WorksheetCellConfigOption[];
     sectionOptions: WorksheetCellConfigOption[];
+    allowBranchBulkActions?: boolean;
 }
 
 export interface WorksheetCellConfigDialogResult {
@@ -101,6 +102,9 @@ export class WorksheetCellConfigDialogComponent {
     }
 
     get canReplicateAcrossBranches(): boolean {
+        if (!this.data.allowBranchBulkActions) {
+            return false;
+        }
         if (this.kind !== 'source' || !this.source) {
             return false;
         }
@@ -112,7 +116,8 @@ export class WorksheetCellConfigDialogComponent {
     }
 
     get canBulkAddDerivedBranches(): boolean {
-        return !this.isBulkAddingDerivedBranches
+        return !!this.data.allowBranchBulkActions
+            && !this.isBulkAddingDerivedBranches
             && this.kind === 'derived'
             && this.getDerivedBranchOptions().length > 1;
     }

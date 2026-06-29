@@ -67,6 +67,9 @@ import { ViewManualBalanceComponent } from './manual-balances/view-manual-balanc
 import { BranchMaintenanceListComponent } from './branch-maintenance/branch-maintenance-list/branch-maintenance-list.component';
 import { AddBranchMaintenanceComponent } from './branch-maintenance/add-branch-maintenance/add-branch-maintenance.component';
 import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch-maintenance/view-branch-maintenance.component';
+import { ManageReconBranchComponent } from './recon-branch-maintenance/manage-recon-branch/manage-recon-branch.component';
+import { ViewReconBranchComponent } from './recon-branch-maintenance/view-recon-branch/view-recon-branch.component';
+import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-branch-profile/recon-branch-profile.component';
 
 
 @NgModule({
@@ -112,7 +115,10 @@ import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch
 
         BranchMaintenanceListComponent,
         AddBranchMaintenanceComponent,
-        ViewBranchMaintenanceComponent
+        ViewBranchMaintenanceComponent,
+        ManageReconBranchComponent,
+        ViewReconBranchComponent,
+        ReconBranchProfileComponent
 
     ],
     imports: [

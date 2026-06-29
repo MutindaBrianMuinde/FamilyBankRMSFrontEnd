@@ -311,13 +311,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
 
   viewRollback(row: any): void {
     console.log("Rollback being sent:", row);
-    const navigationExtras: NavigationExtras = {
-      queryParams: {
-        status: row.requestStatus,
-      }
-    };
-    console.log('view', navigationExtras)
-    this.router.navigate(['/users/rollback/view', row.id], navigationExtras);
+    this.router.navigate(['/users/rollback/view', row.id]);
   }
 
   addRollback(): void {

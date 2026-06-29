@@ -214,6 +214,12 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     });
   }
 
+  checkModulesOnClick() {
+    if (this.modules.length === 0 && !this.loadingModules) {
+      this.notificationService.alertError('No modules found');
+    }
+  }
+
   onModuleChange(moduleId: number): void {
     this.selectedModule = this.modules.find(m => m.id === moduleId) || null;
 

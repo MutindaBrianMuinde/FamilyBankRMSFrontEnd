@@ -244,6 +244,12 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
       });
   }
 
+  checkGlAccountsOnClick() {
+    if (this.glAccounts.length === 0) {
+      this.snackbar.alertError('No GL accounts found for this module type');
+    }
+  }
+
   // loadExceptions(): void {
   //   this.isLoading = true;
 

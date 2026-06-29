@@ -1,10 +1,20 @@
 <div class="import-dialog">
   <div class="dialog-header">
-    <h3>Import Module Type</h3>
+    <h3>{{ title }}</h3>
     <button type="button" class="close-btn" (click)="close()">×</button>
   </div>
 
-  <p class="hint">Drop the module JSON file here or choose one from your device.</p>
+  <p class="hint">{{ hint }}</p>
+
+  <div *ngIf="isGlImport" class="module-picker">
+    <label for="import-module-type">Target Module</label>
+    <select id="import-module-type" [(ngModel)]="selectedModuleTypeId">
+      <option [ngValue]="null">Select module type...</option>
+      <option *ngFor="let module of moduleTypes" [ngValue]="module.id">
+        {{ module.name || $any(module).moduleName }}
+      </option>
+    </select>
+  </div>
 
 <div
     class="dropzone"
@@ -15,7 +25,7 @@
   >
     <ng-container *ngIf="!fileName; else selectedFileTpl">
       <div class="upload-icon" aria-hidden="true">↑</div>
-      <p>Drop the module JSON file</p>
+      <p>{{ isGlImport ? 'Drop the GL JSON file' : 'Drop the module JSON file' }}</p>
       <button type="button" class="choose-btn" (click)="chooseFile(fileInput)">Choose File</button>
     </ng-container>
     <ng-template #selectedFileTpl>
@@ -31,6 +41,6 @@
 
   <div class="actions">
     <button type="button" class="secondary" (click)="close()">Cancel</button>
-    <button type="button" class="primary" [disabled]="!parsedPayload" (click)="importFile()">Import</button>
+    <button type="button" class="primary" [disabled]="!parsedPayload || (isGlImport && !selectedModuleTypeId)" (click)="importFile()">Import</button>
   </div>
 </div>

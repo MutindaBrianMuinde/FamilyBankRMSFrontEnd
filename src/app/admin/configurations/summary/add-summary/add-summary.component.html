@@ -1,5 +1,5 @@
-<section class="min-h-screen bg-gray-100 pt-23 pl-0 lg:pl-64 transition-all">
-    <div class="max-w-9xl mx-auto px-6">
+<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col ">
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
 
         <!-- Page Header -->
         <div class="mb-6 flex items-start justify-between">
@@ -61,6 +61,15 @@
                                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                 <mat-option value="GENERAL">General</mat-option>
                                 <mat-option value="PER_GL">Per GL </mat-option>
+                            </mat-select>
+                        </div>
+                        <div *ngIf="showBranchModeSelector">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Branch Mode *</label>
+                            <mat-select formControlName="branchMode" placeholder="Select Branch Mode"
+                                [disabled]="mode === 'view'"
+                                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                <mat-option value="ACCUMULATED">Accumulated</mat-option>
+                                <mat-option value="PER_BRANCH">Per Branch</mat-option>
                             </mat-select>
                         </div>
                         <div *ngIf="showSummaryScopeSelector && step1Form.get('summaryScope')?.value === 'PER_GL'">
@@ -292,8 +301,10 @@
                                                 <mat-option value="FILE">File</mat-option>
                                             </ng-container>
                                             <ng-template #standardSourceOptions>
-                                                <mat-option value="SOURCE">Primary Source</mat-option>
-                                                <mat-option value="DESTINATION">Secondary Source (Destination)</mat-option>
+                                                <mat-option value="SOURCE">Source</mat-option>
+                                                <mat-option value="DESTINATION">Destination</mat-option>
+                                                <mat-option value="SWEEPING_SUMMARY">Sweeping Summary</mat-option>
+                                                <mat-option value="REVENUE_COLLECTION">Revenue Collection</mat-option>
                                             </ng-template>
                                         </mat-select>
                                     </div>
@@ -413,10 +424,17 @@
                     <div *ngIf="includeStatuses" class="animate-in fade-in slide-in-from-top-2 duration-300">
                         <div *ngIf="mode !== 'view'" class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
                             <div class="mb-3">
-                                <p class="text-sm font-semibold text-gray-900">Summary Display Columns</p>
-                                <p class="text-xs text-gray-500 mt-1">Choose the columns to display in the summary</p>
+                                <p class="text-sm font-semibold text-gray-900">
+                                    {{ statusForm.get('splitCreditsDebits')?.value ? 'Split Section Columns' : 'Section Display Columns' }}
+                                </p>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    {{ statusForm.get('splitCreditsDebits')?.value
+                                        ? 'Choose separate columns for the credit and debit sections. Both panels are shown side by side to save space.'
+                                        : 'Choose the columns for the status section currently being added or edited.' }}
+                                </p>
                             </div>
 
+                            <div *ngIf="!statusForm.get('splitCreditsDebits')?.value">
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
@@ -450,7 +468,7 @@
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                     </ng-template>
                                     <p *ngIf="summaryDisplayColumnType === 'template'" class="mt-1 text-[11px] text-gray-500">
-                                        Use placeholders like <code>&#123;&#123;tranParticular&#125;&#125;</code>, <code>&#123;&#123;tranAmount&#125;&#125;</code>, <code>&#123;&#123;rrn&#125;&#125;</code>, <code>&#123;&#123;reconDate&#125;&#125;</code>.
+                                        Use placeholders like <code>&#123;&#123;tranParticular&#125;&#125;</code>, <code>&#123;&#123;tranAmount&#125;&#125;</code>, <code>&#123;&#123;rrn&#125;&#125;</code>, <code>&#123;&#123;reconDate&#125;&#125;</code>, or <code>BRIDGE&#123;&#123;phoneNumber&#125;&#125;</code> to pull a field from the matching bridge record by RRN.
                                     </p>
                                 </div>
                                 <div>
@@ -462,7 +480,7 @@
                                 <div class="flex items-end">
                                     <button type="button" (click)="addSummaryDisplayColumn()"
                                         class="h-10 px-4 bg-white border border-blue-300 !text-blue-700 rounded-md font-medium hover:bg-blue-50">
-                                        Add Column To Preview
+                                        {{ editingSummaryDisplayColumnIndex !== null ? 'Update Column' : 'Add Column To Section' }}
                                     </button>
                                 </div>
                             </div>
@@ -470,30 +488,196 @@
                             <div class="mt-4" *ngIf="summaryDisplayColumns.length > 0">
                                 <div class="flex flex-wrap gap-2"
                                      cdkDropList
-                                     cdkDropListOrientation="horizontal"
+                                     cdkDropListOrientation="mixed"
                                      [cdkDropListData]="summaryDisplayColumns"
                                      (cdkDropListDropped)="onSummaryDisplayColumnsDrop($event)">
                                 <div *ngFor="let column of summaryDisplayColumns; let i = index"
                                     cdkDrag
+                                    (click)="startEditingSummaryDisplayColumn(i)"
+                                    [class.ring-2]="editingSummaryDisplayColumnIndex === i"
+                                    [class.ring-cyan-300]="editingSummaryDisplayColumnIndex === i"
                                     class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                     <span class="font-medium text-gray-900">{{ column.label }}</span>
                                     <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                    <button type="button" (click)="moveSummaryDisplayColumnUp(i)"
+                                    <button type="button" (click)="moveSummaryDisplayColumnUp(i); $event.stopPropagation()"
                                         [disabled]="i === 0"
                                         class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
                                         title="Move left">
                                         ↑
                                     </button>
-                                    <button type="button" (click)="moveSummaryDisplayColumnDown(i)"
+                                    <button type="button" (click)="moveSummaryDisplayColumnDown(i); $event.stopPropagation()"
                                         [disabled]="i === summaryDisplayColumns.length - 1"
                                         class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
                                         title="Move right">
                                         ↓
                                     </button>
-                                    <button type="button" (click)="removeSummaryDisplayColumn(i)"
+                                    <button type="button" (click)="removeSummaryDisplayColumn(i); $event.stopPropagation()"
                                         class="text-red-500 hover:text-red-700">
                                         ×
                                         </button>
+                                    </div>
+                                </div>
+                                <p class="mt-2 text-[11px] text-gray-500">
+                                    These columns are saved on the individual status section when you click
+                                    <span class="font-semibold">{{ isEditingStatus ? 'Update Status' : 'Add Status' }}</span>.
+                                </p>
+                            </div>
+                            </div>
+
+                            <div *ngIf="statusForm.get('splitCreditsDebits')?.value" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                                <div class="rounded-lg border border-emerald-200 bg-white p-4">
+                                    <div class="mb-3">
+                                        <p class="text-sm font-semibold text-emerald-800">Credit Columns</p>
+                                        <p class="text-[11px] text-gray-500 mt-1">These columns will be used for the credit section.</p>
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
+                                            <mat-select [(ngModel)]="creditDisplayColumnEditor.type" [ngModelOptions]="{standalone: true}"
+                                                (selectionChange)="onSplitSummaryDisplayColumnTypeChange('credit', $event.value)"
+                                                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                                <mat-option value="field">Transaction Field</mat-option>
+                                                <mat-option value="template">Custom Combined Column</mat-option>
+                                            </mat-select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field *</label>
+                                            <div class="relative flex items-center" *ngIf="creditDisplayColumnEditor.type === 'field'; else creditCustomTemplateField">
+                                                <input type="text" [ngModelOptions]="{standalone: true}" [(ngModel)]="creditDisplayColumnEditor.search"
+                                                    [matAutocomplete]="creditDisplayAuto" placeholder="Select Transaction Field..."
+                                                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                                                <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                                                    class="w-3 h-3 absolute right-3 pointer-events-none" />
+                                                <mat-autocomplete #creditDisplayAuto="matAutocomplete"
+                                                    [displayWith]="displaySummaryDisplayColumn.bind(this)"
+                                                    (optionSelected)="onSplitSummaryDisplayColumnSelected('credit', $event.option.value)"
+                                                    [panelWidth]="'350px'">
+                                                    <mat-option *ngFor="let option of filterSplitSummaryDisplayColumnOptions('credit')" [value]="option">
+                                                        {{ option.label }} ({{ option.field }})
+                                                    </mat-option>
+                                                </mat-autocomplete>
+                                            </div>
+                                            <ng-template #creditCustomTemplateField>
+                                                <input [(ngModel)]="creditDisplayColumnEditor.template" [ngModelOptions]="{standalone: true}" type="text"
+                                                    [placeholder]="'Example: CR {{tranParticular}} {{tranAmount}}'"
+                                                    class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                            </ng-template>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Header Label *</label>
+                                            <input [(ngModel)]="creditDisplayColumnEditor.label" [ngModelOptions]="{standalone: true}" type="text"
+                                                placeholder="Enter Credit Header"
+                                                class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        </div>
+                                        <div class="flex items-end">
+                                            <button type="button" (click)="addSplitSummaryDisplayColumn('credit')"
+                                                class="h-10 px-4 bg-white border border-emerald-300 !text-emerald-700 rounded-md font-medium hover:bg-emerald-50">
+                                                {{ editingSplitSummaryDisplayColumnIndex.credit !== null ? 'Update Credit Column' : 'Add Credit Column' }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4" *ngIf="creditSummaryDisplayColumns.length > 0">
+                                        <div class="flex flex-wrap gap-2"
+                                             cdkDropList
+                                             cdkDropListOrientation="mixed"
+                                             [cdkDropListData]="creditSummaryDisplayColumns"
+                                             (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('credit', $event)">
+                                            <div *ngFor="let column of creditSummaryDisplayColumns; let i = index"
+                                                cdkDrag
+                                                (click)="startEditingSplitSummaryDisplayColumn('credit', i)"
+                                                [class.ring-2]="editingSplitSummaryDisplayColumnIndex.credit === i"
+                                                [class.ring-emerald-300]="editingSplitSummaryDisplayColumnIndex.credit === i"
+                                                class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
+                                                <span class="font-medium text-gray-900">{{ column.label }}</span>
+                                                <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('credit', i); $event.stopPropagation()"
+                                                    [disabled]="i === 0"
+                                                    class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↑</button>
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('credit', i); $event.stopPropagation()"
+                                                    [disabled]="i === creditSummaryDisplayColumns.length - 1"
+                                                    class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↓</button>
+                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('credit', i); $event.stopPropagation()"
+                                                    class="text-red-500 hover:text-red-700">×</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-lg border border-amber-200 bg-white p-4">
+                                    <div class="mb-3">
+                                        <p class="text-sm font-semibold text-amber-800">Debit Columns</p>
+                                        <p class="text-[11px] text-gray-500 mt-1">These columns will be used for the debit section.</p>
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
+                                            <mat-select [(ngModel)]="debitDisplayColumnEditor.type" [ngModelOptions]="{standalone: true}"
+                                                (selectionChange)="onSplitSummaryDisplayColumnTypeChange('debit', $event.value)"
+                                                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                                <mat-option value="field">Transaction Field</mat-option>
+                                                <mat-option value="template">Custom Combined Column</mat-option>
+                                            </mat-select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field *</label>
+                                            <div class="relative flex items-center" *ngIf="debitDisplayColumnEditor.type === 'field'; else debitCustomTemplateField">
+                                                <input type="text" [ngModelOptions]="{standalone: true}" [(ngModel)]="debitDisplayColumnEditor.search"
+                                                    [matAutocomplete]="debitDisplayAuto" placeholder="Select Transaction Field..."
+                                                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                                                <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                                                    class="w-3 h-3 absolute right-3 pointer-events-none" />
+                                                <mat-autocomplete #debitDisplayAuto="matAutocomplete"
+                                                    [displayWith]="displaySummaryDisplayColumn.bind(this)"
+                                                    (optionSelected)="onSplitSummaryDisplayColumnSelected('debit', $event.option.value)"
+                                                    [panelWidth]="'350px'">
+                                                    <mat-option *ngFor="let option of filterSplitSummaryDisplayColumnOptions('debit')" [value]="option">
+                                                        {{ option.label }} ({{ option.field }})
+                                                    </mat-option>
+                                                </mat-autocomplete>
+                                            </div>
+                                            <ng-template #debitCustomTemplateField>
+                                                <input [(ngModel)]="debitDisplayColumnEditor.template" [ngModelOptions]="{standalone: true}" type="text"
+                                                    [placeholder]="'Example: DR {{tranParticular}} {{tranAmount}}'"
+                                                    class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                            </ng-template>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Header Label *</label>
+                                            <input [(ngModel)]="debitDisplayColumnEditor.label" [ngModelOptions]="{standalone: true}" type="text"
+                                                placeholder="Enter Debit Header"
+                                                class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        </div>
+                                        <div class="flex items-end">
+                                            <button type="button" (click)="addSplitSummaryDisplayColumn('debit')"
+                                                class="h-10 px-4 bg-white border border-amber-300 !text-amber-700 rounded-md font-medium hover:bg-amber-50">
+                                                {{ editingSplitSummaryDisplayColumnIndex.debit !== null ? 'Update Debit Column' : 'Add Debit Column' }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4" *ngIf="debitSummaryDisplayColumns.length > 0">
+                                        <div class="flex flex-wrap gap-2"
+                                             cdkDropList
+                                             cdkDropListOrientation="mixed"
+                                             [cdkDropListData]="debitSummaryDisplayColumns"
+                                             (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('debit', $event)">
+                                            <div *ngFor="let column of debitSummaryDisplayColumns; let i = index"
+                                                cdkDrag
+                                                (click)="startEditingSplitSummaryDisplayColumn('debit', i)"
+                                                [class.ring-2]="editingSplitSummaryDisplayColumnIndex.debit === i"
+                                                [class.ring-amber-300]="editingSplitSummaryDisplayColumnIndex.debit === i"
+                                                class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
+                                                <span class="font-medium text-gray-900">{{ column.label }}</span>
+                                                <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('debit', i); $event.stopPropagation()"
+                                                    [disabled]="i === 0"
+                                                    class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↑</button>
+                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('debit', i); $event.stopPropagation()"
+                                                    [disabled]="i === debitSummaryDisplayColumns.length - 1"
+                                                    class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↓</button>
+                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('debit', i); $event.stopPropagation()"
+                                                    class="text-red-500 hover:text-red-700">×</button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -699,7 +883,7 @@
                                                     class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 hover:bg-amber-100">
                                                     {{ worksheetSelectionMode === 'clear' ? 'Cancel Multi Select' : 'Multi Select Clear' }}
                                                 </button>
-                                                <button *ngIf="isSelectedBranchModule()" type="button" (click)="toggleWorksheetBranchSplitMode()"
+                                                <button *ngIf="isSelectedBranchModule() && !isPerBranchSummaryMode()" type="button" (click)="toggleWorksheetBranchSplitMode()"
                                                     class="rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-xs font-medium text-fuchsia-700 hover:bg-fuchsia-100">
                                                     {{ worksheetSelectionMode === 'branchSplit' ? 'Cancel Split Select' : 'Multi Select Split' }}
                                                 </button>
@@ -761,7 +945,7 @@
                                                 </button>
                                             </div>
 
-                                            <div *ngIf="mode !== 'view'" class="flex items-center gap-3 flex-wrap" >
+                                            <div *ngIf="mode !== 'view'" class="flex items-center gap-3 flex-wrap" hidden>
                                                 <label class="text-xs font-medium text-gray-600">Sheet Name</label>
                                                 <input
                                                     #sheetNameInput

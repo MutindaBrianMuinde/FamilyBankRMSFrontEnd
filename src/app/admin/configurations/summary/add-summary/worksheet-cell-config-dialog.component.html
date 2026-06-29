@@ -77,6 +77,7 @@
             <div class="flex items-center justify-between gap-3">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Derived Value Builder</label>
                 <button
+                    *ngIf="data.allowBranchBulkActions"
                     type="button"
                     (click)="onBulkAddDerivedBranches()"
                     [disabled]="!canBulkAddDerivedBranches"
@@ -120,7 +121,7 @@
                 class="h-9 px-3 text-xs border border-blue-200 text-blue-600 rounded-md hover:bg-blue-50">
                 + Add Value
             </button>
-            <p class="text-[11px] text-gray-500">Pick one branch value first, then use `Add All Branches` to pull in the rest automatically.</p>
+            <p *ngIf="data.allowBranchBulkActions" class="text-[11px] text-gray-500">Pick one branch value first, then use `Add All Branches` to pull in the rest automatically.</p>
         </div>
 
         <div>
