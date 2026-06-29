@@ -997,6 +997,104 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   referencePipeline: ReferencePipeline;
 
+  // ─── File-Level Value Bindings ────────────────────────────────────────────
+  fileValueBindings: FileValueBindingRequest[] = [];
+  fileValueBindingsExpanded = true;
+
+  readonly FILE_VALUE_TARGET_FIELDS = [
+    // Recommended generic string overflow fields
+    { group: 'Recommended (Generic)', fields: [
+      { value: 'columnF',  label: 'columnF — Generic text A' },
+      { value: 'columnG',  label: 'columnG — Generic text B' },
+      { value: 'columnH',  label: 'columnH — Generic text C' },
+      { value: 'columnI',  label: 'columnI — Generic text D' },
+      { value: 'columnJ',  label: 'columnJ — Generic text E' },
+      { value: 'columnK',  label: 'columnK — Generic text F' },
+      { value: 'columnL',  label: 'columnL — Generic text G' },
+      { value: 'columnM',  label: 'columnM — Generic text H' },
+      { value: 'columnN',  label: 'columnN — Generic text I' },
+      { value: 'columnW',  label: 'columnW — Generic text J' },
+      { value: 'columnX',  label: 'columnX — Generic text K' },
+      { value: 'columnY',  label: 'columnY — Generic text L' },
+      { value: 'columnZ',  label: 'columnZ — Generic text M' },
+    ]},
+    { group: 'Transaction Fields', fields: [
+      { value: 'refNum',             label: 'refNum — Reference number' },
+      { value: 'tranId',             label: 'tranId — Transaction ID' },
+      { value: 'tranRemarks',        label: 'tranRemarks — Remarks / Narrative' },
+      { value: 'tranParticular',     label: 'tranParticular — Particulars' },
+      { value: 'channel',            label: 'channel — Channel (ATM, Mobile…)' },
+      { value: 'invoiceId',          label: 'invoiceId — Invoice ID' },
+      { value: 'consumerId',         label: 'consumerId — Consumer ID' },
+      { value: 'tranEventCode',      label: 'tranEventCode — Event Code' },
+      { value: 'paymentTrackingId',  label: 'paymentTrackingId — Payment Tracking' },
+      { value: 'serialNumber',       label: 'serialNumber — Serial Number' },
+      { value: 'fileType',           label: 'fileType — File Type tag' },
+      { value: 'tranStatus',         label: 'tranStatus — Transaction Status' },
+      { value: 'senderAccount',      label: 'senderAccount — Sender Account' },
+      { value: 'receiverAccount',    label: 'receiverAccount — Receiver Account' },
+    ]},
+    { group: 'Account / Identity Fields', fields: [
+      { value: 'glAccount',          label: 'glAccount — GL Account' },
+      { value: 'accountNumber',      label: 'accountNumber — Account Number' },
+      { value: 'customerAccount',    label: 'customerAccount — Customer Account' },
+      { value: 'statementAccount',   label: 'statementAccount — Statement Account' },
+      { value: 'branchCode',         label: 'branchCode — Branch Code' },
+      { value: 'solId',              label: 'solId — SOL ID' },
+      { value: 'agentCode',          label: 'agentCode — Agent Code' },
+      { value: 'phoneNumber',        label: 'phoneNumber — Phone Number' },
+      { value: 'cardNumber',         label: 'cardNumber — Card Number' },
+    ]},
+    { group: 'Numeric / Amount Fields', fields: [
+      { value: 'runningBal',         label: 'runningBal — Running Balance' },
+      { value: 'columnA',            label: 'columnA — Generic number A' },
+      { value: 'columnB',            label: 'columnB — Generic number B' },
+      { value: 'columnC',            label: 'columnC — Generic number C' },
+      { value: 'columnD',            label: 'columnD — Generic number D' },
+      { value: 'columnE',            label: 'columnE — Generic number E' },
+    ]},
+  ];
+
+  addFileValueBinding(): void {
+    const mode = this.basicConfig.parsingMethod === 'fixed_width' ? 'position' : 'column';
+    this.fileValueBindings = [
+      ...this.fileValueBindings,
+      {
+        id: null,
+        targetField: 'columnF',
+        sourceRow: 0,
+        sourceColIndex: mode === 'column' ? 0 : null,
+        sourceStartPosition: mode === 'position' ? 0 : null,
+        sourceEndPosition: mode === 'position' ? 10 : null,
+        regexPattern: null,
+        regexGroup: 0,
+        description: '',
+        enabled: true,
+        _extractionMode: mode,
+      },
+    ];
+    this.triggerAutosave();
+  }
+
+  removeFileValueBinding(index: number): void {
+    this.fileValueBindings = this.fileValueBindings.filter((_, i) => i !== index);
+    this.triggerAutosave();
+  }
+
+  onBindingModeChange(binding: FileValueBindingRequest): void {
+    if (binding._extractionMode === 'column') {
+      binding.sourceStartPosition = null;
+      binding.sourceEndPosition = null;
+      if (binding.sourceColIndex === null) binding.sourceColIndex = 0;
+    } else {
+      binding.sourceColIndex = null;
+      if (binding.sourceStartPosition === null) binding.sourceStartPosition = 0;
+      if (binding.sourceEndPosition === null) binding.sourceEndPosition = 10;
+    }
+    this.triggerAutosave();
+  }
+  // ─────────────────────────────────────────────────────────────────────────
+
   newRule: Partial<Rule> = {
     type: "DIRECT",
     name: "",
@@ -3982,6 +4080,25 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.initializeColumnMappings();
         }
 
+        // Load file value bindings
+        if (fileTypeObj?.fileValueBindings && Array.isArray(fileTypeObj.fileValueBindings)) {
+          this.fileValueBindings = fileTypeObj.fileValueBindings.map((b: any) => ({
+            id: b.id ?? null,
+            targetField: b.targetField ?? 'columnF',
+            sourceRow: b.sourceRow ?? 0,
+            sourceColIndex: b.sourceColIndex ?? null,
+            sourceStartPosition: b.sourceStartPosition ?? null,
+            sourceEndPosition: b.sourceEndPosition ?? null,
+            regexPattern: b.regexPattern ?? null,
+            regexGroup: b.regexGroup ?? 0,
+            description: b.description ?? '',
+            enabled: b.enabled ?? true,
+            _extractionMode: (b.sourceColIndex !== null && b.sourceColIndex !== undefined) ? 'column' : 'position',
+          }));
+        } else {
+          this.fileValueBindings = [];
+        }
+
         this.loading = false;
         this.renderPreview();
 
@@ -4763,6 +4880,20 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       columns: columnsData,
       referencePipeline: rrnPipeline,
       balanceConfig: balanceConfiguration,
+      fileValueBindings: (this.fileValueBindings || [])
+        .filter((b) => b.enabled !== false)
+        .map((b) => ({
+          id: b.id ?? null,
+          targetField: b.targetField,
+          sourceRow: b.sourceRow,
+          sourceColIndex: b._extractionMode === 'column' ? b.sourceColIndex : null,
+          sourceStartPosition: b._extractionMode === 'position' ? b.sourceStartPosition : null,
+          sourceEndPosition: b._extractionMode === 'position' ? b.sourceEndPosition : null,
+          regexPattern: b.regexPattern || null,
+          regexGroup: b.regexGroup ?? 0,
+          description: b.description || null,
+          enabled: b.enabled,
+        })),
     };
 
     console.log("buildConfigData - Request body being sent:", {
@@ -6403,6 +6534,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         pipeline: this.pipeline,
         referencePipeline: this.referencePipeline,
         previewConfig: this.previewConfig,
+        fileValueBindings: this.fileValueBindings,
         timestamp: new Date().toISOString(),
       };
 
@@ -6533,6 +6665,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (draft.previewConfig) {
         this.previewConfig = { ...this.previewConfig, ...draft.previewConfig };
       }
+      if (draft.fileValueBindings && Array.isArray(draft.fileValueBindings)) {
+        this.fileValueBindings = draft.fileValueBindings;
+      }
 
       this.snackBar.showNotification(
         "Draft configuration restored",
@@ -6650,6 +6785,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       this.pipeline = [];
       this.referencePipeline = undefined;
+      this.fileValueBindings = [];
 
       // Reinitialize column mappings with defaults
       this.initializeColumnMappings();
@@ -6955,6 +7091,21 @@ interface PostTransform {
 }
 
 // PreviewResult interface removed - RRN is now embedded in row data from backend
+
+interface FileValueBindingRequest {
+  id: number | null;
+  targetField: string;
+  sourceRow: number;
+  sourceColIndex: number | null;
+  sourceStartPosition: number | null;
+  sourceEndPosition: number | null;
+  regexPattern: string | null;
+  regexGroup: number | null;
+  description: string | null;
+  enabled: boolean;
+  // UI-only: extraction mode toggle
+  _extractionMode: 'column' | 'position';
+}
 
 interface Alert {
   id: number;
