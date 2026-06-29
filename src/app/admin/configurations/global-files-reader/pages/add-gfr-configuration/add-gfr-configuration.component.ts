@@ -1068,7 +1068,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         sourceEndPosition: mode === 'position' ? 10 : null,
         regexPattern: null,
         regexGroup: 0,
-        description: '',
+        header: '',
         enabled: true,
         _extractionMode: mode,
       },
@@ -1618,6 +1618,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   getMappedColumnsCount(): number {
     return this.getMappedColumns().length;
+  }
+
+  /** Returns the set of colNames that are actively mapped in column mappings. Used to
+   *  warn when a file-value binding targets the same field, which would overwrite it. */
+  get mappedColumnNames(): Set<string> {
+    return new Set(this.getMappedColumns().map((c) => c.colName).filter(Boolean));
+  }
+
+  /** Returns true if the given targetField is already used by another binding (index != selfIndex). */
+  isBindingTargetDuplicate(targetField: string, selfIndex: number): boolean {
+    return this.fileValueBindings.some(
+      (b, i) => i !== selfIndex && b.targetField === targetField,
+    );
   }
 
   runPreview() {
@@ -4082,19 +4095,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         // Load file value bindings
         if (fileTypeObj?.fileValueBindings && Array.isArray(fileTypeObj.fileValueBindings)) {
-          this.fileValueBindings = fileTypeObj.fileValueBindings.map((b: any) => ({
-            id: b.id ?? null,
-            targetField: b.targetField ?? 'columnF',
-            sourceRow: b.sourceRow ?? 0,
-            sourceColIndex: b.sourceColIndex ?? null,
-            sourceStartPosition: b.sourceStartPosition ?? null,
-            sourceEndPosition: b.sourceEndPosition ?? null,
-            regexPattern: b.regexPattern ?? null,
-            regexGroup: b.regexGroup ?? 0,
-            description: b.description ?? '',
-            enabled: b.enabled ?? true,
-            _extractionMode: (b.sourceColIndex !== null && b.sourceColIndex !== undefined) ? 'column' : 'position',
-          }));
+          this.fileValueBindings = fileTypeObj.fileValueBindings.map((b: any) => {
+            // Derive a fallback header from the targetField label if header is null/empty
+            const derivedHeader = (() => {
+              if (b.header || b.description) return b.header ?? b.description;
+              for (const group of this.FILE_VALUE_TARGET_FIELDS) {
+                const match = group.fields.find((f: any) => f.value === b.targetField);
+                if (match) return match.label.split(' — ')[1] ?? match.label;
+              }
+              return b.targetField ?? '';
+            })();
+            return {
+              id: b.id ?? null,
+              targetField: b.targetField ?? 'columnF',
+              sourceRow: b.sourceRow ?? 0,
+              sourceColIndex: b.sourceColIndex ?? null,
+              sourceStartPosition: b.sourceStartPosition ?? null,
+              sourceEndPosition: b.sourceEndPosition ?? null,
+              regexPattern: b.regexPattern ?? null,
+              regexGroup: b.regexGroup ?? 0,
+              header: derivedHeader,
+              enabled: b.enabled ?? true,
+              _extractionMode: (b.sourceColIndex !== null && b.sourceColIndex !== undefined) ? 'column' : 'position',
+            };
+          });
         } else {
           this.fileValueBindings = [];
         }
@@ -4891,7 +4915,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           sourceEndPosition: b._extractionMode === 'position' ? b.sourceEndPosition : null,
           regexPattern: b.regexPattern || null,
           regexGroup: b.regexGroup ?? 0,
-          description: b.description || null,
+          header: b.header != null && b.header !== '' ? b.header : null,
           enabled: b.enabled,
         })),
     };
@@ -7101,7 +7125,7 @@ interface FileValueBindingRequest {
   sourceEndPosition: number | null;
   regexPattern: string | null;
   regexGroup: number | null;
-  description: string | null;
+  header: string | null;
   enabled: boolean;
   // UI-only: extraction mode toggle
   _extractionMode: 'column' | 'position';
