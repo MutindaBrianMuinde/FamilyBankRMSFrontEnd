@@ -54,6 +54,7 @@ interface Session {
 interface ModuleType {
   id: number;
   name: string;
+  reconType?: string;
   currency: string;
   statementAccountNumber: string | null;
   glNumberMatchWithStatementAccount: boolean;
@@ -63,6 +64,12 @@ interface ModuleType {
   hasSessions: boolean;
   sessions: Session[];
 
+}
+
+interface BranchOption {
+  id: number;
+  name: string;
+  branchCode: string;
 }
 
 interface InitReconPayload {
@@ -106,7 +113,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
     reconType: new FormControl("", Validators.required),
-    sessionId: new FormControl("")
+    sessionId: new FormControl(""),
+    branchCode: new FormControl("")
   });
 
   isLoading: boolean = true;
@@ -269,6 +277,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleStatuses: any[] = []
   columnReference: Record<string, string[]> = {};
   selectedSource: string | null = null;
+  branches: BranchOption[] = [];
+  filteredBranches: BranchOption[] = [];
+  loadingBranches = false;
+  selectedBranchCode: string | null = null;
+  branchSearchControl = new FormControl<BranchOption | string | null>(null);
+  private readonly allBranchesOption: BranchOption = { id: 0, name: 'All Branches', branchCode: '' };
 
   checkedExists: boolean = false;
   checkExistsDate: string;
@@ -315,7 +329,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
       reconType: new FormControl("", Validators.required),
-      sessionId: new FormControl("") // optional by default
+      sessionId: new FormControl(""), // optional by default
+      branchCode: new FormControl("")
     });
 
     this.getModules();
@@ -394,7 +409,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this.pendingViewState.reconDate;
     this.currentSelectedDate = this.pendingViewState.reconDate;
     this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
-    this.selectedReconType = this.pendingViewState.reconType || '';
+    this.selectedReconType = this.normalizeReconTypeValue(this.pendingViewState.reconType);
 
     const resolvedSessionId = this.pendingViewState.sessionId || matchingModule.sessions[0]?.id;
     if (resolvedSessionId) {
@@ -402,11 +417,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     this.dateForm.patchValue({
-      reconType: this.pendingViewState.reconType || '',
+      reconType: this.selectedReconType,
       reconDate: this.pendingViewState.reconDate,
       moduleTypeId: matchingModule.id,
       sessionId: this.pendingViewState.sessionId || (matchingModule.sessions[0]?.id ?? null)
     }, { emitEvent: false });
+
+    if (this.isBranchReconType(this.selectedReconType)) {
+      this.loadBranchesForModule(matchingModule.id);
+    }
 
     this.runPostReconLoad();
   }
@@ -451,6 +470,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
+  private appendBranchCodeParam(params: HttpParams): HttpParams {
+    if (this.selectedBranchCode) {
+      return params.set('branchCode', this.selectedBranchCode);
+    }
+    return params;
+  }
+
+  get shouldShowBranchFilter(): boolean {
+    return this.isBranchReconType(this.selectedReconType)
+      && !!this.selectedModuleTypeId
+      && (this.checkedExists || this.isViewOnlyMode);
+  }
+
+  private isBranchFilterApplied(): boolean {
+    return this.shouldShowBranchFilter && !!this.selectedBranchCode;
+  }
+
   appendglMaintenanceId(params: HttpParams): HttpParams {
     if (this.isGlReconView) {
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
@@ -461,6 +497,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
     return entry ? entry[0] : null;
+  }
+
+  private normalizeReconTypeValue(value: string | null | undefined): string {
+    if (!value) {
+      return '';
+    }
+
+    const normalized = value.trim().toLowerCase();
+    const matched = Object.values(ReconType).find(reconType => reconType.toLowerCase() === normalized);
+    return matched ?? value;
+  }
+
+  private isBranchReconType(value: string | null | undefined): boolean {
+    return this.normalizeReconTypeValue(value) === ReconType.BRANCH;
   }
 
   async onTabChange(tab: string) {
@@ -592,13 +642,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onReconTypeChange(value: string): void {
-    this.selectedReconType = value;
+    this.selectedReconType = this.normalizeReconTypeValue(value);
 
     // Reset dependent fields so stale module/session data is cleared
-    this.dateForm.patchValue({ moduleTypeId: '', sessionId: '' }, { emitEvent: false });
+    this.dateForm.patchValue({ moduleTypeId: '', sessionId: '', branchCode: '' }, { emitEvent: false });
     this.selectedModuleType = null;
     this.selectedModuleTypeId = null;
     this.selectedSessionId = 0;
+    this.selectedBranchCode = null;
+    this.branches = [];
+    this.filteredBranches = [this.allBranchesOption];
+    this.branchSearchControl.setValue(this.allBranchesOption, { emitEvent: false });
     this.sessions = [];
     this.moduleTypes = [];
     this.resetUIForNewSelection();
@@ -607,7 +661,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
 
     // Reload modules filtered by this recon type
-    const enumKey = this.getReconTypeEnumKey(value);
+    const enumKey = this.getReconTypeEnumKey(this.selectedReconType);
     this.getModules(enumKey);
   }
 
@@ -811,6 +865,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.checkedExists = false;
       }
 
+      if (this.checkedExists && this.isBranchReconType(this.selectedReconType) && this.selectedModuleTypeId && this.branches.length === 0) {
+        this.loadBranchesForModule(this.selectedModuleTypeId);
+      }
+
     } catch (error) {
       this.checkedExists = false;
 
@@ -831,7 +889,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     try {
       const res = await firstValueFrom(
-        this.reconService.getTransactionAnalytics(params)
+        (this.isBranchFilterApplied()
+          ? this.reconService.getBranchTransactionAnalytics(this.appendBranchCodeParam(params))
+          : this.reconService.getTransactionAnalytics(params))
           .pipe(takeUntil(this.subject))
       );
 
@@ -985,7 +1045,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendglMaintenanceId(params);
     try {
       const response = await firstValueFrom(
-        this.reconService.getByStatus(params)
+        (this.isBranchFilterApplied()
+          ? this.reconService.getBranchTransactionsByStatus(this.appendBranchCodeParam(params))
+          : this.reconService.getByStatus(params))
           .pipe(takeUntil(this.subject))
       )
 
@@ -1048,7 +1110,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     try {
       const response = await firstValueFrom(
-        this.reconService.getBySource(params)
+        (this.isBranchFilterApplied()
+          ? this.reconService.getBranchTransactionsBySource(this.appendBranchCodeParam(params))
+          : this.reconService.getBySource(params))
           .pipe(takeUntil(this.subject))
       )
 
@@ -1326,6 +1390,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         .set("status", status)
       params = this.appendSessionParam(params)
       params = this.appendglMaintenanceId(params)
+      params = this.appendBranchCodeParam(params)
 
       this.reconService.generateExcelReport(params).subscribe({
         next: (res) => {
@@ -1381,6 +1446,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         .set("moduleTypeId", this.selectedModuleTypeId)
       params = this.appendSessionParam(params);
       params = this.appendglMaintenanceId(params);
+      params = this.appendBranchCodeParam(params);
 
       console.log("Parameters for Excel report generation:", params);
       this.reconService.generateSummaryExcelReport(params).subscribe({
@@ -1573,6 +1639,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     // Reset selectedSessionId when module changes
     this.selectedSessionId = 0; // or undefined
+    this.selectedBranchCode = null;
+    this.branches = [];
+    this.filteredBranches = [this.allBranchesOption];
+    this.branchSearchControl.setValue(this.allBranchesOption, { emitEvent: false });
+    this.dateForm.get('branchCode')?.setValue('', { emitEvent: false });
 
     // Reset column tracking
     this.columnsInitialized = false;
@@ -1594,8 +1665,129 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
+    if (this.isBranchReconType(this.selectedReconType) && moduleTypeId) {
+      this.loadBranchesForModule(moduleTypeId);
+    }
+
     this.resetUIForNewSelection();
     this.runPostReconLoad();
+  }
+
+  onBranchChange(branchCode: string | null): void {
+    this.selectedBranchCode = branchCode ? String(branchCode) : null;
+    const selectedBranch = this.selectedBranchCode
+      ? this.branches.find(branch => branch.branchCode === this.selectedBranchCode) ?? null
+      : this.allBranchesOption;
+    this.branchSearchControl.setValue(selectedBranch, { emitEvent: false });
+    this.currentPage = 0;
+    this.resetUIForNewSelection();
+    this.runPostReconLoad();
+  }
+
+  displayBranch(option: BranchOption | string | null): string {
+    if (!option) return '';
+    if (typeof option === 'string') return option;
+    return option.branchCode ? `${option.name} (${option.branchCode})` : option.name;
+  }
+
+  onBranchFocus(): void {
+    const currentValue = this.branchSearchControl.value;
+    this.filterBranches(typeof currentValue === 'string' ? currentValue : '');
+  }
+
+  onBranchInput(searchTerm?: string): void {
+    this.filterBranches(searchTerm || '');
+  }
+
+  onBranchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredBranches.length > 0) {
+      this.onBranchSelected(this.filteredBranches[0]);
+      event.preventDefault();
+      return;
+    }
+
+    const currentValue = this.branchSearchControl.value;
+    if (
+      typeof currentValue === 'object' &&
+      currentValue !== null &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.branchSearchControl.setValue('');
+    }
+  }
+
+  onBranchBlur(): void {
+    const currentValue = this.branchSearchControl.value;
+    if (!currentValue || typeof currentValue === 'string') {
+      const selectedBranch = this.selectedBranchCode
+        ? this.branches.find(branch => branch.branchCode === this.selectedBranchCode) ?? this.allBranchesOption
+        : this.allBranchesOption;
+      this.branchSearchControl.setValue(selectedBranch, { emitEvent: false });
+    }
+  }
+
+  onBranchSelected(branch: BranchOption | null): void {
+    const selectedBranch = branch && branch.branchCode ? branch : null;
+    this.branchSearchControl.setValue(selectedBranch ?? this.allBranchesOption, { emitEvent: false });
+    this.dateForm.get('branchCode')?.setValue(selectedBranch?.branchCode ?? '', { emitEvent: false });
+    this.onBranchChange(selectedBranch?.branchCode ?? null);
+  }
+
+  clearBranchFilter(): void {
+    this.dateForm.get('branchCode')?.setValue('', { emitEvent: false });
+    this.branchSearchControl.setValue(this.allBranchesOption, { emitEvent: false });
+    this.filterBranches('');
+    this.onBranchChange(null);
+  }
+
+  private filterBranches(searchTerm: string): void {
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const matches = this.branches.filter((branch) => {
+      if (!normalizedSearch) {
+        return true;
+      }
+      return branch.name.toLowerCase().includes(normalizedSearch)
+        || branch.branchCode.toLowerCase().includes(normalizedSearch);
+    });
+
+    this.filteredBranches = [this.allBranchesOption, ...matches];
+  }
+
+  private loadBranchesForModule(moduleTypeId: number): void {
+    this.loadingBranches = true;
+    this.reconService.getBranchesByModuleType(moduleTypeId)
+      .pipe(
+        finalize(() => this.loadingBranches = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (rows: any[]) => {
+          this.branches = (Array.isArray(rows) ? rows : [])
+            .map((branch: any) => ({
+              id: Number(branch.id),
+              name: String(branch.name || '').trim(),
+              branchCode: String(branch.branchCode || '').trim()
+            }))
+            .filter((branch: BranchOption) => !!branch.branchCode)
+            .sort((a, b) => a.name.localeCompare(b.name));
+          this.filterBranches('');
+          const selectedBranch = this.selectedBranchCode
+            ? this.branches.find(branch => branch.branchCode === this.selectedBranchCode) ?? this.allBranchesOption
+            : this.allBranchesOption;
+          this.branchSearchControl.setValue(selectedBranch, { emitEvent: false });
+        },
+        error: (error) => {
+          this.branches = [];
+          this.filteredBranches = [this.allBranchesOption];
+          this.branchSearchControl.setValue(this.allBranchesOption, { emitEvent: false });
+          const message = error?.error?.message || 'Failed to load branches';
+          this.snackbar.alertError(message);
+        }
+      });
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
@@ -1662,6 +1854,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
+              reconType: item.reconType,
               currency: item.currency,
               glMaintenances: item.glMaintenances,
               glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount,
@@ -1723,8 +1916,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendSourceParam(params);
     params = this.appendglMaintenanceId(params);
 
-    this.reconService
-      .globalSearch(params)
+    (this.isBranchFilterApplied()
+      ? this.reconService.branchGlobalSearch(this.appendBranchCodeParam(params))
+      : this.reconService.globalSearch(params))
       .subscribe({
         next: (res) => {
           this.isLoading = false;

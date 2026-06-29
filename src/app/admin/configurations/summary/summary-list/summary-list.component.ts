@@ -17,8 +17,11 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 export class SummaryListComponent implements OnInit {
     protected readonly PermissionsReference = PermissionsReference;
     summaries: SummaryConfig[] = [];
+    allSummaries: SummaryConfig[] = [];
     isLoading = true;
     moduleTypes: any[] = [];
+    moduleTypeOptions: Array<{ id: number; name: string }> = [];
+    selectedModuleTypeId: number | null = null;
 
     columns = [
         { label: "#", field: "index" },
@@ -93,6 +96,10 @@ export class SummaryListComponent implements OnInit {
 
                 // Store module types (getAllModuleTypes returns ModuleType[] directly)
                 this.moduleTypes = moduleTypes;
+                this.moduleTypeOptions = (this.moduleTypes || []).map((moduleType: any) => ({
+                    id: moduleType.id,
+                    name: moduleType.moduleName || moduleType.name || `Module ${moduleType.id}`
+                }));
 
                 // Handle EntityResponse structure: { statusCode, message, entity: [...] }
                 if (summaries && summaries.entity) {
@@ -118,9 +125,11 @@ export class SummaryListComponent implements OnInit {
                     } else if (!summary.moduleTypeName) {
                         summary.moduleTypeName = `Module ${summary.moduleTypeId}`;
                     }
-                    const scope = (summary.summaryScope || 'GENERAL').toString().toUpperCase();
-                    summary.summaryScopeLabel = scope === 'PER_GL' ? 'Per GL' : 'General';
+                    summary.summaryScopeLabel = this.formatSummaryScopeLabel(summary, moduleType);
                 });
+
+                this.allSummaries = [...this.summaries];
+                this.applyModuleFilter();
 
                 console.log('Enriched summaries:', this.summaries);
                 this.isLoading = false;
@@ -169,5 +178,35 @@ export class SummaryListComponent implements OnInit {
                 });
             }
         });
+    }
+
+    onModuleTypeFilterChange(moduleTypeId: number | null): void {
+        this.selectedModuleTypeId = moduleTypeId;
+        this.applyModuleFilter();
+    }
+
+    private formatSummaryScopeLabel(summary: SummaryConfig, moduleType: any): string {
+        const scope = (summary.summaryScope || 'GENERAL').toString().toUpperCase();
+        const branchMode = (summary.branchMode || 'ACCUMULATED').toString().toUpperCase();
+        const reconType = (moduleType?.reconType || '').toString().toUpperCase();
+        const baseScope = scope === 'PER_GL' ? 'Per GL' : 'General';
+
+        if (reconType !== 'BRANCH') {
+            return baseScope;
+        }
+
+        const branchModeLabel = branchMode === 'PER_BRANCH' ? 'Per Branch' : 'Accumulated';
+        return `${baseScope} - ${branchModeLabel}`;
+    }
+
+    private applyModuleFilter(): void {
+        if (this.selectedModuleTypeId === null) {
+            this.summaries = [...this.allSummaries];
+            return;
+        }
+
+        this.summaries = this.allSummaries.filter(
+            (summary) => Number(summary.moduleTypeId) === Number(this.selectedModuleTypeId)
+        );
     }
 }
