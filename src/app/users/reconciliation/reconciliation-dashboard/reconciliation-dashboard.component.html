@@ -57,6 +57,33 @@
         </mat-autocomplete>
       </div>
       }
+      <div *ngIf="shouldShowBranchFilter" class="relative w-[320px]">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+        <div class="relative flex items-center">
+          <input type="text" [formControl]="branchSearchControl" [matAutocomplete]="branchAuto"
+            (input)="onBranchInput($event?.target?.value)" (focus)="onBranchFocus()" (click)="onBranchFocus()"
+            (keydown)="onBranchKeydown($event)" (blur)="onBranchBlur()"
+            placeholder="Search branches..."
+            class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+          <img src="assets/images/down-arrow.png" alt="dropdown" class="w-3 h-3 absolute right-3 pointer-events-none" />
+          <button *ngIf="selectedBranchCode" (click)="clearBranchFilter(); $event.stopPropagation()"
+            class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600" aria-label="Clear branch filter"
+            type="button">
+            <mat-icon class="text-base">close</mat-icon>
+          </button>
+        </div>
+
+        <mat-autocomplete #branchAuto="matAutocomplete" [displayWith]="displayBranch"
+          (optionSelected)="onBranchSelected($event.option.value)">
+          <mat-option *ngFor="let branch of filteredBranches" [value]="branch">
+            {{ displayBranch(branch) }}
+          </mat-option>
+        </mat-autocomplete>
+
+        <div *ngIf="loadingBranches || loadingBranchCounts" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
+          {{ loadingBranches ? 'Loading branches...' : 'Loading branch counts...' }}
+        </div>
+      </div>
       <!-- Buttons -->
       <div class=" w-1/5 flex justify-end items-center gap-3">
         @if(isGlReconView){
@@ -99,10 +126,36 @@
       </div>
 
       <div class="flex items-center gap-3">
+        <div *ngIf="shouldShowBranchFilter" class="relative min-w-[260px]">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+          <div class="relative flex items-center">
+            <input type="text" [formControl]="branchSearchControl" [matAutocomplete]="branchAutoDefault"
+              (input)="onBranchInput($event?.target?.value)" (focus)="onBranchFocus()" (click)="onBranchFocus()"
+              (keydown)="onBranchKeydown($event)" (blur)="onBranchBlur()"
+              placeholder="Search branches..."
+              class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+            <img src="assets/images/down-arrow.png" alt="dropdown" class="w-3 h-3 absolute right-3 pointer-events-none" />
+            <button *ngIf="selectedBranchCode" (click)="clearBranchFilter(); $event.stopPropagation()"
+              class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600" aria-label="Clear branch filter"
+              type="button">
+              <mat-icon class="text-base">close</mat-icon>
+            </button>
+          </div>
+          <mat-autocomplete #branchAutoDefault="matAutocomplete" [displayWith]="displayBranch"
+            (optionSelected)="onBranchSelected($event.option.value)">
+            <mat-option *ngFor="let branch of filteredBranches" [value]="branch">
+              {{ displayBranch(branch) }}
+            </mat-option>
+          </mat-autocomplete>
+          <div *ngIf="loadingBranches || loadingBranchCounts" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
+            {{ loadingBranches ? 'Loading branches...' : 'Loading branch counts...' }}
+          </div>
+        </div>
+
         <!-- Refresh -->
         <button [disabled]="isLoading" (click)="runPostReconLoad()"
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
-          style="background-color: #00a5e4">
+          style="background-color: #00a5e4; margin-top: 24px;">
           <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
           {{ isLoading ? 'Loading...' : 'Refresh' }}
         </button>

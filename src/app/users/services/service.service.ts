@@ -168,8 +168,23 @@ export class ServiceService {
     return this._http.get<any>(allUrl, { params });
   }
 
+  public getBranchTransactionAnalytics(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/analytics/branch/summary`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
+  public getBranchRecordCounts(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/analytics/branch/counts`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
   public getByStatus(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  public getBranchTransactionsByStatus(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/branch/transactions`;
     return this._http.get<any>(API_URL, { params });
   }
 
@@ -200,6 +215,11 @@ export class ServiceService {
 
   public getBySource(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/by-source`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  public getBranchTransactionsBySource(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/branch/transactions/by-source`;
     return this._http.get<any>(API_URL, { params });
   }
 
@@ -246,6 +266,19 @@ export class ServiceService {
   public globalSearch(params): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/search`;
     return this._http.get<any[]>(API_URL, { params });
+  }
+
+  public branchGlobalSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/branch/transactions/search`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
+
+  public getBranchesByModuleType(moduleTypeId: number): Observable<any[]> {
+    const API_URL = `${environment.baseUrl}/api/v1/recon-branches/module-type/${moduleTypeId}`;
+    return this._http.get<any>(API_URL).pipe(
+      map((response) => response?.data || response?.content || response || []),
+      map((rows: any[]) => Array.isArray(rows) ? rows : [])
+    );
   }
 
 
