@@ -1070,6 +1070,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         regexGroup: 0,
         header: '',
         enabled: true,
+        extractionMode: 'FIXED_POSITION',
+        identifierColumn: null,
+        identifierMatchType: 'CONTAINS',
+        identifierValue: null,
+        valueExtractionType: 'SAME_CELL_AFTER_MARKER',
+        valueColumn: null,
+        scopeMode: 'GLOBAL',
         _extractionMode: mode,
       },
     ];
@@ -4116,6 +4123,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               regexGroup: b.regexGroup ?? 0,
               header: derivedHeader,
               enabled: b.enabled ?? true,
+              extractionMode: b.extractionMode ?? 'FIXED_POSITION',
+              identifierColumn: b.identifierColumn ?? null,
+              identifierMatchType: b.identifierMatchType ?? 'CONTAINS',
+              identifierValue: b.identifierValue ?? null,
+              valueExtractionType: b.valueExtractionType ?? 'SAME_CELL_AFTER_MARKER',
+              valueColumn: b.valueColumn ?? null,
+              scopeMode: b.scopeMode ?? 'GLOBAL',
               _extractionMode: (b.sourceColIndex !== null && b.sourceColIndex !== undefined) ? 'column' : 'position',
             };
           });
@@ -4909,14 +4923,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         .map((b) => ({
           id: b.id ?? null,
           targetField: b.targetField,
-          sourceRow: b.sourceRow,
-          sourceColIndex: b._extractionMode === 'column' ? b.sourceColIndex : null,
-          sourceStartPosition: b._extractionMode === 'position' ? b.sourceStartPosition : null,
-          sourceEndPosition: b._extractionMode === 'position' ? b.sourceEndPosition : null,
+          sourceRow: b.extractionMode === 'FIXED_POSITION' ? (b.sourceRow ?? 0) : null,
+          sourceColIndex: b.extractionMode === 'FIXED_POSITION' && b._extractionMode === 'column' ? b.sourceColIndex : null,
+          sourceStartPosition: b.extractionMode === 'FIXED_POSITION' && b._extractionMode === 'position' ? b.sourceStartPosition : null,
+          sourceEndPosition: b.extractionMode === 'FIXED_POSITION' && b._extractionMode === 'position' ? b.sourceEndPosition : null,
           regexPattern: b.regexPattern || null,
           regexGroup: b.regexGroup ?? 0,
           header: b.header != null && b.header !== '' ? b.header : null,
           enabled: b.enabled,
+          extractionMode: b.extractionMode ?? 'FIXED_POSITION',
+          identifierColumn: b.identifierColumn ?? null,
+          identifierMatchType: b.identifierMatchType ?? 'CONTAINS',
+          identifierValue: b.identifierValue || null,
+          valueExtractionType: b.valueExtractionType ?? 'SAME_CELL_AFTER_MARKER',
+          valueColumn: b.valueColumn ?? null,
+          scopeMode: b.scopeMode ?? 'GLOBAL',
         })),
     };
 
@@ -7119,7 +7140,7 @@ interface PostTransform {
 interface FileValueBindingRequest {
   id: number | null;
   targetField: string;
-  sourceRow: number;
+  sourceRow: number | null;
   sourceColIndex: number | null;
   sourceStartPosition: number | null;
   sourceEndPosition: number | null;
@@ -7127,7 +7148,16 @@ interface FileValueBindingRequest {
   regexGroup: number | null;
   header: string | null;
   enabled: boolean;
-  // UI-only: extraction mode toggle
+  // ── Extraction mode ────────────────────────────────────────────────────
+  extractionMode: 'FIXED_POSITION' | 'IDENTIFIER_ANCHORED';
+  // ── IDENTIFIER_ANCHORED ─────────────────────────────────────────────────
+  identifierColumn: number | null;         // null = entire line
+  identifierMatchType: 'CONTAINS' | 'STARTS_WITH' | 'EQUALS' | 'REGEX';
+  identifierValue: string | null;          // e.g. "File Name::"
+  valueExtractionType: 'SAME_CELL_AFTER_MARKER' | 'COLUMN_ON_SAME_ROW';
+  valueColumn: number | null;
+  scopeMode: 'GLOBAL' | 'BLOCK_SCOPED';
+  // UI-only: extraction mode toggle for FIXED_POSITION
   _extractionMode: 'column' | 'position';
 }
 
