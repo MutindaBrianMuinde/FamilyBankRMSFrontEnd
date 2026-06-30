@@ -137,7 +137,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedSessionId!: number;
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType;
   actions: any[] = [];
   transactionActions = [
     {
