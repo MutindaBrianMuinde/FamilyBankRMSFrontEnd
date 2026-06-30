@@ -70,7 +70,6 @@ interface BranchOption {
   id: number;
   name: string;
   branchCode: string;
-  recordCount?: number;
 }
 
 interface InitReconPayload {
@@ -281,11 +280,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   branches: BranchOption[] = [];
   filteredBranches: BranchOption[] = [];
   loadingBranches = false;
-  loadingBranchCounts = false;
   selectedBranchCode: string | null = null;
   branchSearchControl = new FormControl<BranchOption | string | null>(null);
   private readonly allBranchesOption: BranchOption = { id: 0, name: 'All Branches', branchCode: '' };
-  private branchCountRequestId = 0;
 
   checkedExists: boolean = false;
   checkExistsDate: string;
@@ -483,7 +480,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   get shouldShowBranchFilter(): boolean {
     return this.isBranchReconType(this.selectedReconType)
       && !!this.selectedModuleTypeId
-      && (this.checkedExists || this.isViewOnlyMode || this.isGlReconView);
+      && (this.checkedExists || this.isViewOnlyMode);
   }
 
   private isBranchFilterApplied(): boolean {
@@ -1606,7 +1603,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    this.loadBranchRecordCounts();
   }
 
   onSessionChange(sessionId: number): void {
@@ -1621,7 +1617,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    this.loadBranchRecordCounts();
   }
 
   onModuleTypeChange(moduleTypeId: number) {
@@ -1694,15 +1689,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   displayBranch(option: BranchOption | string | null): string {
     if (!option) return '';
     if (typeof option === 'string') return option;
-    const label = option.branchCode ? `${option.name} (${option.branchCode})` : option.name;
-    return this.formatBranchLabelWithCount(label, option.recordCount);
-  }
-
-  private formatBranchLabelWithCount(label: string, recordCount?: number): string {
-    if (recordCount === undefined || recordCount === null) {
-      return label;
-    }
-    return `${label} - ${recordCount.toLocaleString()} ${recordCount === 1 ? 'record' : 'records'}`;
+    return option.branchCode ? `${option.name} (${option.branchCode})` : option.name;
   }
 
   onBranchFocus(): void {
@@ -1785,8 +1772,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((branch: any) => ({
               id: Number(branch.id),
               name: String(branch.name || '').trim(),
-              branchCode: String(branch.branchCode || '').trim(),
-              recordCount: undefined
+              branchCode: String(branch.branchCode || '').trim()
             }))
             .filter((branch: BranchOption) => !!branch.branchCode)
             .sort((a, b) => a.name.localeCompare(b.name));
@@ -1795,7 +1781,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             ? this.branches.find(branch => branch.branchCode === this.selectedBranchCode) ?? this.allBranchesOption
             : this.allBranchesOption;
           this.branchSearchControl.setValue(selectedBranch, { emitEvent: false });
-          this.loadBranchRecordCounts();
         },
         error: (error) => {
           this.branches = [];
@@ -1803,70 +1788,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.branchSearchControl.setValue(this.allBranchesOption, { emitEvent: false });
           const message = error?.error?.message || 'Failed to load branches';
           this.snackbar.alertError(message);
-        }
-      });
-  }
-
-  private loadBranchRecordCounts(): void {
-    const requestId = ++this.branchCountRequestId;
-
-    if (!this.shouldShowBranchFilter || !this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      this.loadingBranchCounts = false;
-      this.branches = this.branches.map(branch => ({ ...branch, recordCount: undefined }));
-      this.allBranchesOption.recordCount = undefined;
-      this.filterBranches(typeof this.branchSearchControl.value === 'string' ? this.branchSearchControl.value : '');
-      return;
-    }
-
-    this.loadingBranchCounts = true;
-    let baseParams = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId);
-    baseParams = this.appendSessionParam(baseParams);
-    baseParams = this.appendglMaintenanceId(baseParams);
-
-    this.reconService.getBranchRecordCounts(baseParams)
-      .pipe(
-        finalize(() => {
-          if (requestId === this.branchCountRequestId) {
-            this.loadingBranchCounts = false;
-          }
-        }),
-        takeUntil(this.destroy$)
-      )
-      .subscribe({
-        next: (response) => {
-          if (requestId !== this.branchCountRequestId) {
-            return;
-          }
-
-          const rows = response?.entity?.branches ?? response?.data?.branches ?? response?.branches ?? [];
-          this.branches = (Array.isArray(rows) ? rows : [])
-            .map((branch: any) => ({
-              id: Number(branch.id),
-              name: String(branch.name || '').trim(),
-              branchCode: String(branch.branchCode || '').trim(),
-              recordCount: Number(branch.recordCount ?? 0)
-            }))
-            .filter((branch: BranchOption) => !!branch.branchCode)
-            .sort((a, b) => a.name.localeCompare(b.name));
-
-          this.allBranchesOption.recordCount = Number(response?.entity?.totalCount ?? this.branches.reduce((total, branch) => total + (branch.recordCount ?? 0), 0));
-          this.filterBranches(typeof this.branchSearchControl.value === 'string' ? this.branchSearchControl.value : '');
-
-          const selectedBranch = this.selectedBranchCode
-            ? this.branches.find(branch => branch.branchCode === this.selectedBranchCode) ?? this.allBranchesOption
-            : this.allBranchesOption;
-          this.branchSearchControl.setValue(selectedBranch, { emitEvent: false });
-        },
-        error: (error) => {
-          console.error('Failed to load branch record counts', error);
-          if (requestId !== this.branchCountRequestId) {
-            return;
-          }
-          this.branches = this.branches.map(branch => ({ ...branch, recordCount: 0 }));
-          this.allBranchesOption.recordCount = 0;
-          this.filterBranches(typeof this.branchSearchControl.value === 'string' ? this.branchSearchControl.value : '');
         }
       });
   }
