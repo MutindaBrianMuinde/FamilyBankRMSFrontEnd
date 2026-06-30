@@ -173,6 +173,11 @@ export class ServiceService {
     return this._http.get<any>(allUrl, { params });
   }
 
+  public getBranchRecordCounts(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/analytics/branch/counts`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
   public getByStatus(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
     return this._http.get<any>(API_URL, { params });

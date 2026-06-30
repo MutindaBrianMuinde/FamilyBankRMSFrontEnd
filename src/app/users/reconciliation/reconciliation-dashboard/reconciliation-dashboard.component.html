@@ -57,7 +57,7 @@
         </mat-autocomplete>
       </div>
       }
-      <div *ngIf="shouldShowBranchFilter && !isGlReconView" class="relative w-[320px]">
+      <div *ngIf="shouldShowBranchFilter" class="relative w-[320px]">
         <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
         <div class="relative flex items-center">
           <input type="text" [formControl]="branchSearchControl" [matAutocomplete]="branchAuto"
@@ -80,8 +80,8 @@
           </mat-option>
         </mat-autocomplete>
 
-        <div *ngIf="loadingBranches" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
-          Loading branches...
+        <div *ngIf="loadingBranches || loadingBranchCounts" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
+          {{ loadingBranches ? 'Loading branches...' : 'Loading branch counts...' }}
         </div>
       </div>
       <!-- Buttons -->
@@ -147,8 +147,8 @@
               {{ displayBranch(branch) }}
             </mat-option>
           </mat-autocomplete>
-          <div *ngIf="loadingBranches" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
-            Loading branches...
+          <div *ngIf="loadingBranches || loadingBranchCounts" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
+            {{ loadingBranches ? 'Loading branches...' : 'Loading branch counts...' }}
           </div>
         </div>
 
