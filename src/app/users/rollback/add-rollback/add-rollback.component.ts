@@ -1,5 +1,4 @@
-import { Component, inject, Inject, OnDestroy, OnInit } from '@angular/core';
-import { HttpParams } from '@angular/common/http';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
