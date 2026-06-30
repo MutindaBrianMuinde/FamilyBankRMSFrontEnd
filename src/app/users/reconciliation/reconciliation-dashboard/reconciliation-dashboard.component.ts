@@ -137,7 +137,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedSessionId!: number;
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType;
   actions: any[] = [];
   transactionActions = [
     {
@@ -950,7 +949,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+          .searchTablePreference({ moduleId: this.selectedModuleTypeId })
           .pipe(takeUntil(this.subject))
       )
 
@@ -985,7 +984,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   onColumnsChanged(event: any) {
     const oldColumnRef = { ...this.columnReference }
+    console.log("Columns Changed Event",event)
     this.columnReference = { ...this.columnReference, [this.activeTab]: [...event] }
+    console.log("Updated Columns Order",this.columnReference)
     this.updateColumns()
     this.buildColumnPreferenceData()
   }

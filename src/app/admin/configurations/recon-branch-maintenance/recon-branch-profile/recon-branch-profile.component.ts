@@ -108,7 +108,7 @@ export class ReconBranchProfileComponent {
         icon: 'gl_icon.svg',
         data: branch.glMaintenances ?? [],
         columns: [
-          { label: 'GL Name', field: 'glNumber' },
+          { label: 'GL Name', field: 'glName' },
           { label: 'GL Number', field: 'glNumber' },
           { label: 'Status', field: 'status', type: 'badge' },
         ],
