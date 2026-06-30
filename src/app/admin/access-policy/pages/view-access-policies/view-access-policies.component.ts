@@ -13,7 +13,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { NavigationExtras, Router } from "@angular/router";
-import { Observable, takeUntil, throwError } from "rxjs";
+import { finalize, Observable, takeUntil, throwError } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -51,7 +51,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   accessPolicies: any[] = [];
   filteredAccessPolicies: any[] = [];
-    //Pagination & Sorting
+  //Pagination & Sorting
   pageNumber: number = 0;
   pageSize: number = 10;
   totalDataCount: number = 0;
@@ -112,7 +112,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   approvalStatus: 'APPROVED' | 'PENDING_ONBOARDING_APPROVAL' | 'PENDING_UPDATE_APPROVAL' | null = null;
   userStatus: 'ACTIVE' | 'INACTIVE' | null = null;
-    approvalStatusFilters: { label: string, value: any }[] = [
+  approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Pending Creation Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
     { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
@@ -120,7 +120,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   ]
 
-   isRowPending(approvalStatus: string): boolean {
+  isRowPending(approvalStatus: string): boolean {
     return approvalStatus?.toLowerCase().includes("pending");
   }
 
@@ -152,7 +152,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   ];
 
   approvalActions = [
-    
+
     //Approve Access Policy
     {
       label: 'Approve',
@@ -179,10 +179,10 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   onPolicyCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
     this.selectedUserCard = cardKey;
-    if(cardKey === 'TOTAL') {
+    if (cardKey === 'TOTAL') {
       this.selectedPolicyStatus = null
-    }else{
-    this.selectedPolicyStatus = cardKey
+    } else {
+      this.selectedPolicyStatus = cardKey
     }
     this.searchAccessPolicies()
   }
@@ -198,14 +198,14 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
 
   fetchAccessPolicies() {
-     if (this.approvalStatus === ('PENDING_UPDATE_APPROVAL')) {
+    if (this.approvalStatus === ('PENDING_UPDATE_APPROVAL')) {
       this.searchPendingPolicies();
     } else {
       this.searchAccessPolicies();
     }
   }
 
-   //Fetch Users from the Draft Table
+  //Fetch Users from the Draft Table
   //Only When 'PENDING' Filter is Selected
   searchPendingPolicies(searchTerm?: string) {
     this.isLoading = true;
@@ -216,7 +216,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     }
     if (searchTerm) params['searchTerm'] = searchTerm;
     if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
-    if(this.selectedPolicyStatus) params['policiesStatus'] = this.selectedPolicyStatus
+    if (this.selectedPolicyStatus) params['policiesStatus'] = this.selectedPolicyStatus
 
 
     this.userService.searchDrafts(params)
@@ -236,15 +236,15 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   }
 
   searchAccessPolicies(searchTerm?: string) {
-    console.log("Searching access policies with term:", searchTerm);  
+    console.log("Searching access policies with term:", searchTerm);
     this.isLoading = true;
     const params = {
       pageNumber: this.pageNumber,
       pageSize: this.pageSize,
     }
-    if(searchTerm) params['policyName'] = searchTerm;
-    if(this.selectedPolicyStatus) params['policiesStatus'] = this.selectedPolicyStatus
-    if(this.approvalStatus) params['approvalStatus'] = this.approvalStatus
+    if (searchTerm) params['policyName'] = searchTerm;
+    if (this.selectedPolicyStatus) params['policiesStatus'] = this.selectedPolicyStatus
+    if (this.approvalStatus) params['approvalStatus'] = this.approvalStatus
 
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
@@ -261,11 +261,11 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     });
   }
 
-  remapAccessPolicies(){
-    this.filteredAccessPolicies  = this.accessPolicies.map((policy: any) => {
+  remapAccessPolicies() {
+    this.filteredAccessPolicies = this.accessPolicies.map((policy: any) => {
       return {
         id: policy?.policyDetails?.id ?? policy?.policiesConfig?.id,
-        policyName: policy?.policyDetails?.policyName  ?? policy?.policiesConfig?.policyName,
+        policyName: policy?.policyDetails?.policyName ?? policy?.policiesConfig?.policyName,
         policyDescription: policy?.policyDetails?.policyDescription ?? policy?.policiesConfig?.policyDescription,
         policyStatus: policy?.policyDetails?.policyStatus ?? policy?.policiesConfig?.policiesStatus,
         approvalStatus: policy?.policyDetails?.approvalStatus ?? policy?.policiesConfig?.approvalStatus,
@@ -273,7 +273,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       }
     })
   }
-  
+
 
 
 
@@ -293,7 +293,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   }
 
 
-  detailsCall(policy:any) {
+  detailsCall(policy: any) {
     const navigationExtras: NavigationExtras = {
       queryParams: {
         id: policy?.id
@@ -341,7 +341,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   }
 
   //Delete Access Policy
-  deleteAccessPolicy(policy: any){
+  deleteAccessPolicy(policy: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
@@ -354,7 +354,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.accessPolicyService.deleteAccessPolicy({id: policy.id}).subscribe({
+        this.accessPolicyService.deleteAccessPolicy({ id: policy.id }).subscribe({
           next: () => {
             this.refresh();
           },
@@ -366,58 +366,59 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     });
   }
 
-    openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
-      console.log("Opening Maker-Checker Dialog for action:", actionType, "on user:", row);
-      const actionLabel = actionType === "APPROVE" ? "Approve Access Policy" : "Reject Access Policy";
-  
-      const dialogRef = this.dialog.open(MakerCheckerComponent, {
-        disableClose: true,
-        width: "1000px",
-        maxWidth: "90vw",
-        panelClass: "app-maker-checker-dialog",
-        data: {
-          title: actionLabel,
-          subtitle: "Review details before confirming action",
-          status: row.status,
-          preSelectedAction: actionType,
-          fields: [
-            { label: "Policy ID", value: row.id },
-            { label: "Policy Name", value: row.policyName },
-            { label: "Policy Description", value: row.policyDescription },
-            {label: 'Policy Status', value: row?.policyStatus},
-          ],
-  
-          onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
-            let apiCall: Observable<any>;
-            const params = {
-              entityId: row?.id,
-              approvalStatus: actionType === "APPROVE" ? 'APPROVED' : 'REJECTED',
-              remarks: reason ?? '',
-              updateRecordsType: 'POLICY'
-            }
-  
-            if (decision === 'REJECTED' && !reason?.trim()) {
-              this.snackbar.alertError('Rejection reason is required');
-              return;
-            }
-            apiCall = this.userService.makerCheckerApproval(params,true);
-  
-            apiCall.subscribe({
+  openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
+    console.log("Opening Maker-Checker Dialog for action:", actionType, "on user:", row);
+    const actionLabel = actionType === "APPROVE" ? "Approve Access Policy" : "Reject Access Policy";
+
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: "1000px",
+      maxWidth: "90vw",
+      panelClass: "app-maker-checker-dialog",
+      data: {
+        title: actionLabel,
+        subtitle: "Review details before confirming action",
+        status: row.status,
+        preSelectedAction: actionType,
+        fields: [
+          { label: "Policy ID", value: row.id },
+          { label: "Policy Name", value: row.policyName },
+          { label: "Policy Description", value: row.policyDescription },
+          { label: 'Policy Status', value: row?.policyStatus },
+        ],
+
+        onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
+          let apiCall: Observable<any>;
+          const params = {
+            entityId: row?.id,
+            approvalStatus: actionType === "APPROVE" ? 'APPROVED' : 'REJECTED',
+            remarks: reason ?? '',
+            updateRecordsType: 'POLICY'
+          }
+
+          if (decision === 'REJECTED' && !reason?.trim()) {
+            this.snackbar.alertError('Rejection reason is required');
+            return;
+          }
+          apiCall = this.userService.makerCheckerApproval(params, true);
+
+          apiCall.pipe(
+            finalize(() => {
+              setTimeout(() => dialogRef.close(),3000)}))
+            .subscribe({
               next: () => {
                 this.searchAccessPolicies()
-                dialogRef.close();
               },
               error: (err) => {
-  
-  
+
               }
             });
-          }
         }
-      });
-    }
+      }
+    });
+  }
 
-    pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
     this.pageNumber = event.pageNumber;
     this.pageSize = event.pageSize;
     this.searchAccessPolicies();
@@ -431,10 +432,10 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.fetchAccessPolicies()
   }
 
-    getActionButtons(): any[] {
-    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+  getActionButtons(): any[] {
+    if (this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
       return [...this.approvalActions]
-    }else {
+    } else {
       return [...this.actions]
     }
   }
