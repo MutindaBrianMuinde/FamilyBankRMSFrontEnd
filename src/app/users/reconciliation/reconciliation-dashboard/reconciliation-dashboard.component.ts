@@ -720,7 +720,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           statusCode: response?.statusCode,
           message: response?.message || 'Reconciliation initiated successfully'
         });
-        this.openGlDetailsDialog(response?.entity);
       },
       error: (err) => {
         this.loadingRecon = false;
@@ -822,25 +821,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       } else {
         this.router.navigate(['/users/reconciliation-dashboard']);
       }
-    });
-  }
-
-  private openGlDetailsDialog(glDetails: any): void {
-    const details = Array.isArray(glDetails)
-      ? glDetails
-      : Array.isArray(glDetails?.entity)
-        ? glDetails.entity
-        : [];
-
-    if (!details.length) {
-      return;
-    }
-
-    this.dialog.open(GlDetailsDialogComponent, {
-      width: '680px',
-      maxWidth: '90vw',
-      data: { glDetails: details },
-      panelClass: 'app-gl-details-dialog'
     });
   }
 
