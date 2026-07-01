@@ -3,6 +3,8 @@
         <app-dynamic-tables [pageTitle]="'Summary Configurations'" [pageSubtitle]="'Manage summary configurations.'"
             [TableSubtitle]="'List of all configured summaries.'" [addButtonLabel]="'Add Summary Config'"
             [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_SUMMARY_CONFIGURATION"
+            [showModuleTypeFilter]="true" [moduleTypes]="moduleTypeOptions"
+            (moduleTypeChanged)="onModuleTypeFilterChange($event)"
             searchPlaceholder="Search summaries..." [columns]="columns" [data]="summaries" [actions]="actions"
             (add)="onHeaderButton('create')" [isLoading]="isLoading">
         </app-dynamic-tables>

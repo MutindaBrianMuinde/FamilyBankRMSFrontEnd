@@ -50,7 +50,7 @@ const DEFAULT_STATUS_COLUMN_OPTIONS: Array<{ field: string; label: string }> = [
     { field: 'status', label: 'Status' },
     { field: 'tranType', label: 'Type' },
     { field: 'tranAmount', label: 'Amount' },
-    { field: 'absoluteValue', label: 'Absolute Value' },
+    { field: 'absoluteValue', label: 'Signed Amount' },
     { field: 'totalAmount', label: 'Total Amount' },
     { field: 'commissionAmount', label: 'Commission' },
     { field: 'feeAmount', label: 'Fee' },
@@ -129,6 +129,15 @@ interface BalanceSourceMetadata {
     branchName: string;
 }
 
+type StandardBalanceSourceType = 'SOURCE' | 'DESTINATION' | 'SWEEPING_SUMMARY' | 'REVENUE_COLLECTION';
+
+const STANDARD_BALANCE_SOURCE_TYPES: StandardBalanceSourceType[] = [
+    'SOURCE',
+    'DESTINATION',
+    'SWEEPING_SUMMARY',
+    'REVENUE_COLLECTION'
+];
+
 type CalculationBuilderMode = 'grouped' | 'worksheet';
 
 @Component({
@@ -146,6 +155,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     allGlMaintenances: any[] = [];
     moduleGlOptions: any[] = [];
     showSummaryScopeSelector: boolean = false;
+    showBranchModeSelector: boolean = false;
     allModuleGlSelected: boolean = false;
     moduleTypesLoading: boolean = false;
     glsLoading: boolean = false;
@@ -229,8 +239,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     headerBalanceOptionsList: Array<{ label: string; value: string; kind: 'field' | 'balance' | 'calculation' | 'status' }> = [
         { label: 'Closing Balance (Source)', value: 'balance_closing_balance_source', kind: 'balance' },
         { label: 'Closing Balance (Destination)', value: 'balance_closing_balance_destination', kind: 'balance' },
+        { label: 'Closing Balance (Sweeping Summary)', value: 'balance_closing_balance_sweeping_summary', kind: 'balance' },
+        { label: 'Closing Balance (Revenue Collection)', value: 'balance_closing_balance_revenue_collection', kind: 'balance' },
         { label: 'Opening Balance (Source)', value: 'balance_opening_balance_source', kind: 'balance' },
-        { label: 'Opening Balance (Destination)', value: 'balance_opening_balance_destination', kind: 'balance' }
+        { label: 'Opening Balance (Destination)', value: 'balance_opening_balance_destination', kind: 'balance' },
+        { label: 'Opening Balance (Sweeping Summary)', value: 'balance_opening_balance_sweeping_summary', kind: 'balance' },
+        { label: 'Opening Balance (Revenue Collection)', value: 'balance_opening_balance_revenue_collection', kind: 'balance' }
     ];
 
     availableStatusColumnOptions: Array<{ field: string; label: string }> = [...DEFAULT_STATUS_COLUMN_OPTIONS];
@@ -287,6 +301,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.step1Form = this.fb.group({
             moduleTypeId: ['', Validators.required],
             summaryScope: ['GENERAL'],
+            branchMode: ['ACCUMULATED'],
             glMaintenanceId: [null],
             glMaintenanceIds: [[]]
         });
@@ -390,8 +405,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             'float destination',
             'closing balance source',
             'closing balance destination',
+            'closing balance sweeping summary',
+            'closing balance revenue collection',
             'opening bal source',
-            'opening balance destination'
+            'opening balance destination',
+            'opening balance sweeping summary',
+            'opening balance revenue collection'
         ];
     }
 
@@ -457,7 +476,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.availableStatuses = [];
                     this.moduleGlOptions = [];
                     this.showSummaryScopeSelector = false;
-                    this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
+                    this.showBranchModeSelector = false;
+                    this.step1Form.patchValue({ summaryScope: 'GENERAL', branchMode: 'ACCUMULATED', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
                 }
                 this.saveDraft();
             });
@@ -471,6 +491,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 } else if (this.moduleGlOptions.length > 0 && (this.step1Form.get('glMaintenanceIds')?.value || []).length === 0) {
                     this.step1Form.patchValue({ glMaintenanceIds: [this.moduleGlOptions[0].id] }, { emitEvent: false });
                 }
+                this.saveDraft();
+            });
+
+        this.step1Form.get('branchMode')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(() => {
+                if (this.isPerBranchSummaryMode() && this.worksheetSelectionMode === 'branchSplit') {
+                    this.worksheetSelectionMode = 'none';
+                    this.selectedWorksheetCells = [];
+                }
+                this.loadBalanceSourceVariants();
                 this.saveDraft();
             });
 
@@ -548,6 +579,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private updateModuleGlOptions(moduleTypeId: number): void {
         const moduleType = this.moduleTypes.find((type) => Number(type.id) === Number(moduleTypeId));
+        const isBranchModule = this.normalizeEnumValue(moduleType?.reconType) === 'BRANCH';
         const moduleGlIds = Array.isArray(moduleType?.glMaintenances)
             ? moduleType.glMaintenances.map((gl: any) => Number(gl?.id ?? gl))
             : [];
@@ -558,9 +590,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.moduleGlOptions = activeGlOptions;
         const currentScope = this.step1Form.get('summaryScope')?.value || 'GENERAL';
+        this.showBranchModeSelector = isBranchModule;
         this.showSummaryScopeSelector = activeGlOptions.length > 1
             || (this.mode !== 'add' && currentScope === 'PER_GL');
         this.syncSelectAllState();
+
+        if (!isBranchModule) {
+            this.step1Form.patchValue({ branchMode: 'ACCUMULATED' }, { emitEvent: false });
+        }
 
         if (!this.showSummaryScopeSelector) {
             this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
@@ -618,6 +655,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 this.step1Form.patchValue({
                     moduleTypeId: data.moduleTypeId,
                     summaryScope: data.summaryScope || 'GENERAL',
+                    branchMode: data.branchMode || 'ACCUMULATED',
                     glMaintenanceId: data.glMaintenanceId ?? null,
                     glMaintenanceIds: data.glMaintenanceIds ?? []
                 });
@@ -1245,8 +1283,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        if (reconType === 'BRANCH') {
-            this.summaryService.getSettlementBranchesByModuleTypeId(moduleTypeId).subscribe({
+        if (reconType === 'BRANCH' && !this.isPerBranchSummaryMode()) {
+            this.summaryService.getAllReconBranches().subscribe({
                 next: (branches) => {
                     this.balanceSourceVariants = this.buildBranchBalanceSourceVariants(branches);
                     this.updateAvailableSources();
@@ -1310,15 +1348,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const sourceType = this.normalizeEnumValue(config?.sourceType);
             const fileType = this.normalizeEnumValue(config?.fileType);
             const fileName = (config?.fileName || '').toString().trim();
-            if (sourceType !== 'SOURCE' && sourceType !== 'DESTINATION') return;
+            const normalizedSourceType = this.toBalanceSourceSuffix(sourceType);
+            if (!normalizedSourceType) return;
 
-            if (sourceType === 'SOURCE') {
-                addVariant('balance_closing_balance_source', fileName, fileType);
-                addVariant('balance_opening_balance_source', fileName, fileType);
-            } else {
-                addVariant('balance_closing_balance_destination', fileName, fileType);
-                addVariant('balance_opening_balance_destination', fileName, fileType);
-            }
+            addVariant(`balance_closing_balance_${normalizedSourceType}`, fileName, fileType);
+            addVariant(`balance_opening_balance_${normalizedSourceType}`, fileName, fileType);
         });
 
         return variants;
@@ -1339,17 +1373,35 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             variants[baseKey].push({ key, label: this.formatSource(key) });
         };
 
-        (branches || []).forEach((branch) => {
+        const sortedBranches = (branches || [])
+            .slice()
+            .sort((a, b) => {
+                const aCode = ((a?.branchCode || a?.floatCode || '') + '').trim().toUpperCase();
+                const bCode = ((b?.branchCode || b?.floatCode || '') + '').trim().toUpperCase();
+                const codeCompare = aCode.localeCompare(bCode, undefined, { numeric: true, sensitivity: 'base' });
+                if (codeCompare !== 0) {
+                    return codeCompare;
+                }
+                const aName = ((a?.branchName || a?.name || '') + '').trim().toUpperCase();
+                const bName = ((b?.branchName || b?.name || '') + '').trim().toUpperCase();
+                return aName.localeCompare(bName, undefined, { sensitivity: 'base' });
+            });
+
+        sortedBranches.forEach((branch) => {
             const branchName = (branch?.branchName || branch?.name || '').toString().trim();
             const branchCode = (branch?.branchCode || branch?.floatCode || '').toString().trim();
             if (!branchName && !branchCode) {
                 return;
             }
 
-            addVariant('balance_closing_balance_source', branchName, branchCode);
-            addVariant('balance_opening_balance_source', branchName, branchCode);
-            addVariant('balance_closing_balance_destination', branchName, branchCode);
-            addVariant('balance_opening_balance_destination', branchName, branchCode);
+            STANDARD_BALANCE_SOURCE_TYPES.forEach((sourceType) => {
+                const suffix = this.toBalanceSourceSuffix(sourceType);
+                if (!suffix) {
+                    return;
+                }
+                addVariant(`balance_closing_balance_${suffix}`, branchName, branchCode);
+                addVariant(`balance_opening_balance_${suffix}`, branchName, branchCode);
+            });
         });
 
         return variants;
@@ -1531,14 +1583,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const label = `${creditDebit} ${baseName}`.replace(/\b\w/g, l => l.toUpperCase()).trim();
             return withBalanceMetadata(baseName ? `${label} (${side})` : `${creditDebit} (${side})`);
         }
-        const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
+        const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination|sweeping_summary|revenue_collection)$/i);
 
         if (sourceMatch) {
             const baseName = (sourceMatch[1] || '')
                 .replace(/_/g, ' ')
                 .replace(/\b\w/g, l => l.toUpperCase())
                 .trim();
-            const side = (sourceMatch[2] || '').toLowerCase();
+            const side = (sourceMatch[2] || '')
+                .replace(/_/g, ' ')
+                .toLowerCase();
             return withBalanceMetadata(baseName ? `${baseName} (${side})` : side);
         }
 
@@ -1689,6 +1743,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryScope: this.step1Form.value.summaryScope || 'GENERAL',
+            branchMode: this.isSelectedBranchModule() ? (this.step1Form.value.branchMode || 'ACCUMULATED') : 'ACCUMULATED',
             glMaintenanceId: null,
             glMaintenanceIds: this.step1Form.value.summaryScope === 'PER_GL'
                 ? (this.step1Form.value.glMaintenanceIds || []).map((id: any) => Number(id))
@@ -1834,7 +1889,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 calculationControl?.setValue('');
             }
         } else {
-            if (fromValue && !['SOURCE', 'DESTINATION'].includes(fromValue)) {
+            if (fromValue && !STANDARD_BALANCE_SOURCE_TYPES.includes(fromValue)) {
                 fromControl?.setValue('');
             }
             fromControl?.setValidators([Validators.required]);
@@ -2588,7 +2643,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
                 const withAbsoluteValue = withGlCurrency.some((option) => option.field === 'absoluteValue')
                     ? withGlCurrency
-                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Absolute Value' }];
+                    : [...withGlCurrency, { field: 'absoluteValue', label: 'Signed Amount' }];
 
                 if (withAbsoluteValue.length > 0) {
                     this.availableStatusColumnOptions = withAbsoluteValue;
@@ -2751,10 +2806,22 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         normalized = normalized.replace(/\bfloat\s+destination\b/gi, 'float_destination');
         normalized = normalized.replace(/\bclosing\s+balance\s+source\b/gi, 'closing_balance_source');
         normalized = normalized.replace(/\bclosing\s+balance\s+destination\b/gi, 'closing_balance_destination');
+        normalized = normalized.replace(/\bclosing\s+balance\s+sweeping\s+summary\b/gi, 'closing_balance_sweeping_summary');
+        normalized = normalized.replace(/\bclosing\s+balance\s+revenue\s+collection\b/gi, 'closing_balance_revenue_collection');
         normalized = normalized.replace(/\bopening\s+bal\s+source\b/gi, 'opening_bal_source');
         normalized = normalized.replace(/\bopening\s+balance\s+destination\b/gi, 'opening_balance_destination');
+        normalized = normalized.replace(/\bopening\s+balance\s+sweeping\s+summary\b/gi, 'opening_balance_sweeping_summary');
+        normalized = normalized.replace(/\bopening\s+balance\s+revenue\s+collection\b/gi, 'opening_balance_revenue_collection');
 
         return normalized.replace(/\s+/g, ' ').trim();
+    }
+
+    private toBalanceSourceSuffix(sourceType: string): string | null {
+        const normalized = this.normalizeEnumValue(sourceType);
+        if (!STANDARD_BALANCE_SOURCE_TYPES.includes(normalized as StandardBalanceSourceType)) {
+            return null;
+        }
+        return normalized.toLowerCase();
     }
 
     private toSnakeCase(value: string): string {
@@ -3205,6 +3272,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 formula: cell.formula || '',
                 outputName: cell.outputName || '',
                 sortByTranAmount: !!cell.sortByTranAmount,
+                allowBranchBulkActions: this.isSelectedBranchModule() && !this.isPerBranchSummaryMode(),
                 valueOptions: this.availableSources.map((source) => ({
                     value: source,
                     label: this.formatSource(source)
@@ -4113,6 +4181,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
         return this.normalizeEnumValue(selectedModuleType?.reconType) === 'BRANCH';
+    }
+
+    isPerBranchSummaryMode(): boolean {
+        return this.isSelectedBranchModule()
+            && this.normalizeEnumValue(this.step1Form.get('branchMode')?.value) === 'PER_BRANCH';
     }
 
     private refreshCalculationsFromWorksheet(): void {

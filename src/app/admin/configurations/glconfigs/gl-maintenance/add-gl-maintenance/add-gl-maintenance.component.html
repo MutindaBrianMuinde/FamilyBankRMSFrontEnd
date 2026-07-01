@@ -1,5 +1,5 @@
-<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col ">
-  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
       <div>
@@ -180,32 +180,84 @@
 
             <!-- Currency -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Currency (multi-select) -->
               <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
 
-                <!-- <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_CURRENCY]; warnUser: true"> -->
-                <div class="relative flex items-center">
-                  <input type="text" [readonly]="mode === 'view'" formControlName="currencySearch"
-                    [matAutocomplete]="autoCurrency" placeholder="Select currency..."
-                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <div class="relative" #currencyWrapper>
+                  <!-- Trigger -->
+                  <button type="button" (click)="toggleCurrencyDropdown()" [disabled]="mode === 'view'" class="w-full min-h-10 px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white 
+         text-left flex items-center gap-1.5 overflow-hidden focus:ring-1 focus:ring-blue-500">
 
-                  <!-- Dropdown arrow -->
-                  <img src="assets/images/down-arrow.png" alt="dropdown icon"
-                    class="w-3 h-3 absolute right-3 pointer-events-none" />
+                    <ng-container *ngIf="selectedCurrencies.length === 0">
+                      <span class="text-gray-400 truncate">Select currencies…</span>
+                    </ng-container>
 
-                  <mat-autocomplete #autoCurrency="matAutocomplete" (optionSelected)="onCurrencySelected($event)">
-                    <mat-option *ngFor="let currency of filteredCurrencies | async" [value]="currency">
-                      {{ displayCurrency(currency) }}
-                    </mat-option>
-                  </mat-autocomplete>
+                    <!-- Pills row: fixed-width container that never grows -->
+                    <span class="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
+                      <span *ngFor="let c of selectedCurrencies.slice(0, 2)" class="inline-flex items-center gap-0.5 bg-blue-50 text-blue-700 text-xs 
+             rounded-full px-2 py-0.5 max-w-[90px] flex-shrink-0">
+                        <span class="truncate">{{ c.code || c.name }}</span>
+                        <button type="button" (click)="removeCurrency(c, $event)"
+                          class="text-blue-500 hover:text-blue-800 leading-none ml-0.5 flex-shrink-0">&times;</button>
+                      </span>
+
+                      <span *ngIf="selectedCurrencies.length > 2"
+                        class="text-xs bg-blue-50 text-blue-700 rounded-full px-2 py-0.5 flex-shrink-0 whitespace-nowrap">
+                        +{{ selectedCurrencies.length - 2 }} more
+                      </span>
+                    </span>
+
+                    <img src="assets/images/down-arrow.png" alt=""
+                      class="w-3 h-3 flex-shrink-0 pointer-events-none ml-auto" />
+                  </button>
+
+                  <!-- Dropdown panel -->
+                  <div *ngIf="showCurrencyDropdown" (click)="$event.stopPropagation()"
+                    class="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg">
+
+                    <!-- Search -->
+                    <div class="p-2 border-b border-gray-100">
+                      <input type="text" [(ngModel)]="currencySearchQuery" [ngModelOptions]="{standalone: true}"
+                        (ngModelChange)="filterCurrencyOptions()" placeholder="Search currencies…"
+                        class="w-full h-8 px-3 text-xs text-gray-900 border border-gray-200 rounded-md focus:ring-1 focus:ring-blue-400" />
+                    </div>
+
+                    <!-- Select/Clear all -->
+                    <div class="flex gap-3 px-3 py-1.5 border-b border-gray-100">
+                      <button type="button" (click)="selectAllCurrencies()"
+                        class="text-xs text-blue-600 hover:underline">Select all</button>
+                      <button type="button" (click)="clearAllCurrencies()"
+                        class="text-xs text-blue-600 hover:underline">Clear all</button>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="max-h-48 overflow-y-auto">
+                      <label *ngFor="let c of filteredCurrencyOptions"
+                        class="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 cursor-pointer text-sm"
+                        [class.bg-blue-50]="isCurrencySelected(c)">
+                        <input type="checkbox" [checked]="isCurrencySelected(c)" (change)="toggleCurrency(c)"
+                          class="accent-[#2A5CAA] w-4 h-4" />
+                        <span [class.text-blue-700]="isCurrencySelected(c)" [class.font-medium]="isCurrencySelected(c)">
+                          {{ c.name }}
+                        </span>
+                        <span class="ml-auto text-xs text-gray-400">{{ c.code }}</span>
+                      </label>
+                      <p *ngIf="filteredCurrencyOptions.length === 0" class="text-center text-xs text-gray-400 py-4">No
+                        currencies found</p>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="flex items-center justify-between px-3 py-2 border-t border-gray-100">
+                      <span class="text-xs text-gray-500">{{ selectedCurrencies.length }} selected</span>
+                      <button type="button" (click)="toggleCurrencyDropdown()"
+                        class="px-3 py-1 text-xs text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700">Done</button>
+                    </div>
+                  </div>
                 </div>
 
-                <div *ngIf="
-                    step1Form.get('currencySearch')?.invalid &&
-                    step1Form.get('currencySearch')?.touched
-                  " class="text-red-600 text-xs mt-1">
-                  Currency is required
-                </div>
+                <div *ngIf="step1Form.get('currencyIds')?.invalid && step1Form.get('currencyIds')?.touched"
+                  class="text-red-600 text-xs mt-1">At least one currency is required</div>
               </div>
 
               <!-- Tolerance & Access Fee -->
@@ -222,32 +274,65 @@
                 </div>
               </div>
             </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Access Fee *</label>
-                <input type="number" [readonly]="mode === 'view'" formControlName="accessFee" placeholder="0" min="0"
-                  step="0.01"
-                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-                <div *ngIf="
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Access Fee *</label>
+                  <input type="number" [readonly]="mode === 'view'" formControlName="accessFee" placeholder="0" min="0"
+                    step="0.01"
+                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                  <div *ngIf="
                     step1Form.get('accessFee')?.invalid &&
                     step1Form.get('accessFee')?.touched
                   " class="text-red-600 text-xs mt-1">
-                  Access Fee is required
+                    Access Fee is required
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">&nbsp;</label>
+                  <div class="flex items-center h-10">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="checkbox" formControlName="allowFileMiss" [disabled]="mode === 'view'"
+                        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                      <span class="text-sm text-gray-700">Allow missing files</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
-<div>
-  <label class="block text-xs font-medium text-gray-600 mb-1">&nbsp;</label>
-  <div class="flex items-center h-10">
-    <label class="flex items-center space-x-2 cursor-pointer">
-      <input type="checkbox" formControlName="allowFileMiss" [disabled]="mode === 'view'"
-        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
-      <span class="text-sm text-gray-700">Allow missing files</span>
-    </label>
-  </div>
-</div>
+              <!-- Branches Selection -->
+               @if (selectedModuleType && selectedModuleType.reconType === 'BRANCH') {
+                <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Branches</label>
+                <mat-select formControlName="branchIds" multiple placeholder="Attach Branches..."
+                  (selectionChange)="onBranchSelectionChange($event)">
 
+                  <!-- Search input -->
+                  <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                    <input type="text" placeholder="Search Branches..." (input)="loadBranches($event.target.value)"
+                      (keydown)="$event.stopPropagation()"
+                      class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+                  </div>
 
+                  <!-- Attach All -->
+                  <div class="flex items-center px-3 py-2 cursor-pointer hover:bg-gray-100"
+                    (click)="toggleSelectAll(); $event.stopPropagation()">
+                    <span class="custom-checkbox mr-3" [class.checked]="isAllSelected"></span>
+
+                    <span class="text-sm">
+                      {{ isAllSelected ? 'Deselect All' : 'Attach All' }}
+                    </span>
+                  </div>
+
+                  <mat-option *ngFor="let branch of branches" [value]="branch.id">
+                    {{ branch.name }}
+                  </mat-option>
+                </mat-select>
+              </div>
+               }
+              
             </div>
 
             <div class="flex justify-end mt-6 gap-3">
