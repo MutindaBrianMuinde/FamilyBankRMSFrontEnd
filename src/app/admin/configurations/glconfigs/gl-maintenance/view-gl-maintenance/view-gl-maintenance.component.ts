@@ -183,8 +183,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
     this.rightColumnFields = [
       { label: 'Module Type', value: data.moduleTypeName },
-      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-')
- },
+      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-') },
     ];
 
     this.entityActions = [
