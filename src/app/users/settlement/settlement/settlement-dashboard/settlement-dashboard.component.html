@@ -45,6 +45,17 @@
       <form (ngSubmit)="initSettlement()" [formGroup]="dateForm">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
 
+          <!-- Recon Type -->
+           <div class="md:col-span-1 relative flex flex-col">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
+              <mat-select formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type">
+                <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
+
           <!-- Module Type -->
           <div class="md:col-span-1 relative flex flex-col"
             *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">

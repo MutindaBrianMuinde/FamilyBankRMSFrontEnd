@@ -108,7 +108,8 @@ export class ViewReconBranchComponent {
 
     dialogRef.afterClosed().pipe(
       exhaustMap(result => {
-        if (result?.submit !== true) return EMPTY;
+        console.log("REstul",result)
+        if (result !== true) return EMPTY;
         return this.reconBranchService.deleteReconBranch(row.id);
       })
     ).subscribe(() => {

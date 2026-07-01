@@ -150,7 +150,6 @@ export class ViewFileConfigsComponent implements OnInit {
         icon: 'files_icon.svg',
         data: this.sourceLocations ?? [],
         columns: [
-          { label: 'Location Name', field: 'locationName' },
           { label: 'Source Type', field: 'sourceType' },
           { label: 'Path / URL', field: 'path' },
           { label: 'Status', field: 'status', type: 'badge' }

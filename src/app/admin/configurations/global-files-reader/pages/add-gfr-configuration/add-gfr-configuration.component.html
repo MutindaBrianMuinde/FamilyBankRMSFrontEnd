@@ -1,4 +1,4 @@
-<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col ">
+<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col">
   <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
     <!-- <div class="block-header">
             <app-breadcrumb [title]="'GFR Configurations'" [items]="['Admin', 'Configurations']"
@@ -2658,6 +2658,834 @@
             </div>
           </div>
 
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <!-- File-Level Value Bindings                                        -->
+          <!-- ═══════════════════════════════════════════════════════════════ -->
+          <div class="mt-6 border border-blue-100 rounded-xl overflow-hidden">
+            <!-- Section header -->
+            <button
+              type="button"
+              (click)="fileValueBindingsExpanded = !fileValueBindingsExpanded"
+              class="w-full flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-[#2A5CAA]/5 to-[#00A5E4]/5 hover:from-[#2A5CAA]/10 hover:to-[#00A5E4]/10 transition-colors"
+            >
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-7 h-7 rounded-lg bg-[#00A5E4]/10 flex items-center justify-center flex-shrink-0"
+                >
+                  <svg
+                    class="w-4 h-4 text-[#00A5E4]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                </div>
+                <div class="text-left">
+                  <span class="text-sm font-semibold text-gray-800"
+                    >File-Level Value Bindings</span
+                  >
+                  <span
+                    *ngIf="fileValueBindings.length > 0"
+                    class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#00A5E4]/10 text-[#00A5E4]"
+                  >
+                    {{ fileValueBindings.length }}
+                  </span>
+                  <div class="text-xs text-gray-500 mt-0.5">
+                    Extract a fixed value from any row/column and stamp it on
+                    every transaction
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 flex-shrink-0">
+                <button
+                  type="button"
+                  (click)="addFileValueBinding(); $event.stopPropagation()"
+                  class="flex items-center gap-1.5 px-3 py-1.5 bg-[#00A5E4] hover:bg-[#2A5CAA] text-white text-xs font-semibold rounded-lg transition-colors"
+                >
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Add Binding
+                </button>
+                <svg
+                  class="w-4 h-4 text-gray-400 transition-transform"
+                  [class.rotate-180]="fileValueBindingsExpanded"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </div>
+            </button>
+
+            <!-- Collapsible body -->
+            <div
+              *ngIf="fileValueBindingsExpanded"
+              class="px-5 py-4 space-y-4 bg-white"
+            >
+              <!-- Empty state -->
+              <div
+                *ngIf="fileValueBindings.length === 0"
+                class="flex flex-col items-center py-8 text-center"
+              >
+                <div
+                  class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mb-3"
+                >
+                  <svg
+                    class="w-5 h-5 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.5"
+                      d="M4 6h16M4 10h16M4 14h7"
+                    />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-gray-500">
+                  No file-level bindings yet
+                </p>
+                <p class="text-xs text-gray-400 mt-1 max-w-xs">
+                  Use bindings to pull a value from a specific row/column in the
+                  file header (e.g. batch ref at row 0 col 5) and attach it to
+                  every transaction.
+                </p>
+                <button
+                  type="button"
+                  (click)="addFileValueBinding()"
+                  class="mt-4 flex items-center gap-1.5 px-4 py-2 bg-[#00A5E4]/10 hover:bg-[#00A5E4]/20 text-[#00A5E4] text-xs font-semibold rounded-lg transition-colors"
+                >
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Add First Binding
+                </button>
+              </div>
+
+              <!-- Binding cards -->
+              <div
+                *ngFor="let binding of fileValueBindings; let i = index"
+                class="border border-gray-200 rounded-xl overflow-hidden"
+              >
+                <!-- Card header -->
+                <div
+                  class="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100"
+                >
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-5 h-5 rounded-full bg-[#00A5E4]/15 text-[#00A5E4] text-[10px] font-bold flex items-center justify-center flex-shrink-0"
+                    >
+                      {{ i + 1 }}
+                    </span>
+                    <span class="text-xs font-semibold text-gray-700">
+                      {{ binding.header || "Binding #" + (i + 1) }}
+                    </span>
+                    <span
+                      class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full flex-shrink-0"
+                      [ngClass]="
+                        binding.enabled
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-gray-100 text-gray-400'
+                      "
+                    >
+                      {{ binding.enabled ? "ON" : "OFF" }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <!-- Enabled toggle -->
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                      <div class="relative">
+                        <input
+                          type="checkbox"
+                          class="sr-only"
+                          [(ngModel)]="binding.enabled"
+                          (ngModelChange)="triggerAutosave()"
+                        />
+                        <div
+                          class="w-7 h-4 rounded-full transition-colors"
+                          [ngClass]="
+                            binding.enabled ? 'bg-[#00A5E4]' : 'bg-gray-300'
+                          "
+                        ></div>
+                        <div
+                          class="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full shadow transition-transform"
+                          [ngClass]="
+                            binding.enabled ? 'translate-x-3' : 'translate-x-0'
+                          "
+                        ></div>
+                      </div>
+                    </label>
+                    <button
+                      type="button"
+                      (click)="removeFileValueBinding(i)"
+                      class="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Card body -->
+                <div class="px-4 py-4 space-y-4">
+                  <!-- Row 1: Header Name + Target Field -->
+                  <div class="grid grid-cols-2 gap-4">
+                    <!-- Header (column display name) -->
+                    <div>
+                      <label
+                        class="block text-xs font-medium text-gray-500 mb-1"
+                      >
+                        Header Name
+                        <span class="text-gray-400"
+                          >(column label in preview)</span
+                        >
+                      </label>
+                      <input
+                        type="text"
+                        [(ngModel)]="binding.header"
+                        (ngModelChange)="triggerAutosave()"
+                        placeholder="e.g. Batch Reference"
+                        class="w-full h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4] placeholder-gray-300"
+                      />
+                    </div>
+
+                    <!-- Target Field -->
+                    <div>
+                      <label
+                        class="block text-xs font-medium text-gray-500 mb-1"
+                        >Target Field <span class="text-red-400">*</span></label
+                      >
+                      <select
+                        [(ngModel)]="binding.targetField"
+                        (ngModelChange)="triggerAutosave()"
+                        [ngClass]="
+                          mappedColumnNames.has(binding.targetField) ||
+                          isBindingTargetDuplicate(
+                            binding.targetField,
+                            fileValueBindings.indexOf(binding)
+                          )
+                            ? 'border-amber-400 focus:ring-amber-400 focus:border-amber-400'
+                            : 'border-gray-200 focus:ring-[#00A5E4] focus:border-[#00A5E4]'
+                        "
+                        class="w-full h-10 px-3 py-2 text-sm rounded-lg bg-white text-gray-900 border focus:ring-1"
+                      >
+                        <ng-container
+                          *ngFor="let group of FILE_VALUE_TARGET_FIELDS"
+                        >
+                          <optgroup [label]="group.group">
+                            <option
+                              *ngFor="let f of group.fields"
+                              [value]="f.value"
+                              [disabled]="
+                                isBindingTargetDuplicate(
+                                  f.value,
+                                  fileValueBindings.indexOf(binding)
+                                )
+                              "
+                            >
+                              {{ f.label
+                              }}{{
+                                mappedColumnNames.has(f.value)
+                                  ? " ⚠ mapped in columns"
+                                  : ""
+                              }}{{
+                                isBindingTargetDuplicate(
+                                  f.value,
+                                  fileValueBindings.indexOf(binding)
+                                )
+                                  ? " ✕ used by another binding"
+                                  : ""
+                              }}
+                            </option>
+                          </optgroup>
+                        </ng-container>
+                      </select>
+                      <div
+                        *ngIf="mappedColumnNames.has(binding.targetField)"
+                        class="mt-1.5 flex items-start gap-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"
+                      >
+                        <svg
+                          class="w-3 h-3 mt-0.5 flex-shrink-0"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                          />
+                        </svg>
+                        <span
+                          >Overwrites the column mapping value for every
+                          transaction.</span
+                        >
+                      </div>
+                      <div
+                        *ngIf="
+                          isBindingTargetDuplicate(
+                            binding.targetField,
+                            fileValueBindings.indexOf(binding)
+                          )
+                        "
+                        class="mt-1.5 flex items-start gap-1.5 text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5"
+                      >
+                        <svg
+                          class="w-3 h-3 mt-0.5 flex-shrink-0"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        <span>Already used by another binding.</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Extraction Mode selector -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-2"
+                      >Extraction Mode
+                      <span class="text-red-400">*</span></label
+                    >
+                    <div
+                      class="flex rounded-lg border border-gray-200 overflow-hidden w-fit"
+                    >
+                      <button
+                        type="button"
+                        (click)="
+                          binding.extractionMode = 'FIXED_POSITION';
+                          triggerAutosave()
+                        "
+                        class="px-4 py-1.5 text-xs font-medium transition-all"
+                        [style.background-color]="
+                          binding.extractionMode === 'FIXED_POSITION'
+                            ? '#00A5E4'
+                            : '#f9fafb'
+                        "
+                        [style.color]="
+                          binding.extractionMode === 'FIXED_POSITION'
+                            ? '#ffffff'
+                            : '#1f2937'
+                        "
+                      >
+                        Fixed Position
+                      </button>
+                      <button
+                        type="button"
+                        (click)="
+                          binding.extractionMode = 'IDENTIFIER_ANCHORED';
+                          triggerAutosave()
+                        "
+                        class="px-4 py-1.5 text-xs font-medium transition-all border-l border-gray-200"
+                        [style.background-color]="
+                          binding.extractionMode === 'IDENTIFIER_ANCHORED'
+                            ? '#00A5E4'
+                            : '#f9fafb'
+                        "
+                        [style.color]="
+                          binding.extractionMode === 'IDENTIFIER_ANCHORED'
+                            ? '#ffffff'
+                            : '#1f2937'
+                        "
+                      >
+                        Identifier Anchored
+                      </button>
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1">
+                      <ng-container
+                        *ngIf="binding.extractionMode === 'FIXED_POSITION'"
+                        >Extract from a fixed row and column
+                        position.</ng-container
+                      >
+                      <ng-container
+                        *ngIf="binding.extractionMode === 'IDENTIFIER_ANCHORED'"
+                        >Search for a marker text to locate the row, then
+                        extract the associated value.</ng-container
+                      >
+                    </p>
+                  </div>
+
+                  <!-- ── FIXED POSITION fields ─────────────────────────────── -->
+                  <ng-container
+                    *ngIf="binding.extractionMode === 'FIXED_POSITION'"
+                  >
+                    <div class="grid grid-cols-2 gap-4">
+                      <!-- Source Row -->
+                      <div>
+                        <label
+                          class="block text-xs font-medium text-gray-500 mb-1"
+                          >Source Row
+                          <span class="text-gray-400"
+                            >(0 = first row)</span
+                          ></label
+                        >
+                        <input
+                          type="number"
+                          min="0"
+                          [(ngModel)]="binding.sourceRow"
+                          (ngModelChange)="triggerAutosave()"
+                          class="w-full h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4]"
+                        />
+                      </div>
+                      <div></div>
+                    </div>
+
+                    <!-- Column / Position toggle -->
+                    <div>
+                      <label
+                        class="block text-xs font-medium text-gray-500 mb-2"
+                        >Position Type</label
+                      >
+                      <div
+                        class="flex rounded-lg border border-gray-200 overflow-hidden w-fit"
+                      >
+                        <button
+                          type="button"
+                          (click)="
+                            binding._extractionMode = 'column';
+                            onBindingModeChange(binding)
+                          "
+                          class="px-4 py-1.5 text-xs font-medium transition-all"
+                          [style.background-color]="
+                            binding._extractionMode === 'column'
+                              ? '#00A5E4'
+                              : '#f9fafb'
+                          "
+                          [style.color]="
+                            binding._extractionMode === 'column'
+                              ? '#ffffff'
+                              : '#1f2937'
+                          "
+                        >
+                          By Column Index
+                        </button>
+                        <button
+                          type="button"
+                          (click)="
+                            binding._extractionMode = 'position';
+                            onBindingModeChange(binding)
+                          "
+                          class="px-4 py-1.5 text-xs font-medium transition-all border-l border-gray-200"
+                          [style.background-color]="
+                            binding._extractionMode === 'position'
+                              ? '#00A5E4'
+                              : '#f9fafb'
+                          "
+                          [style.color]="
+                            binding._extractionMode === 'position'
+                              ? '#ffffff'
+                              : '#1f2937'
+                          "
+                        >
+                          By Character Position
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                      <div
+                        *ngIf="binding._extractionMode === 'column'"
+                        class="col-span-2"
+                      >
+                        <label
+                          class="block text-xs font-medium text-gray-500 mb-1"
+                          >Column Index
+                          <span class="text-gray-400">(0-based)</span></label
+                        >
+                        <input
+                          type="number"
+                          min="0"
+                          [(ngModel)]="binding.sourceColIndex"
+                          (ngModelChange)="triggerAutosave()"
+                          class="w-36 h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4]"
+                        />
+                      </div>
+                      <ng-container
+                        *ngIf="binding._extractionMode === 'position'"
+                      >
+                        <div>
+                          <label
+                            class="block text-xs font-medium text-gray-500 mb-1"
+                            >Start Position</label
+                          >
+                          <input
+                            type="number"
+                            min="0"
+                            [(ngModel)]="binding.sourceStartPosition"
+                            (ngModelChange)="triggerAutosave()"
+                            class="w-full h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4]"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            class="block text-xs font-medium text-gray-500 mb-1"
+                            >End Position
+                            <span class="text-gray-400"
+                              >(exclusive)</span
+                            ></label
+                          >
+                          <input
+                            type="number"
+                            min="0"
+                            [(ngModel)]="binding.sourceEndPosition"
+                            (ngModelChange)="triggerAutosave()"
+                            class="w-full h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4]"
+                          />
+                        </div>
+                      </ng-container>
+                    </div>
+                  </ng-container>
+
+                  <!-- ── IDENTIFIER ANCHORED fields ────────────────────────── -->
+                  <ng-container
+                    *ngIf="binding.extractionMode === 'IDENTIFIER_ANCHORED'"
+                  >
+                    <!-- Identifier config -->
+                    <div
+                      class="bg-blue-50/50 border border-blue-100 rounded-xl p-3 space-y-3"
+                    >
+                      <p
+                        class="text-[10px] font-semibold text-blue-700 uppercase tracking-wide"
+                      >
+                        Identifier (How to find the row)
+                      </p>
+                      <div class="grid grid-cols-2 gap-3">
+                        <div>
+                          <label
+                            class="block text-xs font-medium text-gray-500 mb-1"
+                            >Match Type</label
+                          >
+                          <select
+                            [(ngModel)]="binding.identifierMatchType"
+                            (ngModelChange)="triggerAutosave()"
+                            class="w-full h-10 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4]"
+                          >
+                            <option value="CONTAINS">Contains</option>
+                            <option value="STARTS_WITH">Starts With</option>
+                            <option value="EQUALS">Equals</option>
+                            <option value="REGEX">Regex</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label
+                            class="block text-xs font-medium text-gray-500 mb-1"
+                            >Identifier Column
+                            <span class="text-gray-400"
+                              >(blank = entire line)</span
+                            ></label
+                          >
+                          <input
+                            type="number"
+                            min="0"
+                            [(ngModel)]="binding.identifierColumn"
+                            (ngModelChange)="triggerAutosave()"
+                            placeholder="e.g. 0"
+                            class="w-full h-10 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] placeholder-gray-300"
+                          />
+                        </div>
+                        <div class="col-span-2">
+                          <label
+                            class="block text-xs font-medium text-gray-500 mb-1"
+                            >Identifier Value
+                            <span class="text-red-400">*</span></label
+                          >
+                          <input
+                            type="text"
+                            [(ngModel)]="binding.identifierValue"
+                            (ngModelChange)="triggerAutosave()"
+                            placeholder="e.g. File Name::"
+                            class="w-full h-10 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] placeholder-gray-300 font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Value extraction -->
+                    <div
+                      class="bg-emerald-50/50 border border-emerald-100 rounded-xl p-3 space-y-3"
+                    >
+                      <p
+                        class="text-[10px] font-semibold text-emerald-700 uppercase tracking-wide"
+                      >
+                        Value Extraction (What to pick once found)
+                      </p>
+                      <div>
+                        <label
+                          class="block text-xs font-medium text-gray-500 mb-2"
+                          >Extraction Type</label
+                        >
+                        <div
+                          class="flex rounded-lg border border-gray-200 overflow-hidden w-fit"
+                        >
+                          <button
+                            type="button"
+                            (click)="
+                              binding.valueExtractionType =
+                                'SAME_CELL_AFTER_MARKER';
+                              triggerAutosave()
+                            "
+                            class="px-3 py-1.5 text-xs font-medium transition-all"
+                            [style.background-color]="
+                              binding.valueExtractionType ===
+                              'SAME_CELL_AFTER_MARKER'
+                                ? '#10b981'
+                                : '#f9fafb'
+                            "
+                            [style.color]="
+                              binding.valueExtractionType ===
+                              'SAME_CELL_AFTER_MARKER'
+                                ? '#ffffff'
+                                : '#1f2937'
+                            "
+                          >
+                            After Marker (same cell)
+                          </button>
+                          <button
+                            type="button"
+                            (click)="
+                              binding.valueExtractionType =
+                                'COLUMN_ON_SAME_ROW';
+                              triggerAutosave()
+                            "
+                            class="px-3 py-1.5 text-xs font-medium transition-all border-l border-gray-200"
+                            [style.background-color]="
+                              binding.valueExtractionType ===
+                              'COLUMN_ON_SAME_ROW'
+                                ? '#10b981'
+                                : '#f9fafb'
+                            "
+                            [style.color]="
+                              binding.valueExtractionType ===
+                              'COLUMN_ON_SAME_ROW'
+                                ? '#ffffff'
+                                : '#1f2937'
+                            "
+                          >
+                            Different Column (same row)
+                          </button>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-1">
+                          <ng-container
+                            *ngIf="
+                              binding.valueExtractionType ===
+                              'SAME_CELL_AFTER_MARKER'
+                            "
+                          >
+                            Strip the marker prefix from the matched cell. E.g.
+                            "File Name:: 20260615018142S70.DDL" →
+                            "20260615018142S70.DDL"
+                          </ng-container>
+                          <ng-container
+                            *ngIf="
+                              binding.valueExtractionType ===
+                              'COLUMN_ON_SAME_ROW'
+                            "
+                          >
+                            Read a specific column on the same row as the
+                            identifier.
+                          </ng-container>
+                        </p>
+                      </div>
+                      <div
+                        *ngIf="
+                          binding.valueExtractionType === 'COLUMN_ON_SAME_ROW'
+                        "
+                      >
+                        <label
+                          class="block text-xs font-medium text-gray-500 mb-1"
+                          >Value Column
+                          <span class="text-red-400">*</span></label
+                        >
+                        <input
+                          type="number"
+                          min="0"
+                          [(ngModel)]="binding.valueColumn"
+                          (ngModelChange)="triggerAutosave()"
+                          class="w-36 h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4]"
+                        />
+                      </div>
+                    </div>
+
+                    <!-- Scope -->
+                    <div>
+                      <label
+                        class="block text-xs font-medium text-gray-500 mb-2"
+                        >Scope Mode</label
+                      >
+                      <div
+                        class="flex rounded-lg border border-gray-200 overflow-hidden w-fit"
+                      >
+                        <button
+                          type="button"
+                          (click)="
+                            binding.scopeMode = 'GLOBAL'; triggerAutosave()
+                          "
+                          class="px-4 py-1.5 text-xs font-medium transition-all"
+                          [style.background-color]="
+                            binding.scopeMode === 'GLOBAL'
+                              ? '#00A5E4'
+                              : '#f9fafb'
+                          "
+                          [style.color]="
+                            binding.scopeMode === 'GLOBAL'
+                              ? '#ffffff'
+                              : '#1f2937'
+                          "
+                        >
+                          Global (first match → all transactions)
+                        </button>
+                        <button
+                          type="button"
+                          (click)="
+                            binding.scopeMode = 'BLOCK_SCOPED';
+                            triggerAutosave()
+                          "
+                          class="px-4 py-1.5 text-xs font-medium transition-all border-l border-gray-200"
+                          [style.background-color]="
+                            binding.scopeMode === 'BLOCK_SCOPED'
+                              ? '#00A5E4'
+                              : '#f9fafb'
+                          "
+                          [style.color]="
+                            binding.scopeMode === 'BLOCK_SCOPED'
+                              ? '#ffffff'
+                              : '#1f2937'
+                          "
+                        >
+                          Block Scoped (per-block value)
+                        </button>
+                      </div>
+                      <p class="text-[10px] text-gray-400 mt-1">
+                        <ng-container *ngIf="binding.scopeMode === 'GLOBAL'"
+                          >First identifier match stamps every transaction in
+                          the file.</ng-container
+                        >
+                        <ng-container
+                          *ngIf="binding.scopeMode === 'BLOCK_SCOPED'"
+                          >Each identifier match starts a new block —
+                          transactions between two matches get that block's
+                          value.</ng-container
+                        >
+                      </p>
+                    </div>
+                  </ng-container>
+
+                  <!-- Regex — advanced collapsible (both modes) -->
+                  <details class="group">
+                    <summary
+                      class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-600 cursor-pointer select-none list-none"
+                    >
+                      <svg
+                        class="w-3 h-3 transition-transform group-open:rotate-90"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                      Regex post-processing (optional)
+                      <span
+                        *ngIf="binding.regexPattern"
+                        class="text-[#00A5E4] font-semibold"
+                        >— configured</span
+                      >
+                    </summary>
+                    <div class="mt-3 grid grid-cols-3 gap-3">
+                      <div class="col-span-2">
+                        <label
+                          class="block text-xs font-medium text-gray-500 mb-1"
+                          >Pattern</label
+                        >
+                        <input
+                          type="text"
+                          [(ngModel)]="binding.regexPattern"
+                          (ngModelChange)="triggerAutosave()"
+                          placeholder="e.g. BATCH:(\w+)"
+                          class="w-full h-8 px-3 text-xs font-mono border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4] placeholder-gray-300"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          class="block text-xs font-medium text-gray-500 mb-1"
+                          >Capture Group</label
+                        >
+                        <input
+                          type="number"
+                          min="0"
+                          [(ngModel)]="binding.regexGroup"
+                          (ngModelChange)="triggerAutosave()"
+                          class="w-full h-8 px-3 text-xs border border-gray-200 rounded-lg bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4]"
+                        />
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <!-- /binding cards -->
+            </div>
+            <!-- /collapsible body -->
+          </div>
+          <!-- /File-Level Value Bindings -->
+
           <!-- Navigation Buttons for Step 3 -->
           <div class="mt-6 flex justify-between">
             <button
@@ -3965,7 +4793,7 @@
                     (keyup)="applyFilter($event)"
                     (ngModelChange)="currentPage = 1"
                     placeholder="Search results..."
-                    class="pl-9 pr-4 py-1 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 w-56"
+                    class="pl-9 pr-4 py-1 text-xs text-amber-950 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 w-56"
                   />
                 </div>
                 <!-- Rows per page -->
@@ -8005,6 +8833,121 @@
                     >number</span
                   ><span class="text-[10px] text-gray-400">Numeric field</span>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ③½ File-Level Value Bindings summary -->
+          <div
+            class="bg-white border border-blue-100 rounded-xl overflow-hidden"
+            *ngIf="fileValueBindings.length > 0"
+          >
+            <div
+              class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-gray-50/60"
+            >
+              <div class="flex items-center gap-2">
+                <div
+                  class="w-6 h-6 rounded-full bg-[#00A5E4]/10 flex items-center justify-center"
+                >
+                  <svg
+                    class="w-3.5 h-3.5 text-[#00A5E4]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                </div>
+                <span
+                  class="text-xs font-bold text-gray-700 uppercase tracking-wide"
+                  >File-Level Bindings</span
+                >
+              </div>
+              <div class="flex items-center gap-3">
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#00A5E4]/10 text-[#00A5E4]"
+                >
+                  {{ fileValueBindings.length }} binding{{
+                    fileValueBindings.length !== 1 ? "s" : ""
+                  }}
+                </span>
+                <button
+                  (click)="goToStep(3)"
+                  class="text-[11px] text-[#00A5E4] hover:text-[#2A5CAA] font-semibold flex items-center gap-1 transition-colors"
+                >
+                  <svg
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
+                  </svg>
+                  Edit
+                </button>
+              </div>
+            </div>
+            <div class="px-5 py-4 space-y-2">
+              <div
+                *ngFor="let b of fileValueBindings"
+                class="flex items-center gap-3 bg-gray-50 rounded-lg px-3 py-2"
+              >
+                <!-- source badge -->
+                <span
+                  class="flex-shrink-0 text-[10px] font-bold bg-[#00A5E4]/10 text-[#00A5E4] rounded px-1.5 py-0.5 font-mono"
+                >
+                  Row {{ b.sourceRow }} ·
+                  <ng-container *ngIf="b._extractionMode === 'column'"
+                    >Col {{ b.sourceColIndex }}</ng-container
+                  >
+                  <ng-container *ngIf="b._extractionMode === 'position'"
+                    >{{ b.sourceStartPosition }}–{{
+                      b.sourceEndPosition
+                    }}</ng-container
+                  >
+                </span>
+                <svg
+                  class="w-3 h-3 text-gray-300 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                    d="M17 8l4 4m0 0l-4 4m4-4H3"
+                  />
+                </svg>
+                <span
+                  class="text-xs font-semibold text-gray-700 flex-1 truncate"
+                  >{{ b.targetField }}</span
+                >
+                <span
+                  *ngIf="b.description"
+                  class="text-[10px] text-gray-400 truncate max-w-[120px]"
+                  >{{ b.description }}</span
+                >
+                <span
+                  class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full flex-shrink-0"
+                  [ngClass]="
+                    b.enabled
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-gray-100 text-gray-500'
+                  "
+                >
+                  {{ b.enabled ? "ON" : "OFF" }}
+                </span>
               </div>
             </div>
           </div>
