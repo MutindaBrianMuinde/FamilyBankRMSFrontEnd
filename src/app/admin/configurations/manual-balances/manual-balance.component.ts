@@ -372,7 +372,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (response: any) => {
           const data = response?.result?.data || response || [];
-          this.glAccounts = (Array.isArray(data) ? data : []).map((gl: any) => ({
+          this.glAccounts = (Array.isArray(data) ? data : []).filter((gl: any) => gl.status !== false).map((gl: any) => ({
             id: gl.id,
             name: gl.glName,
             code: gl.glNumber,
