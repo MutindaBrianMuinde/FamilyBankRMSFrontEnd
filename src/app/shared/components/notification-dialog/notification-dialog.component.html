@@ -13,8 +13,8 @@
         [disabled]="isLoading"
         (click)="onConfirm()"
         [ngClass]="{
-          'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': !isWarning,
-          'bg-red-600 hover:bg-red-700 text-white': isWarning
+          'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': isWarning,
+          'bg-red-600 hover:bg-red-700 text-white': !isWarning
         }"
         class="w-32 h-10 text-sm font-medium rounded-md transition"
       >

@@ -1373,7 +1373,21 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             variants[baseKey].push({ key, label: this.formatSource(key) });
         };
 
-        (branches || []).forEach((branch) => {
+        const sortedBranches = (branches || [])
+            .slice()
+            .sort((a, b) => {
+                const aCode = ((a?.branchCode || a?.floatCode || '') + '').trim().toUpperCase();
+                const bCode = ((b?.branchCode || b?.floatCode || '') + '').trim().toUpperCase();
+                const codeCompare = aCode.localeCompare(bCode, undefined, { numeric: true, sensitivity: 'base' });
+                if (codeCompare !== 0) {
+                    return codeCompare;
+                }
+                const aName = ((a?.branchName || a?.name || '') + '').trim().toUpperCase();
+                const bName = ((b?.branchName || b?.name || '') + '').trim().toUpperCase();
+                return aName.localeCompare(bName, undefined, { sensitivity: 'base' });
+            });
+
+        sortedBranches.forEach((branch) => {
             const branchName = (branch?.branchName || branch?.name || '').toString().trim();
             const branchCode = (branch?.branchCode || branch?.floatCode || '').toString().trim();
             if (!branchName && !branchCode) {
