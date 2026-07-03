@@ -31,6 +31,11 @@ interface ModuleType {
   hasSessions: boolean;
   sessions: Session[];
 }
+export enum KraType {
+  INCOME = 'INCOME',
+  CUSTOMS = 'CUSTOMS'
+}
+
 
 @Component({
   selector: 'app-settlement-dashboard',
@@ -40,7 +45,7 @@ interface ModuleType {
 })
 export class SettlementDashboardComponent extends BaseComponent implements OnInit {
   protected readonly PermissionsReference = PermissionsReference;
-
+  protected readonly ReconType = ReconType;
   dateForm: FormGroup = new FormGroup({
     reconType: new FormControl(''),
     moduleTypeId: new FormControl('', Validators.required),
@@ -89,7 +94,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   selectedProcessingDate!: string;
   selectedSessionId!: number;
   isSettlementDisabled: boolean = false;
-
+selectedKraType: string | null = null;
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
     name: value
@@ -121,7 +126,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     settlementDate: 'date',
     settlementAmount: 'amount',
   };
-
+readonly kraTypes = Object.values(KraType);
   private destroy$ = new Subject<void>();
 
   @ViewChild('settlementTable') settlementTable!: SettlementsDashboardTableComponent;
@@ -228,7 +233,13 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     //Filter Modules by Selected Recon Type
     this.getModules();
   }
+onKraTypeChanged(kraType: string | null): void {
+  this.selectedKraType = kraType;
 
+  this.resetTable();
+
+  this.getSettlementTransactions();
+}
   private getReconTypeEnumKey(value: string): string | null {
     //return the key corresponding the parsed value
     return Object.keys(ReconType).find(key => ReconType[key as keyof typeof ReconType] === value) || null;
@@ -569,6 +580,91 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   //   }
   // }
 
+
+  async getSettlementTransactions(): Promise<void> {
+  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+  this.isLoading = true;
+
+  try {
+
+    // UTILS uses the KRA summary endpoint
+    if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+
+      const response = await firstValueFrom(
+        this.settlementService.getKraSummary({
+          glMaintenanceId: this.selectedModuleTypeId, // replace with the correct id if different
+          settlementDate: this.selectedProcessingDate,
+          kraType:this.selectedKraType,
+        }).pipe(takeUntil(this.subject))
+      );
+
+    const contentWithNumbers = (response.kraPosting || []).map((item: any, index: number) => ({
+  ...item,
+  number: index + 1
+}));
+
+// Build columns dynamically ONLY for KRA
+if (contentWithNumbers.length > 0) {
+  this.displayedColumns = [
+    { field: 'number', label: '#', type: 'number' },
+    ...Object.keys(contentWithNumbers[0])
+      .filter(field => !['number', 'id', 'glId'].includes(field))
+      .map(field => ({
+        field,
+        label: this.columnLabelMap[field] || this.toTitleCase(field),
+        type: this.columnTypes[field] || 'text'
+      }))
+  ];
+}
+
+this.tableData = {
+  content: contentWithNumbers,
+  totalElements: contentWithNumbers.length,
+  size: this.pageSize,
+  number: this.currentPage
+};
+
+    } else {
+
+      // Existing logic remains exactly as it was
+      const response = await firstValueFrom(
+        this.settlementService.getSettlementTransactions({
+          moduleTypeId: this.selectedModuleTypeId,
+          settlementDate: this.selectedProcessingDate,
+          page: this.currentPage,
+          size: this.pageSize,
+          ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
+        }).pipe(takeUntil(this.subject))
+      );
+
+      const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+        ...item,
+        number: index + 1 + this.currentPage * this.pageSize,
+      }));
+
+      this.tableData = {
+        ...response,
+        content: contentWithNumbers
+      };
+    }
+
+    this.isSettlementDisabled = !!this.tableData.content?.length;
+
+  } catch (error) {
+    console.error('Error fetching settlement transactions:', error);
+    this.tableData = {
+      content: [],
+      totalElements: 0,
+      size: this.pageSize,
+      number: 0
+    };
+    this.isSettlementDisabled = false;
+  } finally {
+    this.isLoading = false;
+  }
+}
+
   onPageChange(event: { pageIndex: number; pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
@@ -629,74 +725,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
 
 
-  async getSettlementTransactions(): Promise<void> {
-  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
-  this.isLoading = true;
-
-  try {
-
-    // UTILS uses the KRA summary endpoint
-    if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
-
-      const response = await firstValueFrom(
-        this.settlementService.getKraSummary({
-          glMaintenanceId: this.selectedModuleTypeId, // replace with the correct id if different
-          settlementDate: this.selectedProcessingDate
-        }).pipe(takeUntil(this.subject))
-      );
-
-      const contentWithNumbers = (response.kraPosting || []).map((item: any, index: number) => ({
-        ...item,
-        number: index + 1
-      }));
-
-      this.tableData = {
-        content: contentWithNumbers,
-        totalElements: contentWithNumbers.length,
-        size: this.pageSize,
-        number: this.currentPage
-      };
-
-    } else {
-
-      // Existing logic remains exactly as it was
-      const response = await firstValueFrom(
-        this.settlementService.getSettlementTransactions({
-          moduleTypeId: this.selectedModuleTypeId,
-          settlementDate: this.selectedProcessingDate,
-          page: this.currentPage,
-          size: this.pageSize,
-          ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
-        }).pipe(takeUntil(this.subject))
-      );
-
-      const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
-        ...item,
-        number: index + 1 + this.currentPage * this.pageSize,
-      }));
-
-      this.tableData = {
-        ...response,
-        content: contentWithNumbers
-      };
-    }
-
-    this.isSettlementDisabled = !!this.tableData.content?.length;
-
-  } catch (error) {
-    console.error('Error fetching settlement transactions:', error);
-    this.tableData = {
-      content: [],
-      totalElements: 0,
-      size: this.pageSize,
-      number: 0
-    };
-    this.isSettlementDisabled = false;
-  } finally {
-    this.isLoading = false;
-  }
-}
   // ─── Columns ─────────────────────────────────────────────────────────────────
 
   buildColumns(): void {
