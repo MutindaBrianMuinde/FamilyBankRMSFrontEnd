@@ -36,7 +36,6 @@ export enum KraType {
   CUSTOMS = 'CUSTOMS'
 }
 
-
 @Component({
   selector: 'app-settlement-dashboard',
   standalone: false,
@@ -233,13 +232,7 @@ readonly kraTypes = Object.values(KraType);
     //Filter Modules by Selected Recon Type
     this.getModules();
   }
-onKraTypeChanged(kraType: string | null): void {
-  this.selectedKraType = kraType;
 
-  this.resetTable();
-
-  this.getSettlementTransactions();
-}
   private getReconTypeEnumKey(value: string): string | null {
     //return the key corresponding the parsed value
     return Object.keys(ReconType).find(key => ReconType[key as keyof typeof ReconType] === value) || null;
@@ -592,19 +585,20 @@ onKraTypeChanged(kraType: string | null): void {
     if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
 
       const response = await firstValueFrom(
-        this.settlementService.getKraSummary({
-          glMaintenanceId: this.selectedModuleTypeId, // replace with the correct id if different
-          settlementDate: this.selectedProcessingDate,
-          kraType:this.selectedKraType,
-        }).pipe(takeUntil(this.subject))
-      );
+  this.settlementService.getKraSummary({
+    glMaintenanceId: this.selectedModuleTypeId,
+    settlementDate: this.selectedProcessingDate,
+    pageNumber: this.currentPage,
+    pageSize: this.pageSize,
+    kraType: this.selectedKraType,
+  }).pipe(takeUntil(this.subject))
+);
 
-    const contentWithNumbers = (response.kraPosting || []).map((item: any, index: number) => ({
+const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
   ...item,
-  number: index + 1
+  number: index + 1 + this.currentPage * this.pageSize
 }));
 
-// Build columns dynamically ONLY for KRA
 if (contentWithNumbers.length > 0) {
   this.displayedColumns = [
     { field: 'number', label: '#', type: 'number' },
@@ -619,11 +613,11 @@ if (contentWithNumbers.length > 0) {
 }
 
 this.tableData = {
-  content: contentWithNumbers,
-  totalElements: contentWithNumbers.length,
-  size: this.pageSize,
-  number: this.currentPage
+  ...response,
+  content: contentWithNumbers
 };
+
+// this.isSettlementDisabled = !!this.tableData.content?.length;
 
     } else {
 
@@ -647,10 +641,12 @@ this.tableData = {
         ...response,
         content: contentWithNumbers
       };
+           this.isSettlementDisabled = !!this.tableData.content?.length;
+
     }
+  
 
-    this.isSettlementDisabled = !!this.tableData.content?.length;
-
+ 
   } catch (error) {
     console.error('Error fetching settlement transactions:', error);
     this.tableData = {
