@@ -162,7 +162,14 @@
                   <label class="block text-xs font-medium text-gray-600 mb-1">File Date Format*</label>
                   <div class="relative flex items-center">
                     <mat-select formControlName="fileDateFormat" placeholder="Select Date Format">
-                      <mat-option *ngFor="let format of dateFormats" [value]="format">{{ format }}</mat-option>
+                      <mat-option>
+                        <ngx-mat-select-search
+                          [formControl]="fileDateFormatFilterCtrl"
+                          placeholderLabel="Search date formats..."
+                          noEntriesFoundLabel="No date format found">
+                        </ngx-mat-select-search>
+                      </mat-option>
+                      <mat-option *ngFor="let format of filteredDateFormats" [value]="format">{{ format }}</mat-option>
                     </mat-select>
                   </div>
                 </div>

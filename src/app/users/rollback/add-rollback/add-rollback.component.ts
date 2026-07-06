@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, Inject, OnDestroy, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
@@ -7,6 +7,7 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 interface GLMaintenance {
   id: number;
@@ -75,6 +76,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private dialogRef: MatDialogRef<AddRollbackComponent>,
     private notificationService: NotificationService,
     private fb: FormBuilder,
+    private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
     private reconService: ReconService,
     @Inject(MAT_DIALOG_DATA) public dialogData: any
@@ -124,7 +126,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     }
 
     // Always load modules to get processType and other module details
-    this.loadModules();
+    this.searchModuleTypes();
   }
 
   get dialogTitle(): string {
@@ -163,22 +165,25 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     return this.selectedModule?.sessions?.find(session => session.id === sessionId)?.sessionName || '';
   }
 
-  loadModules(): void {
+  searchModuleTypes(searchTerm?: string) {
     this.loadingModules = true;
 
-    const params = new HttpParams()
-      .set('page', 0)
-      .set('size', 1000)
-      .set('sortBy', 'id')
-      .set('direction', 'desc');
-    this.rollbackservice.fetchModules(params, true).pipe(
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configService.searchAllModuleTypes(params).pipe(
       finalize(() => {
         this.loadingModules = false;
       }),
       takeUntil(this.destroy$))
     .subscribe({
       next: (res: any) => {
-        this.modules = (res.result?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+        this.modules = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
           id: m.id,
           moduleName: m.moduleName,
           processType: m.processType,

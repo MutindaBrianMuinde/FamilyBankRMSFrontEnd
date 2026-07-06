@@ -90,15 +90,9 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
         permission: this.PermissionsReference.VIEW_GL_MAINTENANCE,
         onClick: (row: any) => this.onView(row),
       },
-      {
-        label: "Export",
-        icon: "file_download",
-        permission: this.PermissionsReference.EXPORT_GL_MAINTENANCE,
-        onClick: (row: GLAccount) => this.exportGlConfiguration(row),
-      },
-      {
-        label: 'Edit',
-        icon: 'edit',
+      { 
+        label: 'Edit', 
+        icon: 'edit', 
         permission: this.PermissionsReference.EDIT_GL_MAINTENANCE,
         onClick: (row: GLAccount) => this.openGL('edit', row)
       },
