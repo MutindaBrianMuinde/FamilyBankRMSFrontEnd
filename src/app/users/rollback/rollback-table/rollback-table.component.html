@@ -154,7 +154,7 @@
 
                   <span *ngSwitchCase="'date'" class="text-center block">
                     <ng-container *ngIf="col.field === 'createdAt'; else normalField">
-                      {{ formatBackendDate(row?.[col.field]) | date : 'yyyy-MM-dd, HH:mm' }}
+                      {{ formatBackendDate(row?.[col.field]) | date : 'yyyy-MM-dd, HH:mm:ss' }}
                     </ng-container>
 
                     <ng-template #normalField>
