@@ -1441,11 +1441,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           a.href = url;
 
           //Include GL Name if in GL Recon View
-          if (this.isGlReconView) {
-            a.download = `${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-          } else {
-            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-          }
+            const branchPrefix = this.selectedBranchCode
+              ? `branch_${this.selectedBranchCode}_`
+              : "";
+
+            if (this.isGlReconView) {
+              a.download = `${branchPrefix}${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            } else {
+              a.download = `${branchPrefix}${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            }
           a.click();
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
