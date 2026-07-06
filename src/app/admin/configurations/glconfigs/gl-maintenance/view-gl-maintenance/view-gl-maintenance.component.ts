@@ -183,8 +183,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
     this.rightColumnFields = [
       { label: 'Module Type', value: data.moduleTypeName },
-      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-')
- },
+      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-') },
     ];
 
     this.entityActions = [
@@ -341,17 +340,25 @@ export class ViewGlMaintenanceComponent implements OnInit {
     }
 
     this.glService.exportGlConfiguration(this.glAccount.id).subscribe({
-      next: (blob) => {
+      next: (response: any) => {
+        const payload = response?.entity ?? response ?? {};
+        const glName = (payload?.export_meta?.gl_name ?? this.glAccount.glName ?? 'gl')
+          .toString()
+          .trim()
+          .replace(/\s+/g, '_');
+        const fileName = `${glName}_export.json`;
+        const content = JSON.stringify(payload, null, 2);
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
         const url = window.URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = `${this.glAccount.glName || 'gl-configuration'}.json`;
+        anchor.download = fileName;
         anchor.click();
         window.URL.revokeObjectURL(url);
         this.snackbar.alertSuccess('GL configuration exported successfully');
       },
       error: (error) => {
-        const message = error?.error?.message || 'Failed to export GL configuration';
+        const message = error?.error?.message || error?.message || 'Failed to export GL configuration';
         this.snackbar.alertError(message);
       }
     });

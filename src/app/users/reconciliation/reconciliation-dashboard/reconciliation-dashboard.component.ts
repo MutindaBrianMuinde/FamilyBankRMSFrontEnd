@@ -720,7 +720,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           statusCode: response?.statusCode,
           message: response?.message || 'Reconciliation initiated successfully'
         });
-        this.openGlDetailsDialog(response?.entity);
       },
       error: (err) => {
         this.loadingRecon = false;
@@ -822,25 +821,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       } else {
         this.router.navigate(['/users/reconciliation-dashboard']);
       }
-    });
-  }
-
-  private openGlDetailsDialog(glDetails: any): void {
-    const details = Array.isArray(glDetails)
-      ? glDetails
-      : Array.isArray(glDetails?.entity)
-        ? glDetails.entity
-        : [];
-
-    if (!details.length) {
-      return;
-    }
-
-    this.dialog.open(GlDetailsDialogComponent, {
-      width: '680px',
-      maxWidth: '90vw',
-      data: { glDetails: details },
-      panelClass: 'app-gl-details-dialog'
     });
   }
 
@@ -1461,11 +1441,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           a.href = url;
 
           //Include GL Name if in GL Recon View
-          if (this.isGlReconView) {
-            a.download = `${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-          } else {
-            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-          }
+            const branchPrefix = this.selectedBranchCode
+              ? `branch_${this.selectedBranchCode}_`
+              : "";
+
+            if (this.isGlReconView) {
+              a.download = `${branchPrefix}${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            } else {
+              a.download = `${branchPrefix}${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            }
           a.click();
           window.URL.revokeObjectURL(url);
           this.isLoading = false;

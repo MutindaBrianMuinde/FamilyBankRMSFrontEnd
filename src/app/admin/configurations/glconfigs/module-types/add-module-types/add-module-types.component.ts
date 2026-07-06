@@ -48,6 +48,8 @@ interface ModuleTypeData {
   processType: string;
   reconType: ReconType;
   subsidiaryId: number;
+  autoBalanceMatching?: boolean;
+  autoCleanDuplicates?: boolean;
 }
 
 @Component({
@@ -134,6 +136,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       postingFile: [false],
       hasBridgeFile: [false],
       hasSessions: [false],
+      autoCleanDuplicates: [false],
+      autoBalanceMatching: [false],
       sessions: this.fb.array([])
     });
 
@@ -301,6 +305,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       postingFile: moduleType.postingFile || false,
       hasBridgeFile: moduleType.hasBridgeFile || false,
       hasSessions: moduleType.hasSessions || false,
+      autoBalanceMatching: moduleType.autoBalanceMatching || false,
+      autoCleanDuplicates: moduleType.autoCleanDuplicates || false
     });
 
     // CLEAR EXISTING
@@ -390,7 +396,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       sessions: hasSessions ? this.sessions.value : [],
       processType: this.moduleForm.value.processType,
       reconType: this.moduleForm.value.reconType,
-      subsidiaryId: this.moduleForm.value.subsidiaryId || 0
+      subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
+      autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
+      autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false
     };
 
     const apiCall = this.mode === 'edit'

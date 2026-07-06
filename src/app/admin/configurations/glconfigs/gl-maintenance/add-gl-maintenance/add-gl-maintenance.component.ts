@@ -1,14 +1,16 @@
 import { Component, OnInit, OnDestroy, ElementRef, HostListener, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { Subject } from "rxjs";
-import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
+import { of, Subject } from "rxjs";
+import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize, switchMap } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ReconBranch } from "../../../recon-branch-maintenance/recon-branch-service/recon-branch";
+import { MatSelectChange } from "@angular/material/select";
 
 interface LookupItem {
   id: number;
@@ -16,6 +18,7 @@ interface LookupItem {
   moduleName?: string; // Add this to handle service mismatch
   code?: string;
   glNumberMatchWithStatementAccount?: boolean;
+  reconType?: string;
 }
 
 interface GLAccountData {
@@ -30,6 +33,7 @@ interface GLAccountData {
   accessFee: number;
   status?: boolean;
   allowFileMiss: boolean;
+  branchIds?: number[]
 }
 
 @Component({
@@ -54,7 +58,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Lookup Data
   currencies: LookupItem[] = [];
   moduleTypes: LookupItem[] = [];
-
+  selectedModuleType: {} | null = null
+  branches: any[] = []
   // Loading states for lookups
   loadingCurrencies = false;
   loadingModuleTypes = false;
@@ -89,7 +94,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
-    private el: ElementRef
+    private el: ElementRef,
+    private reconBranchService: ReconBranch
   ) {
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
@@ -205,6 +211,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]],
       allowFileMiss: [false],
+      branchIds: [[]]
     });
 
     form.get('statementAccountNumber')?.disable();
@@ -250,6 +257,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: gl.tolerance,
       accessFee: gl.accessFee,
       allowFileMiss: gl.allowFileMiss,
+      branchIds: gl?.branchIds
     });
 
     // If module types are already loaded, patch the search field immediately
@@ -277,8 +285,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   private patchModuleTypeSearch(moduleTypeId: number): void {
     const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
+    this.selectedModuleType = moduleType
     if (moduleType) {
       this.step1Form.patchValue({ moduleTypeSearch: this.displayModuleType(moduleType) });
+
+      if(moduleType.reconType === 'BRANCH') this.loadBranches()
     }
   }
 
@@ -404,6 +415,90 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       });
   }
 
+  loadBranches(searchTerm?: string) {
+    let params: any = {
+      page: 0,
+      size: 1000,
+      sort: 'name,desc'
+    }
+
+    if (searchTerm !== undefined) params = { ...params, search: searchTerm }
+    of(params).pipe(
+      switchMap(p => this.reconBranchService.searchReconBranches(p)),
+    ).subscribe({
+      next: (response: any) => {
+        this.branches = response?.content ?? []
+        this.initializeBranchSelection()
+      }
+    })
+  }
+  selectedBranchIds: Set<string> = new Set()
+  isAllSelected: boolean = false
+  initializeBranchSelection() {
+    if (!this.branches || !Array.isArray(this.branches) || !this.step1Form?.value?.branchIds) return;
+    console.log("Initializing GL Selection")
+    this.step1Form.value.branchIds.forEach((branchId: any) => {
+      const matchingBranch = this.branches.find(branch => branch.id === branchId)
+
+      if (matchingBranch) {
+        this.selectedBranchIds.add(branchId)
+      }
+    })
+    this.step1Form.get('branchIds')?.setValue(Array.from(this.selectedBranchIds));
+  }
+
+  onBranchSelectionChange(event: MatSelectChange) {
+    const values: string[] = event.value;
+    this.selectedBranchIds = new Set(values);
+    this.step1Form.get('branchIds')?.setValue(values);
+    this.isAllSelected = values.length === this.branches.length;
+  }
+
+  toggleSelectAll() {
+    console.log("isAllSelected", this.isAllSelected);
+    if (this.isAllSelected) {
+      console.log("Deselecting....")
+      // Deselect everything
+      this.selectedBranchIds.clear();
+      this.step1Form.get('branchIds')?.setValue([]);
+      this.isAllSelected = false;
+    } else {
+      console.log("Selecting...")
+      // Select all (ONLY real IDs)
+
+      const allIds = this.branches.map(branch => branch.id);
+      this.selectedBranchIds = new Set(allIds);
+      this.step1Form.get('branchIds')?.setValue(allIds);
+      this.isAllSelected = true;
+    }
+  }
+
+  // Call this after backend returns new results while isAllSelected is true
+  patchNewBranchesIfAllSelected() {
+    if (!this.isAllSelected) return;
+
+    const allIds = this.branches.map(branch => branch.id);
+    this.step1Form.get('branchIds')?.setValue(allIds);
+    this.selectedBranchIds = new Set(allIds);
+  }
+
+  onPanelOpen(isOpen: boolean) {
+    if (isOpen && this.isAllSelected) {
+      this.patchNewBranchesIfAllSelected();
+    }
+  }
+
+  hasSelectedBranches(): boolean {
+    return this.selectedBranchIds.size > 0 || this.isAllSelected;
+  }
+
+  clearBranchFilter() {
+    this.step1Form.get('branchIds')?.setValue([]);
+    this.selectedBranchIds.clear();
+    this.isAllSelected = false;
+  }
+
+
 
   private _filterCurrencies(value: string): LookupItem[] {
     if (typeof value !== 'string' || !value) return this.currencies;
@@ -473,7 +568,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   onModuleTypeSelected(event: any): void {
     const moduleType = event.option.value as LookupItem & { glNumberMatchWithStatementAccount?: boolean };
+    this.selectedModuleType = moduleType
 
+    if (moduleType.reconType === 'BRANCH') this.loadBranches()
     // Patch the selected module type
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
@@ -487,7 +584,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       this.step1Form.get('statementAccountNumber')?.disable();
     }
   }
-
 
   // Session storage
   private saveDraftToSession(): void {
@@ -640,12 +736,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.showBulkUpload = !this.showBulkUpload;
   }
 
- @HostListener('document:click', ['$event'])
-onDocumentClick(e: Event): void {
-  if (this.currencyWrapper && !this.currencyWrapper.nativeElement.contains(e.target)) {
-    this.showCurrencyDropdown = false;
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(e: Event): void {
+    if (this.currencyWrapper && !this.currencyWrapper.nativeElement.contains(e.target)) {
+      this.showCurrencyDropdown = false;
+    }
   }
-}
 
   toggleCurrencyDropdown(): void {
     if (this.mode === 'view') return;
@@ -707,6 +803,7 @@ onDocumentClick(e: Event): void {
       tolerance: this.step1Form.value.tolerance!,
       accessFee: this.step1Form.value.accessFee!,
       allowFileMiss: this.step1Form.value.allowFileMiss ?? false,
+      branchIds: this.step1Form.value.branchIds,
     };
 
     if (this.mode === 'edit' && this.step1Form.get('status')) {
