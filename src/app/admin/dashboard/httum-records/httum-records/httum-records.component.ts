@@ -9,6 +9,7 @@ import { NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
 
@@ -121,10 +122,11 @@ export class HttumRecordsComponent implements OnInit {
     private router: Router,
     private snackbar: SnackbarService,
     private httumService: ServiceService,
+    private configService: ConfigshandlerService,
   ) {}
 
   ngOnInit(): void {
-    this.getModules();
+    this.searchModuleTypes();
 
     // Watch for form changes
     this.dateForm.valueChanges
@@ -261,36 +263,37 @@ export class HttumRecordsComponent implements OnInit {
     this.loadHTTUMByStatus(this.selectedStatus);
   }
 
-  getModules(): void {
+  searchModuleTypes(searchTerm?: string) {
     this.loadingModules = true;
 
-    const params = new HttpParams()
-      .set('page', 0)
-      .set('size', 1000)
-      .set('sortBy', "id")
-      .set('direction', "desc");
-    this.httumService
-      .fetchModules(params, true).pipe(finalize(() => {
-        this.loadingModules = false;
-      }))
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
-            .map((item: any) => ({
-              id: item.id,
-              name: item.moduleName
-            }));
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
 
-          console.log('Fetched module types:', this.moduleTypes);
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.log("error loading modules", err);
-          const message = err?.error?.message || err?.message;
-          this.snackbar.alertError(message);
-          this.isLoading = false;
-        }
-      });
+    this.configService.searchAllModuleTypes(params).pipe(
+      finalize(() => {
+        this.loadingModules = false;
+      }),
+      takeUntil(this.destroy$))
+    .subscribe({
+      next: (res: any) => {
+        this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+          id: m.id,
+          name: m.moduleName,
+          processType: m.processType,
+          hasSessions: m.hasSessions,
+          sessions: m.sessions || [],
+          glMaintenances: m.glMaintenances
+        }));
+
+        this.isLoading = false;
+      },
+      error: () => (this.isLoading = false)
+    });
   }
 
   checkModulesOnClick() {

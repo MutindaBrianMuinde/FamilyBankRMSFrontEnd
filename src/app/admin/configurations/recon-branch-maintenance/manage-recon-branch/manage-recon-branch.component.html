@@ -85,6 +85,26 @@
                     <!-- Row 1: Name & Branch Code -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">First Name *</label>
+                            <input type="text" formControlName="firstName" placeholder="Enter First Name"
+                                [readonly]="mode === 'view'"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                            <div *ngIf="branchForm.get('firstName')?.invalid && branchForm.get('firstName')?.touched"
+                                class="text-red-600 text-xs mt-1">First Name is required</div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Last Name *</label>
+                            <input type="text" formControlName="lastName" placeholder="Enter Last Name"
+                                [readonly]="mode === 'view'"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                            <div *ngIf="branchForm.get('lastName')?.invalid && branchForm.get('lastName')?.touched"
+                                class="text-red-600 text-xs mt-1">Last Name is required</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
                             <label class="block text-xs font-medium text-gray-600 mb-1">Branch Name *</label>
                             <input type="text" formControlName="name" placeholder="Enter Branch Name"
                                 [readonly]="mode === 'view'"
@@ -104,6 +124,15 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Branch Email *</label>
+                            <input type="text" formControlName="branchEmail" placeholder="Enter Branch Email"
+                                [readonly]="mode === 'view'"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                            <div *ngIf="branchForm.get('branchEmail')?.invalid && branchForm.get('branchEmail')?.touched"
+                                class="text-red-600 text-xs mt-1">Branch Email is required</div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
                             <mat-select formControlName="glMaintenanceIds" multiple placeholder="Select GLs..."

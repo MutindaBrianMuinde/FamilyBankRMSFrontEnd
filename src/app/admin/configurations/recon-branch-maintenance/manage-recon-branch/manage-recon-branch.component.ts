@@ -59,6 +59,9 @@ export class ManageReconBranchComponent {
     this.branchForm = this.formBuilder.group({
       id: [null],
       name: ['', [Validators.required, Validators.maxLength(100)]],
+      firstName: ['', [Validators.required, Validators.maxLength(50)]],
+      lastName: ['', [Validators.required, Validators.maxLength(50)]],
+      branchEmail: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
       branchCode: ['', [Validators.required, Validators.maxLength(10), Validators.pattern('^[0-9]+$')]],
       glMaintenanceIds: ['', [Validators.required]]
     });
@@ -87,6 +90,9 @@ export class ManageReconBranchComponent {
         this.branchForm.patchValue({
           id: this.branch.id,
           name: this.branch.name,
+          firstName: this.branch.firstName,
+          lastName: this.branch.lastName,
+          branchEmail: this.branch.branchEmail,
           branchCode: this.branch.branchCode,
           glMaintenanceIds: this.branch.glMaintenances.map((gl: any) => gl.id)
         });
