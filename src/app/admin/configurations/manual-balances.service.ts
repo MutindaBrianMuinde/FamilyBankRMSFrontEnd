@@ -29,6 +29,7 @@ export interface ManualBalancePayload {
   openingBalance?: number | null;
   closingBalance?: number | null;
   sessionId?: number | null;
+  branchId?: number | null;
   customSource?: string | null;
   fileTag?: string | null;
 }
@@ -64,6 +65,8 @@ export interface ManualBalanceRecord {
   reconDate: string;
   sessionId?: number | null;
   sessionName?: string | null;
+  branchId?: number | null;
+  branchName?: string | null;
   customSource?: string | null;
   fileTag?: string | null;
   status: boolean;
