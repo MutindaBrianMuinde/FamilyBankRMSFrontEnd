@@ -94,24 +94,25 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
         label: 'Edit', 
         icon: 'edit', 
         permission: this.PermissionsReference.EDIT_GL_MAINTENANCE,
-        onClick: (row: GLAccount) => this.openGL('edit', row) },
+        onClick: (row: GLAccount) => this.openGL('edit', row)
+      },
     ];
   }
 
   getPendingActions() {
     return [
       ...this.getActiveActions(),
-      { 
-        label: "Approve", 
-        icon: "check_circle", 
+      {
+        label: "Approve",
+        icon: "check_circle",
         permission: this.PermissionsReference.APPROVE_GL_MAINTENANCE,
-        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") 
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE")
       },
-      { 
-        label: "Reject", 
-        icon: "cancel", 
+      {
+        label: "Reject",
+        icon: "cancel",
         permission: this.PermissionsReference.REJECT_GL_MAINTENANCE,
-        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") 
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT")
       },
     ];
   }
@@ -192,6 +193,18 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
   }
 
+  getCurrencyDisplay(gl: any): string {
+    if (!gl.currencyNames?.length) {
+      return '-';
+    }
+
+    const currencies = gl.currencyNames;
+
+    return currencies.length === 1
+      ? currencies[0]
+      : `${currencies[0]} +${currencies.length - 1}`;
+  }
+
   loadAllGLAccounts(): void {
     this.isLoading = true;
     const requests: Observable<any>[] = [
@@ -200,18 +213,30 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
     requests[0].subscribe(res => {
-      this.activeGLs = res.result?.data || res.result?.content || res;
+      // this.activeGLs = res.result?.data || res.result?.content || res;
+      this.activeGLs = (res.result?.data || res.result?.content || res).map(gl => ({
+        ...gl,
+        currencyName: this.getCurrencyDisplay(gl)
+      }));
       this.totalApprovedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
       this.updateFilteredGLs();
       console.log(res);
     });
     requests[1].subscribe(res => {
-      this.pendingGLs = res.result?.data || res.result?.content || res;
+      // this.pendingGLs = res.result?.data || res.result?.content || res;
+      this.pendingGLs = (res.result?.data || res.result?.content || res).map(gl => ({
+        ...gl,
+        currencyName: this.getCurrencyDisplay(gl)
+      }));
       this.totalPendingCount = res.result?.totalElements ?? res.result?.totalItems ?? this.pendingGLs.length;
       this.updateFilteredGLs();
     });
     requests[2].subscribe(res => {
-      this.rejectedGLs = res.result?.data || res.result?.content || res;
+      // this.rejectedGLs = res.result?.data || res.result?.content || res;
+      this.rejectedGLs = (res.result?.data || res.result?.content || res).map(gl => ({
+        ...gl,
+        currencyName: this.getCurrencyDisplay(gl)
+      }));
       this.totalRejectedCount = res.result?.totalElements ?? res.result?.totalItems ?? this.rejectedGLs.length;
       this.updateFilteredGLs();
       this.isLoading = false;
@@ -236,10 +261,10 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       distinctUntilChanged(),
       switchMap(term => {
         this.isLoading = true;
-        this.currentPage = 0; 
+        this.currentPage = 0;
 
         if (!term?.trim()) {
-              return new Observable(observer => {
+          return new Observable(observer => {
             this.loadAllGLAccounts();
             observer.complete();
           });
@@ -247,14 +272,14 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
 
 
-          return this.configService.searchAllGlmaintenance({
-            page: this.currentPage,
-            size: this.pageSize,
-            sortBy: this.sortBy,
-            direction: this.sortDirection,
-            searchValue: term.trim()
-          });
-        })
+        return this.configService.searchAllGlmaintenance({
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection,
+          searchValue: term.trim()
+        });
+      })
     ).subscribe({
       next: (result: GlSearchResult) => {
         if (!result) return; //guard for above complete() path
@@ -490,53 +515,53 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
-openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
-  const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
+  openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
+    const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
 
-  const dialogRef = this.dialog.open(MakerCheckerComponent, {
-    disableClose: true,
-    width: "1000px",
-    maxWidth: "90vw",
-    panelClass: "app-maker-checker-dialog",
-    data: {
-      title: actionLabel,
-      subtitle: "Review details before confirming action",
-      status: row.status,
-      preSelectedAction: actionType,
-      fields: [
-        { label: 'GL Name',              value: row.glName },
-        { label: 'GL Number',            value: row.glNumber },
-        { label: 'Statement Account No.', value: row.statementAccountNumber },
-        { label: 'Module Type',          value: row.moduleTypeName },
-        { label: 'Currency',             value: row.currencyName },
-      ],
-     onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
-  let apiCall: Observable<any>;
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: "1000px",
+      maxWidth: "90vw",
+      panelClass: "app-maker-checker-dialog",
+      data: {
+        title: actionLabel,
+        subtitle: "Review details before confirming action",
+        status: row.status,
+        preSelectedAction: actionType,
+        fields: [
+          { label: 'GL Name', value: row.glName },
+          { label: 'GL Number', value: row.glNumber },
+          { label: 'Statement Account No.', value: row.statementAccountNumber },
+          { label: 'Module Type', value: row.moduleTypeName },
+          { label: 'Currency', value: row.currencyName },
+        ],
+        onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+          let apiCall: Observable<any>;
 
-  if (decision === 'VERIFIED' || decision === 'APPROVE' as any) {
-    apiCall = this.configService.approveGLAccount(row.id!);
-  } else {
-    if (!reason?.trim()) {
-      this.notificationService.alertError('Rejection reason is required');
-      return;
-    }
-    apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
+          if (decision === 'VERIFIED' || decision === 'APPROVE' as any) {
+            apiCall = this.configService.approveGLAccount(row.id!);
+          } else {
+            if (!reason?.trim()) {
+              this.notificationService.alertError('Rejection reason is required');
+              return;
+            }
+            apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
+          }
+
+          apiCall.subscribe({
+            next: () => {
+              const actionWord = (decision === 'VERIFIED' || decision === 'APPROVE' as any) ? 'approved' : 'rejected';
+              this.notificationService.alertSuccess(`GL Account "${row.glName}" ${actionWord} successfully`);
+              this.loadAllGLAccounts();
+              dialogRef.close();
+            },
+            error: (err) => {
+              const errorMsg = err.error?.message || `Failed to process GL account`;
+              this.notificationService.alertError(errorMsg);
+            }
+          });
+        }
+      }
+    });
   }
-
-  apiCall.subscribe({
-    next: () => {
-      const actionWord = (decision === 'VERIFIED' || decision === 'APPROVE' as any) ? 'approved' : 'rejected';
-      this.notificationService.alertSuccess(`GL Account "${row.glName}" ${actionWord} successfully`);
-      this.loadAllGLAccounts();
-      dialogRef.close();
-    },
-    error: (err) => {
-      const errorMsg = err.error?.message || `Failed to process GL account`;
-      this.notificationService.alertError(errorMsg);
-    }
-  });
-}
-    }
-  });
-}
 }

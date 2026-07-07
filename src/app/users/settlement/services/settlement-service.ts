@@ -15,6 +15,7 @@ export class SettlementService {
   tariff_url = environment.apiUrl + "/api/v1/tariff";
   rate_maintenance_url = environment.apiUrl + "/api/v1/settlements/rate-maintenance";
   settlement_url = environment.apiUrl + "/api/v1/settlements";
+  kra_settlement=environment.apiUrl+"/api/v1/kra";
 
   constructor(private http: HttpClient) { }
 
@@ -361,7 +362,32 @@ export class SettlementService {
       params: httpParams,
     });
   }
+  
 
+getKraSummary(params: {
+  glMaintenanceId: number;
+  settlementDate: string;
+  pageSize: number
+  pageNumber: number
+  kraType:string;
+}): Observable<any> {
+
+  const httpParams = new HttpParams()
+    .set('glMaintenanceId', params.glMaintenanceId.toString())
+    .set('settlementDate', params.settlementDate)
+    .set("pageSize",(params.pageSize ?? 10).toString())
+    .set("pageNumber",params.pageNumber??0)
+    .set("SortBy","kraType");
+
+  
+  return this.http.get<any>(
+    `${this.kra_settlement}/get-kra-records`,
+    { params: httpParams }
+  ).pipe(
+    map(response => response.result || response)
+  );
+}
+  
   searchSettlements(params: {
     moduleTypeId?: number;
     search?: string;

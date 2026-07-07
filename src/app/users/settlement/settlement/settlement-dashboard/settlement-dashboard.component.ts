@@ -31,6 +31,10 @@ interface ModuleType {
   hasSessions: boolean;
   sessions: Session[];
 }
+export enum KraType {
+  INCOME = 'INCOME',
+  CUSTOMS = 'CUSTOMS'
+}
 
 @Component({
   selector: 'app-settlement-dashboard',
@@ -40,7 +44,7 @@ interface ModuleType {
 })
 export class SettlementDashboardComponent extends BaseComponent implements OnInit {
   protected readonly PermissionsReference = PermissionsReference;
-
+  protected readonly ReconType = ReconType;
   dateForm: FormGroup = new FormGroup({
     reconType: new FormControl(''),
     moduleTypeId: new FormControl('', Validators.required),
@@ -57,9 +61,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // Preview state
   isPreviewing: boolean = false;
-  previewParticipants: any[] = [];         
-  filteredParticipant: any | null = null;   
-  selectedPicCode: string = '';             
+  previewParticipants: any[] = [];
+  filteredParticipant: any | null = null;
+  selectedPicCode: string = '';
   hasPreviewedForSession: boolean = false;
 
   participantPage: number = 0;
@@ -89,7 +93,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   selectedProcessingDate!: string;
   selectedSessionId!: number;
   isSettlementDisabled: boolean = false;
-
+selectedKraType: string | null = null;
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
     name: value
@@ -121,7 +125,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     settlementDate: 'date',
     settlementAmount: 'amount',
   };
-
+readonly kraTypes = Object.values(KraType);
   private destroy$ = new Subject<void>();
 
   @ViewChild('settlementTable') settlementTable!: SettlementsDashboardTableComponent;
@@ -244,52 +248,52 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .set('sortBy', 'id')
       .set('direction', 'desc');
 
-    if(this.dateForm.get('reconType')?.value) {
-      console.log("dateForm.reconType",this.dateForm.get("reconType")?.value)
+    if (this.dateForm.get('reconType')?.value) {
+      console.log("dateForm.reconType", this.dateForm.get("reconType")?.value)
       params = params.set('reconType', this.getReconTypeEnumKey(this.dateForm.get('reconType')?.value));
     }
-    console.log("Params",params)
+    console.log("Params", params)
 
     this.reconService.fetchModules(params, true).pipe(finalize(() => {
       this.loadingModules = false;
     }),
-    takeUntil(this.destroy$)).subscribe({
-      next: (res: any) => {
-        this.moduleTypes = (res.result?.data || [])
-          .filter((m: any) => { 
-            //If UTILITIES, return all modules regardless of processType -> (KRA Dependendent)
-            if(this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
-              return true;
-            }
-            //Else filter for modules where processType is SETTLEMENT
-            else {
-              return  m.status === true && m.processType === 'SETTLEMENT' 
-            }          
-          })
-          .map((item: any) => ({
-            id: item.id,
-            name: item.moduleName,
-            currency: item.currency,
-            glMaintenances: item.glMaintenances,
-            varianceCheck: item.varianceCheck,
-            hasSessions: !!item.hasSessions,
-            sessions: item.sessions?.map((s: any) => ({
-              id: s.id,
-              sessionName: s.sessionName,
-              sessionOrder: s.sessionOrder
-            })) || []
-          }));
+      takeUntil(this.destroy$)).subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || [])
+            .filter((m: any) => {
+              //If UTILITIES, return all modules regardless of processType -> (KRA Dependendent)
+              if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+                return true;
+              }
+              //Else filter for modules where processType is SETTLEMENT
+              else {
+                return m.status === true && m.processType === 'SETTLEMENT'
+              }
+            })
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName,
+              currency: item.currency,
+              glMaintenances: item.glMaintenances,
+              varianceCheck: item.varianceCheck,
+              hasSessions: !!item.hasSessions,
+              sessions: item.sessions?.map((s: any) => ({
+                id: s.id,
+                sessionName: s.sessionName,
+                sessionOrder: s.sessionOrder
+              })) || []
+            }));
 
-        this.isLoading = false;
+          this.isLoading = false;
 
 
-        this.checkNavigationState();
-      },
-      error: (err) => {
-        console.error('Error loading modules', err);
-        this.isLoading = false;
-      }
-    });
+          this.checkNavigationState();
+        },
+        error: (err) => {
+          console.error('Error loading modules', err);
+          this.isLoading = false;
+        }
+      });
   }
 
   checkModulesOnClick() {
@@ -350,8 +354,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   //Preview
   async previewSettlement(): Promise<void> {
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-    const sessionId    = this.dateForm.get('sessionId')?.value;
-    const reconDate    = this.dateForm.get('reconDate')?.value;
+    const sessionId = this.dateForm.get('sessionId')?.value;
+    const reconDate = this.dateForm.get('reconDate')?.value;
 
     if (!moduleTypeId || !sessionId || !reconDate) {
       this.snackbar.alertError('Please select a module type, session, and date before previewing.');
@@ -523,7 +527,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     });
   }
 
-  // ─── Data Loading ────────────────────────────────────────────────────────────
+  // // ─── Data Loading ────────────────────────────────────────────────────────────
 
   public runPostReconLoad(): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
@@ -533,18 +537,97 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.getSettlementTransactions();
   }
 
-  async getSettlementTransactions(): Promise<void> {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+  // async getSettlementTransactions(): Promise<void> {
+  //   if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
-    this.isLoading = true;
-    try {
+  //   this.isLoading = true;
+  //   try {
+  //     const response = await firstValueFrom(
+  //       this.settlementService.getSettlementTransactions({
+  //         moduleTypeId: this.selectedModuleTypeId,
+  //         settlementDate: this.selectedProcessingDate,
+  //         page: this.currentPage,
+  //         size: this.pageSize,
+  //         // Only pass sessionId when it is a valid non-zero value
+  //         ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
+  //       }).pipe(takeUntil(this.subject))
+  //     );
+
+  //     const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+  //       ...item,
+  //       number: index + 1 + this.currentPage * this.pageSize,
+  //     }));
+
+  //     this.tableData = {
+  //       ...response,
+  //       content: contentWithNumbers
+  //     };
+
+  //     this.isSettlementDisabled = !!this.tableData.content?.length;
+  //   } catch (error) {
+  //     console.error('Error fetching settlement transactions:', error);
+  //     this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
+  //     this.isSettlementDisabled = false;
+  //   } finally {
+  //     this.isLoading = false;
+  //   }
+  // }
+
+
+  async getSettlementTransactions(): Promise<void> {
+  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+  this.isLoading = true;
+
+  try {
+
+    // UTILS uses the KRA summary endpoint
+    if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+
+      const response = await firstValueFrom(
+  this.settlementService.getKraSummary({
+    glMaintenanceId: this.selectedModuleTypeId,
+    settlementDate: this.selectedProcessingDate,
+    pageNumber: this.currentPage,
+    pageSize: this.pageSize,
+    kraType: this.selectedKraType,
+  }).pipe(takeUntil(this.subject))
+);
+
+const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+  ...item,
+  number: index + 1 + this.currentPage * this.pageSize
+}));
+
+if (contentWithNumbers.length > 0) {
+  this.displayedColumns = [
+    { field: 'number', label: '#', type: 'number' },
+    ...Object.keys(contentWithNumbers[0])
+      .filter(field => !['number', 'id', 'glId'].includes(field))
+      .map(field => ({
+        field,
+        label: this.columnLabelMap[field] || this.toTitleCase(field),
+        type: this.columnTypes[field] || 'text'
+      }))
+  ];
+}
+
+this.tableData = {
+  ...response,
+  content: contentWithNumbers
+};
+
+// this.isSettlementDisabled = !!this.tableData.content?.length;
+
+    } else {
+
+      // Existing logic remains exactly as it was
       const response = await firstValueFrom(
         this.settlementService.getSettlementTransactions({
           moduleTypeId: this.selectedModuleTypeId,
           settlementDate: this.selectedProcessingDate,
           page: this.currentPage,
           size: this.pageSize,
-          // Only pass sessionId when it is a valid non-zero value
           ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
         }).pipe(takeUntil(this.subject))
       );
@@ -558,16 +641,25 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         ...response,
         content: contentWithNumbers
       };
+           this.isSettlementDisabled = !!this.tableData.content?.length;
 
-      this.isSettlementDisabled = !!this.tableData.content?.length;
-    } catch (error) {
-      console.error('Error fetching settlement transactions:', error);
-      this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
-      this.isSettlementDisabled = false;
-    } finally {
-      this.isLoading = false;
     }
+  
+
+ 
+  } catch (error) {
+    console.error('Error fetching settlement transactions:', error);
+    this.tableData = {
+      content: [],
+      totalElements: 0,
+      size: this.pageSize,
+      number: 0
+    };
+    this.isSettlementDisabled = false;
+  } finally {
+    this.isLoading = false;
   }
+}
 
   onPageChange(event: { pageIndex: number; pageSize: number }): void {
     this.currentPage = event.pageIndex;
@@ -578,6 +670,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       this.getSettlementTransactions();
     }
   }
+
+
+
+
 
   async onSearch(event: any[]): Promise<void> {
     const [pageIndex, pageSize, searchValue] = event;
@@ -622,6 +718,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     }
   }
 
+
+
+
+
   // ─── Columns ─────────────────────────────────────────────────────────────────
 
   buildColumns(): void {
@@ -644,6 +744,37 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Download ────────────────────────────────────────────────────────────────
 
+  // downloadPostingFile(): void {
+  //   if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+  //     this.snackbar.alertError('Please select a module type and date first');
+  //     return;
+  //   }
+
+  //   this.isDownloading = true;
+
+  //   this.settlementService.downloadTransactions(
+  //     this.buildSettlementPayload()
+  //   ).subscribe({
+  //     next: (blob: Blob) => {
+  //       const url = window.URL.createObjectURL(blob);
+  //       const a = document.createElement('a');
+  //       a.href = url;
+  //       a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsm`;
+  //       document.body.appendChild(a);
+  //       a.click();
+  //       document.body.removeChild(a);
+  //       window.URL.revokeObjectURL(url);
+  //       this.isDownloading = false;
+  //       this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
+  //     },
+  //     error: (err) => {
+  //       this.isDownloading = false;
+  //       this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
+  //     }
+  //   });
+  // }
+  // settlement-dashboard.component.ts - downloadPostingFile method ONLY
+
   downloadPostingFile(): void {
     if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
       this.snackbar.alertError('Please select a module type and date first');
@@ -659,7 +790,11 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsm`;
+        const reconType = this.dateForm.get('reconType')?.value;
+        console.log('reconType value:', reconType); // check this in browser console
+        const extension = reconType?.toLowerCase() === 'utilities' ? 'pdf' : 'xlsm';
+        a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.${extension}`;
+
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -683,7 +818,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.isDownloadingReport = true;
 
     this.settlementService.generateActivityReport(
-     this.buildSettlementPayload()
+      this.buildSettlementPayload()
     ).subscribe({
       next: (blob: Blob) => {
         this.triggerDownload(blob, 'Activity_Report', 'xlsx');
@@ -697,27 +832,27 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   downloadParticipantFile(): void {
-  if (!this.filteredParticipant?.picCode) {
-    this.snackbar.alertError('Please select a participant first');
-    return;
-  }
-
-  this.isDownloadingParticipantFile = true;
-
-  this.settlementService.downloadParticipantFile({
-    ...this.buildSettlementPayload(),
-    picCode: this.filteredParticipant.picCode
-  }).subscribe({
-    next: (blob: Blob) => {
-      this.triggerDownload(blob, `${this.filteredParticipant.participantName}_Participant_File`, 'xlsx');
-      this.isDownloadingParticipantFile = false;
-    },
-    error: (err) => {
-      this.isDownloadingParticipantFile = false;
-      this.snackbar.alertError(err?.error?.message || 'Failed to download participant file');
+    if (!this.filteredParticipant?.picCode) {
+      this.snackbar.alertError('Please select a participant first');
+      return;
     }
-  });
-}
+
+    this.isDownloadingParticipantFile = true;
+
+    this.settlementService.downloadParticipantFile({
+      ...this.buildSettlementPayload(),
+      picCode: this.filteredParticipant.picCode
+    }).subscribe({
+      next: (blob: Blob) => {
+        this.triggerDownload(blob, `${this.filteredParticipant.participantName}_Participant_File`, 'xlsx');
+        this.isDownloadingParticipantFile = false;
+      },
+      error: (err) => {
+        this.isDownloadingParticipantFile = false;
+        this.snackbar.alertError(err?.error?.message || 'Failed to download participant file');
+      }
+    });
+  }
 
   private buildSettlementPayload(): {
     moduleTypeId: number;
@@ -776,12 +911,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   // }
 
   getSelectedModuleName(): string {
-  const selectedId = this.dateForm.get('moduleTypeId')?.value;
-  const module = this.moduleTypes.find(m => m.id === selectedId);
-  if (!module) return '';
-  // Normalize for backend/filename use only — display name is untouched
-  return this.normalizeNameForBackend(module.name).replace(/\s+/g, '_');
-}
+    const selectedId = this.dateForm.get('moduleTypeId')?.value;
+    const module = this.moduleTypes.find(m => m.id === selectedId);
+    if (!module) return '';
+    // Normalize for backend/filename use only — display name is untouched
+    return this.normalizeNameForBackend(module.name).replace(/\s+/g, '_');
+  }
 
   getPageTitle(): string {
     const moduleName = this.getSelectedModuleName();
