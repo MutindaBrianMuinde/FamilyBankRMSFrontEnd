@@ -67,7 +67,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   baseColumns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "GL Account", field: "glName", width: "15ch" },
-    { label: "Currency", field: "currencyName", width: "8ch" },
+    { label: "Currency", field: "currencyNames", width: "8ch" },
     { label: "Module Type", field: "moduleTypeName", width: "10ch" },
   ];
 

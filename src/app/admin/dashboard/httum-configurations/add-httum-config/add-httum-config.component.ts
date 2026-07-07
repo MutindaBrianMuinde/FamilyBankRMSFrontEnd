@@ -39,6 +39,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   
   moduleTypes: ModuleType[] = [];
   currencies: [] = [];
+  allModules: any[] = [];
   glMaintenances: GlMaintenance[] = [];
   columns: Column[] = [];
   selectedGLNumber: string | null = null;
@@ -97,7 +98,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {    
-    this.loadModuleTypes();
+    this.searchModuleTypes();
     this.loadGlMaintenances();
     this.loadCurrencies();
     this.loadColumns();
@@ -334,34 +335,37 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.saveDraftIfNotView();
   }
 
-  loadModuleTypes(): void {
+  searchModuleTypes(searchTerm?: string) {
     this.loadingModules = true;
-
-    const params = new HttpParams()
-      .set('page', 0)
-      .set('size', 1000)
-      .set('sortBy', "id")
-      .set('direction', "desc");
-    this.httumService
-      .fetchModules(params).pipe(
-        finalize(() => {
-          this.loadingModules = false;
-        }),
-      )
-      .subscribe({
-        next: (res: any) => { 
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
-            .map((item: any) => ({
-              id: item.id,
-              name: item.moduleName
-            }));
-          console.log('Fetched module types:', this.moduleTypes);
-          this.loading = false;
-        },
-        error: (err) => {
-          console.error("Error loading module types", err); 
-        }
-      });
+  
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+  
+    this.configService.searchAllModuleTypes(params).pipe(
+      finalize(() => {
+        this.loadingModules = false;
+      }),
+      takeUntil(this.destroy$))
+    .subscribe({
+      next: (res: any) => {
+        this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+          id: m.id,
+          name: m.moduleName,
+          processType: m.processType,
+          hasSessions: m.hasSessions,
+          sessions: m.sessions || [],
+          glMaintenances: m.glMaintenances
+        }));
+  
+        this.loading = false;
+      },
+      error: () => (this.loading = false)
+    });
   }
 
   checkModulesOnClick() {
