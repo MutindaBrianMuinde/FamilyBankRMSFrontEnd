@@ -6,6 +6,8 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
+import { HeaderAction } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
+import { BulkRejectReasonDialogComponent } from './bulk-reject-reason-dialog/bulk-reject-reason-dialog.component';
 import {
   ManualBalancePagedResult,
   ManualBalanceRecord,
@@ -37,6 +39,12 @@ export class ManualBalancesComponent implements OnInit {
   totalItems = 0;
   activeActions: any[] = [];
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+
+  selectedBalances: ManualBalanceRecord[] = [];
+  tableHeaderActions: HeaderAction[] = [];
+  isBulkSubmitting = false;
+
+  checkboxColumn = { label: 'Select', field: 'select', type: 'checkbox', width: '6ch' };
 
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
@@ -136,15 +144,100 @@ export class ManualBalancesComponent implements OnInit {
   onPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.pageIndex = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.clearSelection();
     this.loadBalances();
   }
 
   onApprovalStatusFilterChange(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
     this.selectedApprovalStatus = status;
     this.pageIndex = 0;
+    this.clearSelection();
     this.updateColumnsForStatus(status);
     this.activeActions = status === 'PENDING' ? this.getPendingActions() : this.getStandardActions();
     this.loadBalances();
+  }
+
+  onSelectionChange(selectedRows: ManualBalanceRecord[]): void {
+    this.selectedBalances = selectedRows || [];
+    this.updateHeaderActions();
+  }
+
+  bulkApproveSelected(): void {
+    if (!this.selectedBalances.length) {
+      this.notificationService.alertError('Select at least one balance to approve');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Approve Selected Manual Balances',
+        message: `Are you sure you want to approve ${this.selectedBalances.length} selected manual balance(s)?`,
+        confirmText: 'Approve',
+        cancelText: 'Cancel',
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+
+      const selectedIds = this.selectedBalances.map((balance) => Number(balance.id));
+      this.isBulkSubmitting = true;
+
+      this.manualBalancesService.bulkApproveManualBalances(selectedIds).subscribe({
+        next: (response) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertSuccess(response?.message || 'Selected balances approved successfully');
+          this.clearSelection();
+          this.loadBalances();
+        },
+        error: (error) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertError(error?.error?.message || 'Failed to approve selected balances');
+        },
+      });
+    });
+  }
+
+  bulkRejectSelected(): void {
+    if (!this.selectedBalances.length) {
+      this.notificationService.alertError('Select at least one balance to reject');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(BulkRejectReasonDialogComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      disableClose: true,
+      data: {
+        title: 'Reject Selected Manual Balances',
+        count: this.selectedBalances.length,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((reason: string | null) => {
+      if (!reason) {
+        return;
+      }
+
+      const selectedIds = this.selectedBalances.map((balance) => Number(balance.id));
+      this.isBulkSubmitting = true;
+
+      this.manualBalancesService.bulkRejectManualBalances(selectedIds, reason).subscribe({
+        next: (response) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertSuccess(response?.message || 'Selected balances rejected successfully');
+          this.clearSelection();
+          this.loadBalances();
+        },
+        error: (error) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertError(error?.error?.message || 'Failed to reject selected balances');
+        },
+      });
+    });
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
@@ -361,7 +454,7 @@ export class ManualBalancesComponent implements OnInit {
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'PENDING':
-        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        this.columns = [this.checkboxColumn, ...this.baseColumns, this.requestedByColumn, this.statusColumn];
         break;
       case 'REJECTED':
         this.columns = [
@@ -373,5 +466,36 @@ export class ManualBalancesComponent implements OnInit {
         ];
         break;
     }
+  }
+
+  private updateHeaderActions(): void {
+    if (!this.selectedBalances.length || this.selectedApprovalStatus !== 'PENDING') {
+      this.tableHeaderActions = [];
+      return;
+    }
+
+    this.tableHeaderActions = [
+      {
+        icon: 'check_circle',
+        tooltip: 'Approve Selected',
+        permission: this.PermissionsReference.APPROVE_MANUAL_BALANCE,
+        onClick: () => this.bulkApproveSelected(),
+        disabled: () => this.isBulkSubmitting,
+        className: 'border-[#00a5e4] text-[#00a5e4] hover:bg-[#00a5e4]/10',
+      },
+      {
+        icon: 'cancel',
+        tooltip: 'Reject Selected',
+        permission: this.PermissionsReference.REJECT_MANUAL_BALANCE,
+        onClick: () => this.bulkRejectSelected(),
+        disabled: () => this.isBulkSubmitting,
+        className: 'border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10',
+      },
+    ];
+  }
+
+  private clearSelection(): void {
+    this.selectedBalances = [];
+    this.tableHeaderActions = [];
   }
 }

@@ -166,6 +166,14 @@ export class ManualBalancesService {
     return this.http.post<any>(`${this.baseUrl}/gl-balances/reject/${id}`, {}, { params });
   }
 
+  bulkApproveManualBalances(ids: number[]): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/manual/bulk-approve`, { ids });
+  }
+
+  bulkRejectManualBalances(ids: number[], reason: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/manual/bulk-reject`, { ids, reason });
+  }
+
   getManualBalanceById(id: number): Observable<ManualBalanceRecord> {
     return this.http.get<any>(`${this.baseUrl}/gl-balances/${id}`).pipe(
       map((response) => response?.result || response),
