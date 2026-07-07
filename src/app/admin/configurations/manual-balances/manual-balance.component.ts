@@ -12,6 +12,7 @@ import {
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { ReconBranch } from '../recon-branch-maintenance/recon-branch-service/recon-branch';
 
 interface GlLookupItem {
   id: number;
@@ -50,8 +51,10 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   loadingGlAccounts = false;
   loadingSessions = false;
   loadingBalance = false;
+  loadingBranches = false;
 
-  moduleTypes: Array<{ id: number; name: string }> = [];
+  moduleTypes: Array<{ id: number; name: string; reconType?: string }> = [];
+  branches: Array<{ id: number; name: string; branchCode?: string }> = [];
   glAccounts: GlLookupItem[] = [];
   filteredGlAccounts: GlLookupItem[] = [];
   sessions: SessionLookupItem[] = [];
@@ -70,6 +73,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private dialog: MatDialog,
     private router: Router,
+    private reconBranchService: ReconBranch,
   ) {}
 
   ngOnInit(): void {
@@ -110,6 +114,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       sessionId: this.form.get('sessionId')?.value || null,
       customSource: this.normalizeText(this.form.get('customSource')?.value),
       fileTag: this.normalizeText(this.form.get('fileTag')?.value),
+      branchId: this.form.get('branchId')?.value || null,
     };
 
     this.loading = true;
@@ -169,19 +174,33 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     return this.form.get('sourceType')?.value === BalanceSourceType.OTHER;
   }
 
+  showBranchSelector(): boolean {
+    return this.getSelectedModuleType()?.reconType === 'BRANCH';
+  }
+
   onModuleTypeChange(): void {
+    const isBranchModule = this.getSelectedModuleType()?.reconType === 'BRANCH';
+    const currentBranchId = this.form.get('branchId')?.value ?? null;
+
     this.form.patchValue(
       {
         glMaintenanceSearch: '',
         glMaintenanceId: null,
         sessionId: null,
         fileTag: null,
+        branchId: isBranchModule ? currentBranchId : null,
       },
-      { emitEvent: true },
+      { emitEvent: false },
     );
     this.sessions = [];
     this.fileTagOptions = [];
     this.filteredFileTagOptions = [];
+
+    if (isBranchModule) {
+      this.loadBranches();
+    } else {
+      this.branches = [];
+    }
   }
 
   onGlSelected(event: any): void {
@@ -222,6 +241,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       sourceType: new FormControl(BalanceSourceType.SOURCE, Validators.required),
       fileTag: new FormControl<string | null>(null),
       sessionId: new FormControl<number | null>(null),
+      branchId: new FormControl<number | null>(null),
       openingBalance: new FormControl<string | null>(''),
       closingBalance: new FormControl<string | null>(''),
       customSource: new FormControl<string | null>(''),
@@ -294,7 +314,13 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             .map((module: any) => ({
               id: module.id,
               name: module.moduleName || module.name,
+              reconType: module.reconType || module.recon_type,
             }));
+
+          const selectedModuleTypeId = this.form.get('moduleTypeId')?.value;
+          if (selectedModuleTypeId) {
+            this.initializeBranchSelectionForCurrentModuleType();
+          }
         },
         error: () => {
           this.notificationService.alertError('Failed to load module types');
@@ -334,6 +360,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             sourceType: balance.sourceType,
             fileTag: (balance as any).fileTag ?? null,
             sessionId: balance.sessionId ?? null,
+            branchId: (balance as any).branchId ?? null,
             openingBalance: balance.openingBalance ?? '',
             closingBalance: balance.closingBalance ?? '',
             customSource: balance.customSource ?? '',
@@ -390,6 +417,58 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     if (this.filteredGlAccounts.length === 0) {
       this.notificationService.alertError('No GL accounts found for this module type');
     }
+  }
+
+  private initializeBranchSelectionForCurrentModuleType(): void {
+    if (!this.showBranchSelector()) {
+      this.branches = [];
+      return;
+    }
+
+    this.loadBranches();
+  }
+
+  private loadBranches(searchTerm?: string): void {
+    this.loadingBranches = true;
+    const params: any = {
+      page: 0,
+      size: 1000,
+      sort: 'name,desc',
+    };
+
+    if (searchTerm !== undefined) {
+      params.search = searchTerm;
+    }
+
+    this.reconBranchService
+      .searchReconBranches(params)
+      .pipe(
+        finalize(() => {
+          this.loadingBranches = false;
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (response: any) => {
+          const content = response?.content ?? response?.result?.content ?? response?.result?.data ?? [];
+          this.branches = Array.isArray(content)
+            ? content.map((branch: any) => ({
+                id: branch.id,
+                name: branch.name || branch.branchName || branch.branchCode,
+                branchCode: branch.branchCode || branch.floatCode,
+              }))
+            : [];
+        },
+        error: () => {
+          this.branches = [];
+          this.notificationService.alertError('Failed to load branches');
+        },
+      });
+  }
+
+  private getSelectedModuleType(): { id: number; name: string; reconType?: string } | null {
+    const moduleTypeId = this.form.get('moduleTypeId')?.value;
+    return this.moduleTypes.find((moduleType) => moduleType.id === moduleTypeId) ?? null;
   }
 
   private fetchSessionsForGl(glMaintenanceId: number): void {

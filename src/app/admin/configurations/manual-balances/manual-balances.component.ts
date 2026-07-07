@@ -59,6 +59,12 @@ export class ManualBalancesComponent implements OnInit {
       formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
       width: '8ch',
     },
+    {
+      label: 'Branch',
+      field: 'branchName',
+      formatter: (row: ManualBalanceRecord) => row.branchName || 'N/A',
+      width: '10ch',
+    },
   ];
   requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
   approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };
@@ -149,6 +155,10 @@ export class ManualBalancesComponent implements OnInit {
     this.router.navigate(['add'], { relativeTo: this.route });
   }
 
+  bulkUpload(): void {
+    this.router.navigate(['bulk-upload'], { relativeTo: this.route });
+  }
+
   viewBalance(row: ManualBalanceRecord): void {
     this.router.navigate(['view', row.id], { relativeTo: this.route });
   }
@@ -214,6 +224,7 @@ export class ManualBalancesComponent implements OnInit {
           { label: 'Recon Date', value: row.reconDate || '' },
           { label: 'Source', value: String(sourceLabel).toUpperCase() },
           { label: 'Session', value: row.sessionName || 'N/A' },
+          { label: 'Branch', value: row.branchName || 'N/A' },
           { label: 'Opening Balance', value: String(row.openingBalance ?? 'N/A') },
           { label: 'Closing Balance', value: String(row.closingBalance ?? 'N/A') },
         ],
