@@ -155,6 +155,10 @@ export class ManualBalancesComponent implements OnInit {
     this.router.navigate(['add'], { relativeTo: this.route });
   }
 
+  bulkUpload(): void {
+    this.router.navigate(['bulk-upload'], { relativeTo: this.route });
+  }
+
   viewBalance(row: ManualBalanceRecord): void {
     this.router.navigate(['view', row.id], { relativeTo: this.route });
   }

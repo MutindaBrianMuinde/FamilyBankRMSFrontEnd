@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
@@ -82,6 +82,23 @@ export interface ManualBalancePagedResult {
   totalItems: number;
   totalPages: number;
   message: string;
+}
+
+export interface ManualBalanceSkippedRow {
+  rowNumber: number;
+  glNumber: string | null;
+  reconDate: string | null;
+  reason: string;
+}
+
+export interface ManualBalanceUploadSummary {
+  totalRows: number;
+  totalProcessed: number;
+  totalSkipped: number;
+  totalOpeningBalance: number | null;
+  totalClosingBalance: number | null;
+  message: string;
+  skippedRows: ManualBalanceSkippedRow[];
 }
 
 @Injectable({
@@ -238,5 +255,33 @@ export class ManualBalancesService {
       }),
       catchError(() => of([])),
     );
+  }
+
+  bulkUploadManualBalances(
+    moduleTypeId: number,
+    glMaintenanceId: number,
+    saveToDb: boolean,
+    file: File,
+  ): Observable<ManualBalanceUploadSummary> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const params = new HttpParams()
+      .set('moduleTypeId', moduleTypeId.toString())
+      .set('glMaintenanceId', glMaintenanceId.toString())
+      .set('saveToDb', saveToDb.toString());
+
+    return this.http
+      .post<any>(`${this.baseUrl}/gl-balances/manual/bulk-upload`, formData, { params })
+      .pipe(map((response) => response?.result || response));
+  }
+
+  downloadManualBalanceBulkUploadTemplate(): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/gl-balances/manual/bulk-upload/template`, {
+      responseType: 'blob',
+      headers: new HttpHeaders({
+        Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+    });
   }
 }

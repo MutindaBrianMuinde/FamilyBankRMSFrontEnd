@@ -33,6 +33,7 @@ import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ManualBalanceComponent } from "./manual-balances/manual-balance.component";
 import { ManualBalancesComponent } from "./manual-balances/manual-balances.component";
 import { ViewManualBalanceComponent } from "./manual-balances/view-manual-balance/view-manual-balance.component";
+import { BulkUploadManualBalanceComponent } from "./manual-balances/bulk-upload-manual-balance/bulk-upload-manual-balance.component";
 
 import { BranchMaintenanceListComponent } from "./branch-maintenance/branch-maintenance-list/branch-maintenance-list.component";
 import { AddBranchMaintenanceComponent } from "./branch-maintenance/add-branch-maintenance/add-branch-maintenance.component";
@@ -271,6 +272,16 @@ const routes: Routes = [
           ]
         },
         component: ManualBalanceComponent
+      },
+      {
+        path: 'bulk-upload',
+        canActivate: [AuthGuard],
+        data: {
+          permissions: [
+            Permissions.CREATE_MANUAL_BALANCE
+          ]
+        },
+        component: BulkUploadManualBalanceComponent
       },
       {
         path: 'view/:id',
