@@ -30,6 +30,7 @@ export interface ManualBalancePayload {
   closingBalance?: number | null;
   sessionId?: number | null;
   branchId?: number | null;
+  currencyId?: number | null;
   customSource?: string | null;
   fileTag?: string | null;
 }
@@ -67,6 +68,8 @@ export interface ManualBalanceRecord {
   sessionName?: string | null;
   branchId?: number | null;
   branchName?: string | null;
+  currencyId?: number | null;
+  currencyName?: string | null;
   customSource?: string | null;
   fileTag?: string | null;
   status: boolean;
@@ -164,6 +167,14 @@ export class ManualBalancesService {
   rejectManualBalance(id: number, reason: string): Observable<any> {
     const params = new HttpParams().set('reason', reason);
     return this.http.post<any>(`${this.baseUrl}/gl-balances/reject/${id}`, {}, { params });
+  }
+
+  bulkApproveManualBalances(ids: number[]): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/manual/bulk-approve`, { ids });
+  }
+
+  bulkRejectManualBalances(ids: number[], reason: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/manual/bulk-reject`, { ids, reason });
   }
 
   getManualBalanceById(id: number): Observable<ManualBalanceRecord> {

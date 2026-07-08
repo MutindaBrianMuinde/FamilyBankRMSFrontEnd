@@ -64,6 +64,7 @@ import { ManualBalanceComponent } from './manual-balances/manual-balance.compone
 import { ManualBalancesComponent } from './manual-balances/manual-balances.component';
 import { ViewManualBalanceComponent } from './manual-balances/view-manual-balance/view-manual-balance.component';
 import { BulkUploadManualBalanceComponent } from './manual-balances/bulk-upload-manual-balance/bulk-upload-manual-balance.component';
+import { BulkRejectReasonDialogComponent } from './manual-balances/bulk-reject-reason-dialog/bulk-reject-reason-dialog.component';
 
 import { BranchMaintenanceListComponent } from './branch-maintenance/branch-maintenance-list/branch-maintenance-list.component';
 import { AddBranchMaintenanceComponent } from './branch-maintenance/add-branch-maintenance/add-branch-maintenance.component';
@@ -114,6 +115,7 @@ import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-br
         ManualBalanceComponent,
         ViewManualBalanceComponent,
         BulkUploadManualBalanceComponent,
+        BulkRejectReasonDialogComponent,
 
         BranchMaintenanceListComponent,
         AddBranchMaintenanceComponent,
