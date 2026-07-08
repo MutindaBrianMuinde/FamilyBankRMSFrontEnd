@@ -51,8 +51,13 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   // ─── Source Filter ───────────────────────────────────────────────────────────
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
-  @Output() moduleTypeChanged = new EventEmitter<string | null>();
 
+  @Input() showKraTypeFilter = false;
+  @Input() kraTypes: string[] = [];
+  @Input() selectedKraType: string | null = null;
+  
+  @Output() moduleTypeChanged = new EventEmitter<string | null>();
+  @Output() kraTypeChange = new EventEmitter<string>();
   moduleControl = new FormControl<ModuleTypeOption | null>(null);
   filteredModuleTypes: ModuleTypeOption[] = [];
   private readonly allOption: ModuleTypeOption = { id: null, name: 'All records' };
@@ -184,7 +189,10 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
     this.searchValue = '';
     this.search$.next('');
   }
-
+onKraTypeChanged(value: string): void {
+  this.selectedKraType = value;
+  this.kraTypeChange.emit(value);
+}
   // ─── Pagination ──────────────────────────────────────────────────────────────
 
   get totalPages(): number {

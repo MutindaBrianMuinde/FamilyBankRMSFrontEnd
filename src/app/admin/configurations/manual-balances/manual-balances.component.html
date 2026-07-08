@@ -7,17 +7,23 @@
       [addButtonLabel]="'Add Manual Balance'"
       [showAddButton]="true"
       [buttonPermission]="PermissionsReference.CREATE_MANUAL_BALANCE"
+      [showSecondaryButton]="true"
+      [secondaryButtonLabel]="'Bulk Upload'"
+      [secondaryButtonPermission]="PermissionsReference.CREATE_MANUAL_BALANCE"
       [showModuleTypeFilter]="false"
       [moduleTypes]="approvalStatusOptions"
       [columns]="columns"
       [data]="balances"
       [actions]="activeActions"
+      [headerActions]="tableHeaderActions"
       [isLoading]="isLoading"
       [totalDataCount]="totalItems"
       [pageIndex]="pageIndex"
       [pageSize]="pageSize"
       [showSearch]="false"
       (add)="addManualBalance()"
+      (secondaryButtonClick)="bulkUpload()"
+      (selectionChange)="onSelectionChange($event)"
       (paginationChange)="onPaginationChange($event)">
       <div page-widgets class="kpi-grid mb-4">
         <app-card

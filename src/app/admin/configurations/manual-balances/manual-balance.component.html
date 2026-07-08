@@ -107,6 +107,40 @@
               </div>
             </div>
 
+            <div *ngIf="showBranchSelector()">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Branch</label>
+              <mat-select
+                formControlName="branchId"
+                placeholder="Select Branch"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                <mat-option [value]="null">All Branches</mat-option>
+                <mat-option *ngFor="let branch of branches; trackBy: trackById" [value]="branch.id">
+                  {{ branch.name }}<span *ngIf="branch.branchCode"> ({{ branch.branchCode }})</span>
+                </mat-option>
+              </mat-select>
+              <div *ngIf="loadingBranches" class="text-blue-600 text-xs mt-1">Loading branches...</div>
+              <div class="text-gray-500 text-xs mt-1" *ngIf="!loadingBranches && branches.length === 0">
+                No branches configured for this module type.
+              </div>
+            </div>
+
+            <div *ngIf="showBranchSelector()">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Currency</label>
+              <mat-select
+                formControlName="currencyId"
+                placeholder="Select Currency"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                <mat-option [value]="null">None</mat-option>
+                <mat-option *ngFor="let currency of currencies; trackBy: trackById" [value]="currency.id">
+                  {{ currency.name }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="loadingCurrencies" class="text-blue-600 text-xs mt-1">Loading currencies...</div>
+              <div class="text-gray-500 text-xs mt-1" *ngIf="!loadingCurrencies && currencies.length === 0">
+                No currencies configured.
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
               <mat-select

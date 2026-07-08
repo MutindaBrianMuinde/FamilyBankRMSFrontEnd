@@ -57,6 +57,8 @@ export class ViewManualBalanceComponent implements OnInit {
     this.leftColumnFields = [
       { label: 'GL Name', value: data.glName || '-' },
       { label: 'GL Account', value: data.glAccount || '-' },
+      { label: 'Branch', value: data.branchName || 'N/A' },
+      { label: 'Currency', value: data.currencyName || 'N/A' },
     ];
 
     this.rightColumnFields = [
