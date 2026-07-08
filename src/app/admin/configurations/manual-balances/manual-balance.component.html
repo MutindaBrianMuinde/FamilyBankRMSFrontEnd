@@ -124,6 +124,23 @@
               </div>
             </div>
 
+            <div *ngIf="showBranchSelector()">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Currency</label>
+              <mat-select
+                formControlName="currencyId"
+                placeholder="Select Currency"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                <mat-option [value]="null">None</mat-option>
+                <mat-option *ngFor="let currency of currencies; trackBy: trackById" [value]="currency.id">
+                  {{ currency.name }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="loadingCurrencies" class="text-blue-600 text-xs mt-1">Loading currencies...</div>
+              <div class="text-gray-500 text-xs mt-1" *ngIf="!loadingCurrencies && currencies.length === 0">
+                No currencies configured.
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
               <mat-select

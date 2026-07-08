@@ -52,9 +52,11 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   loadingSessions = false;
   loadingBalance = false;
   loadingBranches = false;
+  loadingCurrencies = false;
 
   moduleTypes: Array<{ id: number; name: string; reconType?: string }> = [];
   branches: Array<{ id: number; name: string; branchCode?: string }> = [];
+  currencies: Array<{ id: number; name: string }> = [];
   glAccounts: GlLookupItem[] = [];
   filteredGlAccounts: GlLookupItem[] = [];
   sessions: SessionLookupItem[] = [];
@@ -80,6 +82,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     this.buildForm();
     this.loadModuleTypes();
     this.loadGlAccounts();
+    this.loadCurrencies();
     this.setupGlFilter();
     this.setupSelectionListeners();
     this.setupRoute();
@@ -115,6 +118,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       customSource: this.normalizeText(this.form.get('customSource')?.value),
       fileTag: this.normalizeText(this.form.get('fileTag')?.value),
       branchId: this.form.get('branchId')?.value || null,
+      currencyId: this.form.get('currencyId')?.value || null,
     };
 
     this.loading = true;
@@ -181,6 +185,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   onModuleTypeChange(): void {
     const isBranchModule = this.getSelectedModuleType()?.reconType === 'BRANCH';
     const currentBranchId = this.form.get('branchId')?.value ?? null;
+    const currentCurrencyId = this.form.get('currencyId')?.value ?? null;
 
     this.form.patchValue(
       {
@@ -189,6 +194,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
         sessionId: null,
         fileTag: null,
         branchId: isBranchModule ? currentBranchId : null,
+        currencyId: isBranchModule ? currentCurrencyId : null,
       },
       { emitEvent: false },
     );
@@ -242,6 +248,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       fileTag: new FormControl<string | null>(null),
       sessionId: new FormControl<number | null>(null),
       branchId: new FormControl<number | null>(null),
+      currencyId: new FormControl<number | null>(null),
       openingBalance: new FormControl<string | null>(''),
       closingBalance: new FormControl<string | null>(''),
       customSource: new FormControl<string | null>(''),
@@ -361,6 +368,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             fileTag: (balance as any).fileTag ?? null,
             sessionId: balance.sessionId ?? null,
             branchId: (balance as any).branchId ?? null,
+            currencyId: (balance as any).currencyId ?? null,
             openingBalance: balance.openingBalance ?? '',
             closingBalance: balance.closingBalance ?? '',
             customSource: balance.customSource ?? '',
@@ -462,6 +470,33 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
         error: () => {
           this.branches = [];
           this.notificationService.alertError('Failed to load branches');
+        },
+      });
+  }
+
+  private loadCurrencies(): void {
+    this.loadingCurrencies = true;
+    this.configService
+      .getAllCurrencies(0, 1000, 'currencyName', 'asc')
+      .pipe(
+        finalize(() => {
+          this.loadingCurrencies = false;
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response?.result?.data ?? response?.data ?? [];
+          this.currencies = (Array.isArray(data) ? data : [])
+            .filter((currency: any) => currency.status !== false)
+            .map((currency: any) => ({
+              id: currency.id,
+              name: currency.currencyName,
+            }));
+        },
+        error: () => {
+          this.currencies = [];
+          this.notificationService.alertError('Failed to load currencies');
         },
       });
   }

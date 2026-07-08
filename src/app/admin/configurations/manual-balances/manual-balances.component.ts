@@ -73,6 +73,12 @@ export class ManualBalancesComponent implements OnInit {
       formatter: (row: ManualBalanceRecord) => row.branchName || 'N/A',
       width: '10ch',
     },
+    {
+      label: 'Currency',
+      field: 'currencyName',
+      formatter: (row: ManualBalanceRecord) => row.currencyName || 'N/A',
+      width: '8ch',
+    },
   ];
   requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
   approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };
@@ -318,6 +324,7 @@ export class ManualBalancesComponent implements OnInit {
           { label: 'Source', value: String(sourceLabel).toUpperCase() },
           { label: 'Session', value: row.sessionName || 'N/A' },
           { label: 'Branch', value: row.branchName || 'N/A' },
+          { label: 'Currency', value: row.currencyName || 'N/A' },
           { label: 'Opening Balance', value: String(row.openingBalance ?? 'N/A') },
           { label: 'Closing Balance', value: String(row.closingBalance ?? 'N/A') },
         ],
