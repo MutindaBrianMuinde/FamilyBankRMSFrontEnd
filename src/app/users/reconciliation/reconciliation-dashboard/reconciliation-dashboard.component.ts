@@ -30,6 +30,12 @@ interface Card {
   statusKey?: string;
 }
 
+interface CurrencyOption {
+  id: number;
+  currencyName: string;
+  currencyCode: string;
+}
+
 export enum ReconType {
   MOBILE = 'Mobile',
   NOSTROS = 'Nostros',
@@ -120,6 +126,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   isLoading: boolean = true;
   loadingRecon = false;
   loadingModules = false;
+  loadingCurrencies = false;
+  currencies: CurrencyOption[] = [];
+  filteredCurrencyOptions: CurrencyOption[] = [];
+
+  currencySearchControl =
+      new FormControl<CurrencyOption | string | null>(null);
+
+  selectedCurrencyCode: string | null = null;
+
+  private readonly allCurrenciesOption: CurrencyOption = {
+      id: 0,
+      currencyName: 'All Currencies',
+      currencyCode: ''
+  };
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -333,6 +353,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     this.getModules();
+    this.loadCurrencies();
     this.getGLs('')
     this.setDefaultCards();
     this.setTabs('default');
@@ -486,12 +507,29 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return this.shouldShowBranchFilter && !!this.selectedBranchCode;
   }
 
+  get shouldShowCurrencyFilter(): boolean {
+  return !!this.selectedModuleTypeId &&
+         (this.checkedExists || this.isViewOnlyMode);
+}
+
   appendglMaintenanceId(params: HttpParams): HttpParams {
     if (this.isGlReconView) {
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
     }
     return params
   }
+
+  private appendCurrencyCodeParam(params: HttpParams): HttpParams {
+
+    if (this.selectedCurrencyCode) {
+        return params.set(
+            'currencyCode',
+            this.selectedCurrencyCode
+        );
+    }
+
+    return params;
+}
 
   private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
@@ -865,6 +903,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId);
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
+    params = this.appendCurrencyCodeParam(params);
 
     try {
       const res = await firstValueFrom(
@@ -1774,6 +1813,122 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         }
       });
   }
+
+  private loadCurrencies(): void {
+      console.log('🔵 loadCurrencies called');
+      console.log('🔵 configService.getAllCurrencies exists?', typeof this.configService.getAllCurrencies);
+  
+      this.loadingCurrencies = true;
+      this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+        finalize(() => this.loadingCurrencies = false),
+        takeUntil(this.destroy$)
+      ).subscribe({
+        next: (response) => {
+          console.log('Full currency response:', response);
+  
+          // const data = response.data?.content || response.content || response;
+          const data = response.result?.data || response;
+  
+          this.currencies = Array.isArray(data)
+            ? data.map((item: any) => ({
+                id: item.id,
+                currencyName: item.currencyName,
+                currencyCode: item.currencyCode
+              }))
+            : [];
+
+        this.filterCurrencies('');
+
+        const selected = this.selectedCurrencyCode
+    ? this.currencies.find(c =>
+        c.currencyCode === this.selectedCurrencyCode)
+    : this.allCurrenciesOption;
+
+this.currencySearchControl.setValue(
+    selected ?? this.allCurrenciesOption,
+    { emitEvent: false }
+);
+  
+          console.log('Mapped currencies:', this.currencies);
+        },
+        error: (error) => {
+          console.error('Error loading currencies:', error);
+          this.snackbar.alertError('Failed to load currencies');
+        }
+      });
+    }
+
+  displayCurrency(currency: CurrencyOption | null): string {
+
+    if (!currency) {
+        return '';
+    }
+
+    if (!currency.currencyCode) {
+        return 'All Currencies';
+    }
+
+    return `${currency.currencyName} (${currency.currencyCode})`;
+}
+
+private filterCurrencies(searchTerm: string): void {
+
+    const value = searchTerm.trim().toLowerCase();
+
+    const matches = this.currencies.filter(currency => {
+
+        if (!value) {
+            return true;
+        }
+
+        return currency.currencyName.toLowerCase().includes(value)
+            || currency.currencyCode.toLowerCase().includes(value);
+    });
+
+    this.filteredCurrencyOptions = [
+        this.allCurrenciesOption,
+        ...matches
+    ];
+}
+
+onCurrencyInput(search?: string): void {
+    this.filterCurrencies(search || '');
+}
+
+onCurrencyFocus(): void {
+    const value = this.currencySearchControl.value;
+
+    this.filterCurrencies(
+        typeof value === 'string' ? value : ''
+    );
+}
+
+onCurrencyBlur(): void {
+
+    const selected =
+        this.currencies.find(c =>
+            c.currencyCode === this.selectedCurrencyCode);
+
+    this.currencySearchControl.setValue(
+        selected ?? this.allCurrenciesOption,
+        { emitEvent: false }
+    );
+}
+
+onCurrencySelected(currency: CurrencyOption): void {
+
+    this.selectedCurrencyCode = currency.currencyCode;
+
+    this.currencySearchControl.setValue(currency, {
+        emitEvent: false
+    });
+
+    this.currentPage = 0;
+
+    this.resetUIForNewSelection();
+
+    this.runPostReconLoad();
+}
 
   getCreatedStatusClassificationId(statusName: string): number | null {
     const status = this.columnPreferences.find((status: any) => status.statusClassificationName === statusName)
