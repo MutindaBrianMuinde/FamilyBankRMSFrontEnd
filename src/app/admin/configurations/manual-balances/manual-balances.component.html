@@ -17,6 +17,7 @@
       [columns]="columns"
       [data]="balances"
       [actions]="activeActions"
+      [headerActions]="tableHeaderActions"
       [isLoading]="isLoading"
       [totalDataCount]="totalItems"
       [pageIndex]="pageIndex"
@@ -24,6 +25,7 @@
       [showSearch]="false"
       (add)="addManualBalance()"
       (secondaryButtonClick)="bulkUpload()"
+      (selectionChange)="onSelectionChange($event)"
       (paginationChange)="onPaginationChange($event)">
       <div page-widgets class="kpi-grid mb-4">
         <app-card
