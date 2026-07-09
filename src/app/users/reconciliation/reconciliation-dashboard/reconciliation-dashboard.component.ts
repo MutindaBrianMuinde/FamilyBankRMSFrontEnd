@@ -213,6 +213,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   varianceTabColumns: string[] = ['glName', 'glNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
   reconTabColumns: string[] = ['glName', 'glNumber']; //From this list, append reconstatuses + Actions
   isSelecting: boolean;
+  branchVarianceBreakdown: any[] = [];
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -251,7 +252,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     sourceClosingBal: 'Src. Closing Bal',
     destinationClosingBal: 'Dest. Closing Bal',
     currentDestinationClosingBal: 'Dest. Closing Bal',
-    netComputedVariance: 'Net Variance'
+    netComputedVariance: 'Net Variance',
+    netVariance: 'Net Variance',
+    currency: 'Currency'
   };
 
   columnTypes: { [key: string]: string } = {
@@ -906,6 +909,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const analytics = res?.entity?.mode === 'module_aggregate'
         ? res?.entity?.aggregate
         : res?.entity?.glBreakdown?.[0];
+
+      this.branchVarianceBreakdown = (res?.entity?.glBreakdown ?? [])
+        .flatMap((gl: any) => gl.varianceBreakdown ?? []);
 
       this.multiGLModuleAnalytics = Array.isArray(res?.entity?.glBreakdown)
         ? res.entity.glBreakdown
@@ -2097,6 +2103,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.isLoading = true
 
+    // Branch modules with backend Post Variance support
+    if (this.selectedMultiGLTab === 'Post Variance' && this.selectedModuleType?.postVarianceCheck &&
+      this.selectedBranchCode && this.branchVarianceBreakdown.length > 0) {
+        this.updateColumns(this.varianceTabColumns);
+
+        this.displayedActions = [];
+        this.actions = [];
+
+        this.originalMultiGLData = [...this.branchVarianceBreakdown];
+        this.filteredMultiGLData = [...this.branchVarianceBreakdown];
+        this.totalElements = this.branchVarianceBreakdown.length;
+
+        this.applyMultiGLSearchFilter();
+
+        this.isLoading = false;
+        return;
+    }
 
     //If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
@@ -2104,7 +2127,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
     }
 
-        //Create Variance Table Columns
+    //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
 
     console.log("Variance Tab Columns:", this.varianceTabColumns)
