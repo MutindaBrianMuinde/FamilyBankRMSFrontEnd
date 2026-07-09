@@ -548,10 +548,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.tableData = [];
     this.reconTable?.selection.clear();
     this.currentPage = 0;
+    console.log('Recon Type:', this.selectedModuleType?.reconType);
 
     //If Variance is selected while in single-gl Mode
     if (tab === 'Variance' || tab === 'Post Variance') {
-      this.computeVariance();
+      if (this.selectedModuleType?.reconType === 'BRANCH') {
+        if (this.selectedModuleType?.postVarianceCheck) {
+          this.loadBranchPostVariance();
+          console.log('hit branch post variance')
+        }
+      } else {
+        this.computeVariance();
+        console.log('hit compute variance')
+      }
       return;
     }
     this.actions = this.transactionActions
@@ -2074,7 +2083,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   getMultiGLData() {
     if (this.selectedMultiGLTab === 'Variance') {
-      this.computeVariance();
+      if (this.selectedModuleType?.reconType?.toLowerCase() === 'branch') {
+        if (this.selectedModuleType?.postVarianceCheck) {
+          this.loadBranchPostVariance();
+        }
+      } else {
+        this.computeVariance();
+      }
     } else {
       this.getModuleGLs();
     }
@@ -2090,36 +2105,48 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.searchTerm = '';
 
     if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
-      this.computeVariance();
+      if (this.selectedModuleType?.reconType === 'Branch') {
+        if (this.selectedModuleType?.postVarianceCheck) {
+          this.loadBranchPostVariance();
+        }
+      } else {
+        this.computeVariance();
+      }
     } else {
       this.getModuleGLs();
     }
   }
 
+  private loadBranchPostVariance(): void {
+    this.updateColumns(this.varianceTabColumns);
+
+    this.actions = [];
+    this.displayedActions = [];
+
+    this.originalMultiGLData = [
+        ...this.branchVarianceBreakdown
+    ];
+
+    this.filteredMultiGLData = [
+        ...this.branchVarianceBreakdown
+    ];
+
+    this.totalElements =
+        this.branchVarianceBreakdown.length;
+
+    this.applyMultiGLSearchFilter();
+  }
+
   //Variance Details
   async computeVariance() {
+    if (this.selectedModuleType?.reconType === 'Branch') {
+      return;
+    }
+
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.isLoading = true
-
-    // Branch modules with backend Post Variance support
-    if (this.selectedMultiGLTab === 'Post Variance' && this.selectedModuleType?.postVarianceCheck &&
-      this.selectedBranchCode && this.branchVarianceBreakdown.length > 0) {
-        this.updateColumns(this.varianceTabColumns);
-
-        this.displayedActions = [];
-        this.actions = [];
-
-        this.originalMultiGLData = [...this.branchVarianceBreakdown];
-        this.filteredMultiGLData = [...this.branchVarianceBreakdown];
-        this.totalElements = this.branchVarianceBreakdown.length;
-
-        this.applyMultiGLSearchFilter();
-
-        this.isLoading = false;
-        return;
-    }
 
     //If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
