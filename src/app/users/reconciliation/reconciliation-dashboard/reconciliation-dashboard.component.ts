@@ -78,7 +78,13 @@ interface BranchOption {
 
 interface InitReconPayload {
   moduleTypeId: number;
-  reconDate: string;
+
+  reconDate?: string;
+
+  startDate?: string;
+
+  endDate?: string;
+
   sessionId?: number;
 }
 
@@ -120,6 +126,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     sessionId: new FormControl(""),
     branchCode: new FormControl("")
   });
+
+  useDateRange = false;
 
   isLoading: boolean = true;
   loadingRecon = false;
@@ -341,6 +349,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
       reconType: new FormControl("", Validators.required),
+      startDate: new FormControl(""),
+  endDate: new FormControl(""),
+  useDateRange: new FormControl(false),
       sessionId: new FormControl(""), // optional by default
       branchCode: new FormControl("")
     });
@@ -442,6 +453,40 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.runPostReconLoad();
   }
+
+  toggleDateMode(): void {
+  this.useDateRange = !this.useDateRange;
+
+  this.dateForm.patchValue({
+    reconDate: '',
+    startDate: '',
+    endDate: ''
+  });
+
+  const reconDate = this.dateForm.get('reconDate');
+  const startDate = this.dateForm.get('startDate');
+  const endDate = this.dateForm.get('endDate');
+
+  if (this.useDateRange) {
+
+    reconDate?.clearValidators();
+
+    startDate?.setValidators([Validators.required]);
+    endDate?.setValidators([Validators.required]);
+
+  } else {
+
+    reconDate?.setValidators([Validators.required]);
+
+    startDate?.clearValidators();
+    endDate?.clearValidators();
+
+  }
+
+  reconDate?.updateValueAndValidity();
+  startDate?.updateValueAndValidity();
+  endDate?.updateValueAndValidity();
+}
 
   private distributeCards(): void {
     // Reset
@@ -723,18 +768,47 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.selectedSessionId = Number(sessionId);
     }
 
-    const body: InitReconPayload & { proceedOnFileMiss?: boolean } = {
-      moduleTypeId: this.selectedModuleTypeId,
-      reconDate: this.selectedProcessingDate,
-    };
+    const body: InitReconPayload & {
+    proceedOnFileMiss?: boolean;
+} = {
+    moduleTypeId: this.selectedModuleTypeId
+};
 
-    if (selectedModule?.hasSessions && this.selectedSessionId) {
-      body.sessionId = this.selectedSessionId;
-    }
+if (this.useDateRange) {
 
-    if (proceedOnFileMiss) {
-      body['proceedOnFileMiss'] = true;
-    }
+    body.startDate = this._datePipe.transform(
+        this.dateForm.value.startDate,
+        'yyyy-MM-dd'
+    )!;
+
+    body.endDate = this._datePipe.transform(
+        this.dateForm.value.endDate,
+        'yyyy-MM-dd'
+    )!;
+
+    // Keep the selected processing date as the end date for
+    // downstream analytics/navigation.
+    this.selectedProcessingDate = body.endDate;
+    this.currentSelectedDate = body.endDate;
+
+} else {
+
+    body.reconDate = this._datePipe.transform(
+        this.dateForm.value.reconDate,
+        'yyyy-MM-dd'
+    )!;
+
+    this.selectedProcessingDate = body.reconDate;
+    this.currentSelectedDate = body.reconDate;
+}
+
+if (selectedModule?.hasSessions && this.selectedSessionId) {
+    body.sessionId = this.selectedSessionId;
+}
+
+if (proceedOnFileMiss) {
+    body.proceedOnFileMiss = true;
+}
 
     this.reconService.initReconDate(body).subscribe({
       next: (response: any) => {
