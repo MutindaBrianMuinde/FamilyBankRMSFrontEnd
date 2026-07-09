@@ -2102,24 +2102,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.isLoading = true
+    console.log('recontype', this.selectedReconType)
 
-    // Branch modules with backend Post Variance support
-    if (this.selectedMultiGLTab === 'Post Variance' && this.selectedModuleType?.postVarianceCheck &&
-      this.selectedBranchCode && this.branchVarianceBreakdown.length > 0) {
+    if (this.selectedReconType === 'Branch' && 
+      this.selectedModuleType?.postVarianceCheck &&
+      this.selectedBranchCode) {
+    
+    // If there's variance data, display it
+      if (this.branchVarianceBreakdown.length > 0) {
         this.updateColumns(this.varianceTabColumns);
-
         this.displayedActions = [];
         this.actions = [];
-
-        this.originalMultiGLData = [...this.branchVarianceBreakdown];
+        
+        this.originalMultiGLData = this.branchVarianceBreakdown;
         this.filteredMultiGLData = [...this.branchVarianceBreakdown];
         this.totalElements = this.branchVarianceBreakdown.length;
-
         this.applyMultiGLSearchFilter();
-
-        this.isLoading = false;
-        return;
-    }
+      } else {
+        // If no variance data, show empty state
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+      }
+      
+      return;
+  }
 
     //If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
