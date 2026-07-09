@@ -12,7 +12,6 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { GlDetailsDialogComponent } from '../gl-details-dialog/gl-details-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -33,7 +32,6 @@ interface Card {
 interface CurrencyOption {
   id: number;
   currencyName: string;
-  currencyCode: string;
 }
 
 export enum ReconType {
@@ -130,16 +128,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   currencies: CurrencyOption[] = [];
   filteredCurrencyOptions: CurrencyOption[] = [];
 
-  currencySearchControl =
-      new FormControl<CurrencyOption | string | null>(null);
-
+  currencySearchControl = new FormControl<CurrencyOption | string | null>(null);
   selectedCurrencyCode: string | null = null;
-
-  private readonly allCurrenciesOption: CurrencyOption = {
-      id: 0,
-      currencyName: 'All Currencies',
-      currencyCode: ''
-  };
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -1814,121 +1804,76 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
-  private loadCurrencies(): void {
-      console.log('🔵 loadCurrencies called');
-      console.log('🔵 configService.getAllCurrencies exists?', typeof this.configService.getAllCurrencies);
-  
-      this.loadingCurrencies = true;
-      this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+  loadCurrencies(): void {
+    this.loadingCurrencies = true;
+
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc')
+      .pipe(
         finalize(() => this.loadingCurrencies = false),
         takeUntil(this.destroy$)
-      ).subscribe({
-        next: (response) => {
-          console.log('Full currency response:', response);
-  
-          // const data = response.data?.content || response.content || response;
-          const data = response.result?.data || response;
-  
-          this.currencies = Array.isArray(data)
-            ? data.map((item: any) => ({
-                id: item.id,
-                currencyName: item.currencyName,
-                currencyCode: item.currencyCode
-              }))
-            : [];
+      )
+      .subscribe({
+          next: (response: any) => {
+            const currencies = response?.result?.data ?? [];
 
-        this.filterCurrencies('');
+            this.currencies = currencies.map((item: any) => ({
+              id: item.id,
+              currencyName: item.currencyName
+            }));
 
-        const selected = this.selectedCurrencyCode
-    ? this.currencies.find(c =>
-        c.currencyCode === this.selectedCurrencyCode)
-    : this.allCurrenciesOption;
+            this.filteredCurrencyOptions = [...this.currencies];
+          },
 
-this.currencySearchControl.setValue(
-    selected ?? this.allCurrenciesOption,
-    { emitEvent: false }
-);
-  
-          console.log('Mapped currencies:', this.currencies);
-        },
-        error: (error) => {
-          console.error('Error loading currencies:', error);
-          this.snackbar.alertError('Failed to load currencies');
-        }
+          error: err => {
+            console.error(err);
+          }
       });
-    }
+  }
 
-  displayCurrency(currency: CurrencyOption | null): string {
-
+  displayCurrency = (currency?: CurrencyOption | string | null): string => {
     if (!currency) {
         return '';
     }
 
-    if (!currency.currencyCode) {
-        return 'All Currencies';
+    if (typeof currency === 'string') {
+        return currency;
     }
 
-    return `${currency.currencyName} (${currency.currencyCode})`;
-}
+    return currency.currencyName;
+  };
 
-private filterCurrencies(searchTerm: string): void {
+  onCurrencyInput(value: string | null): void {
+    const search = (value || '').toLowerCase();
 
-    const value = searchTerm.trim().toLowerCase();
-
-    const matches = this.currencies.filter(currency => {
-
-        if (!value) {
-            return true;
-        }
-
-        return currency.currencyName.toLowerCase().includes(value)
-            || currency.currencyCode.toLowerCase().includes(value);
-    });
-
-    this.filteredCurrencyOptions = [
-        this.allCurrenciesOption,
-        ...matches
-    ];
-}
-
-onCurrencyInput(search?: string): void {
-    this.filterCurrencies(search || '');
-}
-
-onCurrencyFocus(): void {
-    const value = this.currencySearchControl.value;
-
-    this.filterCurrencies(
-        typeof value === 'string' ? value : ''
+    this.filteredCurrencyOptions = this.currencies.filter(currency =>
+      currency.currencyName.toLowerCase().includes(search)
     );
-}
+  }
 
-onCurrencyBlur(): void {
+  onCurrencyFocus(): void {
+    this.filteredCurrencyOptions = [...this.currencies];
+  }
 
-    const selected =
-        this.currencies.find(c =>
-            c.currencyCode === this.selectedCurrencyCode);
-
-    this.currencySearchControl.setValue(
-        selected ?? this.allCurrenciesOption,
-        { emitEvent: false }
+  onCurrencyBlur(): void {
+    const selected = this.currencies.find(
+      c => c.currencyName === this.selectedCurrencyCode
     );
-}
 
-onCurrencySelected(currency: CurrencyOption): void {
+    this.currencySearchControl.setValue(selected ?? null, { emitEvent: false });
+  }
 
-    this.selectedCurrencyCode = currency.currencyCode;
-
-    this.currencySearchControl.setValue(currency, {
-        emitEvent: false
-    });
-
-    this.currentPage = 0;
-
-    this.resetUIForNewSelection();
-
+  clearCurrencyFilter(): void {
+    this.selectedCurrencyCode = null;
+    this.currencySearchControl.reset();
+    this.filteredCurrencyOptions = [...this.currencies];
     this.runPostReconLoad();
-}
+  }
+
+  onCurrencySelected(currency: CurrencyOption): void {
+    this.selectedCurrencyCode = currency.currencyName;
+    this.currencySearchControl.setValue(currency);
+    this.runPostReconLoad();
+  }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
     const status = this.columnPreferences.find((status: any) => status.statusClassificationName === statusName)
