@@ -1743,6 +1743,7 @@ if (proceedOnFileMiss) {
 
     // Only load if a module has already been selected
     if (this.selectedModuleTypeId) {
+      this.resetUIForNewSelection();
       this.runPostReconLoad();
     }
   }
