@@ -301,380 +301,380 @@
     @if(!isManagementView && !isGlReconView){
     <div class="bg-white rounded-xl border p-4 mb-6">
       <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
-  <!-- ========================================= -->
-  <!-- NO SESSION + SINGLE DATE                  -->
-  <!-- ========================================= -->
-  <div *ngIf="!selectedModuleType?.hasSessions && !useDateRange">
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-      <!-- Recon Type -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Recon Type
-        </label>
-        <mat-select
-          formControlName="reconType"
-          (selectionChange)="onReconTypeChange($event.value)"
-          placeholder="Select Recon Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let reconType of reconTypes"
-            [value]="reconType">
-            {{ reconType }}
-          </mat-option>
-        </mat-select>
-      </div>
+        <!-- ========================================= -->
+        <!-- NO SESSION + SINGLE DATE                  -->
+        <!-- ========================================= -->
+        <div *ngIf="!selectedModuleType?.hasSessions && !useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <!-- Recon Type -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
 
-      <!-- Module -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Module Type
-        </label>
-        <mat-select
-          formControlName="moduleTypeId"
-          (selectionChange)="onModuleTypeChange($event.value)"
-          (click)="checkModulesOnClick()"
-          placeholder="Select Module Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let moduleType of moduleTypes"
-            [value]="moduleType.id">
-            {{ moduleType.name }}
-          </mat-option>
-        </mat-select>
-      </div>
+            <!-- Module -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
 
-      <!-- Date with toggle icon -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Date
-        </label>
-        <div class="flex items-center gap-2">
-          <input
-            type="date"
-            formControlName="reconDate"
-            [max]="maxDate"
-            (change)="onDateChange($event)"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-          />
-          <button
-            type="button"
-            class="text-blue-600 hover:text-blue-800 flex-shrink-0"
-            (click)="toggleDateMode()"
-            title="Switch to Date Range">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </button>
+            <!-- Date with toggle icon -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="reconDate"
+                  [max]="maxDate"
+                  (change)="onDateChange($event)"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Date Range">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Button -->
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div>
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
         </div>
-      </div>
 
-      <!-- Button -->
-      <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-        <div>
-          <button
-            type="submit"
-            [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-            class="w-full h-[35px] rounded-lg text-white"
-            style="background:#2A5CAA">
-            {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
-          </button>
+        <!-- ========================================= -->
+        <!-- NO SESSION + DATE RANGE                   -->
+        <!-- ========================================= -->
+        <div *ngIf="!selectedModuleType?.hasSessions && useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Start Date
+              </label>
+              <input
+                type="date"
+                formControlName="startDate"
+                (change)="onStartDateChange($event)"
+                [max]="maxDate"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                End Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="endDate"
+                  (change)="onEndDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Single Date">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div class="flex justify-start">
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
         </div>
-      </ng-container>
-    </div>
-  </div>
 
-  <!-- ========================================= -->
-  <!-- NO SESSION + DATE RANGE                   -->
-  <!-- ========================================= -->
-  <div *ngIf="!selectedModuleType?.hasSessions && useDateRange">
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Recon Type
-        </label>
-        <mat-select
-          formControlName="reconType"
-          (selectionChange)="onReconTypeChange($event.value)"
-          placeholder="Select Recon Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let reconType of reconTypes"
-            [value]="reconType">
-            {{ reconType }}
-          </mat-option>
-        </mat-select>
-      </div>
+        <!-- ========================================= -->
+        <!-- SESSION + SINGLE DATE                     -->
+        <!-- ========================================= -->
+        <div *ngIf="selectedModuleType?.hasSessions && !useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Module Type
-        </label>
-        <mat-select
-          formControlName="moduleTypeId"
-          (selectionChange)="onModuleTypeChange($event.value)"
-          (click)="checkModulesOnClick()"
-          placeholder="Select Module Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let moduleType of moduleTypes"
-            [value]="moduleType.id">
-            {{ moduleType.name }}
-          </mat-option>
-        </mat-select>
-      </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Start Date
-        </label>
-        <input
-          type="date"
-          formControlName="startDate"
-          (change)="onStartDateChange($event)"
-          [max]="maxDate"
-          class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-        />
-      </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Session
+              </label>
+              <mat-select
+                formControlName="sessionId"
+                (selectionChange)="onSessionChange($event.value)"
+                class="w-full">
+                <mat-option
+                  *ngFor="let session of sessions"
+                  [value]="session.id">
+                  {{ session.sessionName }}
+                </mat-option>
+              </mat-select>
+            </div>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          End Date
-        </label>
-        <div class="flex items-center gap-2">
-          <input
-            type="date"
-            formControlName="endDate"
-            (change)="onEndDateChange($event)"
-            [max]="maxDate"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-          />
-          <button
-            type="button"
-            class="text-blue-600 hover:text-blue-800 flex-shrink-0"
-            (click)="toggleDateMode()"
-            title="Switch to Single Date">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </button>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="reconDate"
+                  (change)="onDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Date Range">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div>
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
         </div>
-      </div>
 
-      <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-        <div class="flex justify-start">
-          <button
-            type="submit"
-            [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-            class="w-full h-[35px] rounded-lg text-white"
-            style="background:#2A5CAA">
-            {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
-          </button>
+        <!-- ========================================= -->
+        <!-- SESSION + DATE RANGE                      -->
+        <!-- ========================================= -->
+        <div *ngIf="selectedModuleType?.hasSessions && useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Session
+              </label>
+              <mat-select
+                formControlName="sessionId"
+                (selectionChange)="onSessionChange($event.value)"
+                class="w-full">
+                <mat-option
+                  *ngFor="let session of sessions"
+                  [value]="session.id">
+                  {{ session.sessionName }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Start Date
+              </label>
+              <input
+                type="date"
+                formControlName="startDate"
+                (change)="onStartDateChange($event)"
+                [max]="maxDate"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                End Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="endDate"
+                  (change)="onEndDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Single Date">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div class="flex justify-end">
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
         </div>
-      </ng-container>
-    </div>
-  </div>
-
-  <!-- ========================================= -->
-  <!-- SESSION + SINGLE DATE                     -->
-  <!-- ========================================= -->
-  <div *ngIf="selectedModuleType?.hasSessions && !useDateRange">
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Recon Type
-        </label>
-        <mat-select
-          formControlName="reconType"
-          (selectionChange)="onReconTypeChange($event.value)"
-          placeholder="Select Recon Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let reconType of reconTypes"
-            [value]="reconType">
-            {{ reconType }}
-          </mat-option>
-        </mat-select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Module Type
-        </label>
-        <mat-select
-          formControlName="moduleTypeId"
-          (selectionChange)="onModuleTypeChange($event.value)"
-          (click)="checkModulesOnClick()"
-          placeholder="Select Module Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let moduleType of moduleTypes"
-            [value]="moduleType.id">
-            {{ moduleType.name }}
-          </mat-option>
-        </mat-select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Session
-        </label>
-        <mat-select
-          formControlName="sessionId"
-          (selectionChange)="onSessionChange($event.value)"
-          class="w-full">
-          <mat-option
-            *ngFor="let session of sessions"
-            [value]="session.id">
-            {{ session.sessionName }}
-          </mat-option>
-        </mat-select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Date
-        </label>
-        <div class="flex items-center gap-2">
-          <input
-            type="date"
-            formControlName="reconDate"
-            (change)="onDateChange($event)"
-            [max]="maxDate"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-          />
-          <button
-            type="button"
-            class="text-blue-600 hover:text-blue-800 flex-shrink-0"
-            (click)="toggleDateMode()"
-            title="Switch to Date Range">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-        <div>
-          <button
-            type="submit"
-            [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-            class="w-full h-[35px] rounded-lg text-white"
-            style="background:#2A5CAA">
-            {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
-          </button>
-        </div>
-      </ng-container>
-    </div>
-  </div>
-
-  <!-- ========================================= -->
-  <!-- SESSION + DATE RANGE                      -->
-  <!-- ========================================= -->
-  <div *ngIf="selectedModuleType?.hasSessions && useDateRange">
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Recon Type
-        </label>
-        <mat-select
-          formControlName="reconType"
-          (selectionChange)="onReconTypeChange($event.value)"
-          placeholder="Select Recon Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let reconType of reconTypes"
-            [value]="reconType">
-            {{ reconType }}
-          </mat-option>
-        </mat-select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Module Type
-        </label>
-        <mat-select
-          formControlName="moduleTypeId"
-          (selectionChange)="onModuleTypeChange($event.value)"
-          (click)="checkModulesOnClick()"
-          placeholder="Select Module Type"
-          class="w-full">
-          <mat-option
-            *ngFor="let moduleType of moduleTypes"
-            [value]="moduleType.id">
-            {{ moduleType.name }}
-          </mat-option>
-        </mat-select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Session
-        </label>
-        <mat-select
-          formControlName="sessionId"
-          (selectionChange)="onSessionChange($event.value)"
-          class="w-full">
-          <mat-option
-            *ngFor="let session of sessions"
-            [value]="session.id">
-            {{ session.sessionName }}
-          </mat-option>
-        </mat-select>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Start Date
-        </label>
-        <input
-          type="date"
-          formControlName="startDate"
-          (change)="onStartDateChange($event)"
-          [max]="maxDate"
-          class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-        />
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          End Date
-        </label>
-        <div class="flex items-center gap-2">
-          <input
-            type="date"
-            formControlName="endDate"
-            (change)="onEndDateChange($event)"
-            [max]="maxDate"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-          />
-          <button
-            type="button"
-            class="text-blue-600 hover:text-blue-800 flex-shrink-0"
-            (click)="toggleDateMode()"
-            title="Switch to Single Date">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-        <div class="flex justify-end">
-          <button
-            type="submit"
-            [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-            class="w-full h-[35px] rounded-lg text-white"
-            style="background:#2A5CAA">
-            {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
-          </button>
-        </div>
-      </ng-container>
-    </div>
-  </div>
-</form>
+      </form>
     </div>
     }
 
