@@ -46,7 +46,8 @@ export enum ReconType {
   BRANCH = 'Branch',
   FINANCE = 'Finance',
   UTILITIES = 'Utilities',
-  CLEARING = 'Clearing'
+  CLEARING = 'Clearing',
+  HR = 'HR'
 }
 
 interface Session {
@@ -67,7 +68,6 @@ interface ModuleType {
   postVarianceCheck: boolean;
   hasSessions: boolean;
   sessions: Session[];
-
 }
 
 interface BranchOption {
@@ -78,13 +78,9 @@ interface BranchOption {
 
 interface InitReconPayload {
   moduleTypeId: number;
-
   reconDate?: string;
-
   startDate?: string;
-
   endDate?: string;
-
   sessionId?: number;
 }
 
@@ -350,8 +346,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       reconDate: new FormControl("", Validators.required),
       reconType: new FormControl("", Validators.required),
       startDate: new FormControl(""),
-  endDate: new FormControl(""),
-  useDateRange: new FormControl(false),
+      endDate: new FormControl(""),
+      useDateRange: new FormControl(false),
       sessionId: new FormControl(""), // optional by default
       branchCode: new FormControl("")
     });
@@ -455,38 +451,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   toggleDateMode(): void {
-  this.useDateRange = !this.useDateRange;
+    this.useDateRange = !this.useDateRange;
 
-  this.dateForm.patchValue({
-    reconDate: '',
-    startDate: '',
-    endDate: ''
-  });
+    this.dateForm.patchValue({
+      reconDate: '',
+      startDate: '',
+      endDate: ''
+    });
 
-  const reconDate = this.dateForm.get('reconDate');
-  const startDate = this.dateForm.get('startDate');
-  const endDate = this.dateForm.get('endDate');
+    const reconDate = this.dateForm.get('reconDate');
+    const startDate = this.dateForm.get('startDate');
+    const endDate = this.dateForm.get('endDate');
 
-  if (this.useDateRange) {
+    if (this.useDateRange) {
+      reconDate?.clearValidators();
+      startDate?.setValidators([Validators.required]);
+      endDate?.setValidators([Validators.required]);
+    } else {
+      reconDate?.setValidators([Validators.required]);
+      startDate?.clearValidators();
+      endDate?.clearValidators();
+    }
 
-    reconDate?.clearValidators();
-
-    startDate?.setValidators([Validators.required]);
-    endDate?.setValidators([Validators.required]);
-
-  } else {
-
-    reconDate?.setValidators([Validators.required]);
-
-    startDate?.clearValidators();
-    endDate?.clearValidators();
-
+    reconDate?.updateValueAndValidity();
+    startDate?.updateValueAndValidity();
+    endDate?.updateValueAndValidity();
   }
-
-  reconDate?.updateValueAndValidity();
-  startDate?.updateValueAndValidity();
-  endDate?.updateValueAndValidity();
-}
 
   private distributeCards(): void {
     // Reset
@@ -505,7 +495,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .replace(/\b\w/g, c => c.toUpperCase());
   }
   columnPreferenceData: any;
-
 
   private getActiveSessionId(): number | null {
     if (!this.selectedModuleType?.hasSessions) return null;
@@ -536,9 +525,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get shouldShowBranchFilter(): boolean {
-    return this.isBranchReconType(this.selectedReconType)
-      && !!this.selectedModuleTypeId
-      && (this.checkedExists || this.isViewOnlyMode);
+    return this.isBranchReconType(this.selectedReconType) && !!this.selectedModuleTypeId
+    && (this.checkedExists || this.isViewOnlyMode);
   }
 
   private isBranchFilterApplied(): boolean {
@@ -546,9 +534,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get shouldShowCurrencyFilter(): boolean {
-  return !!this.selectedModuleTypeId &&
-         (this.checkedExists || this.isViewOnlyMode);
-}
+    return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
+  }
 
   appendglMaintenanceId(params: HttpParams): HttpParams {
     if (this.isGlReconView) {
@@ -558,16 +545,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private appendCurrencyCodeParam(params: HttpParams): HttpParams {
-
     if (this.selectedCurrencyCode) {
-        return params.set(
-            'currencyCode',
-            this.selectedCurrencyCode
-        );
+      return params.set('currencyCode', this.selectedCurrencyCode);
     }
 
     return params;
-}
+  }
 
   private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
@@ -768,47 +751,31 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.selectedSessionId = Number(sessionId);
     }
 
-    const body: InitReconPayload & {
-    proceedOnFileMiss?: boolean;
-} = {
-    moduleTypeId: this.selectedModuleTypeId
-};
+    const body: InitReconPayload & {proceedOnFileMiss?: boolean;} = {
+      moduleTypeId: this.selectedModuleTypeId
+    };
 
-if (this.useDateRange) {
+    if (this.useDateRange) {
+      body.startDate = this._datePipe.transform(this.dateForm.value.startDate, 'yyyy-MM-dd')!;
+      body.endDate = this._datePipe.transform(this.dateForm.value.endDate, 'yyyy-MM-dd')!;
 
-    body.startDate = this._datePipe.transform(
-        this.dateForm.value.startDate,
-        'yyyy-MM-dd'
-    )!;
+      // Keep the selected processing date as the end date for
+      // downstream analytics/navigation.
+      this.selectedProcessingDate = body.endDate;
+      this.currentSelectedDate = body.endDate;
+    } else {
+      body.reconDate = this._datePipe.transform(this.dateForm.value.reconDate, 'yyyy-MM-dd')!;
+      this.selectedProcessingDate = body.reconDate;
+      this.currentSelectedDate = body.reconDate;
+    }
 
-    body.endDate = this._datePipe.transform(
-        this.dateForm.value.endDate,
-        'yyyy-MM-dd'
-    )!;
+    if (selectedModule?.hasSessions && this.selectedSessionId) {
+      body.sessionId = this.selectedSessionId;
+    }
 
-    // Keep the selected processing date as the end date for
-    // downstream analytics/navigation.
-    this.selectedProcessingDate = body.endDate;
-    this.currentSelectedDate = body.endDate;
-
-} else {
-
-    body.reconDate = this._datePipe.transform(
-        this.dateForm.value.reconDate,
-        'yyyy-MM-dd'
-    )!;
-
-    this.selectedProcessingDate = body.reconDate;
-    this.currentSelectedDate = body.reconDate;
-}
-
-if (selectedModule?.hasSessions && this.selectedSessionId) {
-    body.sessionId = this.selectedSessionId;
-}
-
-if (proceedOnFileMiss) {
-    body.proceedOnFileMiss = true;
-}
+    if (proceedOnFileMiss) {
+      body.proceedOnFileMiss = true;
+    }
 
     this.reconService.initReconDate(body).subscribe({
       next: (response: any) => {
@@ -845,10 +812,7 @@ if (proceedOnFileMiss) {
   }
 
   private openResponseMessageDialog(responseBody: {statusCode: number; message: string; }): void {
-
-    const isSuccess =
-      responseBody.statusCode >= 200 &&
-      responseBody.statusCode < 300;
+    const isSuccess = responseBody.statusCode >= 200 && responseBody.statusCode < 300;
 
     this.dialog.open(NotificationDialogComponent, {
       disableClose: true,
@@ -1624,78 +1588,78 @@ if (proceedOnFileMiss) {
   }
 
   rebuildTabs() {
-  if (this.selectedModuleType) {
-    const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
-    const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
-    const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
-    
-    // Check if this is a Branch module
-    const isBranchModule = this.isBranchReconType(this.selectedReconType);
+    if (this.selectedModuleType) {
+      const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
+      const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
+      const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
+      
+      // Check if this is a Branch module
+      const isBranchModule = this.isBranchReconType(this.selectedReconType);
 
-    if (this.moduleMode === 'single-gl') {
-      // Reset columns for single-gl mode
-      this.columnsInitialized = false;
+      if (this.moduleMode === 'single-gl') {
+        // Reset columns for single-gl mode
+        this.columnsInitialized = false;
 
-      // Get all status names from the fetched statuses
-      const statusTabNames = this.statuses.map(status => status.name);
+        // Get all status names from the fetched statuses
+        const statusTabNames = this.statuses.map(status => status.name);
 
-      // Check if exceptions status exists
-      const hasExceptions = statusTabNames.some(name =>
-        name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
-      );
-
-      // Build tabs: Default tabs + dynamically created status tabs
-      let tabs = [...this.defaultTabs];
-
-      // Add all status tabs (including exceptions)
-      tabs = [...tabs, ...statusTabNames];
-
-      // If exceptions exists, add "Pending Verification" tab after it
-      if (hasExceptions) {
-        const exceptionsIndex = tabs.findIndex(tab =>
-          tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+        // Check if exceptions status exists
+        const hasExceptions = statusTabNames.some(name =>
+          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
         );
 
-        if (exceptionsIndex !== -1) {
-          // Insert "Pending Verification" after the Exceptions tab
-          tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+        // Build tabs: Default tabs + dynamically created status tabs
+        let tabs = [...this.defaultTabs];
+
+        // Add all status tabs (including exceptions)
+        tabs = [...tabs, ...statusTabNames];
+
+        // If exceptions exists, add "Pending Verification" tab after it
+        if (hasExceptions) {
+          const exceptionsIndex = tabs.findIndex(tab =>
+            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+          );
+
+          if (exceptionsIndex !== -1) {
+            // Insert "Pending Verification" after the Exceptions tab
+            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+          }
         }
-      }
 
-      // Add variance/post-variance tabs if enabled && user has access
-      this.allStatusTabs = [
-        ...(hasVariance && !isBranchModule ? ['Variance'] : []), // Hide Variance tab for branch modules
-        ...tabs,
-        ...(hasPostVariance ? ['Post Variance'] : []), // Show Post Variance tab for branch modules
-      ];
-
-    } else {
-      // Multi-gl mode
-      // Reset columns for multi-gl mode
-      this.columnsInitialized = false;
-      this.reconTabColumns = ['glName', 'glNumber'];
-
-      // For branch modules with postVarianceCheck, only show Post Variance tab (not Variance)
-      if (isBranchModule && hasPostVariance) {
+        // Add variance/post-variance tabs if enabled && user has access
         this.allStatusTabs = [
-          ...this.multiGLModuleTabs,
-          'Post Variance'
+          ...(hasVariance && !isBranchModule ? ['Variance'] : []), // Hide Variance tab for branch modules
+          ...tabs,
+          ...(hasPostVariance ? ['Post Variance'] : []), // Show Post Variance tab for branch modules
         ];
-        // Set default tab to Post Variance if this is the first load
-        if (!this.selectedMultiGLTab || this.selectedMultiGLTab === 'Variance') {
-          this.selectedMultiGLTab = 'Post Variance';
-        }
+
       } else {
-        this.allStatusTabs = [
-          ...(hasVariance ? ['Variance'] : []),
-          ...this.multiGLModuleTabs,
-          ...(hasPostVariance ? ['Post Variance'] : []),
-        ];
+        // Multi-gl mode
+        // Reset columns for multi-gl mode
+        this.columnsInitialized = false;
+        this.reconTabColumns = ['glName', 'glNumber'];
+
+        // For branch modules with postVarianceCheck, only show Post Variance tab (not Variance)
+        if (isBranchModule && hasPostVariance) {
+          this.allStatusTabs = [
+            ...this.multiGLModuleTabs,
+            'Post Variance'
+          ];
+          // Set default tab to Post Variance if this is the first load
+          if (!this.selectedMultiGLTab || this.selectedMultiGLTab === 'Variance') {
+            this.selectedMultiGLTab = 'Post Variance';
+          }
+        } else {
+          this.allStatusTabs = [
+            ...(hasVariance ? ['Variance'] : []),
+            ...this.multiGLModuleTabs,
+            ...(hasPostVariance ? ['Post Variance'] : []),
+          ];
+        }
       }
+      this.changeDetector.detectChanges();
     }
-    this.changeDetector.detectChanges();
   }
-}
 
   public resetUIForNewSelection(): void {
     this.tableData = [];
@@ -1963,11 +1927,11 @@ if (proceedOnFileMiss) {
 
   displayCurrency = (currency?: CurrencyOption | string | null): string => {
     if (!currency) {
-        return '';
+      return '';
     }
 
     if (typeof currency === 'string') {
-        return currency;
+      return currency;
     }
 
     return currency.currencyName;
@@ -2207,194 +2171,194 @@ if (proceedOnFileMiss) {
 
   selectedMultiGLTab: string = 'Variance';
   onMultiGLTabChange(tab: string) {
-  this.selectedMultiGLTab = tab;
-  this.activeTab = tab;
-  this.tableData = [];
-  this.reconTable?.selection.clear();
-  this.currentPage = 0;
-  this.searchTerm = '';
+    this.selectedMultiGLTab = tab;
+    this.activeTab = tab;
+    this.tableData = [];
+    this.reconTable?.selection.clear();
+    this.currentPage = 0;
+    this.searchTerm = '';
 
-  // Check if this is a Branch module with postVarianceCheck
-  const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
-                                   this.selectedModuleType?.postVarianceCheck === true;
+    // Check if this is a Branch module with postVarianceCheck
+    const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
+    this.selectedModuleType?.postVarianceCheck === true;
 
-  if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
-    if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Post Variance') {
-      // For branch modules, only the Post Variance tab should show branch data
-      // The Variance tab should show regular variance or be hidden
-      this.computeVariance();
-    } else if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Variance') {
-      // For branch modules, Variance tab should show regular variance or be disabled
-      // If you want to hide variance tab for branch modules, you can skip this
-      // Or you can show a message
-      this.snackbar.alertInfo('Variance data is available in the Post Variance tab for branch modules');
-      this.originalMultiGLData = [];
-      this.filteredMultiGLData = [];
-      this.totalElements = 0;
-      this.tableData = [];
-      this.isLoading = false;
+    if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
+      if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Post Variance') {
+        // For branch modules, only the Post Variance tab should show branch data
+        // The Variance tab should show regular variance or be hidden
+        this.computeVariance();
+      } else if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Variance') {
+        // For branch modules, Variance tab should show regular variance or be disabled
+        // If you want to hide variance tab for branch modules, you can skip this
+        // Or you can show a message
+        this.snackbar.alertInfo('Variance data is available in the Post Variance tab for branch modules');
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+        this.isLoading = false;
+      } else {
+        this.computeVariance();
+      }
     } else {
-      this.computeVariance();
+      this.getModuleGLs();
     }
-  } else {
-    this.getModuleGLs();
   }
-}
 
   //Variance Details
   async computeVariance() {
-  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-    return;
-  }
-  this.isLoading = true
-
-  // Check if this is a Branch recon type with postVarianceCheck enabled
-  const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
-                                   this.selectedModuleType?.postVarianceCheck === true;
-
-  if (isBranchWithPostVariance && this.selectedBranchCode) {
-    // Fetch branch analytics data instead of variance
-    await this.fetchBranchVarianceData();
-    return;
-  }
-
-  // If module has statementAccNumber display it
-  if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
-    console.log("Module has statementAccNumber, adding to varianceTabColumns")
-    this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
-  }
-
-  // Create Variance Table Columns
-  this.updateColumns(this.varianceTabColumns)
-
-  console.log("Variance Tab Columns:", this.varianceTabColumns)
-  this.displayedActions = []
-  this.actions = this.varianceActions
-
-  // Existing variance computation logic for non-branch modules
-  if (this.checkedExists) {
-    const params = {
-      moduleTypeId: this.selectedModuleTypeId,
-      date: this.selectedProcessingDate,
-      page: this.currentPage,
-      size: this.pageSize
-    };
-    try {
-      const response = await firstValueFrom(
-        this.reconService.getVariancebyDate(params, true)
-          .pipe(takeUntil(this.subject))
-      )
-      this.isLoading = false
-      const rows = response?.entity?.data ?? [];
-
-      // Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
-      this.originalMultiGLData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
-      // Apply search filter
-      if (this.searchTerm && this.searchTerm.trim() !== '') {
-        const searchLower = this.searchTerm.toLowerCase().trim();
-        this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
-          return Object.values(item).some(value =>
-            value && value.toString().toLowerCase().includes(searchLower)
-          );
-        });
-      } else {
-        this.filteredMultiGLData = [...this.originalMultiGLData];
-      }
-      this.totalElements = response?.entity?.totalElements ?? 0;
-      this.applyMultiGLSearchFilter();
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
     }
-  }
-  // If Recon was already done, GET Variance Don't Compute
-  else {
-    try {
+    this.isLoading = true
+
+    // Check if this is a Branch recon type with postVarianceCheck enabled
+    const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
+    this.selectedModuleType?.postVarianceCheck === true;
+
+    if (isBranchWithPostVariance && this.selectedBranchCode) {
+      // Fetch branch analytics data instead of variance
+      await this.fetchBranchVarianceData();
+      return;
+    }
+
+    // If module has statementAccNumber display it
+    if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
+      console.log("Module has statementAccNumber, adding to varianceTabColumns")
+      this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
+    }
+
+    // Create Variance Table Columns
+    this.updateColumns(this.varianceTabColumns)
+
+    console.log("Variance Tab Columns:", this.varianceTabColumns)
+    this.displayedActions = []
+    this.actions = this.varianceActions
+
+    // Existing variance computation logic for non-branch modules
+    if (this.checkedExists) {
       const params = {
         moduleTypeId: this.selectedModuleTypeId,
         date: this.selectedProcessingDate,
+        page: this.currentPage,
+        size: this.pageSize
       };
-      const response = await firstValueFrom(
-        this.reconService.computeVariance(params, true)
-          .pipe(takeUntil(this.subject))
-      )
-      this.isLoading = false
-      const rows = response?.entity ?? [];
-      this.originalMultiGLData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
-      // Apply search filter
-      if (this.searchTerm && this.searchTerm.trim() !== '') {
-        const searchLower = this.searchTerm.toLowerCase().trim();
-        this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
-          return Object.values(item).some(value =>
-            value && value.toString().toLowerCase().includes(searchLower)
-          );
-        });
-      } else {
-        this.filteredMultiGLData = [...this.originalMultiGLData];
+      try {
+        const response = await firstValueFrom(
+          this.reconService.getVariancebyDate(params, true)
+            .pipe(takeUntil(this.subject))
+        )
+        this.isLoading = false
+        const rows = response?.entity?.data ?? [];
+
+        // Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
+        this.originalMultiGLData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
+        // Apply search filter
+        if (this.searchTerm && this.searchTerm.trim() !== '') {
+          const searchLower = this.searchTerm.toLowerCase().trim();
+          this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
+            return Object.values(item).some(value =>
+              value && value.toString().toLowerCase().includes(searchLower)
+            );
+          });
+        } else {
+          this.filteredMultiGLData = [...this.originalMultiGLData];
+        }
+        this.totalElements = response?.entity?.totalElements ?? 0;
+        this.applyMultiGLSearchFilter();
+      } catch (error) {
+        console.error("Error", error);
+        this.isLoading = false;
+      } finally {
       }
-      this.totalElements = response?.entity?.totalElements ?? 0;
-      this.applyMultiGLSearchFilter();
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
+    }
+    // If Recon was already done, GET Variance Don't Compute
+    else {
+      try {
+        const params = {
+          moduleTypeId: this.selectedModuleTypeId,
+          date: this.selectedProcessingDate,
+        };
+        const response = await firstValueFrom(
+          this.reconService.computeVariance(params, true)
+            .pipe(takeUntil(this.subject))
+        )
+        this.isLoading = false
+        const rows = response?.entity ?? [];
+        this.originalMultiGLData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
+        // Apply search filter
+        if (this.searchTerm && this.searchTerm.trim() !== '') {
+          const searchLower = this.searchTerm.toLowerCase().trim();
+          this.filteredMultiGLData = this.originalMultiGLData.filter(item => {
+            return Object.values(item).some(value =>
+              value && value.toString().toLowerCase().includes(searchLower)
+            );
+          });
+        } else {
+          this.filteredMultiGLData = [...this.originalMultiGLData];
+        }
+        this.totalElements = response?.entity?.totalElements ?? 0;
+        this.applyMultiGLSearchFilter();
+      } catch (error) {
+        console.error("Error", error);
+        this.isLoading = false;
+      } finally {
+      }
     }
   }
-}
 
-// Add this new method to fetch branch variance data
-private async fetchBranchVarianceData(): Promise<void> {
-  try {
-    let params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId);
-    params = this.appendSessionParam(params);
-    params = this.appendBranchCodeParam(params);
-    params = this.appendCurrencyCodeParam(params);
-    
-    const response = await firstValueFrom(
-      this.reconService.getBranchTransactionAnalytics(params)
-        .pipe(takeUntil(this.subject))
-    );
-    
-    this.isLoading = false;
-    
-    // Extract branch variance breakdown from the response
-    const branchVarianceData = response?.entity?.glBreakdown?.flatMap((gl: any) => gl.varianceBreakdown ?? []) || [];
-    
-    // Update columns for variance display
-    if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
-      this.varianceTabColumns.splice(2, 0, 'statementAccountNumber');
-    }
-    this.updateColumns(this.varianceTabColumns);
-    this.displayedActions = [];
-    this.actions = this.varianceActions;
-    
-    if (branchVarianceData.length > 0) {
-      this.originalMultiGLData = branchVarianceData;
-      this.filteredMultiGLData = [...branchVarianceData];
-      this.totalElements = branchVarianceData.length;
-      this.applyMultiGLSearchFilter();
-    } else {
-      // If no variance data, show empty state
+  // Add this new method to fetch branch variance data
+  private async fetchBranchVarianceData(): Promise<void> {
+    try {
+      let params = new HttpParams()
+        .set('date', this.selectedProcessingDate)
+        .set('moduleId', this.selectedModuleTypeId);
+      params = this.appendSessionParam(params);
+      params = this.appendBranchCodeParam(params);
+      params = this.appendCurrencyCodeParam(params);
+      
+      const response = await firstValueFrom(
+        this.reconService.getBranchTransactionAnalytics(params)
+          .pipe(takeUntil(this.subject))
+      );
+      
+      this.isLoading = false;
+      
+      // Extract branch variance breakdown from the response
+      const branchVarianceData = response?.entity?.glBreakdown?.flatMap((gl: any) => gl.varianceBreakdown ?? []) || [];
+      
+      // Update columns for variance display
+      if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
+        this.varianceTabColumns.splice(2, 0, 'statementAccountNumber');
+      }
+      this.updateColumns(this.varianceTabColumns);
+      this.displayedActions = [];
+      this.actions = this.varianceActions;
+      
+      if (branchVarianceData.length > 0) {
+        this.originalMultiGLData = branchVarianceData;
+        this.filteredMultiGLData = [...branchVarianceData];
+        this.totalElements = branchVarianceData.length;
+        this.applyMultiGLSearchFilter();
+      } else {
+        // If no variance data, show empty state
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+      }
+    } catch (error) {
+      console.error("Error fetching branch analytics:", error);
+      this.isLoading = false;
+      this.snackbar.alertError('Failed to load branch variance data');
+      
+      // Show empty state
       this.originalMultiGLData = [];
       this.filteredMultiGLData = [];
       this.totalElements = 0;
       this.tableData = [];
     }
-  } catch (error) {
-    console.error("Error fetching branch analytics:", error);
-    this.isLoading = false;
-    this.snackbar.alertError('Failed to load branch variance data');
-    
-    // Show empty state
-    this.originalMultiGLData = [];
-    this.filteredMultiGLData = [];
-    this.totalElements = 0;
-    this.tableData = [];
   }
-}
 
   searchTerm: string = '';
   filteredMultiGLData: any[] = [];
