@@ -556,11 +556,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.configservice.searchAllModuleTypes(params).subscribe({
             next: (types) => {
-                this.moduleTypes = (types?.data || []).filter((m: any) => m.status === true || m.status === undefined)
-                    .map((m: any) => ({
-                        id: m.id,
-                        moduleName: m.moduleName,
-                    }));
+                // Keep the full module objects — updateModuleGlOptions and
+                // loadBalanceSourceVariants read reconType and glMaintenances off them
+                this.moduleTypes = (types?.data || [])
+                    .filter((m: any) => m.status === true || m.status === undefined);
                 this.moduleTypesLoading = false;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
                 if (moduleTypeId) {
