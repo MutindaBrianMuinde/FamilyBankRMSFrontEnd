@@ -15,6 +15,7 @@ import {
     WorksheetCellConfigDialogResult
 } from './worksheet-cell-config-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ConfigshandlerService } from '../../glconfigs/services/configshandler.service';
 
 interface CalculationOperand {
     source: string;
@@ -289,6 +290,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         private router: Router,
         private route: ActivatedRoute,
         private summaryService: SummaryService,
+        private configservice: ConfigshandlerService,
         private notificationService: NotificationService,
         private matchingService: MatchingConfigurationsService,
         private reconService: ReconService,
@@ -541,11 +543,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.calculationForm.disable();
     }
 
-    loadModuleTypes(): void {
+    loadModuleTypes(searchTerm?: string): void {
         this.moduleTypesLoading = true;
-        this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
+
+        const params = {
+            page: 0,
+            size: 1000,
+            direction: 'desc',
+            sortBy: 'id',
+            keyword: searchTerm ? searchTerm : ''    
+        };
+
+        this.configservice.searchAllModuleTypes(params).subscribe({
             next: (types) => {
-                this.moduleTypes = types;
+                this.moduleTypes = (types?.data || []).filter((m: any) => m.status === true || m.status === undefined)
+                    .map((m: any) => ({
+                        id: m.id,
+                        moduleName: m.moduleName,
+                    }));
                 this.moduleTypesLoading = false;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
                 if (moduleTypeId) {

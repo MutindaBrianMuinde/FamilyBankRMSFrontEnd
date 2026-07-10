@@ -59,6 +59,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   ];
 
   moduleTypes: ModuleTypeLookup[] = [];
+  selectedModule: ModuleTypeLookup | null = null;
   amountColumns: Columns[] = [];
 
   loading = false;
@@ -90,47 +91,55 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   }
 
   private createForm(): void {
-  this.engineContextForm = this.fb.group({
-    moduleTypeId: [null, Validators.required],
-    amountOperations: this.fb.array([]),
-    active: [true],
-    engageValueStreaming: [false],
-    engageMultiPairerResolution: [false],
-    isControlledGl: [false]
-  });
-}
+    this.engineContextForm = this.fb.group({
+      moduleTypeId: [null, Validators.required],
+      amountOperations: this.fb.array([]),
+      active: [true],
+      engageValueStreaming: [false],
+      engageMultiPairerResolution: [false],
+      isControlledGl: [false]
+    });
+  }
 
-get amountOperations(): FormArray {
-  return this.engineContextForm.get('amountOperations') as FormArray;
-}
+  get amountOperations(): FormArray {
+    return this.engineContextForm.get('amountOperations') as FormArray;
+  }
 
-addAmountOperation(): void {
-  const operationGroup = this.fb.group({
-    sourceType: [''],
-    columnName: [''],
-    operation: [''],
-    operationValue: [null],
-    description: ['']
-  });
-  this.amountOperations.push(operationGroup);
-}
+  addAmountOperation(): void {
+    const operationGroup = this.fb.group({
+      sourceType: [''],
+      columnName: [''],
+      operation: [''],
+      operationValue: [null],
+      description: ['']
+    });
+    this.amountOperations.push(operationGroup);
+  }
 
-removeAmountOperation(index: number): void {
-  this.amountOperations.removeAt(index);
-}
+  removeAmountOperation(index: number): void {
+    this.amountOperations.removeAt(index);
+  }
 
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
     this.configservice
-      .getAllModuleTypes(0, 1000, 'id', 'desc')
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$)
       )
       .subscribe({
-        next: (data: any[]) => {
-          this.moduleTypes = data
-            .filter((m: any) => m.status === true || m.status === undefined)
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true || m.status === undefined)
             .map((m: any) => ({
               id: m.id,
               moduleName: m.moduleName,
@@ -152,10 +161,8 @@ removeAmountOperation(index: number): void {
       });
   }
 
-  checkModulesOnClick() {
-    if (this.moduleTypes.length === 0 && !this.loadingModuleTypes) {
-      this.notificationService.alertError('No modules found');
-    }
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
   }
 
   private loadAmountColumns(): void {

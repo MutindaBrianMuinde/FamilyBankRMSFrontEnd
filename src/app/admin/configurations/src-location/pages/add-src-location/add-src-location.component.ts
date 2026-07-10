@@ -133,6 +133,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   showCustomHostname = false; 
 
+  selectedReconFile: ReconFileConfig | null = null;
 
   // Field configurations for each source type - removed reconFileConfigId from arrays
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
@@ -577,20 +578,31 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
 
-  private loadReconFileConfigs(): void {
+  private loadReconFileConfigs(searchTerm?: string) {
     this.loadingReconFileConfigs = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      searchValue: searchTerm ? searchTerm : ''    
+    };
+        
     this.configService
-      .getAllFileConfigurationsForDropdown()
+      .searchFileConfigurations(params)
       .pipe(finalize(() => (this.loadingReconFileConfigs = false)),takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          const configs = res.result?.data || res;
+          const configs = res?.data || res;
+          console.log('configs', configs)
 
-          this.reconFileConfigs = configs.map((config: any) => ({
+          this.reconFileConfigs = (configs).map((config: any) => ({
             id: config.id,
             fileName: config.fileName,
             glMaintenanceName: config.glMaintenanceName,
           }));
+          console.log('recon files', this.reconFileConfigs)
         },
         error: (error: any) => {
           console.error("Failed to load recon file configs:", error);
@@ -599,10 +611,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       });
   }
 
-  checkReconFileConfigsOnClick() {
-    if (this.reconFileConfigs.length === 0 && !this.loadingReconFileConfigs) {
-      this.snackbar.alertError('No file configs found');
-    }
+  onReconFileChange(reconFileId: number): void {
+    this.selectedReconFile = this.reconFileConfigs.find(c => c.id === reconFileId) || null;
   }
 
   private createForm(): UntypedFormGroup {
