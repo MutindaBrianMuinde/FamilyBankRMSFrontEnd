@@ -19,6 +19,7 @@ import {
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 
 interface ModuleType {
   id: number;
@@ -54,6 +55,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   conditionCategories = Object.values(ConditionCategory);
 
   moduleTypes: ModuleType[] = [];
+  selectedModule: ModuleType | null = null;
   columns: Column[] = [];
   loadingModuleTypes = false;
   loadingColumns = false;
@@ -114,6 +116,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private reconService: ReconService,
+    private configService: ConfigshandlerService,
     private columnsService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog,
@@ -488,24 +491,38 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.saveDraftIfNotView();
   }
 
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string) {
     this.loadingModuleTypes = true;
-    this.reconService
-      .getAllModuleTypes(0, 1000, "id", "desc")
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configService
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (moduleTypes) => (this.moduleTypes = moduleTypes),
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            moduleName: m.moduleName,
+          }));
+
+          this.loading = false;
+        },
         error: () => this.showAlert("Failed to load module types", "error"),
       });
   }
 
-  checkModulesOnClick() {
-    if (this.moduleTypes.length === 0 && !this.loadingModuleTypes) {
-      this.showAlert("No modules found", "error");
-    }
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
   }
 
   private loadColumns(): void {
