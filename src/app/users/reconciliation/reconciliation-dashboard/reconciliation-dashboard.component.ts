@@ -1712,6 +1712,41 @@ if (proceedOnFileMiss) {
     this.runPostReconLoad();
   }
 
+  onStartDateChange(event: Event): void {
+    this.validateDateRangeAndLoad();
+  }
+
+  onEndDateChange(event: Event): void {
+    this.validateDateRangeAndLoad();
+  }
+
+  private validateDateRangeAndLoad(): void {
+    const startDate = this.dateForm.get('startDate')?.value;
+    const endDate   = this.dateForm.get('endDate')?.value;
+
+    if (!startDate || !endDate) {
+      return;
+    }
+
+    // Prevent invalid ranges
+    if (new Date(startDate) > new Date(endDate)) {
+      this.snackbar.alertError('Start Date cannot be later than End Date');
+      return;
+    }
+
+    this.selectedProcessingDate = this._datePipe.transform(
+      endDate,
+      'yyyy-MM-dd'
+    )!;
+
+    this.currentSelectedDate = this.selectedProcessingDate;
+
+    // Only load if a module has already been selected
+    if (this.selectedModuleTypeId) {
+      this.runPostReconLoad();
+    }
+  }
+
   onSessionChange(sessionId: number): void {
     const selectedModule = this.selectedModuleType;
     if (!selectedModule?.hasSessions) {
