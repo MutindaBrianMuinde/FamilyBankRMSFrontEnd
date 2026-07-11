@@ -790,6 +790,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.runPostReconLoad();
         this.openResponseMessageDialog({
           statusCode: response?.statusCode,
+          status: response?.status,
           message: response?.message || 'Reconciliation initiated successfully'
         });
       },
@@ -805,14 +806,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         this.openResponseMessageDialog({
           statusCode: errBody?.statusCode || err?.status,
+          status: errBody?.status,
           message: errBody?.message || err?.message || 'Failed to initiate reconciliation'
         });
       }
     });
   }
 
-  private openResponseMessageDialog(responseBody: {statusCode: number; message: string; }): void {
-    const isSuccess = responseBody.statusCode >= 200 && responseBody.statusCode < 300;
+  private openResponseMessageDialog(responseBody: {statusCode?: number; status?: string; message: string; }): void {
+    const isSuccess =
+      (responseBody.statusCode !== undefined &&
+        responseBody.statusCode >= 200 &&
+        responseBody.statusCode < 300) ||
+      responseBody.status === 'RANGE_RECON_COMPLETED';
 
     this.dialog.open(NotificationDialogComponent, {
       disableClose: true,
@@ -832,7 +838,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               ${isSuccess
                 ? 'border border-green-200 bg-green-50 text-green-700'
                 : 'border border-red-200 bg-red-50 text-red-700'}">
-              Status Code: ${responseBody.statusCode}
+              Status Code: ${responseBody.statusCode || responseBody.status}
             </span>
 
             <p class="text-sm text-gray-700 leading-relaxed mt-3">
