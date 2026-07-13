@@ -25,7 +25,7 @@ export class SummaryListComponent implements OnInit {
 
     columns = [
         { label: "#", field: "index" },
-        { label: "Module Name", field: "moduleTypeName" },
+        { label: "Module Name", field: "moduleTypeName", width: "20ch" },
         { label: "Scope", field: "summaryScopeLabel" },
         { label: "Created By", field: "createdBy" },
         { label: "Created At", field: "createdAt", type: "date" },

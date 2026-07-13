@@ -36,6 +36,7 @@ interface ModuleTypeData {
   isThirdPartyCombinedFiles: boolean;
   isCoreCombinedFiles: boolean;
   hasManyToManyMatching: boolean;
+  byPassNormalMatching: boolean;
   hasManyToManyManualMatching: boolean;
   glNumberMatchWithStatementAccount: boolean;
   varianceCheck: boolean;
@@ -110,6 +111,12 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       this.moduleTypeId = +idParam!;
       this.fetchModuleType();
     }
+
+    this.moduleForm.get('hasManyToManyMatching')?.valueChanges.subscribe((checked: boolean) => {
+      if (!checked) {
+        this.moduleForm.get('byPassNormalMatching')?.setValue(false);
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -127,6 +134,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: [false],
       isCoreCombinedFiles: [false],
       hasManyToManyMatching: [false],
+      byPassNormalMatching: [false],
       hasManyToManyManualMatching: [false],
       glNumberMatchWithStatementAccount: [false],
       hasVarianceCheck: [false],
@@ -147,6 +155,10 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
   get sessions(): FormArray {
     return this.moduleForm.get('sessions') as FormArray;
+  }
+
+  get showBypassNormalMatching(): boolean {
+    return this.moduleForm.get('hasManyToManyMatching')?.value;
   }
 
   trackByIndex(index: number): number {
@@ -296,6 +308,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: moduleType.isThirdPartyCombinedFiles || false,
       isCoreCombinedFiles: moduleType.isCoreCombinedFiles || false,
       hasManyToManyMatching: moduleType.hasManyToManyMatching || false,
+      byPassNormalMatching: moduleType.byPassNormalMatching || false,
       hasManyToManyManualMatching: moduleType.hasManyToManyManualMatching || false,
       glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
       hasVarianceCheck: moduleType.varianceCheck || false,
@@ -384,6 +397,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles ?? false,
       isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles ?? false,
       hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching ?? false,
+      byPassNormalMatching: this.moduleForm.value.byPassNormalMatching ?? false,
       hasManyToManyManualMatching: this.moduleForm.value.hasManyToManyManualMatching ?? false,
       glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
       hasVarianceCheck: this.moduleForm.value.hasVarianceCheck ?? false,
