@@ -61,6 +61,48 @@
                 >
                 Sort by `tranAmount` descending
             </label>
+
+            <div class="border-t border-gray-200 pt-3 mt-3">
+                <label class="block text-xs font-semibold text-gray-800 mb-2">Filter Records (optional)</label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] text-gray-500 mb-1">Column</label>
+                        <mat-select
+                            [ngModel]="filterField"
+                            (ngModelChange)="onFilterFieldChange($event)"
+                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                        >
+                            <mat-option value="">None</mat-option>
+                            <mat-option *ngFor="let option of data.filterFieldOptions" [value]="option.value">
+                                {{ option.label }}
+                            </mat-option>
+                        </mat-select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-500 mb-1">Match Type</label>
+                        <mat-select
+                            [(ngModel)]="filterMatchType"
+                            [disabled]="!filterField"
+                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                        >
+                            <mat-option value="EQUALS">Equals</mat-option>
+                            <mat-option value="CONTAINS">Contains</mat-option>
+                            <mat-option value="STARTS_WITH">Starts With</mat-option>
+                        </mat-select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-500 mb-1">Value</label>
+                        <input
+                            type="text"
+                            [(ngModel)]="filterValue"
+                            [disabled]="!filterField"
+                            placeholder="e.g. MPESA"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                        >
+                    </div>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-1">Only records where the selected column matches this value are pulled into this cell.</p>
+            </div>
         </div>
 
         <div *ngIf="kind === 'formula'">

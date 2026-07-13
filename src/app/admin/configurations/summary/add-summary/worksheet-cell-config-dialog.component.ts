@@ -25,6 +25,10 @@ export interface WorksheetCellConfigDialogData {
     valueOptions: WorksheetCellConfigOption[];
     sectionOptions: WorksheetCellConfigOption[];
     allowBranchBulkActions?: boolean;
+    filterField?: string;
+    filterMatchType?: string;
+    filterValue?: string;
+    filterFieldOptions: WorksheetCellConfigOption[];
 }
 
 export interface WorksheetCellConfigDialogResult {
@@ -34,6 +38,9 @@ export interface WorksheetCellConfigDialogResult {
     outputName: string;
     sortByTranAmount: boolean;
     replicateAcrossBranches: boolean;
+    filterField: string;
+    filterMatchType: string;
+    filterValue: string;
 }
 
 @Component({
@@ -47,6 +54,9 @@ export class WorksheetCellConfigDialogComponent {
     formula: string;
     outputName: string;
     sortByTranAmount: boolean;
+    filterField: string;
+    filterMatchType: string;
+    filterValue: string;
     isBulkAddingDerivedBranches: boolean = false;
     sectionSources: string[] = [];
     derivedSegments: DerivedSegment[] = [];
@@ -66,6 +76,9 @@ export class WorksheetCellConfigDialogComponent {
         this.formula = data.formula || '';
         this.outputName = data.outputName || '';
         this.sortByTranAmount = !!data.sortByTranAmount;
+        this.filterField = data.filterField || '';
+        this.filterMatchType = data.filterMatchType || 'EQUALS';
+        this.filterValue = data.filterValue || '';
         this.sectionSources = this.decodeSectionSources(this.source);
         this.derivedSegments = this.decodeDerivedSource(this.source);
         if (this.kind === 'derived' && this.derivedSegments.length === 0) {
@@ -86,7 +99,10 @@ export class WorksheetCellConfigDialogComponent {
             return !!this.source;
         }
         if (this.kind === 'section') {
-            return this.sectionSources.length > 0;
+            if (this.sectionSources.length === 0) {
+                return false;
+            }
+            return !this.filterField || !!this.filterValue.trim();
         }
         if (this.kind === 'formula') {
             const formula = (this.formula || '').trim();
@@ -124,6 +140,11 @@ export class WorksheetCellConfigDialogComponent {
 
     onKindChange(kind: WorksheetCellKind): void {
         this.kind = kind;
+        if (kind !== 'section') {
+            this.filterField = '';
+            this.filterMatchType = 'EQUALS';
+            this.filterValue = '';
+        }
         if (kind === 'source' || kind === 'section') {
             return;
         }
@@ -135,6 +156,13 @@ export class WorksheetCellConfigDialogComponent {
         }
         this.source = '';
         this.sectionSources = [];
+    }
+
+    onFilterFieldChange(field: string): void {
+        this.filterField = field;
+        if (!field) {
+            this.filterValue = '';
+        }
     }
 
     addDerivedSegment(): void {
@@ -196,7 +224,10 @@ export class WorksheetCellConfigDialogComponent {
             formula: (this.formula || '').trim(),
             outputName: (this.outputName || '').trim(),
             sortByTranAmount: this.kind === 'section' ? this.sortByTranAmount : false,
-            replicateAcrossBranches
+            replicateAcrossBranches,
+            filterField: this.kind === 'section' ? this.filterField : '',
+            filterMatchType: this.kind === 'section' ? this.filterMatchType : 'EQUALS',
+            filterValue: this.kind === 'section' ? this.filterValue.trim() : ''
         } as WorksheetCellConfigDialogResult);
     }
 

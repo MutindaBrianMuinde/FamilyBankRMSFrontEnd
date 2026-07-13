@@ -104,6 +104,9 @@ interface WorksheetCell {
     sheetName?: string;
     sortByTranAmount?: boolean;
     branchSplitGroupId?: string;
+    filterField?: string;
+    filterMatchType?: string;
+    filterValue?: string;
 }
 
 type WorksheetSelectionMode = 'none' | 'clear' | 'branchSplit';
@@ -3291,6 +3294,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 sectionOptions: this.transactionSectionSources.map((source) => ({
                     value: source,
                     label: this.formatSource(source)
+                })),
+                filterField: cell.filterField || '',
+                filterMatchType: cell.filterMatchType || 'EQUALS',
+                filterValue: cell.filterValue || '',
+                filterFieldOptions: this.availableStatusColumnOptions.map((option) => ({
+                    value: option.field,
+                    label: `${option.label} (${option.field})`
                 }))
             }
         });
@@ -3330,8 +3340,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const currentCell = this.getWorksheetCell(targetAddress);
             if (result.kind === 'section') {
                 currentCell.sortByTranAmount = !!result.sortByTranAmount;
+                if (result.filterField) {
+                    currentCell.filterField = result.filterField;
+                    currentCell.filterMatchType = result.filterMatchType || 'EQUALS';
+                    currentCell.filterValue = result.filterValue || '';
+                } else {
+                    delete currentCell.filterField;
+                    delete currentCell.filterMatchType;
+                    delete currentCell.filterValue;
+                }
             } else {
                 delete currentCell.sortByTranAmount;
+                delete currentCell.filterField;
+                delete currentCell.filterMatchType;
+                delete currentCell.filterValue;
             }
 
             this.calculationForm.patchValue(
@@ -3678,7 +3700,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return cell.branchSplitGroupId ? 'Split per branch' : '';
         }
         if (cell.kind === 'section') {
-            return cell.branchSplitGroupId ? 'Transaction Section • Split per branch' : 'Transaction Section';
+            const parts = ['Transaction Section'];
+            if (cell.branchSplitGroupId) parts.push('Split per branch');
+            if (cell.filterField && cell.filterValue) parts.push('Filtered');
+            return parts.join(' • ');
         }
 
         if (this.extractWorksheetColumn(address) === 'A') {
@@ -4050,7 +4075,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             outputName: cell.outputName || null,
                             sheetName: sheetIndex > 0 ? (cell.sheetName || sheet.name) : null,
                             sortByTranAmount: cell.kind === 'section' ? !!cell.sortByTranAmount : false,
-                            branchSplitGroupId: cell.branchSplitGroupId || null
+                            branchSplitGroupId: cell.branchSplitGroupId || null,
+                            filterField: cell.kind === 'section' ? (cell.filterField || null) : null,
+                            filterMatchType: cell.kind === 'section' ? (cell.filterMatchType || null) : null,
+                            filterValue: cell.kind === 'section' ? (cell.filterValue || null) : null
                         }
                     ])
             )
@@ -4083,6 +4111,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (rawCell?.outputName) cell.outputName = rawCell.outputName;
                 if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
                 if (rawCell?.sortByTranAmount != null) cell.sortByTranAmount = !!rawCell.sortByTranAmount;
+                if (rawCell?.filterField) cell.filterField = rawCell.filterField;
+                if (rawCell?.filterMatchType) cell.filterMatchType = rawCell.filterMatchType;
+                if (rawCell?.filterValue) cell.filterValue = rawCell.filterValue;
                 if (rawCell?.branchSplitGroupId) cell.branchSplitGroupId = rawCell.branchSplitGroupId;
                 if (rawCell?.splitPerBranch) cell.branchSplitGroupId = `legacy_branch_split_${address}`;
                 cells[address] = cell;
