@@ -258,8 +258,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     currentDestinationClosingBal: 'Dest. Closing Bal',
     netComputedVariance: 'Net Variance',
     netVariance: 'Net Variance',
-    currency: 'Currency'
+    currency: 'Currency',
+    branch: 'Branch'
   };
+
 
   columnTypes: { [key: string]: string } = {
     reconDate: 'date',
@@ -577,9 +579,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconTable?.selection.clear();
     this.currentPage = 0;
 
-    //If Variance is selected while in single-gl Mode
+    //If Variance or Post Variance is selected while in single-gl Mode
     if (tab === 'Variance' || tab === 'Post Variance') {
-      this.computeVariance();
+      // For Post Variance on Branch modules, call the branch-specific variance loader
+      if (tab === 'Post Variance' && this.isBranchReconType(this.selectedReconType)) {
+        await this.computeBranchVariance();
+      } else {
+        await this.computeVariance();
+      }
       return;
     }
     this.actions = this.transactionActions
@@ -2176,7 +2183,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   selectedMultiGLTab: string = 'Variance';
-  onMultiGLTabChange(tab: string) {
+  async onMultiGLTabChange(tab: string) {
     this.selectedMultiGLTab = tab;
     this.activeTab = tab;
     this.tableData = [];
@@ -2191,8 +2198,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
       if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Post Variance') {
         // For branch modules, only the Post Variance tab should show branch data
-        // The Variance tab should show regular variance or be hidden
-        this.computeVariance();
+        // Call the branch-specific loader
+        await this.computeBranchVariance();
       } else if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Variance') {
         // For branch modules, Variance tab should show regular variance or be disabled
         // If you want to hide variance tab for branch modules, you can skip this
@@ -2204,7 +2211,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.tableData = [];
         this.isLoading = false;
       } else {
-        this.computeVariance();
+        await this.computeVariance();
       }
     } else {
       this.getModuleGLs();
@@ -2313,6 +2320,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  // Compute branch-specific variance view (delegates to branch analytics fetch)
+  public async computeBranchVariance(): Promise<void> {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    this.isLoading = true;
+
+    // Delegate the heavy lifting to the existing fetchBranchVarianceData method
+    await this.fetchBranchVarianceData();
+  }
+
   // Add this new method to fetch branch variance data
   private async fetchBranchVarianceData(): Promise<void> {
     try {
@@ -2333,7 +2352,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       // Extract branch variance breakdown from the response
       const branchVarianceData = response?.entity?.glBreakdown?.flatMap((gl: any) => gl.varianceBreakdown ?? []) || [];
       
-      // Update columns for variance display
+      // Set branch-specific variance columns to match varianceBreakdown fields
+      this.varianceTabColumns = ['branch', 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
+      // If module maps GL number to statement account, insert statementAccountNumber
       if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
         this.varianceTabColumns.splice(2, 0, 'statementAccountNumber');
       }
