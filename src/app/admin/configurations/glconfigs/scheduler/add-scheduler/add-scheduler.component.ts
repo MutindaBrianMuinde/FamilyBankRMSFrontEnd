@@ -51,6 +51,7 @@ export class AddSchedulerComponent {
   showApiConfiguration = false;
   isLoading = false;
   loadingFileSources = false;
+  selectedFileSource: FileSource | null = null;
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isEditMode = false;
@@ -122,10 +123,19 @@ export class AddSchedulerComponent {
 
   loadFileSources(callback?: () => void): void {
     this.loadingFileSources = true;
-    this.configService.getAllFileSourcesForDropdown().pipe(
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      searchValue: ''    
+    };
+    
+    this.configService.searchAllFileSources(params).pipe(
       finalize(() => this.loadingFileSources = false),
       takeUntil(this.destroy$)
-    ).subscribe({
+      ).subscribe({
       next: (res: any) => {
         const rawData = (res.result?.data || res.data || res) || [];
 
@@ -145,10 +155,8 @@ export class AddSchedulerComponent {
     });
   }
 
-  checkFileSourcesOnClick() {
-    if (this.filteredFileSources.length === 0 && !this.loadingFileSources) {
-      this.notificationService.alertError('No File Sources found');
-    }
+  onFileSourceChange(reconFileId: number): void {
+    this.selectedFileSource = this.filteredFileSources.find(c => c.id === reconFileId) || null;
   }
 
   onscheduleTypeChange(): void {

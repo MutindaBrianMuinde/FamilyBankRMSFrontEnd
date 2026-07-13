@@ -16,6 +16,7 @@ import {
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ConfigshandlerService } from "../glconfigs/services/configshandler.service";
 
 interface ModuleType {
   id: number;
@@ -151,6 +152,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     NOT_MATCH_REGEX: "Not Matches Regex",
   };
   moduleTypes: ModuleType[] = [];
+  selectedModule: ModuleType | null = null;
   columns: Column[] = [];
   glMaintenances: GlMaintenance[] = [];
   loadingModuleTypes = false;
@@ -286,6 +288,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private snackBarService: SnackbarService,
+    private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog,
@@ -1288,19 +1291,40 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       }
     });
   }
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
-    this.matchingService
-      .getAllModuleTypes(0, 1000, "id", "desc")
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configService
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (moduleTypes) => (this.moduleTypes = moduleTypes),
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            moduleName: m.moduleName,
+          }));
+
+          this.loading = false;
+        },
         error: () => this.showAlert("Failed to load module types", "error"),
       });
   }
+
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
+  }
+
   private loadColumns(): void {
     this.loadingColumns = true;
     this.matchingService

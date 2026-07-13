@@ -58,6 +58,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   direction = "desc";
 
   moduleTypes: LookupItem[] = [];
+  selectedModule: LookupItem | null = null;
   glAccounts: LookupItem[] = [];
   loadingModuleTypes = false;
   loadingGLAccounts = false;
@@ -158,18 +159,27 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
-    // Replace with actual service call to get module types
-    this.configservice.getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
 
+    // Replace with actual service call to get module types
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configservice
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$)
       )
       .subscribe({
-        next: (response) => {
-          const data = response;
+        next: (res) => {
+          const data = (res?.data || []);
           this.moduleTypes = Array.isArray(data)
             ? data.filter((module: any) => module.status === true).map((item: any) => ({
               id: item.id,
@@ -184,38 +194,42 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
       });
   }
 
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
+  }
+
   private loadGLAccountsByModuleType(moduleTypeId: number): void {
-  this.loadingGLAccounts = true;
+    this.loadingGLAccounts = true;
 
-  this.configservice.getGLAccountsByModuleType(moduleTypeId)
-    .pipe(
-      finalize(() => (this.loadingGLAccounts = false)),
-      takeUntil(this.destroy$)
-    )
-    .subscribe({
-      next: (response) => {
-        const data = response?.result || response || [];
+    this.configservice.getGLAccountsByModuleType(moduleTypeId)
+      .pipe(
+        finalize(() => (this.loadingGLAccounts = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response?.result || response || [];
 
-        this.glAccounts = Array.isArray(data)
-          ? data
-              .filter((item: any) => item.status === true)
-              .map((item: any) => ({
-                id: item.id,
-                name: item.glName,
-                code: item.glNumber,
-              }))
-          : [];
+          this.glAccounts = Array.isArray(data)
+            ? data
+                .filter((item: any) => item.status === true)
+                .map((item: any) => ({
+                  id: item.id,
+                  name: item.glName,
+                  code: item.glNumber,
+                }))
+            : [];
 
-        // reset selected GL when module changes
-        this.onboardForm.get('glMaintenanceId')?.setValue(null);
-      },
-      error: (error) => {
-        console.error("Error loading GLs by module type:", error);
-        this.glAccounts = [];
-        this.snackbar.alertError("Failed to load GL accounts for selected module type");
-      },
-    });
-}
+          // reset selected GL when module changes
+          this.onboardForm.get('glMaintenanceId')?.setValue(null);
+        },
+        error: (error) => {
+          console.error("Error loading GLs by module type:", error);
+          this.glAccounts = [];
+          this.snackbar.alertError("Failed to load GL accounts for selected module type");
+        },
+      });
+  }
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;

@@ -20,7 +20,8 @@ export enum ReconType {
   BRANCH = 'BRANCH',
   FINANCE = 'FINANCE',
   UTILITIES = 'UTILITIES',
-  CLEARING = 'CLEARING'
+  CLEARING = 'CLEARING',
+  HR = 'HR'
 }
 
 interface LookupItem {

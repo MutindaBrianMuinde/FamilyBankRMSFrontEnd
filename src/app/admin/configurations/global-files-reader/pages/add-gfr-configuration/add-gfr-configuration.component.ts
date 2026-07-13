@@ -3212,6 +3212,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               this.moduleTypeSearchControl = this.displayModuleType(moduleType);
               this.basicConfig.moduleTypeName = moduleType.moduleName;
               this.basicConfig.hasSessions = moduleType.hasSessions;
+              this.basicConfig.hasBridgeFile = moduleType.hasBridgeFile || false;
               this.sessions = moduleType.sessions || [];
             }
           }
@@ -3226,6 +3227,66 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     return item ? `${item.moduleName}` : "";
   };
 
+  canShowBridgeExtraction(): boolean {
+    return (
+      !!this.basicConfig.hasBridgeFile &&
+      this.basicConfig.sourceType?.toUpperCase() !== "BRIDGE"
+    );
+  }
+
+  bridgeFileColumns: string[] = [];
+  bridgeColumnsLoading = false;
+  private bridgeColumnsLoadedForGl: number | null = null;
+
+  setAdvancedType(column: ColumnMapping, value: string): void {
+    column.advancedType = value;
+    if (value === "bridge") {
+      this.loadBridgeFileColumns();
+    }
+  }
+
+  loadBridgeFileColumns(): void {
+    const glId = this.basicConfig.glMaintenanceId;
+    if (
+      !glId ||
+      this.bridgeColumnsLoading ||
+      this.bridgeColumnsLoadedForGl === glId
+    ) {
+      return;
+    }
+    this.bridgeColumnsLoading = true;
+    this.service.getBridgeColumns(glId).subscribe({
+      next: (columns) => {
+        this.bridgeFileColumns = Array.isArray(columns) ? columns : [];
+        this.bridgeColumnsLoadedForGl = glId;
+        this.bridgeColumnsLoading = false;
+      },
+      error: () => {
+        this.bridgeFileColumns = [];
+        this.bridgeColumnsLoading = false;
+      },
+    });
+  }
+
+  /** Columns of the file being configured that can act as the join key against the bridge file */
+  get comparisonSourceColumnOptions(): string[] {
+    return this.columnMappings
+      .filter((col) => col.advancedType !== "bridge")
+      .map((col) => col.colName);
+  }
+
+  getSelectedSourceTypeLabel(): string {
+    const sourceType = this.basicConfig.sourceType;
+    if (!sourceType) {
+      return "Source";
+    }
+    return sourceType
+      .toLowerCase()
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  }
+
   getFilteredModuleTypes(): any[] {
     if (!this.moduleTypeSearchControl) return this.moduleTypes;
     const filterValue = this.moduleTypeSearchControl.toLowerCase();
@@ -3238,6 +3299,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.basicConfig.moduleTypeId = moduleType.id;
     this.basicConfig.moduleTypeName = moduleType.moduleName;
     this.basicConfig.hasSessions = moduleType.hasSessions;
+    this.basicConfig.hasBridgeFile = moduleType.hasBridgeFile || false;
     this.moduleTypeSearchControl = this.displayModuleType(moduleType);
 
     // Reset session when module type changes
@@ -3289,6 +3351,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       this.basicConfig.moduleTypeId = null;
       this.basicConfig.moduleTypeName = "";
       this.basicConfig.hasSessions = false;
+      this.basicConfig.hasBridgeFile = false;
       this.basicConfig.sessionId = null;
       this.basicConfig.sessionName = "";
       this.sessions = [];
@@ -3387,6 +3450,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.basicConfig.glMaintenanceId = gl.id;
     this.basicConfig.glMaintenanceName = gl.name;
     this.glMaintenanceSearchControl = this.displayGLMaintenance(gl);
+    if (this.bridgeColumnsLoadedForGl !== gl.id) {
+      this.bridgeColumnsLoadedForGl = null;
+      this.bridgeFileColumns = [];
+      if (this.columnMappings.some((col) => col.advancedType === "bridge")) {
+        this.loadBridgeFileColumns();
+      }
+    }
     this.onBasicConfigChange();
   }
 
@@ -3575,6 +3645,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         // Look up Module Type name from the loaded list
         let moduleTypeName = "";
         let hasSessions = false;
+        let hasBridgeFile = false;
         let sessionName = "";
         if (moduleTypeId && this.moduleTypes.length > 0) {
           const moduleType = this.moduleTypes.find(
@@ -3583,6 +3654,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           if (moduleType) {
             moduleTypeName = moduleType.moduleName;
             hasSessions = moduleType.hasSessions || false;
+            hasBridgeFile = moduleType.hasBridgeFile || false;
             this.sessions = moduleType.sessions || [];
             // Set module type search control for display
             this.moduleTypeSearchControl = this.displayModuleType(moduleType);
@@ -3642,6 +3714,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           moduleTypeId: moduleTypeId,
           moduleTypeName: moduleTypeName,
           hasSessions: hasSessions,
+          hasBridgeFile: hasBridgeFile,
           sessionId: sessionId,
           sessionName: sessionName,
           glMaintenanceId: glMaintenanceId,
@@ -4251,8 +4324,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             col.endPosition !== undefined &&
             col.endPosition !== "");
         const hasMappingForXml = col.xmlPath && col.xmlPath.trim() !== "";
+        const hasMappingForBridge =
+          col.advancedType === "bridge" &&
+          col.bridgeColumnName !== null &&
+          col.bridgeColumnName !== undefined &&
+          col.bridgeColumnName !== "";
         return (
-          hasMappingForDelimited || hasMappingForFixedWidth || hasMappingForXml
+          hasMappingForDelimited ||
+          hasMappingForFixedWidth ||
+          hasMappingForXml ||
+          hasMappingForBridge
         );
       })
       .map((col: any) => {
@@ -4302,6 +4383,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           endPosition: col.endPosition != null ? col.endPosition : null,
           regexPattern: col.regexPattern != null ? col.regexPattern : null,
           regexGroup: col.regexGroup != null ? col.regexGroup : null,
+          bridgeColumnName:
+            col.bridgeColumnName != null ? col.bridgeColumnName : null,
+          comparisonSourceColumnName:
+            col.comparisonSourceColumnName != null
+              ? col.comparisonSourceColumnName
+              : null,
+          comparisonBridgeColumnName:
+            col.comparisonBridgeColumnName != null
+              ? col.comparisonBridgeColumnName
+              : null,
           type: col.type,
           header: col.header,
           // XML-specific fields
@@ -4997,6 +5088,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     moduleTypeId: null,
     moduleTypeName: "",
     hasSessions: false,
+    hasBridgeFile: false,
     sessionId: null,
     sessionName: "",
     glMaintenanceId: null,
@@ -5130,19 +5222,34 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           regexPattern: col.regexPattern ?? "",
           regexGroup: col.regexGroup != null ? col.regexGroup : null,
 
+          // --- Bridge extraction fields ---
+          bridgeColumnName:
+            col.bridgeColumnName != null ? col.bridgeColumnName : null,
+          comparisonSourceColumnName:
+            col.comparisonSourceColumnName != null
+              ? col.comparisonSourceColumnName
+              : null,
+          comparisonBridgeColumnName:
+            col.comparisonBridgeColumnName != null
+              ? col.comparisonBridgeColumnName
+              : null,
+
           // --- UPDATED: Advanced Type logic ---
           advancedType:
-            // 1. Check if it's a Regex extraction
-            (col.regexPattern && col.regexPattern.trim() !== "") ||
-            col.regexGroup != null
-              ? "regex"
-              : // 2. Check if it's a Start-End extraction
-                col.startPosition != null ||
-                  col.endPosition != null ||
-                  (col.defaultValue && col.defaultValue.trim() !== "")
-                ? "start-end"
-                : // 3. Default to None
-                  "none",
+            // 1. Check if it's a Bridge extraction (unambiguous — bridgeColumnName only ever set for this type)
+            col.bridgeColumnName != null
+              ? "bridge"
+              : // 2. Check if it's a Regex extraction
+                (col.regexPattern && col.regexPattern.trim() !== "") ||
+                  col.regexGroup != null
+                ? "regex"
+                : // 3. Check if it's a Start-End extraction
+                  col.startPosition != null ||
+                    col.endPosition != null ||
+                    (col.defaultValue && col.defaultValue.trim() !== "")
+                  ? "start-end"
+                  : // 4. Default to None
+                    "none",
         };
       });
 
@@ -5159,6 +5266,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         endPosition: null,
         regexPattern: "",
         regexGroup: null,
+        bridgeColumnName: null,
+        comparisonSourceColumnName: null,
+        comparisonBridgeColumnName: null,
         format: this.getDefaultFormat(field.type),
         mandatory: field.required,
         xmlPath: "",
@@ -5170,6 +5280,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       if (missingColumns.length) {
         this.columnMappings = [...this.columnMappings, ...missingColumns];
+      }
+
+      // Bridge dropdowns need the bridge file's column names when editing a saved config
+      if (this.columnMappings.some((col) => col.advancedType === "bridge")) {
+        this.loadBridgeFileColumns();
       }
 
       // Rebuild the FormArray to sync with loaded columnMappings (fixes mandatory override bug)
@@ -6770,6 +6885,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         moduleTypeId: null,
         moduleTypeName: "",
         hasSessions: false,
+        hasBridgeFile: false,
         sessionId: null,
         sessionName: "",
         glMaintenanceId: null,
@@ -7171,6 +7287,7 @@ interface BasicConfig {
   moduleTypeId: number | null;
   moduleTypeName?: string;
   hasSessions?: boolean;
+  hasBridgeFile?: boolean;
   sessionId?: number | null;
   sessionName?: string;
   glMaintenanceId: number | null;
@@ -7289,6 +7406,10 @@ interface ColumnMapping extends ColumnField {
   attributeName?: string;
   defaultValue?: string;
   advancedType?: string;
+  // Bridge extraction fields — reference columns by their configured colName
+  bridgeColumnName?: string | null;
+  comparisonSourceColumnName?: string | null;
+  comparisonBridgeColumnName?: string | null;
 }
 
 interface XMLTreeNode {

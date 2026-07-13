@@ -12,7 +12,6 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { GlDetailsDialogComponent } from '../gl-details-dialog/gl-details-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -30,6 +29,11 @@ interface Card {
   statusKey?: string;
 }
 
+interface CurrencyOption {
+  id: number;
+  currencyName: string;
+}
+
 export enum ReconType {
   MOBILE = 'Mobile',
   NOSTROS = 'Nostros',
@@ -42,7 +46,8 @@ export enum ReconType {
   BRANCH = 'Branch',
   FINANCE = 'Finance',
   UTILITIES = 'Utilities',
-  CLEARING = 'Clearing'
+  CLEARING = 'Clearing',
+  HR = 'HR'
 }
 
 interface Session {
@@ -63,7 +68,6 @@ interface ModuleType {
   postVarianceCheck: boolean;
   hasSessions: boolean;
   sessions: Session[];
-
 }
 
 interface BranchOption {
@@ -74,7 +78,9 @@ interface BranchOption {
 
 interface InitReconPayload {
   moduleTypeId: number;
-  reconDate: string;
+  reconDate?: string;
+  startDate?: string;
+  endDate?: string;
   sessionId?: number;
 }
 
@@ -117,9 +123,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     branchCode: new FormControl("")
   });
 
+  useDateRange = false;
+
   isLoading: boolean = true;
   loadingRecon = false;
   loadingModules = false;
+  loadingCurrencies = false;
+  currencies: CurrencyOption[] = [];
+  filteredCurrencyOptions: CurrencyOption[] = [];
+
+  currencySearchControl = new FormControl<CurrencyOption | string | null>(null);
+  selectedCurrencyCode: string | null = null;
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -203,6 +217,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   varianceTabColumns: string[] = ['glName', 'glNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
   reconTabColumns: string[] = ['glName', 'glNumber']; //From this list, append reconstatuses + Actions
   isSelecting: boolean;
+  branchVarianceBreakdown: any[] = [];
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -241,7 +256,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     sourceClosingBal: 'Src. Closing Bal',
     destinationClosingBal: 'Dest. Closing Bal',
     currentDestinationClosingBal: 'Dest. Closing Bal',
-    netComputedVariance: 'Net Variance'
+    netComputedVariance: 'Net Variance',
+    netVariance: 'Net Variance',
+    currency: 'Currency'
   };
 
   columnTypes: { [key: string]: string } = {
@@ -328,11 +345,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
       reconType: new FormControl("", Validators.required),
+      startDate: new FormControl(""),
+      endDate: new FormControl(""),
+      useDateRange: new FormControl(false),
       sessionId: new FormControl(""), // optional by default
       branchCode: new FormControl("")
     });
 
     this.getModules();
+    this.loadCurrencies();
     this.getGLs('')
     this.setDefaultCards();
     this.setTabs('default');
@@ -429,6 +450,34 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
+  toggleDateMode(): void {
+    this.useDateRange = !this.useDateRange;
+
+    this.dateForm.patchValue({
+      reconDate: '',
+      startDate: '',
+      endDate: ''
+    });
+
+    const reconDate = this.dateForm.get('reconDate');
+    const startDate = this.dateForm.get('startDate');
+    const endDate = this.dateForm.get('endDate');
+
+    if (this.useDateRange) {
+      reconDate?.clearValidators();
+      startDate?.setValidators([Validators.required]);
+      endDate?.setValidators([Validators.required]);
+    } else {
+      reconDate?.setValidators([Validators.required]);
+      startDate?.clearValidators();
+      endDate?.clearValidators();
+    }
+
+    reconDate?.updateValueAndValidity();
+    startDate?.updateValueAndValidity();
+    endDate?.updateValueAndValidity();
+  }
+
   private distributeCards(): void {
     // Reset
     this.parentContainers = [[], [], []];
@@ -446,7 +495,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .replace(/\b\w/g, c => c.toUpperCase());
   }
   columnPreferenceData: any;
-
 
   private getActiveSessionId(): number | null {
     if (!this.selectedModuleType?.hasSessions) return null;
@@ -477,13 +525,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get shouldShowBranchFilter(): boolean {
-    return this.isBranchReconType(this.selectedReconType)
-      && !!this.selectedModuleTypeId
-      && (this.checkedExists || this.isViewOnlyMode);
+    return this.isBranchReconType(this.selectedReconType) && !!this.selectedModuleTypeId
+    && (this.checkedExists || this.isViewOnlyMode);
   }
 
   private isBranchFilterApplied(): boolean {
     return this.shouldShowBranchFilter && !!this.selectedBranchCode;
+  }
+
+  get shouldShowCurrencyFilter(): boolean {
+    return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
   }
 
   appendglMaintenanceId(params: HttpParams): HttpParams {
@@ -491,6 +542,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
     }
     return params
+  }
+
+  private appendCurrencyCodeParam(params: HttpParams): HttpParams {
+    if (this.selectedCurrencyCode) {
+      return params.set('currencyCode', this.selectedCurrencyCode);
+    }
+
+    return params;
   }
 
   private getReconTypeEnumKey(value: string): string | null {
@@ -692,17 +751,30 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.selectedSessionId = Number(sessionId);
     }
 
-    const body: InitReconPayload & { proceedOnFileMiss?: boolean } = {
-      moduleTypeId: this.selectedModuleTypeId,
-      reconDate: this.selectedProcessingDate,
+    const body: InitReconPayload & {proceedOnFileMiss?: boolean;} = {
+      moduleTypeId: this.selectedModuleTypeId
     };
+
+    if (this.useDateRange) {
+      body.startDate = this._datePipe.transform(this.dateForm.value.startDate, 'yyyy-MM-dd')!;
+      body.endDate = this._datePipe.transform(this.dateForm.value.endDate, 'yyyy-MM-dd')!;
+
+      // Keep the selected processing date as the end date for
+      // downstream analytics/navigation.
+      this.selectedProcessingDate = body.endDate;
+      this.currentSelectedDate = body.endDate;
+    } else {
+      body.reconDate = this._datePipe.transform(this.dateForm.value.reconDate, 'yyyy-MM-dd')!;
+      this.selectedProcessingDate = body.reconDate;
+      this.currentSelectedDate = body.reconDate;
+    }
 
     if (selectedModule?.hasSessions && this.selectedSessionId) {
       body.sessionId = this.selectedSessionId;
     }
 
     if (proceedOnFileMiss) {
-      body['proceedOnFileMiss'] = true;
+      body.proceedOnFileMiss = true;
     }
 
     this.reconService.initReconDate(body).subscribe({
@@ -718,6 +790,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.runPostReconLoad();
         this.openResponseMessageDialog({
           statusCode: response?.statusCode,
+          status: response?.status,
           message: response?.message || 'Reconciliation initiated successfully'
         });
       },
@@ -733,17 +806,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         this.openResponseMessageDialog({
           statusCode: errBody?.statusCode || err?.status,
+          status: errBody?.status,
           message: errBody?.message || err?.message || 'Failed to initiate reconciliation'
         });
       }
     });
   }
 
-  private openResponseMessageDialog(responseBody: {statusCode: number; message: string; }): void {
-
+  private openResponseMessageDialog(responseBody: {statusCode?: number; status?: string; message: string; }): void {
     const isSuccess =
-      responseBody.statusCode >= 200 &&
-      responseBody.statusCode < 300;
+      (responseBody.statusCode !== undefined &&
+        responseBody.statusCode >= 200 &&
+        responseBody.statusCode < 300) ||
+      responseBody.status === 'RANGE_RECON_COMPLETED';
 
     this.dialog.open(NotificationDialogComponent, {
       disableClose: true,
@@ -763,7 +838,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               ${isSuccess
                 ? 'border border-green-200 bg-green-50 text-green-700'
                 : 'border border-red-200 bg-red-50 text-red-700'}">
-              Status Code: ${responseBody.statusCode}
+              Status Code: ${responseBody.statusCode || responseBody.status}
             </span>
 
             <p class="text-sm text-gray-700 leading-relaxed mt-3">
@@ -865,6 +940,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId);
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
+    params = this.appendCurrencyCodeParam(params);
 
     try {
       const res = await firstValueFrom(
@@ -877,6 +953,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const analytics = res?.entity?.mode === 'module_aggregate'
         ? res?.entity?.aggregate
         : res?.entity?.glBreakdown?.[0];
+
+      this.branchVarianceBreakdown = (res?.entity?.glBreakdown ?? [])
+        .flatMap((gl: any) => gl.varianceBreakdown ?? []);
 
       this.multiGLModuleAnalytics = Array.isArray(res?.entity?.glBreakdown)
         ? res.entity.glBreakdown
@@ -1519,6 +1598,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
       const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
       const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
+      
+      // Check if this is a Branch module
+      const isBranchModule = this.isBranchReconType(this.selectedReconType);
 
       if (this.moduleMode === 'single-gl') {
         // Reset columns for single-gl mode
@@ -1552,9 +1634,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         // Add variance/post-variance tabs if enabled && user has access
         this.allStatusTabs = [
-          ...(hasVariance ? ['Variance'] : []),
+          ...(hasVariance && !isBranchModule ? ['Variance'] : []), // Hide Variance tab for branch modules
           ...tabs,
-          ...(hasPostVariance ? ['Post Variance'] : []),
+          ...(hasPostVariance ? ['Post Variance'] : []), // Show Post Variance tab for branch modules
         ];
 
       } else {
@@ -1563,14 +1645,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.columnsInitialized = false;
         this.reconTabColumns = ['glName', 'glNumber'];
 
-        this.allStatusTabs = [
-          ...(hasVariance ? ['Variance'] : []),
-          ...this.multiGLModuleTabs,
-          // ...(hasPostVariance ? ['Post Variance'] : []),
-        ];
+        // For branch modules with postVarianceCheck, only show Post Variance tab (not Variance)
+        if (isBranchModule && hasPostVariance) {
+          this.allStatusTabs = [
+            ...this.multiGLModuleTabs,
+            'Post Variance'
+          ];
+          // Set default tab to Post Variance if this is the first load
+          if (!this.selectedMultiGLTab || this.selectedMultiGLTab === 'Variance') {
+            this.selectedMultiGLTab = 'Post Variance';
+          }
+        } else {
+          this.allStatusTabs = [
+            ...(hasVariance ? ['Variance'] : []),
+            ...this.multiGLModuleTabs,
+            ...(hasPostVariance ? ['Post Variance'] : []),
+          ];
+        }
       }
+      this.changeDetector.detectChanges();
     }
-    this.changeDetector.detectChanges();
   }
 
   public resetUIForNewSelection(): void {
@@ -1586,6 +1680,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
+  }
+
+  onStartDateChange(event: Event): void {
+    this.validateDateRangeAndLoad();
+  }
+
+  onEndDateChange(event: Event): void {
+    this.validateDateRangeAndLoad();
+  }
+
+  private validateDateRangeAndLoad(): void {
+    const startDate = this.dateForm.get('startDate')?.value;
+    const endDate   = this.dateForm.get('endDate')?.value;
+
+    if (!startDate || !endDate) {
+      return;
+    }
+
+    // Prevent invalid ranges
+    if (new Date(startDate) > new Date(endDate)) {
+      this.snackbar.alertError('Start Date cannot be later than End Date');
+      return;
+    }
+
+    this.selectedProcessingDate = this._datePipe.transform(
+      endDate,
+      'yyyy-MM-dd'
+    )!;
+
+    this.currentSelectedDate = this.selectedProcessingDate;
+
+    // Only load if a module has already been selected
+    if (this.selectedModuleTypeId) {
+      this.resetUIForNewSelection();
+      this.runPostReconLoad();
+    }
   }
 
   onSessionChange(sessionId: number): void {
@@ -1773,6 +1903,77 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.snackbar.alertError(message);
         }
       });
+  }
+
+  loadCurrencies(): void {
+    this.loadingCurrencies = true;
+
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc')
+      .pipe(
+        finalize(() => this.loadingCurrencies = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+          next: (response: any) => {
+            const currencies = response?.result?.data ?? [];
+
+            this.currencies = currencies.map((item: any) => ({
+              id: item.id,
+              currencyName: item.currencyName
+            }));
+
+            this.filteredCurrencyOptions = [...this.currencies];
+          },
+
+          error: err => {
+            console.error(err);
+          }
+      });
+  }
+
+  displayCurrency = (currency?: CurrencyOption | string | null): string => {
+    if (!currency) {
+      return '';
+    }
+
+    if (typeof currency === 'string') {
+      return currency;
+    }
+
+    return currency.currencyName;
+  };
+
+  onCurrencyInput(value: string | null): void {
+    const search = (value || '').toLowerCase();
+
+    this.filteredCurrencyOptions = this.currencies.filter(currency =>
+      currency.currencyName.toLowerCase().includes(search)
+    );
+  }
+
+  onCurrencyFocus(): void {
+    this.filteredCurrencyOptions = [...this.currencies];
+  }
+
+  onCurrencyBlur(): void {
+    const selected = this.currencies.find(
+      c => c.currencyName === this.selectedCurrencyCode
+    );
+
+    this.currencySearchControl.setValue(selected ?? null, { emitEvent: false });
+  }
+
+  clearCurrencyFilter(): void {
+    this.selectedCurrencyCode = null;
+    this.currencySearchControl.reset();
+    this.filteredCurrencyOptions = [...this.currencies];
+    this.runPostReconLoad();
+  }
+
+  onCurrencySelected(currency: CurrencyOption): void {
+    this.selectedCurrencyCode = currency.currencyName;
+    this.currencySearchControl.setValue(currency);
+    this.runPostReconLoad();
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
@@ -1983,8 +2184,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = 0;
     this.searchTerm = '';
 
+    // Check if this is a Branch module with postVarianceCheck
+    const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
+    this.selectedModuleType?.postVarianceCheck === true;
+
     if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
-      this.computeVariance();
+      if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Post Variance') {
+        // For branch modules, only the Post Variance tab should show branch data
+        // The Variance tab should show regular variance or be hidden
+        this.computeVariance();
+      } else if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Variance') {
+        // For branch modules, Variance tab should show regular variance or be disabled
+        // If you want to hide variance tab for branch modules, you can skip this
+        // Or you can show a message
+        this.snackbar.alertInfo('Variance data is available in the Post Variance tab for branch modules');
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+        this.isLoading = false;
+      } else {
+        this.computeVariance();
+      }
     } else {
       this.getModuleGLs();
     }
@@ -1997,20 +2218,30 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.isLoading = true
 
+    // Check if this is a Branch recon type with postVarianceCheck enabled
+    const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
+    this.selectedModuleType?.postVarianceCheck === true;
 
-    //If module has statementAccNumber display it
+    if (isBranchWithPostVariance && this.selectedBranchCode) {
+      // Fetch branch analytics data instead of variance
+      await this.fetchBranchVarianceData();
+      return;
+    }
+
+    // If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
       console.log("Module has statementAccNumber, adding to varianceTabColumns")
       this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
     }
 
-        //Create Variance Table Columns
+    // Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
 
     console.log("Variance Tab Columns:", this.varianceTabColumns)
     this.displayedActions = []
     this.actions = this.varianceActions
 
+    // Existing variance computation logic for non-branch modules
     if (this.checkedExists) {
       const params = {
         moduleTypeId: this.selectedModuleTypeId,
@@ -2026,7 +2257,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false
         const rows = response?.entity?.data ?? [];
 
-        //Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
+        // Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
         this.originalMultiGLData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
         // Apply search filter
         if (this.searchTerm && this.searchTerm.trim() !== '') {
@@ -2047,7 +2278,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       } finally {
       }
     }
-    //If Recon was already done, GET Variance Don't Compute
+    // If Recon was already done, GET Variance Don't Compute
     else {
       try {
         const params = {
@@ -2079,6 +2310,59 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
       } finally {
       }
+    }
+  }
+
+  // Add this new method to fetch branch variance data
+  private async fetchBranchVarianceData(): Promise<void> {
+    try {
+      let params = new HttpParams()
+        .set('date', this.selectedProcessingDate)
+        .set('moduleId', this.selectedModuleTypeId);
+      params = this.appendSessionParam(params);
+      params = this.appendBranchCodeParam(params);
+      params = this.appendCurrencyCodeParam(params);
+      
+      const response = await firstValueFrom(
+        this.reconService.getBranchTransactionAnalytics(params)
+          .pipe(takeUntil(this.subject))
+      );
+      
+      this.isLoading = false;
+      
+      // Extract branch variance breakdown from the response
+      const branchVarianceData = response?.entity?.glBreakdown?.flatMap((gl: any) => gl.varianceBreakdown ?? []) || [];
+      
+      // Update columns for variance display
+      if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
+        this.varianceTabColumns.splice(2, 0, 'statementAccountNumber');
+      }
+      this.updateColumns(this.varianceTabColumns);
+      this.displayedActions = [];
+      this.actions = this.varianceActions;
+      
+      if (branchVarianceData.length > 0) {
+        this.originalMultiGLData = branchVarianceData;
+        this.filteredMultiGLData = [...branchVarianceData];
+        this.totalElements = branchVarianceData.length;
+        this.applyMultiGLSearchFilter();
+      } else {
+        // If no variance data, show empty state
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+      }
+    } catch (error) {
+      console.error("Error fetching branch analytics:", error);
+      this.isLoading = false;
+      this.snackbar.alertError('Failed to load branch variance data');
+      
+      // Show empty state
+      this.originalMultiGLData = [];
+      this.filteredMultiGLData = [];
+      this.totalElements = 0;
+      this.tableData = [];
     }
   }
 
