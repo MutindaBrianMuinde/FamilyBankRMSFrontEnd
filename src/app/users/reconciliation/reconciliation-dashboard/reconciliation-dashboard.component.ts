@@ -2225,16 +2225,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.isLoading = true
 
-    // Check if this is a Branch recon type with postVarianceCheck enabled
-    const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
-    this.selectedModuleType?.postVarianceCheck === true;
-
-    if (isBranchWithPostVariance && this.selectedBranchCode) {
-      // Fetch branch analytics data instead of variance
-      await this.fetchBranchVarianceData();
-      return;
-    }
-
     // If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
       console.log("Module has statementAccNumber, adding to varianceTabColumns")
