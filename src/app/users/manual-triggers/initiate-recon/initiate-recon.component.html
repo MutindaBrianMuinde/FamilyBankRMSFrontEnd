@@ -114,15 +114,8 @@
           </div>
 
           <div *ngIf="model.action === 'MATCH' && isManyToManyManualEnabled()"
-            class="mb-3 flex items-center justify-between text-sm text-gray-600">
+            class="mb-3 flex items-center text-sm text-gray-600">
             <span>List of transactions available for matching</span>
-            <span
-              class="font-semibold"
-              [ngClass]="manualManyToManyWithinTolerance === null
-                ? 'text-[#2A5CAA]'
-                : (manualManyToManyWithinTolerance ? 'text-green-600' : 'text-red-600')">
-              C - D: {{ manualManyToManyNetAmount | number:'1.2-2' }}
-            </span>
           </div>
 
           <div *ngIf="singleTableSelectionInstruction"
@@ -187,6 +180,17 @@
 
           <div *ngIf="selectedSortFields.length > 0" class="mb-3 text-xs text-gray-600">
             Sort priority: {{ getSortPriorityLabel() }}
+          </div>
+
+          <div *ngIf="model.action === 'MATCH' && isManyToManyManualEnabled()"
+            class="sticky top-17 z-20 mb-2 flex justify-end">
+            <span
+              class="rounded-full border bg-white px-4 py-2 text-sm font-semibold shadow-lg"
+              [ngClass]="manualManyToManyWithinTolerance === null
+                ? 'text-[#2A5CAA] border-blue-200'
+                : (manualManyToManyWithinTolerance ? 'text-green-600 border-green-200' : 'text-red-600 border-red-200')">
+              C - D: {{ manualManyToManyNetAmount | number:'1.2-2' }}
+            </span>
           </div>
 
           <app-dynamic-tables
