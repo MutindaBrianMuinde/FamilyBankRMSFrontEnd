@@ -98,6 +98,7 @@ export interface GlMaintenance {
   glName: string;
   glNumber: string;
   status: boolean;
+  approvalStatus: string;
 }
 
 @Injectable({
@@ -251,6 +252,7 @@ export class MatchingConfigurationsService {
             glName: item.glName || '',
             glNumber: item.glNumber || '',
             currencyId: item.currencyId ?? null,
+            approvalStatus: item.approvalStatus || '',
             status: !!item.status
           }))
           : [];
