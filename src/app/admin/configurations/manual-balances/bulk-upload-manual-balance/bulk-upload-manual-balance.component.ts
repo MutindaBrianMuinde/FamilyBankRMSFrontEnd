@@ -27,6 +27,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
 
   moduleTypes: LookupItem[] = [];
   glAccounts: LookupItem[] = [];
+  selectedModule: LookupItem | null = null;
   loadingModuleTypes = false;
   loadingGlAccounts = false;
 
@@ -74,30 +75,38 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private loadModuleTypes(): void {
+  loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
     this.configService
-      .getAllModuleTypes(0, 1000, 'id', 'desc')
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (response: any) => {
-          const data = response || [];
-          this.moduleTypes = Array.isArray(data)
-            ? data
-                .filter((module: any) => module.status !== false)
-                .map((module: any) => ({
-                  id: module.id,
-                  name: module.moduleName || module.name,
-                }))
-            : [];
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            name: m.moduleName,
+          }));
+
+          this.loading = false;
         },
-        error: () => {
-          this.notificationService.alertError('Failed to load module types');
-        },
+        error: () => this.notificationService.alertError('Failed to load module types'),
       });
+  }
+
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
   }
 
   private loadGlAccountsByModuleType(moduleTypeId: number): void {
