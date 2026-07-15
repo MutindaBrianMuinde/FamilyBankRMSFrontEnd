@@ -104,7 +104,7 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
         next: (res) => {
           const allSubs = res.result?.data || res.result?.content || res;
           this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? allSubs.length;
-          this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
+          this.subsidiaries = allSubs;
           this.isLoading = false;
         },
         error: (err) => {
