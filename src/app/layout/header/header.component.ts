@@ -18,6 +18,8 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
 import { SidebarComponent } from "../sidebar/sidebar.component";
+import { NotificationService } from "src/app/core/service/notification.service";
+import { Notification } from "src/app/core/models/notification.model";
 
 const document: any = window.document;
 
@@ -50,6 +52,10 @@ export class HeaderComponent
   email: string;
   isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
+  isNotifOpen: boolean = false;
+  notifTab: 'all' | 'unread' = 'all';
+  notifications: Notification[] = [];
+  unreadCount: number = 0;
   
   listLang = [
     { lang: "en", text: "English", short: "EN" },
@@ -66,7 +72,8 @@ export class HeaderComponent
     private authService: AuthService,
     private router: Router,
     public languageService: LanguageService,
-    private tokenStorage: TokenStorageService
+    private tokenStorage: TokenStorageService,
+    public notificationService: NotificationService
   ) {
     super();
   }
@@ -98,6 +105,11 @@ export class HeaderComponent
 
     this.homePage = "admin/dashboard";
     this.dashboardPage = "home/dashboard-home";
+
+    this.subs.sink = this.notificationService.notifications.subscribe(list => {
+      this.notifications = list;
+      this.unreadCount = this.notificationService.unreadCount;
+    });
 
     this.langStoreValue = sessionStorage.getItem("lang");
     const val = this.listLang.find((x) => x.lang === this.langStoreValue);
@@ -241,7 +253,18 @@ export class HeaderComponent
     this.router.navigate(["/change-password"]);
   }
 
+  toggleNotifications(): void {
+    this.isNotifOpen = !this.isNotifOpen;
+    if (this.isNotifOpen) {
+      this.notificationService.connect();   // open connection when panel opens
+      this.notificationService.markAllRead();
+    } else {
+      this.notificationService.disconnect(); // close connection when panel closes
+    }
+  }
+
   ngOnDestroy() {
+    this.notificationService.disconnect();
     super.ngOnDestroy();
   }
 }

@@ -1,6 +1,7 @@
 <nav
   class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
   [ngStyle]="{ left: sidebar.isSidebarCollapsed ? '0' : '15rem', right: '0' }"
+  (clickOutside)="isNotifOpen = false; notificationService.disconnect()"
 >
   <div class="flex items-center justify-between h-full px-6">
     <!-- Left: Search + Refresh/Export -->
@@ -33,14 +34,96 @@
 
       <button
         mat-icon-button
-        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors"
+        (click)="toggleNotifications()"
+        class="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
       >
-        <img
-          src="assets/images/notifications.png"
-          alt="Notifications"
-          class="w-5 h-5"
-        />
+        <img src="assets/images/notifications.png" alt="Notifications" class="w-5 h-5" />
+        <span
+          *ngIf="unreadCount > 0"
+          class="absolute top-0.5 right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5"
+        >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
       </button>
+
+      <!-- Notifications Panel -->
+      <div
+        *ngIf="isNotifOpen"
+        class="absolute right-4 top-[60px] z-50 w-96 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden font-inter"
+      >
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa]">
+              <app-feather-icons [icon]="'bell'" class="!w-3.5 !h-3.5 text-white"></app-feather-icons>
+            </div>
+            <span class="text-sm font-semibold text-gray-800">Notifications</span>
+          </div>
+          <button (click)="isNotifOpen = false" class="text-gray-400 hover:text-gray-600 transition">
+            <app-feather-icons [icon]="'x'" class="!w-4 !h-4"></app-feather-icons>
+          </button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-gray-100">
+          <button
+            (click)="notifTab = 'all'"
+            class="flex-1 py-2 text-xs font-semibold transition-colors"
+            [ngClass]="notifTab === 'all' ? 'text-[#2a5caa] border-b-2 border-[#2a5caa]' : 'text-gray-400 hover:text-gray-600'"
+          >All ({{ notifications.length }})</button>
+          <button
+            (click)="notifTab = 'unread'"
+            class="flex-1 py-2 text-xs font-semibold transition-colors"
+            [ngClass]="notifTab === 'unread' ? 'text-[#2a5caa] border-b-2 border-[#2a5caa]' : 'text-gray-400 hover:text-gray-600'"
+          >Unread ({{ unreadCount }})</button>
+        </div>
+
+        <!-- List -->
+        <div class="max-h-80 overflow-y-auto">
+          <ng-container *ngIf="(notifTab === 'all' ? notifications : notifications | notifUnread).length === 0">
+            <div class="flex flex-col items-center justify-center py-10 text-gray-400">
+              <app-feather-icons [icon]="'bell-off'" class="!w-8 !h-8 mb-2"></app-feather-icons>
+              <span class="text-xs">{{ notifTab === 'unread' ? 'No unread notifications' : 'No notifications yet' }}</span>
+            </div>
+          </ng-container>
+
+          <div
+            *ngFor="let n of (notifTab === 'all' ? notifications : notifications | notifUnread)"
+            class="px-5 py-3 border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer"
+            [class.bg-blue-50]="!n.readByThisUser"
+          >
+            <div class="flex items-start gap-3">
+              <!-- Icon -->
+              <div
+                class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                [ngClass]="n.notificationType === 'CHECKER' ? 'bg-blue-100' : n.notificationType === 'MAKER' ? 'bg-green-100' : 'bg-gray-100'"
+              >
+                <app-feather-icons
+                  [icon]="n.notificationType === 'CHECKER' ? 'check-circle' : n.notificationType === 'MAKER' ? 'user-check' : 'info'"
+                  class="!w-4 !h-4"
+                  [ngClass]="n.notificationType === 'CHECKER' ? 'text-[#2a5caa]' : n.notificationType === 'MAKER' ? 'text-green-600' : 'text-gray-500'"
+                ></app-feather-icons>
+              </div>
+
+              <!-- Content -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-semibold text-gray-800 truncate">{{ n.notificationType?.split('_').join(' ') }}</p>
+                  <span *ngIf="!n.readByThisUser" class="w-2 h-2 rounded-full bg-[#2a5caa] flex-shrink-0"></span>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-0.5 truncate">{{ n.permission }} &bull; {{ n.entityId }}</p>
+                <p class="text-[10px] text-gray-400 mt-1">{{ n.notificationTime | date:'dd MMM yyyy, HH:mm' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-5 py-2.5 border-t border-gray-100 flex justify-end">
+          <button
+            (click)="notificationService.markAllRead()"
+            class="text-xs font-medium text-[#2a5caa] hover:underline transition"
+          >Mark all as read</button>
+        </div>
+      </div>
 
       <!-- User Info -->
       <div class="flex items-center gap-2 mr-6">
