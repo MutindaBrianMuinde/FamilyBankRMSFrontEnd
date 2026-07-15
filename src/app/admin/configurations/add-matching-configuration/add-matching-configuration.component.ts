@@ -1,9 +1,9 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { FormBuilder, FormControl, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { Observable, Subject } from "rxjs";
+import { Observable, of, Subject } from "rxjs";
 import { HttpErrorResponse } from "@angular/common/http";
-import { takeUntil, finalize, debounceTime, startWith, map } from "rxjs/operators";
+import { takeUntil, finalize, debounceTime, startWith, map, switchMap } from "rxjs/operators";
 import { MatDialog } from "@angular/material/dialog";
 import {
   MatchingConfigurationsService,
@@ -16,6 +16,8 @@ import {
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ConfigshandlerService } from "../glconfigs/services/configshandler.service";
+import { MatSelectChange } from "@angular/material/select";
 
 interface ModuleType {
   id: number;
@@ -151,8 +153,11 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     NOT_MATCH_REGEX: "Not Matches Regex",
   };
   moduleTypes: ModuleType[] = [];
+  selectedModule: ModuleType | null = null;
   columns: Column[] = [];
   glMaintenances: GlMaintenance[] = [];
+  filteredGLs: any[] = []
+  selectedGLIds: Set<string> = new Set();
   loadingModuleTypes = false;
   loadingColumns = false;
   loadingGlMaintenances = false;
@@ -286,6 +291,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private snackBarService: SnackbarService,
+    private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog,
@@ -300,7 +306,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadModuleTypes();
     this.loadColumns();
-    this.loadGlMaintenances();
+    this.searchGLs();
     this.loadDraft();
     const modeParam = this.route.snapshot.paramMap.get("mode");
     const idParam = this.route.snapshot.paramMap.get("id");
@@ -1288,19 +1294,40 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       }
     });
   }
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
-    this.matchingService
-      .getAllModuleTypes(0, 1000, "id", "desc")
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configService
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (moduleTypes) => (this.moduleTypes = moduleTypes),
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            moduleName: m.moduleName,
+          }));
+
+          this.loading = false;
+        },
         error: () => this.showAlert("Failed to load module types", "error"),
       });
   }
+
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
+  }
+
   private loadColumns(): void {
     this.loadingColumns = true;
     this.matchingService
@@ -1317,26 +1344,32 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         error: () => this.showAlert("Failed to load columns", "error"),
       });
   }
-  private loadGlMaintenances(): void {
+  searchGLs(searchTerm?: string) {
+    let params = {
+      page: 0,
+      size: 1000,
+      sortBy: 'id',
+      direction: 'desc',
+      searchValue: searchTerm ?? ''
+    };
+    
     this.loadingGlMaintenances = true;
-    this.matchingService
-      .getAllGlMaintenances(0, 1000, 'id', 'desc') // ← start with 'id'
-      .pipe(finalize(() => (this.loadingGlMaintenances = false)))
-      .subscribe({
-        next: (data) => {
-          console.log('GL loaded successfully:', data);
-          const allGLAccounts = data;
-          this.glMaintenances = allGLAccounts.filter((sub: any) => sub.status === true);
-        },
-        error: (err: HttpErrorResponse) => {
-          console.error('GL load failed:', {
-            status: err.status,
-            message: err.message,
-            errorBody: err.error
-          });
-          this.showAlert('Failed to load GL maintenances', 'error');
-        }
-      });
+    of(params).pipe(
+      switchMap(p => this.configService.searchAllGlmaintenance(p)),
+      finalize(() => this.loadingGlMaintenances = false)
+    ).subscribe({
+      next: (response: any) => {
+        console.log("Response", response)
+        this.glMaintenances = response?.data ?? [];
+        this.filteredGLs = this.glMaintenances.filter(gl => gl.approvalStatus === 'APPROVED' && gl.status === true);
+      }
+    });
+  }
+  
+  onGLSelectionChange(event: MatSelectChange) {
+    const values: string[] = event.value;
+    this.selectedGLIds = new Set(values);
+    this.chargeForm.get('glMaintenanceId')?.setValue(values);
   }
   // Updated: Now takes optional type, but we use separate getters for source/destination
   getFilteredColumns(): Column[] {

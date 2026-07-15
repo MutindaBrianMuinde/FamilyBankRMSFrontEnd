@@ -130,7 +130,11 @@ export class ServiceService {
   private draftKey = 'initiateReconDraft';
 
   // Reconciliation Services
-  public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
+  public initReconDate(body: { moduleTypeId: number;reconDate?: string;
+  startDate?: string;
+  endDate?: string;
+  sessionId?: number;
+  proceedOnFileMiss?: boolean; }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }

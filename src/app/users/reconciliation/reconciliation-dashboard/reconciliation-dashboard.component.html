@@ -84,61 +84,6 @@
         </div>
       </div>
 
-      <div *ngIf="shouldShowCurrencyFilter" class="relative w-1/5">
-  <div class="relative flex items-center">
-    <input
-      type="text"
-      [formControl]="currencySearchControl"
-      [matAutocomplete]="currencyAuto"
-      (input)="onCurrencyInput($event?.target?.value)"
-      (focus)="onCurrencyFocus()"
-      (click)="onCurrencyFocus()"
-      (blur)="onCurrencyBlur()"
-      placeholder="Search currencies..."
-      class="search w-full h-10 px-3 pr-10 text-sm border rounded-xl" />
-
-    <img
-      src="assets/images/down-arrow.png"
-      alt="dropdown"
-      class="w-3 h-3 absolute right-3 pointer-events-none" />
-
-    <button
-      *ngIf="selectedCurrencyCode"
-      (click)="clearCurrencyFilter(); $event.stopPropagation()"
-      class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600"
-      type="button">
-
-      <mat-icon class="text-base">
-        close
-      </mat-icon>
-
-    </button>
-  </div>
-
-  <mat-autocomplete
-      #currencyAuto="matAutocomplete"
-      [displayWith]="displayCurrency"
-      (optionSelected)="onCurrencySelected($event.option.value)">
-
-      <mat-option
-          *ngFor="let currency of filteredCurrencyOptions"
-          [value]="currency">
-
-          {{ displayCurrency(currency) }}
-
-      </mat-option>
-
-  </mat-autocomplete>
-
-  <div
-      *ngIf="loadingCurrencies"
-      class="absolute text-blue-600 text-xs mt-1"
-      style="bottom:-18px;left:0">
-
-      Loading currencies...
-
-  </div>
-</div>
       <!-- Buttons -->
       <div class=" w-1/5 flex justify-end items-center gap-3">
         @if(isGlReconView){
@@ -208,73 +153,47 @@
         </div>
 
         <div *ngIf="shouldShowCurrencyFilter" class="relative min-w-[260px]">
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            Currency
+          </label>
 
-    <label class="block text-sm font-medium text-gray-700 mb-1">
-        Currency
-    </label>
+          <div class="relative flex items-center">
+            <input
+              type="text"
+              [formControl]="currencySearchControl"
+              [matAutocomplete]="currencyAutoDefault"
+              (input)="onCurrencyInput($event?.target?.value)"
+              (focus)="onCurrencyFocus()"
+              (click)="onCurrencyFocus()"
+              (blur)="onCurrencyBlur()"
+              placeholder="Search currencies..."
+              class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 
+              placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
+            />
 
-    <div class="relative flex items-center">
+            <img src="assets/images/down-arrow.png" alt="dropdown"
+              class="w-3 h-3 absolute right-3 pointer-events-none" 
+            />
 
-        <input
-            type="text"
-            [formControl]="currencySearchControl"
-            [matAutocomplete]="currencyAutoDefault"
-            (input)="onCurrencyInput($event?.target?.value)"
-            (focus)="onCurrencyFocus()"
-            (click)="onCurrencyFocus()"
-            (blur)="onCurrencyBlur()"
-            placeholder="Search currencies..."
-            class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md
-                   text-gray-900 placeholder-gray-400
-                   focus:outline-none
-                   focus:ring-1
-                   focus:ring-[#2a5caa]
-                   focus:border-[#2a5caa]" />
-
-        <img
-            src="assets/images/down-arrow.png"
-            alt="dropdown"
-            class="w-3 h-3 absolute right-3 pointer-events-none" />
-
-        <button
-            *ngIf="selectedCurrencyCode"
-            (click)="clearCurrencyFilter(); $event.stopPropagation()"
-            class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600"
-            type="button">
-
-            <mat-icon class="text-base">
+            <button *ngIf="selectedCurrencyCode" (click)="clearCurrencyFilter(); $event.stopPropagation()"
+              class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600"type="button">
+              <mat-icon class="text-base">
                 close
-            </mat-icon>
+              </mat-icon>
+            </button>
+          </div>
 
-        </button>
+          <mat-autocomplete #currencyAutoDefault="matAutocomplete" [displayWith]="displayCurrency"
+            (optionSelected)="onCurrencySelected($event.option.value)">
+            <mat-option *ngFor="let currency of filteredCurrencyOptions" [value]="currency">
+              {{ displayCurrency(currency) }}
+            </mat-option>
+          </mat-autocomplete>
 
-    </div>
-
-    <mat-autocomplete
-        #currencyAutoDefault="matAutocomplete"
-        [displayWith]="displayCurrency"
-        (optionSelected)="onCurrencySelected($event.option.value)">
-
-        <mat-option
-            *ngFor="let currency of filteredCurrencyOptions"
-            [value]="currency">
-
-            {{ displayCurrency(currency) }}
-
-        </mat-option>
-
-    </mat-autocomplete>
-
-    <div
-        *ngIf="loadingCurrencies"
-        class="absolute text-blue-600 text-xs mt-1"
-        style="bottom:-18px;left:0">
-
-        Loading currencies...
-
-    </div>
-
-</div>
+          <div *ngIf="loadingCurrencies" class="absolute text-blue-600 text-xs mt-1" style="bottom:-18px;left:0">
+            Loading currencies...
+          </div>
+        </div>
 
         <!-- Refresh -->
         <button [disabled]="isLoading" (click)="runPostReconLoad()"
@@ -300,72 +219,383 @@
     <!-- Editable Filters ONLY when in Init Recon Mode ie Not View Only Mode -->
     @if(!isManagementView && !isGlReconView){
     <div class="bg-white rounded-xl border p-4 mb-6">
-        <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
-            <div class="md:col-span-1">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-              <mat-select formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)"
-                placeholder="Select Recon Type">
-                <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
+      <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
+        <!-- ========================================= -->
+        <!-- NO SESSION + SINGLE DATE                  -->
+        <!-- ========================================= -->
+        <div *ngIf="!selectedModuleType?.hasSessions && !useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <!-- Recon Type -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
                   {{ reconType }}
                 </mat-option>
               </mat-select>
             </div>
 
-            <div class="md:col-span-1 relative flex flex-col" 
-              *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-              <mat-select formControlName="moduleTypeId" (selectionChange)="onModuleTypeChange($event.value)"
-                (click)="checkModulesOnClick()" placeholder="Select Module Type">
-                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+            <!-- Module -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
                   {{ moduleType.name }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModules" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
-                Loading modules...
+            </div>
+
+            <!-- Date with toggle icon -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="reconDate"
+                  [max]="maxDate"
+                  (change)="onDateChange($event)"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Date Range">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
               </div>
             </div>
 
-            <div *ngIf="selectedModuleType?.hasSessions" class="md:col-span-1 relative flex flex-col">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
-              <mat-select formControlName="sessionId" (selectionChange)="onSessionChange($event.value)"
-                placeholder="Select Session">
-                <mat-option *ngFor="let session of sessions" [value]="session.id">
-                  {{ session.sessionName }}
-                </mat-option>
-              </mat-select>
-            </div>
-
-            <div class="md:col-span-1 relative">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-              <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-                placeholder="Select reconciliation date" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-                focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
-            </div>
-
+            <!-- Button -->
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-              <div class="md:col-span-1 flex justify-start md:justify-end" style="margin-top: 24px;">
-                <button type="submit" [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  style="background-color: #2a5caa">
-                  <span *ngIf="loadingRecon || isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+              <div>
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
                   {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
                 </button>
               </div>
             </ng-container>
           </div>
-        </form>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- NO SESSION + DATE RANGE                   -->
+        <!-- ========================================= -->
+        <div *ngIf="!selectedModuleType?.hasSessions && useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Start Date
+              </label>
+              <input
+                type="date"
+                formControlName="startDate"
+                (change)="onStartDateChange($event)"
+                [max]="maxDate"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                End Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="endDate"
+                  (change)="onEndDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Single Date">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div class="flex justify-start">
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- SESSION + SINGLE DATE                     -->
+        <!-- ========================================= -->
+        <div *ngIf="selectedModuleType?.hasSessions && !useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Session
+              </label>
+              <mat-select
+                formControlName="sessionId"
+                (selectionChange)="onSessionChange($event.value)"
+                class="w-full">
+                <mat-option
+                  *ngFor="let session of sessions"
+                  [value]="session.id">
+                  {{ session.sessionName }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="reconDate"
+                  (change)="onDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Date Range">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div>
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- SESSION + DATE RANGE                      -->
+        <!-- ========================================= -->
+        <div *ngIf="selectedModuleType?.hasSessions && useDateRange">
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Recon Type
+              </label>
+              <mat-select
+                formControlName="reconType"
+                (selectionChange)="onReconTypeChange($event.value)"
+                placeholder="Select Recon Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let reconType of reconTypes"
+                  [value]="reconType">
+                  {{ reconType }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Module Type
+              </label>
+              <mat-select
+                formControlName="moduleTypeId"
+                (selectionChange)="onModuleTypeChange($event.value)"
+                (click)="checkModulesOnClick()"
+                placeholder="Select Module Type"
+                class="w-full">
+                <mat-option
+                  *ngFor="let moduleType of moduleTypes"
+                  [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Session
+              </label>
+              <mat-select
+                formControlName="sessionId"
+                (selectionChange)="onSessionChange($event.value)"
+                class="w-full">
+                <mat-option
+                  *ngFor="let session of sessions"
+                  [value]="session.id">
+                  {{ session.sessionName }}
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Start Date
+              </label>
+              <input
+                type="date"
+                formControlName="startDate"
+                (change)="onStartDateChange($event)"
+                [max]="maxDate"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                End Date
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  formControlName="endDate"
+                  (change)="onEndDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
+                />
+                <button
+                  type="button"
+                  class="text-blue-600 hover:text-blue-800 flex-shrink-0"
+                  (click)="toggleDateMode()"
+                  title="Switch to Single Date">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+              <div class="flex justify-end">
+                <button
+                  type="submit"
+                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white"
+                  style="background:#2A5CAA">
+                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                </button>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+      </form>
     </div>
     }
-
-    <!-- <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-      <div class="flex items-center gap-2">
-        <span class="text-blue-600">ℹ️</span>
-        <span class="text-sm text-blue-800">
-          {{ isManagementView ? 'You are viewing a read-only reconciliation from Recon Management.' : 'You are viewing a read-only snapshot of this reconciliation.' }}
-        </span>
-      </div>
-    </div> -->
 
     <!-- Single-GL Module Table Component -->
     @if (

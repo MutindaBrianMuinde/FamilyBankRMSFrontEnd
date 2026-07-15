@@ -32,6 +32,7 @@ export class DashboardFilterComponent {
   subsidiaries: any[] = [];
   moduleTypes: any[] = [];
   allModules: any[] = [];
+  selectedModule: any | null = null;
   glAccounts: GlMaintenance[] = [];
   totalElements: number = 0;
   placeholdername: string = "Select Subsidiary";
@@ -134,14 +135,23 @@ export class DashboardFilterComponent {
       });
   }
 
-  getModules(): void {
+  getModules(searchTerm?: string) {
     this.isLoading = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
     this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .searchAllModuleTypes(params)
       .subscribe({
         next: (res: any) => {
           // Store full module objects with their glMaintenances
-          this.allModules = res?.result?.data || res || [];
+          this.allModules = res?.data || res || [];
           // Create moduleTypes array with just the module names for display
           this.moduleTypes = this.allModules.filter((module: any) => module.status === true).map((module: any) => ({
             moduleName: module.moduleName,
@@ -154,6 +164,10 @@ export class DashboardFilterComponent {
           this.isLoading = false;
         },
       });
+  }
+
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
   }
 
   loadGLAccounts(): void {
