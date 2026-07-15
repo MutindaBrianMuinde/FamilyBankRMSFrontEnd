@@ -300,6 +300,17 @@
                     </label>
                   </div>
                 </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">&nbsp;</label>
+                  <div class="flex items-center h-10">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="checkbox" formControlName="flagVarianceAsCharge" [disabled]="mode === 'view'"
+                        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                      <span class="text-sm text-gray-700">Flag variance as charge</span>
+                    </label>
+                  </div>
+                </div>
               </div>
 
               <!-- Branches Selection -->

@@ -702,12 +702,12 @@
                                         <mat-select formControlName="statusId" placeholder="Select Status"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                             <mat-option value="" disabled>Select Status</mat-option>
-                                            <mat-option *ngFor="let s of availableStatuses" [value]="s.id">
+                                            <mat-option *ngFor="let s of statusOptions" [value]="s.id">
                                                 {{ s.statusName }}
                                             </mat-option>
                                         </mat-select>
                                     </div>
-                                    <div>
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE'">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Source Filter
                                             *</label>
                                         <mat-select formControlName="from" placeholder="Select Source"
@@ -717,7 +717,18 @@
                                             <mat-option value="DESTINATION">Destination</mat-option>
                                         </mat-select>
                                     </div>
-                                    <div class="flex flex-col justify-end gap-2 pb-2">
+                                    <div *ngIf="statusForm.value.statusId === 'CHARGE'">
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Charge Basis
+                                            *</label>
+                                        <mat-select formControlName="chargeBasisStatusId" placeholder="Select Charge Basis"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Charge Basis</mat-option>
+                                            <mat-option *ngFor="let s of chargeBasisOptions" [value]="s.id">
+                                                {{ s.statusName }}
+                                            </mat-option>
+                                        </mat-select>
+                                    </div>
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE'" class="flex flex-col justify-end gap-2 pb-2">
                                         <label class="inline-flex items-center space-x-2 cursor-pointer">
                                             <input type="checkbox" formControlName="includePending"
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
@@ -734,7 +745,7 @@
                                             <span class="text-sm text-gray-700">Split Credits/Debits</span>
                                         </label>
                                     </div>
-                                    <div *ngIf="statusForm.get('includeCharges')?.value">
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Charge Mode</label>
                                         <mat-select formControlName="chargeMode"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -742,7 +753,7 @@
                                             <mat-option value="INLINE_COLUMN">Inline Column</mat-option>
                                         </mat-select>
                                     </div>
-                                    <div *ngIf="statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Inline Charge Field</label>
                                         <mat-select formControlName="inlineChargeField"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">

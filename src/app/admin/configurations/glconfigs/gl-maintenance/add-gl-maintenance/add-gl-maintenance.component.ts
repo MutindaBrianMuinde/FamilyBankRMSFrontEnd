@@ -33,6 +33,7 @@ interface GLAccountData {
   accessFee: number;
   status?: boolean;
   allowFileMiss: boolean;
+  flagVarianceAsCharge: boolean;
   branchIds?: number[]
 }
 
@@ -211,6 +212,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]],
       allowFileMiss: [false],
+      flagVarianceAsCharge: [false],
       branchIds: [[]]
     });
 
@@ -257,6 +259,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: gl.tolerance,
       accessFee: gl.accessFee,
       allowFileMiss: gl.allowFileMiss,
+      flagVarianceAsCharge: gl.flagVarianceAsCharge,
       branchIds: gl?.branchIds
     });
 
@@ -803,6 +806,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: this.step1Form.value.tolerance!,
       accessFee: this.step1Form.value.accessFee!,
       allowFileMiss: this.step1Form.value.allowFileMiss ?? false,
+      flagVarianceAsCharge: this.step1Form.value.flagVarianceAsCharge ?? false,
       branchIds: this.step1Form.value.branchIds,
     };
 
