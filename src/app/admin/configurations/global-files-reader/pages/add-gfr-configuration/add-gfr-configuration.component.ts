@@ -1461,6 +1461,73 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     );
   }
 
+  // ─── Filter Group Management ─────────────────────────────────────────────
+
+  /**
+   * Get all unique group IDs currently in use across line filters
+   */
+  getAvailableGroups(): string[] {
+    const groups = new Set<string>();
+    this.lineConfig.lineFilters.forEach((f) => {
+      if (f.groupId) groups.add(f.groupId);
+    });
+    return Array.from(groups).sort();
+  }
+
+  /**
+   * Create a new group and assign the filter to it
+   */
+  createNewFilterGroup(filter: LineFilter): void {
+    const existingGroups = this.getAvailableGroups();
+    let groupNumber = existingGroups.length + 1;
+    let newGroupId = `group-${groupNumber}`;
+    // Avoid collisions
+    while (existingGroups.includes(newGroupId)) {
+      groupNumber++;
+      newGroupId = `group-${groupNumber}`;
+    }
+    filter.groupId = newGroupId;
+    filter.groupLogic = 'AND'; // Default: all conditions in group must match
+    this.onConfigChange();
+  }
+
+  /**
+   * Handle group assignment change for a filter
+   */
+  onFilterGroupChange(filter: LineFilter): void {
+    if (!filter.groupId) {
+      // Removed from group — clear group logic
+      filter.groupLogic = undefined;
+    } else {
+      // Assigned to a group — inherit group logic from the first filter in that group
+      const existingGroupFilter = this.lineConfig.lineFilters.find(
+        (f) => f.groupId === filter.groupId && f.id !== filter.id && f.groupLogic
+      );
+      filter.groupLogic = existingGroupFilter?.groupLogic || 'AND';
+    }
+    this.onConfigChange();
+  }
+
+  /**
+   * Sync groupLogic across all filters in the same group when one is changed
+   */
+  syncGroupLogic(filter: LineFilter): void {
+    if (!filter.groupId || !filter.groupLogic) return;
+    this.lineConfig.lineFilters
+      .filter((f) => f.groupId === filter.groupId)
+      .forEach((f) => {
+        f.groupLogic = filter.groupLogic;
+      });
+    this.onConfigChange();
+  }
+
+  /**
+   * Get number of filters in a specific group
+   */
+  getGroupFilterCount(groupId: string): number {
+    return this.lineConfig.lineFilters.filter((f) => f.groupId === groupId).length;
+  }
+
   // Transaction Type Identifier Management
   addDebitIdentifier() {
     if (
