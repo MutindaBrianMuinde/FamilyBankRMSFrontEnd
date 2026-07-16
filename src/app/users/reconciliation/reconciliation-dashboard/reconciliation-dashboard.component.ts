@@ -536,7 +536,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get shouldShowCurrencyFilter(): boolean {
-    return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
+    // return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
+    return false; // Disable currency filter for now // not needed
   }
 
   appendglMaintenanceId(params: HttpParams): HttpParams {
