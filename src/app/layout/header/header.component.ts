@@ -56,6 +56,7 @@ export class HeaderComponent
   notifTab: 'all' | 'unread' = 'all';
   notifications: Notification[] = [];
   unreadCount: number = 0;
+  selectedNotification: Notification | null = null;
   
   listLang = [
     { lang: "en", text: "English", short: "EN" },
@@ -105,6 +106,9 @@ export class HeaderComponent
 
     this.homePage = "admin/dashboard";
     this.dashboardPage = "home/dashboard-home";
+
+    // Load notification count on app start so badge shows immediately
+    this.notificationService.loadInitial();
 
     this.subs.sink = this.notificationService.notifications.subscribe(list => {
       this.notifications = list;
@@ -251,6 +255,17 @@ export class HeaderComponent
 
   toProfile() {
     this.router.navigate(["/change-password"]);
+  }
+
+  openDetail(n: Notification): void {
+    this.notificationService.getById(n.id).subscribe({
+      next: detail => { this.selectedNotification = detail; },
+      error: () => { this.selectedNotification = n; }  // fallback to list item
+    });
+  }
+
+  closeDetail(): void {
+    this.selectedNotification = null;
   }
 
   toggleNotifications(): void {

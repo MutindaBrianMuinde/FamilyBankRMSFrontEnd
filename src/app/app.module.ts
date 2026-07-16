@@ -53,8 +53,8 @@ import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 
 // CORRECT FEATHER ICONS
 import { FeatherModule } from 'angular-feather';
-import { Menu, Settings, LogOut, Maximize, Key, Home, Bell, BellOff, CheckCircle, UserCheck, Info, X } from 'angular-feather/icons';
-const icons = { Menu, Settings, LogOut, Maximize, Key, Home, Bell, BellOff, CheckCircle, UserCheck, Info, X };
+import { Menu, Settings, LogOut, Maximize, Key, Home, Bell, BellOff, CheckCircle, UserCheck, Info, X, ArrowLeft } from 'angular-feather/icons';
+const icons = { Menu, Settings, LogOut, Maximize, Key, Home, Bell, BellOff, CheckCircle, UserCheck, Info, X, ArrowLeft };
 
 // ALL MATERIAL MODULES
 import { MatIconModule } from '@angular/material/icon';

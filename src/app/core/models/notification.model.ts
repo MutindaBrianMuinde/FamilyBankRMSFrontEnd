@@ -12,12 +12,19 @@ export type ActionType =
 
 export interface Notification {
   id: number;
-  notificationTime: string;
-  moduleId: number;
-  entityId: string;
-  initiatedBy: string;
-  notificationType: NotificationType;
-  permission: string;
-  actionType: ActionType;
+  actionType: ActionType | null;
   readByThisUser: boolean;
+  permission: string;
+  entityId: string;
+  notificationTime: string;
+  notificationType: NotificationType;
+  message: string;
+}
+
+export interface NotificationPage {
+  content: Notification[];
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+  number: number;  // current page
 }

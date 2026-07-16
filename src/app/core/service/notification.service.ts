@@ -4,7 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
-import { Notification } from '../models/notification.model';
+import { Notification, NotificationPage } from '../models/notification.model';
 import { TokenStorageService } from './token-storage.service';
 
 @Injectable({ providedIn: 'root' })
@@ -13,31 +13,43 @@ export class NotificationService implements OnDestroy {
   private client: Client;
   private notifications$ = new BehaviorSubject<Notification[]>([]);
   private historyLoaded = false;
+  private currentPage = 0;
+  private readonly pageSize = 5;
+
   readonly notifications = this.notifications$.asObservable();
+  hasMore = false;
+  isLoading = false;
+  totalElements = 0;
 
   constructor(private http: HttpClient, private tokenStorage: TokenStorageService) {}
 
+  // Called on app load (ngOnInit of header) — loads badge count without opening WS
+  loadInitial(): void {
+    if (this.historyLoaded) return;
+    const user = this.tokenStorage.getUser();
+    if (!user?.email) return;
+    this.loadHistory(user.email, 0);
+    this.historyLoaded = true;
+  }
+
   connect(): void {
-    if (this.client?.active) return;  // already connected, don't reconnect
+    if (this.client?.active) return;
 
     const user = this.tokenStorage.getUser();
     if (!user?.email) return;
 
-    // Load history once only
+    // history already loaded by loadInitial(), skip
     if (!this.historyLoaded) {
-      this.loadHistory(user.email);
+      this.loadHistory(user.email, 0);
       this.historyLoaded = true;
     }
 
     const userId = user.id ? String(user.id) : '';
 
     this.client = new Client({
-      // Append X-User-Id as query param on the SockJS URL — this is the only
-      // reliable way to pass it through the HTTP upgrade handshake since
-      // browsers block custom headers on WebSocket connections
       webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws?X-User-Id=${userId}`),
-      reconnectDelay: 0,  // no auto-reconnect — we control connect/disconnect manually
-      connectHeaders: { 'X-User-Id': userId },  // also set at STOMP layer
+      reconnectDelay: 0,
+      connectHeaders: { 'X-User-Id': userId },
       onConnect: () => {
         this.client.subscribe(`/topic/notifications/${user.email}`, msg => {
           this.prepend(JSON.parse(msg.body));
@@ -60,6 +72,19 @@ export class NotificationService implements OnDestroy {
     }
   }
 
+  loadMore(): void {
+    const user = this.tokenStorage.getUser();
+    if (!user?.email || this.isLoading || !this.hasMore) return;
+    this.loadHistory(user.email, this.currentPage + 1);
+  }
+
+  getById(id: number) {
+    return this.http.get<Notification>(
+      `${environment.apiUrl}/api/v1/notifications/get-notification-by-id`,
+      { params: { notificationId: id } }
+    );
+  }
+
   markAllRead(): void {
     const updated = this.notifications$.getValue().map(n => ({ ...n, readByThisUser: true }));
     this.notifications$.next(updated);
@@ -69,9 +94,24 @@ export class NotificationService implements OnDestroy {
     return this.notifications$.getValue().filter(n => !n.readByThisUser).length;
   }
 
-  private loadHistory(email: string): void {
-    this.http.get<Notification[]>(`${environment.apiUrl}/api/v1/notifications/${email}`)
-      .subscribe({ next: data => this.notifications$.next(data), error: () => {} });
+  private loadHistory(email: string, page: number): void {
+    this.isLoading = true;
+    this.http.get<NotificationPage>(
+      `${environment.apiUrl}/api/v1/notifications/searcn-notification-by-email`,
+      { params: { email, pageNumber: page, pageSize: this.pageSize } }
+    ).subscribe({
+      next: data => {
+        this.currentPage = data.number;
+        this.hasMore = !data.last;
+        this.totalElements = data.totalElements;
+        const merged = page === 0
+          ? data.content
+          : [...this.notifications$.getValue(), ...data.content];
+        this.notifications$.next(merged);
+        this.isLoading = false;
+      },
+      error: () => { this.isLoading = false; }
+    });
   }
 
   private prepend(notification: Notification): void {
