@@ -1496,7 +1496,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onFilterGroupChange(filter: LineFilter): void {
     if (!filter.groupId) {
-      // Removed from group — clear group logic
+      // Removed from group — clear group logic and normalize to undefined
+      filter.groupId = undefined;
       filter.groupLogic = undefined;
     } else {
       // Assigned to a group — inherit group logic from the first filter in that group
