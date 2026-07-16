@@ -1,7 +1,9 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatDialogRef } from '@angular/material/dialog';
-import { ModuleType } from '../../services/configshandler.service';
+import { ConfigshandlerService, ModuleType } from '../../services/configshandler.service';
+import { Observable, Subject, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 export interface ImportDialogData {
   mode?: 'module' | 'gl';
@@ -16,17 +18,46 @@ export interface ImportDialogData {
   templateUrl: './module-type-import-dialog.component.html',
   styleUrl: './module-type-import-dialog.component.scss'
 })
-export class ModuleTypeImportDialogComponent {
+export class ModuleTypeImportDialogComponent implements OnInit, OnDestroy {
   fileName = '';
   parsedPayload: any = null;
   parsingError = '';
   isDragOver = false;
   selectedModuleTypeId: number | null = null;
+  isLoadingModuleTypes = false;
+  searchTerm = '';
+  private searchSubject = new Subject<string>();
+  private allModuleTypes: ModuleType[] = [];
+  private filteredModuleTypes: ModuleType[] = [];
 
   constructor(
     private dialogRef: MatDialogRef<ModuleTypeImportDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: ImportDialogData | null
+    @Inject(MAT_DIALOG_DATA) public data: ImportDialogData | null,
+    private configService: ConfigshandlerService
   ) {}
+
+  ngOnInit(): void {
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(term => this.fetchModuleTypes(term))
+    ).subscribe({
+      next: (modules) => {
+        this.allModuleTypes = modules;
+        this.filteredModuleTypes = modules;
+        this.isLoadingModuleTypes = false;
+      },
+      error: () => {
+        this.allModuleTypes = [];
+        this.filteredModuleTypes = [];
+        this.isLoadingModuleTypes = false;
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
 
   get isGlImport(): boolean {
     return this.data?.mode === 'gl';
@@ -44,7 +75,24 @@ export class ModuleTypeImportDialogComponent {
   }
 
   get moduleTypes(): ModuleType[] {
-    return this.data?.moduleTypes || [];
+    return this.filteredModuleTypes;
+  }
+
+  onModuleSelectOpened(isOpened: boolean): void {
+    if (!isOpened) {
+      return;
+    }
+
+    if (this.filteredModuleTypes.length) {
+      return;
+    }
+
+    this.onModuleSearchInput(this.searchTerm);
+  }
+
+  onModuleSearchInput(value: string): void {
+    this.searchTerm = value?.trim() ?? '';
+    this.searchSubject.next(this.searchTerm);
   }
 
   onDragOver(event: DragEvent): void {
@@ -102,6 +150,41 @@ export class ModuleTypeImportDialogComponent {
 
   close(): void {
     this.dialogRef.close(null);
+  }
+
+  private fetchModuleTypes(term: string): Observable<ModuleType[]> {
+    const normalizedTerm = term?.trim() ?? '';
+    this.isLoadingModuleTypes = true;
+
+    if (normalizedTerm) {
+      return this.configService.searchAllModuleTypes({
+        page: 0,
+        size: 1000,
+        sortBy: 'moduleName',
+        direction: 'asc',
+        searchValue: normalizedTerm
+      }).pipe(
+        map((result) => this.normalizeModuleTypes(result?.data || [])),
+        catchError(() => of([]))
+      );
+    }
+
+    if (this.data?.moduleTypes?.length) {
+      return of(this.normalizeModuleTypes(this.data.moduleTypes));
+    }
+
+    return this.configService.getAllModuleTypes(0, 1000, 'moduleName', 'asc').pipe(
+      map((modules) => this.normalizeModuleTypes(modules)),
+      catchError(() => of([]))
+    );
+  }
+
+  private normalizeModuleTypes(modules: any[]): ModuleType[] {
+    return (modules || []).map((module: any) => ({
+      ...module,
+      id: module.id,
+      name: module.name || module.moduleName || ''
+    }));
   }
 
   private processFile(file: File): void {
