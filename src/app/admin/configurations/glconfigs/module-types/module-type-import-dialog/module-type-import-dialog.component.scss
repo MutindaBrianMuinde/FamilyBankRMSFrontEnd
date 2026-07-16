@@ -45,7 +45,27 @@
   font-weight: 500;
 }
 
-.module-picker select {
+.module-search-box {
+  margin-bottom: 6px;
+}
+
+.module-search-box .search-input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #111827;
+  background: #fff;
+}
+
+.module-search-box .search-input:focus {
+  outline: none;
+  border-color: #2a5caa;
+  box-shadow: 0 0 0 2px rgba(42, 92, 170, 0.12);
+}
+
+.module-picker .mat-mdc-select {
   border: 1px solid #d1d5db;
   border-radius: 8px;
   min-height: 40px;
@@ -155,4 +175,9 @@
 .primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.search-input {
+  color: black !important;
+  font-weight: 300 !important;
 }
