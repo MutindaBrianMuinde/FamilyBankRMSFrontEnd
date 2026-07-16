@@ -66,7 +66,8 @@ export class AddSubsidiaryComponent implements OnInit {
         },
         error: (err) => {
           this.loading = false;
-          this.notificationService.alertError('Failed to delete subsidiary: ' + err.message);
+          const errorMessage = err.error?.message || err.message || 'Failed to delete subsidiary';
+          this.notificationService.alertError(errorMessage);
         },
         complete: () => (this.loading = false)
       });
