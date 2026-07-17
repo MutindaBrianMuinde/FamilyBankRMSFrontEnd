@@ -18,6 +18,8 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
 import { SidebarComponent } from "../sidebar/sidebar.component";
+import { NotificationService } from "src/app/core/service/notification.service";
+import { Notification } from "src/app/core/models/notification.model";
 
 const document: any = window.document;
 
@@ -50,6 +52,11 @@ export class HeaderComponent
   email: string;
   isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
+  isNotifOpen: boolean = false;
+  notifTab: 'all' | 'unread' = 'all';
+  notifications: Notification[] = [];
+  unreadCount: number = 0;
+  selectedNotification: Notification | null = null;
   
   listLang = [
     { lang: "en", text: "English", short: "EN" },
@@ -66,7 +73,8 @@ export class HeaderComponent
     private authService: AuthService,
     private router: Router,
     public languageService: LanguageService,
-    private tokenStorage: TokenStorageService
+    private tokenStorage: TokenStorageService,
+    public notificationService: NotificationService
   ) {
     super();
   }
@@ -98,6 +106,13 @@ export class HeaderComponent
 
     this.homePage = "admin/dashboard";
     this.dashboardPage = "home/dashboard-home";
+
+    this.notificationService.loadInitial();
+
+    this.subs.sink = this.notificationService.notifications.subscribe(list => {
+      this.notifications = list;
+      this.unreadCount = this.notificationService.unreadCount;
+    });
 
     this.langStoreValue = sessionStorage.getItem("lang");
     const val = this.listLang.find((x) => x.lang === this.langStoreValue);
@@ -241,7 +256,57 @@ export class HeaderComponent
     this.router.navigate(["/change-password"]);
   }
 
+  openDetail(n: Notification): void {
+    this.notificationService.markRead(n.id);
+    this.notificationService.getById(n.id).subscribe({
+      next: detail => { this.selectedNotification = detail; },
+      error: () => { this.selectedNotification = n; }
+    });
+  }
+
+  closeDetail(): void {
+    this.selectedNotification = null;
+  }
+
+  closePanel(): void {
+    this.isNotifOpen = false;
+    this.selectedNotification = null;
+    this.notificationService.disconnect();
+  }
+
+  toggleNotifications(): void {
+    if (this.isNotifOpen) {
+      this.closePanel();
+    } else {
+      this.isNotifOpen = true;
+      this.notificationService.connect();
+    }
+  }
+
+  private attachDocClickListener(): void {}
+  private removeDocClickListener(): void {}
+
+  resolveRoute(n: Notification | null): string | null {
+    if (!n?.navigation) return null;
+    const nav = n.navigation.toUpperCase();
+    const id = n.entityId;
+    if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
+    if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
+    if (nav.includes('POLICY'))         return '/admin/access-policies/view';
+    if (nav.includes('ROLLBACK'))       return id ? `/users/rollback/view/${id}` : '/users/rollback';
+    if (nav.includes('MANUAL_MATCH'))   return '/users/manual-triggers';
+    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations';
+    if (nav.includes('STATUS_CLASS') || nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
+    return null;
+  }
+
+  navigateTo(route: string): void {
+    this.closePanel();
+    this.router.navigate([route]);
+  }
+
   ngOnDestroy() {
+    this.notificationService.disconnect();
     super.ngOnDestroy();
   }
 }

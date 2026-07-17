@@ -1,5 +1,5 @@
-<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-7xl mx-auto px-6 py-6">
+<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col">
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
       <div>
@@ -275,13 +275,57 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @if (selectedModuleType?.reconType === 'BRANCH') {
+              <!-- Row 1 -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Branches -->
                 <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Access Fee *</label>
-                  <input type="number" [readonly]="mode === 'view'" formControlName="accessFee" placeholder="0" min="0"
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Branches
+                  </label>
+
+                  <mat-select formControlName="branchIds" multiple placeholder="Attach Branches..."
+                    (selectionChange)="onBranchSelectionChange($event)">
+
+                    <!-- Search input -->
+                    <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                      <input type="text" placeholder="Search Branches..." (input)="loadBranches($event.target.value)"
+                        (keydown)="$event.stopPropagation()"
+                        class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                        focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
+                      />
+                    </div>
+
+                    <!-- Attach All -->
+                    <div class="flex items-center px-3 py-2 cursor-pointer hover:bg-gray-100"
+                      (click)="toggleSelectAll(); $event.stopPropagation()">
+                      <span class="custom-checkbox mr-3" [class.checked]="isAllSelected"></span>
+
+                      <span class="text-sm">
+                        {{ isAllSelected ? 'Deselect All' : 'Attach All' }}
+                      </span>
+                    </div>
+
+                    <mat-option *ngFor="let branch of branches" [value]="branch.id">
+                      {{ branch.name }}
+                    </mat-option>
+                  </mat-select>
+                </div>
+
+                <!-- Access Fee -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Access Fee *
+                  </label>
+
+                  <input
+                    type="number"
+                    formControlName="accessFee"
+                    [readonly]="mode === 'view'"
+                    placeholder="0" min="0"
                     step="0.01"
-                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                  />
                   <div *ngIf="
                     step1Form.get('accessFee')?.invalid &&
                     step1Form.get('accessFee')?.touched
@@ -289,51 +333,101 @@
                     Access Fee is required
                   </div>
                 </div>
+              </div>
 
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">&nbsp;</label>
-                  <div class="flex items-center h-10">
-                    <label class="flex items-center space-x-2 cursor-pointer">
-                      <input type="checkbox" formControlName="allowFileMiss" [disabled]="mode === 'view'"
-                        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
-                      <span class="text-sm text-gray-700">Allow missing files</span>
-                    </label>
-                  </div>
+              <!-- Row 2 -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex items-center h-10">
+                  <label class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      formControlName="allowFileMiss"
+                      [disabled]="mode === 'view'"
+                      class="w-4 h-4 accent-[#2A5CAA]"
+                    >
+
+                    <span class="text-sm text-gray-700">
+                      Allow missing files
+                    </span>
+                  </label>
+                </div>
+
+                <div class="flex items-center h-10">
+                  <label class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      formControlName="flagVarianceAsCharge"
+                      [disabled]="mode === 'view'"
+                      class="w-4 h-4 accent-[#2A5CAA]"
+                    >
+
+                    <span class="text-sm text-gray-700">
+                      Flag variance as charge
+                    </span>
+                  </label>
                 </div>
               </div>
-
-              <!-- Branches Selection -->
-               @if (selectedModuleType && selectedModuleType.reconType === 'BRANCH') {
+            } @else {
+              <!-- Row 1 -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Access Fee -->
                 <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Branches</label>
-                <mat-select formControlName="branchIds" multiple placeholder="Attach Branches..."
-                  (selectionChange)="onBranchSelectionChange($event)">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Access Fee *
+                  </label>
 
-                  <!-- Search input -->
-                  <div class="px-3 py-2 sticky top-0 bg-white z-10">
-                    <input type="text" placeholder="Search Branches..." (input)="loadBranches($event.target.value)"
-                      (keydown)="$event.stopPropagation()"
-                      class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+                  <input
+                    type="number"
+                    formControlName="accessFee"
+                    [readonly]="mode === 'view'"
+                    placeholder="0"
+                    min="0"
+                    step="0.01"
+                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md
+                    text-gray-900 placeholder-gray-400 focus:ring-1
+                    focus:ring-blue-500 focus:border-blue-500"
+                  >
+
+                  <div
+                    *ngIf="
+                      step1Form.get('accessFee')?.invalid &&
+                      step1Form.get('accessFee')?.touched
+                    "
+                    class="text-red-600 text-xs mt-1">
+                    Access Fee is required
                   </div>
+                </div>
 
-                  <!-- Attach All -->
-                  <div class="flex items-center px-3 py-2 cursor-pointer hover:bg-gray-100"
-                    (click)="toggleSelectAll(); $event.stopPropagation()">
-                    <span class="custom-checkbox mr-3" [class.checked]="isAllSelected"></span>
+                <!-- Checkboxes -->
+                <div class="flex items-center h-10 gap-8 mt-6">
+                  <label class="flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                    <input
+                      type="checkbox"
+                      formControlName="allowFileMiss"
+                      [disabled]="mode === 'view'"
+                      class="w-4 h-4 accent-[#2A5CAA]" 
+                    />
 
-                    <span class="text-sm">
-                      {{ isAllSelected ? 'Deselect All' : 'Attach All' }}
+                    <span class="text-sm text-gray-700">
+                      Allow missing files
                     </span>
-                  </div>
+                  </label>
 
-                  <mat-option *ngFor="let branch of branches" [value]="branch.id">
-                    {{ branch.name }}
-                  </mat-option>
-                </mat-select>
+                  <label class="flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                    <input
+                      type="checkbox"
+                      formControlName="flagVarianceAsCharge"
+                      [disabled]="mode === 'view'"
+                      class="w-4 h-4 accent-[#2A5CAA]" 
+                    />
+
+                    <span class="text-sm text-gray-700">
+                      Flag variance as charge
+                    </span>
+                  </label>
+                </div>
               </div>
-               }
-              
-            </div>
+            }
 
             <div class="flex justify-end mt-6 gap-3">
               <button (click)="onCancel()"

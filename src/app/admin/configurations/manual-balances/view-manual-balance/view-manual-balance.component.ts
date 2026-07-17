@@ -58,12 +58,12 @@ export class ViewManualBalanceComponent implements OnInit {
       { label: 'GL Name', value: data.glName || '-' },
       { label: 'GL Account', value: data.glAccount || '-' },
       { label: 'Branch', value: data.branchName || 'N/A' },
-      { label: 'Currency', value: data.currencyName || 'N/A' },
     ];
 
     this.rightColumnFields = [
       { label: 'Opening Balance', value: String(data.openingBalance ?? 'N/A') },
       { label: 'Closing Balance', value: String(data.closingBalance ?? 'N/A') },
+      { label: 'Currency', value: data.currencyName || 'N/A' },
     ];
 
     this.entityActions = [

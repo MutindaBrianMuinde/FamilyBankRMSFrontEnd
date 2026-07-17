@@ -178,6 +178,23 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     // Dynamic Data
     availableStatuses: any[] = [];
+    hasVarianceChargeFlag = false;
+    private static readonly CHARGE_STATUS_OPTION = { id: 'CHARGE', statusName: 'Charge' };
+    private static readonly MATCH_BASIS_OPTION = { id: 'MATCH', statusName: 'Match' };
+
+    /** availableStatuses plus a synthetic "Charge" entry when the selected module has an
+     * active GL flagged to have its variance treated as a charge. */
+    get statusOptions(): any[] {
+        return this.hasVarianceChargeFlag
+            ? [...this.availableStatuses, AddSummaryComponent.CHARGE_STATUS_OPTION]
+            : this.availableStatuses;
+    }
+
+    /** Options for the Charge Basis field, shown only when the Charge status is selected:
+     * a synthetic "Match" entry plus the module's other real configured statuses. */
+    get chargeBasisOptions(): any[] {
+        return [AddSummaryComponent.MATCH_BASIS_OPTION, ...this.availableStatuses];
+    }
     availableSources: string[] = [];
     availableSourceSearch: string = '';
     balanceSourceVariants: Record<string, BalanceSourceVariant[]> = {};
@@ -273,13 +290,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     statusColumns = [
         { label: "#", field: "index" },
         { label: 'Status Name', field: 'statusName' },
-        { label: 'From', field: 'from' },
+        { label: 'From', field: 'fromLabel' },
         { label: 'Columns', field: 'displayColumnsLabel' },
         { label: 'Include Pending', field: 'includePendingLabel' },
         { label: 'Include Charges', field: 'includeChargesLabel' },
         { label: 'Charge Mode', field: 'chargeModeLabel' },
         { label: 'Inline Charge Field', field: 'inlineChargeFieldLabel' },
-        { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' }
+        { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' },
+        { label: 'Charge Basis', field: 'chargeBasisLabel' }
     ];
     statusActions = [
         { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editStatus(row) },
@@ -325,11 +343,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             includeCharges: [false],
             chargeMode: ['RELATED_TXN'],
             inlineChargeField: [''],
-            splitCreditsDebits: [false]
+            splitCreditsDebits: [false],
+            chargeBasisStatusId: ['']
         });
         this.statusForm.get('splitCreditsDebits')?.valueChanges
             .pipe(takeUntil(this.destroy$))
             .subscribe((enabled) => this.onSplitCreditsDebitsChanged(!!enabled));
+        this.statusForm.get('statusId')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((statusId) => this.onStatusIdChanged(statusId));
 
         this.calculationForm = this.fb.group({
             computed_name: ['', Validators.required]
@@ -479,6 +501,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.updateModuleGlOptions(Number(id));
                 } else {
                     this.availableStatuses = [];
+                    this.hasVarianceChargeFlag = false;
                     this.moduleGlOptions = [];
                     this.showSummaryScopeSelector = false;
                     this.showBranchModeSelector = false;
@@ -659,6 +682,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.reconService.getReconStatusByModuleType(0, 1000, moduleTypeId).subscribe({
             next: (data) => this.availableStatuses = data || [],
             error: () => console.error('Failed to load statuses')
+        });
+        this.configservice.hasVarianceChargeFlag(moduleTypeId).subscribe({
+            next: (result) => this.hasVarianceChargeFlag = !!result,
+            error: () => this.hasVarianceChargeFlag = false
         });
     }
 
@@ -975,6 +1002,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.notificationService.alertError('Select Inline Charge Field for Inline Column charge mode');
             return;
         }
+        if (val.statusId === 'CHARGE' && !(val.chargeBasisStatusId || '').toString().trim()) {
+            this.notificationService.alertError('Select a Charge Basis (Match or a configured status)');
+            return;
+        }
         const canUpdateExisting = this.isEditingStatus && this.editedStatusIndex > -1;
 
         // Duplicate Check
@@ -986,6 +1017,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             (s.chargeMode || 'RELATED_TXN') === (val.chargeMode || 'RELATED_TXN') &&
             (s.inlineChargeField || '') === (val.inlineChargeField || '') &&
             !!s.splitCreditsDebits === !!val.splitCreditsDebits &&
+            (s.chargeBasisStatusId || '') === (val.chargeBasisStatusId || '') &&
             (!canUpdateExisting || idx !== this.editedStatusIndex)
         );
 
@@ -994,7 +1026,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        const selected = this.availableStatuses.find(s => s.id == val.statusId);
+        const selected = this.statusOptions.find(s => s.id == val.statusId);
         const sharedDisplayColumns = this.normalizeStatusDisplayColumns(this.summaryDisplayColumns);
         const creditDisplayColumns = val.splitCreditsDebits
             ? this.normalizeStatusDisplayColumns(this.creditSummaryDisplayColumns.length > 0 ? this.creditSummaryDisplayColumns : sharedDisplayColumns)
@@ -1002,6 +1034,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const debitDisplayColumns = val.splitCreditsDebits
             ? this.normalizeStatusDisplayColumns(this.debitSummaryDisplayColumns.length > 0 ? this.debitSummaryDisplayColumns : sharedDisplayColumns)
             : [];
+        const resolvedChargeBasis = val.statusId === 'CHARGE'
+            ? this.chargeBasisOptions.find(s => s.id == val.chargeBasisStatusId)
+            : null;
+        const chargeBasisLabel = resolvedChargeBasis?.statusName || 'N/A';
         const item = {
             ...val,
             statusName: selected ? selected.statusName : 'Unknown',
@@ -1017,7 +1053,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             inlineChargeFieldLabel: val.includeCharges && (val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
                 ? (val.inlineChargeField || 'N/A')
                 : 'N/A',
-            splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No'
+            splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No',
+            chargeBasisLabel,
+            // Backend-consumed: the literal Transactions.status value a Charge section
+            // should query (resolved here so the backend never has to re-look up the raw
+            // chargeBasisStatusId, which arrives as an ambiguously-typed JSON number).
+            chargeBasisStatusName: resolvedChargeBasis?.statusName || null,
+            fromLabel: this.formatSourceLabel(val.statusId, val.from, chargeBasisLabel)
         };
 
         if (canUpdateExisting) {
@@ -1041,7 +1083,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             includeCharges: false,
             chargeMode: 'RELATED_TXN',
             inlineChargeField: '',
-            splitCreditsDebits: false
+            splitCreditsDebits: false,
+            chargeBasisStatusId: ''
         });
         this.creditSummaryDisplayColumns = [];
         this.debitSummaryDisplayColumns = [];
@@ -1063,7 +1106,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             includeCharges: !!item?.includeCharges,
             chargeMode: item?.chargeMode || 'RELATED_TXN',
             inlineChargeField: item?.inlineChargeField || '',
-            splitCreditsDebits: !!item?.splitCreditsDebits
+            splitCreditsDebits: !!item?.splitCreditsDebits,
+            chargeBasisStatusId: item?.chargeBasisStatusId ?? ''
         });
         this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.displayColumns);
         this.creditSummaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.creditDisplayColumns || item?.displayColumns);
@@ -1565,6 +1609,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
+        const chargeLabel = this.formatChargeSectionSource(source);
+        if (chargeLabel) return chargeLabel;
         const metadata = this.parseBalanceSourceMetadata(source);
         const baseSource = metadata.baseKey;
         const withBalanceMetadata = (label: string): string => {
@@ -1612,6 +1658,35 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const baseLabel = sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
         return withBalanceMetadata(baseLabel);
+    }
+
+    /** Charge section keys always end in "_source" (Source Filter is hidden/silently
+     * defaulted for the Charge status), so the generic "(source)"/"(destination)" suffix
+     * formatSource would normally produce is meaningless there — show the selected Charge
+     * Basis instead. Returns null when the key isn't a Charge section key (or its owning
+     * status can't be found), so the caller falls back to the generic formatting. */
+    private formatChargeSectionSource(source: string): string | null {
+        const raw = (source || '').replace(/\|.*$/g, '');
+        if (!/^status_charge(_|$)/i.test(raw)) {
+            return null;
+        }
+        const matched = this.statuses.find((s) => s?.statusId === 'CHARGE' && this.getStatusSourceKeys(s).includes(raw));
+        const basisLabel = matched?.chargeBasisLabel;
+        if (!basisLabel || basisLabel === 'N/A') {
+            return null;
+        }
+        // The key's trailing segment is now the (basis-derived) slug, not source/destination,
+        // so tell credit/debit apart by which split variant this key actually is, not by
+        // pattern-matching the tail.
+        if (matched.splitCreditsDebits) {
+            if (raw === this.getStatusSourceKeyWithSplit(matched, 'debit')) {
+                return `Debit Charge (${basisLabel})`;
+            }
+            if (raw === this.getStatusSourceKeyWithSplit(matched, 'credit')) {
+                return `Credit Charge (${basisLabel})`;
+            }
+        }
+        return `Charge (${basisLabel})`;
     }
 
     selectExpressionGroup(groupId: string): void {
@@ -1786,6 +1861,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 chargeModeLabel,
                 inlineChargeFieldLabel,
                 displayColumnsLabel,
+                chargeBasisLabel,
+                fromLabel,
                 ...rest
             }) => rest)
         };
@@ -2085,12 +2162,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private getStatusSourceKeyWithSplit(status: any, creditDebit?: 'credit' | 'debit'): string {
         const statusName = (status?.statusName || '').toLowerCase().trim().replace(/\s+/g, '_');
-        const from = (status?.from || '').toLowerCase();
+        // Source Filter is hidden/silently defaulted for Charge, so "from" carries no real
+        // distinguishing value there — key on the selected Charge Basis instead so two Charge
+        // entries with different bases don't collide onto the same worksheet source key.
+        const from = status?.statusId === 'CHARGE'
+            ? this.slugifyForSourceKey(status?.chargeBasisStatusId)
+            : (status?.from || '').toLowerCase();
         const pendingSegment = status?.includePending ? '_plus_pending' : '';
         const chargesSegment = status?.includeCharges ? '_plus_charges' : '';
         const splitSegment = status?.splitCreditsDebits ? '_split_credits_debits' : '';
         const creditDebitSegment = creditDebit ? `_${creditDebit}` : '';
         return `status_${statusName}${pendingSegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
+    }
+
+    /** Normalizes a raw value (e.g. a Charge Basis id) into a stable worksheet-key segment.
+     * Must stay in lockstep with the backend's identical slugification in SummaryService. */
+    private slugifyForSourceKey(value: any): string {
+        const normalized = (value ?? '').toString().trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        return normalized || 'unset';
     }
 
     private normalizeStatuses(statuses: any[], fallbackColumns: StatusDisplayColumnConfig[] = this.summaryDisplayColumns): any[] {
@@ -2117,7 +2206,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             inlineChargeFieldLabel: status?.includeCharges && (status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
                 ? (status?.inlineChargeField || 'N/A')
                 : 'N/A',
-            splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No'
+            splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No',
+            fromLabel: this.formatSourceLabel(status?.statusId, status?.from, status?.chargeBasisLabel)
         }));
     }
 
@@ -2773,8 +2863,44 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
     }
 
+    /** Source Filter is hidden for the Charge status (it's replaced by Charge Basis), but
+     * "from" stays a required SourceType on the backend — silently default it so the
+     * hidden field still carries a valid value. */
+    private onStatusIdChanged(statusId: any): void {
+        if (statusId !== 'CHARGE') {
+            return;
+        }
+        if (!this.statusForm.get('from')?.value) {
+            this.statusForm.patchValue({ from: 'SOURCE' }, { emitEvent: false });
+        }
+        // Include Pending / Include Charges / Charge Mode / Inline Charge Field / Split
+        // Credits-Debits are hidden for Charge — reset them so a value inherited from
+        // editing a different status can't silently ride along unseen.
+        this.statusForm.patchValue({
+            includePending: false,
+            includeCharges: false,
+            chargeMode: 'RELATED_TXN',
+            inlineChargeField: '',
+            splitCreditsDebits: false
+        }, { emitEvent: false });
+    }
+
     private normalizeEnumValue(value: any): string {
         return (value || '').toString().trim().toUpperCase();
+    }
+
+    /** Source Filter is hidden for the Charge status (replaced by Charge Basis), so the
+     * "From" column shows the selected basis for those rows instead of the raw, silently
+     * defaulted SOURCE/DESTINATION enum value. */
+    private formatSourceLabel(statusId: any, from: any, chargeBasisLabel?: string): string {
+        if (statusId === 'CHARGE') {
+            return chargeBasisLabel || 'N/A';
+        }
+        const normalized = (from || '').toString().trim();
+        if (!normalized) {
+            return 'N/A';
+        }
+        return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
     }
 
     private findBalanceIndex(row: any): number {

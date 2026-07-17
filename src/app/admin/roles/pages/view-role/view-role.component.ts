@@ -39,10 +39,10 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      this.loadRole(Number(idParam));
-    }
+    this.route.params.pipe(takeUntil(this.subject)).subscribe(params => {
+      const id = Number(params['id']);
+      if (id) this.loadRole(id);
+    });
   }
 
   loadRole(id: number): void {

@@ -536,7 +536,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get shouldShowCurrencyFilter(): boolean {
-    return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
+    // return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
+    return false; // Disable currency filter for now // not needed
   }
 
   appendglMaintenanceId(params: HttpParams): HttpParams {
@@ -642,7 +643,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.loadingRecon = true;
-    await this.getCheckedExists();
+    const canContinue = await this.getCheckedExists();
+    if (!canContinue) {
+      this.loadingRecon = false;
+      return;
+    }
     await this.getTransactionAnalytics();
 
     // Reset column tracking for fresh data
@@ -906,7 +911,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  async getCheckedExists() {
+  async getCheckedExists(): Promise<boolean> {
     this.checkedExists = false;
 
     let params = new HttpParams()
@@ -920,19 +925,30 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           .pipe(takeUntil(this.subject))
       )
 
-      if (response && response.message && response.message.toLowerCase().includes("true")) {
-        this.checkedExists = true;
-      } else {
-        this.checkedExists = false;
+      const responseMessage = response?.message?.toString().trim().toLowerCase();
+      const exists = responseMessage === 'true' || responseMessage?.includes('true');
+      this.checkedExists = exists;
+
+      if (!exists) {
+        this.resetAnalytics();
+        this.tableData = [];
+        this.displayedActions = [];
+        this.selectedModuleFields = [];
+        this.displayedColumns = [];
+        this.buildCards();
+        this.snackbar.alertError('No reconciliation has been initiated for the selected date');
+        return false;
       }
 
       if (this.checkedExists && this.isBranchReconType(this.selectedReconType) && this.selectedModuleTypeId && this.branches.length === 0) {
         this.loadBranchesForModule(this.selectedModuleTypeId);
       }
 
+      return true;
     } catch (error) {
       this.checkedExists = false;
-
+      this.snackbar.alertError('The recon for this date has not been initiated');
+      return false;
     }
   }
   multiGLModuleAnalytics: any[] = [];

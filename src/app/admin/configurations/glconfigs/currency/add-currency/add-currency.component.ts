@@ -55,7 +55,8 @@ export class AddCurrencyComponent implements OnInit {
         },
         error: (err) => {
           this.loading = false;
-          this.notificationService.alertError('Failed to delete subsidiary: ' + err.message);
+          const errorMessage = err.error?.message || err.message || 'Failed to delete currency';
+          this.notificationService.alertError(errorMessage);
         },
         complete: () => (this.loading = false)
       });
@@ -82,7 +83,8 @@ export class AddCurrencyComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
+        const errorMessage = err.error?.message || err.message || 'Failed to save currency';
+        this.notificationService.alertError(errorMessage);
       },
       complete: () => (this.loading = false)
     });

@@ -137,22 +137,14 @@ export class SystemMonitoringComponent {
   private uptimeInterval: any;
   private refreshInterval: any;
 
+
   ngOnInit() {
-    // this.loadSystemData();
-    // this.loadJvmMemory();
-    // this.loadThreadPoolMetrics();
-    // this.loadProcessorCount();
-    // this.loadJvmUptime();
-    // this.loadHttpMetrics();
-
-    // // Start uptime counter safely
-    // this.uptimeInterval = setInterval(() => {
-    //   if (this.systemData?.uptime != null) {
-    //     this.systemData.uptime++;
-    //   }
-    // }, 1000);
-
-    // this.startAutoRefresh();
+    this.loadSystemData();
+    this.loadJvmMemory();
+    this.loadThreadPoolMetrics();
+    this.loadProcessorCount();
+    this.loadJvmUptime();
+    this.loadHttpMetrics();
   }
 
   ngOnDestroy() {
