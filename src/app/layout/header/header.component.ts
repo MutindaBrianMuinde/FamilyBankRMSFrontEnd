@@ -107,7 +107,6 @@ export class HeaderComponent
     this.homePage = "admin/dashboard";
     this.dashboardPage = "home/dashboard-home";
 
-    // Load notification count on app start so badge shows immediately
     this.notificationService.loadInitial();
 
     this.subs.sink = this.notificationService.notifications.subscribe(list => {
@@ -258,9 +257,10 @@ export class HeaderComponent
   }
 
   openDetail(n: Notification): void {
+    this.notificationService.markRead(n.id);
     this.notificationService.getById(n.id).subscribe({
       next: detail => { this.selectedNotification = detail; },
-      error: () => { this.selectedNotification = n; }  // fallback to list item
+      error: () => { this.selectedNotification = n; }
     });
   }
 
@@ -268,14 +268,41 @@ export class HeaderComponent
     this.selectedNotification = null;
   }
 
+  closePanel(): void {
+    this.isNotifOpen = false;
+    this.selectedNotification = null;
+    this.notificationService.disconnect();
+  }
+
   toggleNotifications(): void {
-    this.isNotifOpen = !this.isNotifOpen;
     if (this.isNotifOpen) {
-      this.notificationService.connect();   // open connection when panel opens
-      this.notificationService.markAllRead();
+      this.closePanel();
     } else {
-      this.notificationService.disconnect(); // close connection when panel closes
+      this.isNotifOpen = true;
+      this.notificationService.connect();
     }
+  }
+
+  private attachDocClickListener(): void {}
+  private removeDocClickListener(): void {}
+
+  resolveRoute(n: Notification | null): string | null {
+    if (!n?.navigation) return null;
+    const nav = n.navigation.toUpperCase();
+    const id = n.entityId;
+    if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
+    if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
+    if (nav.includes('POLICY'))         return '/admin/access-policies/view';
+    if (nav.includes('ROLLBACK'))       return id ? `/users/rollback/view/${id}` : '/users/rollback';
+    if (nav.includes('MANUAL_MATCH'))   return '/users/manual-triggers';
+    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations';
+    if (nav.includes('STATUS_CLASS') || nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
+    return null;
+  }
+
+  navigateTo(route: string): void {
+    this.closePanel();
+    this.router.navigate([route]);
   }
 
   ngOnDestroy() {

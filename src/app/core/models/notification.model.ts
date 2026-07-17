@@ -14,11 +14,12 @@ export interface Notification {
   id: number;
   actionType: ActionType | null;
   readByThisUser: boolean;
-  permission: string;
-  entityId: string;
   notificationTime: string;
   notificationType: NotificationType;
   message: string;
+  navigation: string | null;
+  outcome: string | null;
+  entityId: number | null;
 }
 
 export interface NotificationPage {

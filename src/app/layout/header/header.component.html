@@ -1,7 +1,6 @@
 <nav
   class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
   [ngStyle]="{ left: sidebar.isSidebarCollapsed ? '0' : '15rem', right: '0' }"
-  (clickOutside)="isNotifOpen = false; notificationService.disconnect()"
 >
   <div class="flex items-center justify-between h-full px-6">
     <!-- Left: Search + Refresh/Export -->
@@ -44,11 +43,19 @@
         >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
       </button>
 
+      <!-- Backdrop: closes panel when clicking outside -->
+      <div
+        *ngIf="isNotifOpen"
+        class="fixed inset-0 z-40"
+        (click)="closePanel()"
+      ></div>
+
       <!-- Notifications Panel -->
       <div
         *ngIf="isNotifOpen"
         class="absolute right-4 top-[60px] z-50 w-96 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden"
         style="font-family: 'Inter', system-ui, sans-serif; animation: dropdownReveal 0.25s cubic-bezier(0.18,0.89,0.32,1.1);"
+        (click)="$event.stopPropagation()"
       >
         <!-- Header -->
         <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
@@ -58,7 +65,7 @@
             </div>
             <span class="text-sm font-semibold" style="color: #1f2937">Notifications</span>
           </div>
-          <button (click)="isNotifOpen = false; notificationService.disconnect()" class="text-gray-400 hover:text-gray-600 transition-colors">
+          <button (click)="closePanel()" class="text-gray-400 hover:text-gray-600 transition-colors">
             <app-feather-icons [icon]="'x'" class="!w-4 !h-4"></app-feather-icons>
           </button>
         </div>
@@ -107,10 +114,17 @@
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-semibold text-gray-800 truncate">{{ n.notificationType?.split('_').join(' ') }}</p>
+                  <p class="text-xs font-semibold text-gray-800 truncate">{{ n.notificationType?.split('_').join(' ') }}
+                    <span
+                      *ngIf="n.outcome"
+                      class="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded-full"
+                      [style.background-color]="n.outcome === 'APPROVED' ? '#dcfce7' : '#fee2e2'"
+                      [style.color]="n.outcome === 'APPROVED' ? '#16a34a' : '#dc2626'"
+                    >{{ n.outcome }}</span>
+                  </p>
                   <span *ngIf="!n.readByThisUser" class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: var(--dark-blue)"></span>
                 </div>
-                <p class="text-[11px] text-gray-500 mt-0.5 truncate">{{ n.permission }}</p>
+                <p class="text-[11px] text-gray-500 mt-0.5 truncate">{{ n.message }}</p>
                 <p class="text-[10px] text-gray-400 mt-1">{{ n.notificationTime | date:'dd MMM yyyy, HH:mm' }}</p>
               </div>
             </div>
@@ -143,13 +157,15 @@
                 ></app-feather-icons>
               </div>
               <p class="text-xs font-semibold text-gray-800">{{ selectedNotification.notificationType?.split('_').join(' ') }}</p>
+              <span
+                *ngIf="selectedNotification.outcome"
+                class="ml-2 px-2 py-0.5 text-[10px] font-bold rounded-full"
+                [style.background-color]="selectedNotification.outcome === 'APPROVED' ? '#dcfce7' : '#fee2e2'"
+                [style.color]="selectedNotification.outcome === 'APPROVED' ? '#16a34a' : '#dc2626'"
+              >{{ selectedNotification.outcome }}</span>
             </div>
 
             <div class="bg-gray-50 rounded-lg p-3 space-y-3 border border-gray-100">
-              <div>
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Permission</p>
-                <p class="text-xs text-gray-700 mt-0.5">{{ selectedNotification.permission }}</p>
-              </div>
               <div>
                 <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Time</p>
                 <p class="text-xs text-gray-500 mt-0.5">{{ selectedNotification.notificationTime | date:'dd MMM yyyy, HH:mm' }}</p>
@@ -160,6 +176,15 @@
               <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Message</p>
               <p class="text-xs text-gray-600 leading-relaxed bg-blue-50 rounded-lg p-3 border border-blue-100">{{ selectedNotification.message }}</p>
             </div>
+
+            <button
+              *ngIf="resolveRoute(selectedNotification)"
+              (click)="navigateTo(resolveRoute(selectedNotification))"
+              class="w-full py-2 rounded-lg text-xs font-semibold text-white transition-colors"
+              style="background-color: var(--dark-blue)"
+            >
+              View
+            </button>
           </div>
         </div>
 
