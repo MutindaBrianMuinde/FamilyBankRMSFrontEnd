@@ -36,15 +36,19 @@
 
                             <!-- Search input -->
                             <div class="px-3 py-2 sticky top-0 bg-white z-10">
-                                <input type="text" placeholder="Search file configs..."
-                                (input)="loadFileSources()"
+                                <input type="text" placeholder="Search file sources..."
+                                [value]="fileSourceSearchTerm"
+                                (input)="onFileSourceSearch($any($event.target).value)"
                                 (keydown)="$event.stopPropagation()"
                                 class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                                 focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" style="color: #1a1a1a !important;"
                                 />
                             </div>
-                            <mat-option *ngFor="let src of fileSources" [value]="src.id">
+                            <mat-option *ngFor="let src of filteredFileSources" [value]="src.id">
                                 {{ src.sourceType }} - {{ src.reconFileConfigName }}
+                            </mat-option>
+                            <mat-option *ngIf="!filteredFileSources.length" disabled>
+                                No matching file sources found
                             </mat-option>
                         </mat-select>
                         <div *ngIf="loadingFileSources" class="text-blue-600 text-xs mt-1">Loading file sources...</div>

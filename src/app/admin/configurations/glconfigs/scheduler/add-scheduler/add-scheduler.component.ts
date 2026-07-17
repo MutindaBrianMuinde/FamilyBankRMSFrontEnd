@@ -18,7 +18,9 @@ export enum ScheduleType {
 
 export interface FileSource {
   id?: number;
-  scheduleType: "EMAIL" | "SFTP" | "API" | "DATABASE";
+  scheduleType?: "EMAIL" | "SFTP" | "API" | "DATABASE" | string;
+  sourceType?: string;
+  reconFileConfigName?: string;
   localPath?: string;
   remotePath?: string;
   hostname?: string;
@@ -54,6 +56,7 @@ export class AddSchedulerComponent {
   selectedFileSource: FileSource | null = null;
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
+  fileSourceSearchTerm = '';
   isEditMode = false;
   schedulerId: number | null = null;
   private destroy$ = new Subject<void>();
@@ -121,17 +124,18 @@ export class AddSchedulerComponent {
     });
   }
 
-  loadFileSources(callback?: () => void): void {
+  loadFileSources(callback?: (searchTerm?: string) => void, searchTerm: string = ''): void {
     this.loadingFileSources = true;
+    this.fileSourceSearchTerm = searchTerm.trim();
 
     const params = {
       page: 0,
       size: 1000,
       direction: 'desc',
       sortBy: 'id',
-      searchValue: ''    
+      searchValue: this.fileSourceSearchTerm
     };
-    
+
     this.configService.searchAllFileSources(params).pipe(
       finalize(() => this.loadingFileSources = false),
       takeUntil(this.destroy$)
@@ -148,10 +152,27 @@ export class AddSchedulerComponent {
           status: item.status ?? false,
         }));
 
-        this.filteredFileSources = [...this.fileSources];
+        this.filteredFileSources = this.filterFileSources(this.fileSources, this.fileSourceSearchTerm);
 
         if (callback) callback();
       }
+    });
+  }
+
+  onFileSourceSearch(searchTerm: string): void {
+    this.loadFileSources(undefined, searchTerm);
+  }
+
+  private filterFileSources(sources: FileSource[], searchTerm: string): FileSource[] {
+    const term = searchTerm.toLowerCase();
+
+    if (!term) {
+      return [...sources];
+    }
+
+    return sources.filter((source) => {
+      const label = `${source.sourceType ?? ''} ${source.reconFileConfigName ?? ''} ${source.id ?? ''}`.toLowerCase();
+      return label.includes(term);
     });
   }
 

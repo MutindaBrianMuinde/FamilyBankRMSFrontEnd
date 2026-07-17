@@ -89,6 +89,7 @@ export class ViewModuleTypesComponent {
               { label: 'Third Party Combined Files', value: module.isThirdPartyCombinedFiles ? 'True' : 'False' },
               { label: 'Core Combined Files', value: module.isCoreCombinedFiles ? 'True' : 'False' },
               { label: 'Many-to-Many Matching (Auto)', value: module.hasManyToManyMatching ? 'True' : 'False' },
+              { label: 'Bypass-Normal-Matching', value: module.byPassNormalMatching ? 'True' : 'False' },
               { label: 'Many-to-Many (Manual)', value: module.hasManyToManyManualMatching ? 'True' : 'False' },
               { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
               { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},

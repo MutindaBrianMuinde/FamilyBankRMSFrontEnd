@@ -146,7 +146,7 @@
 
                 <div *ngIf="showSearch" class="inbuilt-search  rounded-xl mx-4 mb-2 px-3 gap-4 flex justify-between">
                     <div class="relative w-full max-w-[600px]">
-                        <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
+                        <input type="text" placeholder="Filter by search..." [(ngModel)]="searchText" (input)="onSearch()"
                             class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-black-400 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
 
                         <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">

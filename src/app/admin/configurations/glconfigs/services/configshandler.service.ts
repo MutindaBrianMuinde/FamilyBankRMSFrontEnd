@@ -575,6 +575,17 @@ getGLAccountsByModuleType(moduleTypeId: number): Observable<any> {
     `${this.glmaintenance_url}/module-type/${moduleTypeId}`
   );
 }
+
+/**
+ * Whether the given module type has an active GL flagged to have its
+ * variance treated as a charge.
+ * @param moduleTypeId Module Type ID
+ */
+hasVarianceChargeFlag(moduleTypeId: number): Observable<boolean> {
+  return this.http.get<boolean>(
+    `${this.glmaintenance_url}/module-type/${moduleTypeId}/has-variance-charge-flag`
+  );
+}
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
