@@ -2429,7 +2429,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         // Skip base fields
         if (col === 'glName' || col === 'glNumber') return;
 
-        row[col] = glBreakDown?.statusBreakdown?.[col]?.count ?? glBreakDown[col] ?? 0
+        row[col] = glBreakDown?.statusBreakdown?.[col]?.count ?? glBreakDown[col] ?? glBreakDown?.varianceBreakdown?.[0]?.[col] ?? 0
       });
 
       return row;
