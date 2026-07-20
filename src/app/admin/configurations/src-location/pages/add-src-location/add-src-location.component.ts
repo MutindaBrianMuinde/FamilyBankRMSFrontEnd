@@ -68,6 +68,7 @@ interface FileSourceData {
   password?: string;
   apiKey?: string;
   query?: string;
+  dateOffsetDays?: number;
   status?: boolean;
   reconFileConfigId?: number;
   databaseType?: string;
@@ -149,6 +150,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Username", type: "text", required: true },
       { name: "password", label: "Password", type: "password", required: false },
+      { name: "dateOffsetDays", label: "Date Intervals", type: "number", required: false },
     ],
     [SourceType.DATABASE]: [
       { name: "localPath", label: "Local Path", type: "text", required: true },
@@ -180,6 +182,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         type: "text",
         required: false,
       },
+      { name: "dateOffsetDays", label: "Date Intervals", type: "number", required: false },
       { name: "query", label: "Query", type: "textarea", required: false },
     ],
     [SourceType.EMAIL]: [
@@ -194,6 +197,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "username", label: "Email", type: "text", required: true },
       { name: "password", label: "Password", type: "password", required: false },
       { name: "localPath", label: "Local Path", type: "text", required: true },
+      { name: "dateOffsetDays", label: "Date Intervals", type: "number", required: false },
     ],
   };
 
@@ -267,6 +271,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       bodyXml: [""],
       bodyFormData: [this.fb.group({})],
       bodyRaw: [""],
+      dateOffsetDays: [0]
     });
   }
 
@@ -298,6 +303,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       configHeaders: this.fb.array([this.createKeyValuePair()]),
       apiAttributes: this.fb.array([]),
       reconFileConfigId: ["", Validators.required],
+      dateOffsetDays: [0, Validators.min(0)]  // Added validation for non-negative numbers,
     });
   }
 
@@ -643,7 +649,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       const fields = this.fieldConfigs[sourceType] || [];
       fields.forEach((field) => {
         const validators = field.required ? [Validators.required] : [];
-        this.mainForm.addControl(field.name, this.fb.control("", validators));
+        const defaultValue = field.name === "dateOffsetDays" ? 0 : "";
+        this.mainForm.addControl(field.name, this.fb.control(defaultValue, validators));
       });
     } else {
       this.apiStep = 1;
@@ -765,6 +772,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         password: this.mainForm.get("password")?.value,
         remotePath: this.mainForm.get("remotePath")?.value,
         localPath: this.mainForm.get("localPath")?.value,
+        dateOffsetDays: Number(this.mainForm.get("dateOffsetDays")?.value) || 0,
       };
 
       this.reconService
@@ -793,6 +801,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         databaseType: this.mainForm.get("databaseType")?.value,
         databaseName: this.mainForm.get("databaseName")?.value,
         authDatabase: this.mainForm.get("authDatabase")?.value || "",
+        dateOffsetDays: Number(this.mainForm.get("dateOffsetDays")?.value) || 0,
       };
 
       this.reconService
@@ -940,6 +949,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       port: Number(this.apiConfigForm.value.port),
       username: this.apiConfigForm.value.username,
       password: this.apiConfigForm.value.password,
+      dateOffsetDays: Number(this.apiConfigForm.value.dateOffsetDays) || 0,
       clientId: this.apiConfigForm.value.oauth2ClientId || "",
       clientSecret: this.apiConfigForm.value.oauth2ClientSecret || "",
       apiKey: this.apiConfigForm.value.apiKey || "",
@@ -1030,6 +1040,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       bodyXml: config.bodyXml || "",
       bodyFormData: config.bodyFormData || {},
       bodyRaw: config.bodyRaw || "",
+      dateOffsetDays: config.dateOffsetDays || 0
     });
 
     this.testerHeaders.clear();

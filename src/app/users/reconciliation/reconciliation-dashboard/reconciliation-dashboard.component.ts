@@ -18,6 +18,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
+import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -1455,7 +1456,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   generateExcelReport(card: Card): void {
     const status = card.statusKey;
 
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    const dialogRef = this.dialog.open(GenerateExcelConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
       data: {
@@ -1512,7 +1513,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   generateSummaryExcelReport(card: Card): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    const dialogRef = this.dialog.open(GenerateExcelConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
       data: {
