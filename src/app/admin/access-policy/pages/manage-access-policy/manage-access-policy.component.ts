@@ -158,13 +158,13 @@ export class ManageAccessPolicyComponent {
           console.log('Fetched module types:', this.filteredModuleTypes);
           this.loading = false;
           if (this.accessPolicy) this.initializeModuleSelection()
+          this.patchNewModulesIfAllSelected();
         },
         error: (err) => {
           console.log("error loading auto reversal", err);
           this.loading = false;
         }
       });
-    this.patchNewModulesIfAllSelected();
   }
 
 
