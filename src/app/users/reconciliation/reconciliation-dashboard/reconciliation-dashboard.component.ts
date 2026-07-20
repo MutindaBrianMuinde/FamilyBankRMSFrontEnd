@@ -48,6 +48,7 @@ export enum ReconType {
   FINANCE = 'Finance',
   UTILITIES = 'Utilities',
   CLEARING = 'Clearing',
+  VISASETTLEMENTS="VisaSettlement",
   HR = 'HR'
 }
 
