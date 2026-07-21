@@ -436,16 +436,16 @@
           </div>
 
           <div class="form-field">
-            <label class="block text-xs font-medium text-gray-600 mb-1">Date Offset Days</label>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Date Intervals</label>
             <input type="number" formControlName="dateOffsetDays" min="0"
               class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
-              placeholder="Enter Date Offset Days" />
+            />
             <div *ngIf="
                 apiConfigForm.get('dateOffsetDays')?.invalid &&
                 apiConfigForm.get('dateOffsetDays')?.touched
               " class="text-xs text-red-600 mt-1">
               <span *ngIf="apiConfigForm.get('dateOffsetDays')?.hasError('min')">
-                Date Offset Days must be 0 or greater
+                Date Intervals must be 0 or greater
               </span>
             </div>
           </div>
