@@ -936,7 +936,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.selectedModuleFields = [];
         this.displayedColumns = [];
         this.buildCards();
-        this.snackbar.alertError('No reconciliation has been initiated for the selected date');
+        // this.snackbar.alertError('No reconciliation has been initiated for the selected date');
         return false;
       }
 
