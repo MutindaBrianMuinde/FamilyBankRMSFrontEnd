@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { finalize, firstValueFrom, Subject, take, takeUntil } from 'rxjs';
+import { catchError, finalize, firstValueFrom, interval, of, startWith, Subject, Subscription, switchMap, take, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -127,6 +127,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   isLoading: boolean = true;
   loadingRecon = false;
+  initiatingRecon = false;
+  initiationProgress: { stage: string; percentage: number; message: string; status: string; updatedAt?: string | null } | null = null;
+  private progressPollSub?: Subscription;
   loadingModules = false;
   loadingCurrencies = false;
   currencies: CurrencyOption[] = [];
@@ -643,6 +646,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.loadingRecon = true;
+    await this.checkReconInProgress();
     const canContinue = await this.getCheckedExists();
     if (!canContinue) {
       this.loadingRecon = false;
@@ -736,7 +740,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   initReconDate(proceedOnFileMiss: boolean = false): void {
-    this.loadingRecon = true;
+    this.initiatingRecon = true;
 
     if (this.moduleMode === 'multi-gl') {
       this.onMultiGLTabChange('Reconciliation');
@@ -748,12 +752,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
     if (selectedModule?.hasSessions && !sessionId) {
-      this.loadingRecon = false;
+      this.initiatingRecon = false;
       this.snackbar.alertError(
         `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
       );
       return;
     }
+
+    this.startProgressPolling(Number(moduleTypeId));
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -791,7 +797,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.reconService.initReconDate(body).subscribe({
       next: (response: any) => {
-        this.loadingRecon = false;
+        this.initiatingRecon = false;
+        this.stopProgressPolling();
 
         // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
@@ -807,7 +814,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         });
       },
       error: (err) => {
-        this.loadingRecon = false;
+        this.initiatingRecon = false;
+        this.stopProgressPolling();
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
@@ -823,6 +831,62 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         });
       }
     });
+  }
+
+  private startProgressPolling(moduleTypeId: number): void {
+    this.initiationProgress = null;
+    this.stopProgressPolling();
+
+    // The backend tracker is a single-slot cache per module, so a COMPLETED/FAILED response
+    // can be leftover from the PREVIOUS run rather than this one. RUNNING is never ambiguous
+    // that way — it only exists while a run is genuinely in flight — so trust it immediately
+    // (this matters for checkReconInProgress()'s resumed tracking, where the very first poll
+    // IS real, current data and must not be thrown away). A terminal response is only trusted
+    // once we've seen a real RUNNING update for this polling session, or its updatedAt has
+    // moved past whatever the very first poll saw (the staleness baseline).
+    let baselineUpdatedAt: string | null | undefined;
+    let sawRunningUpdate = false;
+
+    this.progressPollSub = interval(1500)
+      .pipe(
+        startWith(0),
+        switchMap(() =>
+          this.reconService.getReconProgress(moduleTypeId).pipe(catchError(() => of(null)))
+        ),
+        takeUntil(this.subject)
+      )
+      .subscribe((progress) => {
+        if (!progress || progress.stage === 'Not started') {
+          return;
+        }
+        if (baselineUpdatedAt === undefined) {
+          baselineUpdatedAt = progress.updatedAt ?? null;
+        }
+        if (progress.status === 'RUNNING') {
+          sawRunningUpdate = true;
+          this.initiationProgress = progress;
+          return;
+        }
+        // COMPLETED / FAILED
+        const isFresh = sawRunningUpdate || progress.updatedAt !== baselineUpdatedAt;
+        if (!isFresh) {
+          return;
+        }
+        this.initiationProgress = progress;
+        this.stopProgressPolling();
+        // For a run resumed via checkReconInProgress() (not the local initReconDate() call),
+        // this is the only signal that it finished — flip the button state and refresh so the
+        // completed/failed result actually shows instead of leaving it stuck on "Initiating".
+        if (this.initiatingRecon) {
+          this.initiatingRecon = false;
+          this.runPostReconLoad();
+        }
+      });
+  }
+
+  private stopProgressPolling(): void {
+    this.progressPollSub?.unsubscribe();
+    this.progressPollSub = undefined;
   }
 
   private openResponseMessageDialog(responseBody: {statusCode?: number; status?: string; message: string; }): void {
@@ -951,6 +1015,45 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return false;
     }
   }
+
+  /**
+   * Checks recon_mgt for the selected module/date/session and resumes progress tracking if a
+   * run is already IN_PROGRESS — e.g. started from another tab/session, or left running while
+   * navigating away and back — instead of showing the button as idle. Runs unconditionally on
+   * every date/module switch (not just when idle) so that switching AWAY from a date whose run
+   * is still being tracked correctly tears down that stale polling instead of leaving the
+   * button stuck on "Initiating" for a date the user is no longer looking at.
+   */
+  private async checkReconInProgress(): Promise<void> {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    let params = new HttpParams()
+      .set('reconDate', this.selectedProcessingDate)
+      .set('moduleTypeId', this.selectedModuleTypeId);
+    params = this.appendSessionParam(params);
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getReconMgtStatus(params)
+          .pipe(takeUntil(this.subject))
+      );
+
+      if (response?.status === 'IN_PROGRESS') {
+        this.initiatingRecon = true;
+        this.startProgressPolling(this.selectedModuleTypeId);
+      } else {
+        this.stopProgressPolling();
+        this.initiatingRecon = false;
+      }
+    } catch {
+      // No status recorded / request failed — treat as not in progress.
+      this.stopProgressPolling();
+      this.initiatingRecon = false;
+    }
+  }
+
   multiGLModuleAnalytics: any[] = [];
 
   async getTransactionAnalytics(): Promise<void> {

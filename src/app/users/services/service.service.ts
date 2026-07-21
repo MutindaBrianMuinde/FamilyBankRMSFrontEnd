@@ -144,6 +144,16 @@ export class ServiceService {
     return this._http.get<any>(allUrl, { params });
   }
 
+  public getReconProgress(moduleTypeId: number): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/init/progress`;
+    return this._http.get<any>(allUrl, { params: { moduleTypeId } });
+  }
+
+  public getReconMgtStatus(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/status`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
   //Variance Services
   //Compute Variance 
   public computeVariance(params: { moduleTypeId: any; date: any }, showSuccess: boolean = true): Observable<any> {

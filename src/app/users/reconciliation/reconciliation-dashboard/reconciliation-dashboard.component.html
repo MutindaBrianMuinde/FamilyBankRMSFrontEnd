@@ -292,19 +292,29 @@
               <div>
                 <button
                   type="submit"
-                  [disabled]="loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-colors"
-                  [style.background]="checkedExists ? '#16A34A' : '#2A5CAA'">
-                  <ng-container *ngIf="loadingRecon">
-                    <span>Initiating</span>
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  style="background:#2A5CAA">
+                  <ng-container *ngIf="initiatingRecon || loadingRecon">
+                    <span *ngIf="initiatingRecon">Initiating</span>
                     <span class="flex items-end gap-0.5 h-3">
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
                     </span>
                   </ng-container>
-                  <span *ngIf="!loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
                 </button>
+                <div *ngIf="initiatingRecon" class="mt-1.5">
+                  <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#2A5CAA] transition-all duration-500 ease-out"
+                         [style.width.%]="initiationProgress?.percentage || 0"></div>
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-0.5 flex justify-between">
+                    <span>{{ initiationProgress?.message || 'Starting reconciliation…' }}</span>
+                    <span>{{ initiationProgress?.percentage || 0 }}%</span>
+                  </div>
+                </div>
               </div>
             </ng-container>
           </div>
@@ -388,22 +398,32 @@
             </div>
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-              <div class="flex justify-start">
+              <div class="flex flex-col justify-start">
                 <button
                   type="submit"
-                  [disabled]="loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-colors"
-                  [style.background]="checkedExists ? '#16A34A' : '#2A5CAA'">
-                  <ng-container *ngIf="loadingRecon">
-                    <span>Initiating</span>
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  style="background:#2A5CAA">
+                  <ng-container *ngIf="initiatingRecon || loadingRecon">
+                    <span *ngIf="initiatingRecon">Initiating</span>
                     <span class="flex items-end gap-0.5 h-3">
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
                     </span>
                   </ng-container>
-                  <span *ngIf="!loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Done' : 'Initiate Recon' }}</span>
                 </button>
+                <div *ngIf="initiatingRecon" class="mt-1.5">
+                  <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#2A5CAA] transition-all duration-500 ease-out"
+                         [style.width.%]="initiationProgress?.percentage || 0"></div>
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-0.5 flex justify-between">
+                    <span>{{ initiationProgress?.message || 'Starting reconciliation…' }}</span>
+                    <span>{{ initiationProgress?.percentage || 0 }}%</span>
+                  </div>
+                </div>
               </div>
             </ng-container>
           </div>
@@ -493,19 +513,29 @@
               <div>
                 <button
                   type="submit"
-                  [disabled]="loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-colors"
-                  [style.background]="checkedExists ? '#16A34A' : '#2A5CAA'">
-                  <ng-container *ngIf="loadingRecon">
-                    <span>Initiating</span>
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  style="background:#2A5CAA">
+                  <ng-container *ngIf="initiatingRecon || loadingRecon">
+                    <span *ngIf="initiatingRecon">Initiating</span>
                     <span class="flex items-end gap-0.5 h-3">
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
                     </span>
                   </ng-container>
-                  <span *ngIf="!loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
                 </button>
+                <div *ngIf="initiatingRecon" class="mt-1.5">
+                  <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#2A5CAA] transition-all duration-500 ease-out"
+                         [style.width.%]="initiationProgress?.percentage || 0"></div>
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-0.5 flex justify-between">
+                    <span>{{ initiationProgress?.message || 'Starting reconciliation…' }}</span>
+                    <span>{{ initiationProgress?.percentage || 0 }}%</span>
+                  </div>
+                </div>
               </div>
             </ng-container>
           </div>
@@ -605,22 +635,32 @@
             </div>
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-              <div class="flex justify-end">
+              <div class="flex flex-col justify-end">
                 <button
                   type="submit"
-                  [disabled]="loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-colors"
-                  [style.background]="checkedExists ? '#16A34A' : '#2A5CAA'">
-                  <ng-container *ngIf="loadingRecon">
-                    <span>Initiating</span>
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  style="background:#2A5CAA">
+                  <ng-container *ngIf="initiatingRecon || loadingRecon">
+                    <span *ngIf="initiatingRecon">Initiating</span>
                     <span class="flex items-end gap-0.5 h-3">
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
                       <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
                     </span>
                   </ng-container>
-                  <span *ngIf="!loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Complete' : 'Initiate Recon' }}</span>
                 </button>
+                <div *ngIf="initiatingRecon" class="mt-1.5">
+                  <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#2A5CAA] transition-all duration-500 ease-out"
+                         [style.width.%]="initiationProgress?.percentage || 0"></div>
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-0.5 flex justify-between">
+                    <span>{{ initiationProgress?.message || 'Starting reconciliation…' }}</span>
+                    <span>{{ initiationProgress?.percentage || 0 }}%</span>
+                  </div>
+                </div>
               </div>
             </ng-container>
           </div>
