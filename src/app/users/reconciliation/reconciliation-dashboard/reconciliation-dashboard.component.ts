@@ -1,9 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { catchError, finalize, firstValueFrom, interval, of, startWith, Subject, Subscription, switchMap, take, takeUntil } from 'rxjs';
+import { finalize, firstValueFrom, Subject, take, takeUntil } from 'rxjs';
+import { Client, IMessage } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
+import { environment } from 'src/environments/environment';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -113,7 +116,7 @@ interface DynamicCard extends Card {
   templateUrl: './reconciliation-dashboard.component.html',
   styleUrl: './reconciliation-dashboard.component.scss'
 })
-export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
+export class ReconciliationDashboardComponent extends BaseComponent implements OnInit, OnDestroy {
   protected readonly PermissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
@@ -129,7 +132,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   loadingRecon = false;
   initiatingRecon = false;
   initiationProgress: { stage: string; percentage: number; message: string; status: string; updatedAt?: string | null } | null = null;
-  private progressPollSub?: Subscription;
+  /** Ramps toward initiationProgress.percentage instead of jumping straight to it on each checkpoint. */
+  displayedProgressPercentage = 0;
+  private progressClient?: Client;
+  private progressAnimationTimer?: ReturnType<typeof setInterval>;
+  /**
+   * True while the currently-tracked run was started by clicking Initiate in THIS tab — in
+   * that case initReconDate()'s own POST response is the sole authority for closing out
+   * initiatingRecon/loadingRecon, so the WS-driven completion handler and checkReconInProgress()
+   * both back off instead of racing it (which previously caused a "Processing → dots → Done"
+   * flash instead of going straight to Done).
+   */
+  private trackingOwnedLocally = false;
   loadingModules = false;
   loadingCurrencies = false;
   currencies: CurrencyOption[] = [];
@@ -337,6 +351,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Single GL Recon View for Modules containing multiple GLs
   isGlReconView: boolean = false;
+
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    this.stopProgressTracking();
+  }
 
   ngOnInit(): void {
     const navigation = this.router.getCurrentNavigation();
@@ -759,7 +778,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    this.startProgressPolling(Number(moduleTypeId));
+    this.startProgressTracking(Number(moduleTypeId));
+    this.trackingOwnedLocally = true;
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -796,17 +816,22 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     this.reconService.initReconDate(body).subscribe({
-      next: (response: any) => {
-        this.initiatingRecon = false;
-        this.stopProgressPolling();
+      next: async (response: any) => {
+        this.stopProgressTracking();
 
         // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
           this.openFileMissingDialog(response);
           return;
         }
 
-        this.runPostReconLoad();
+        // Keep showing "Processing..." through the refresh instead of flipping to the
+        // dots-only loading state and back — go straight from Processing to Done.
+        await this.runPostReconLoad();
+        this.initiatingRecon = false;
+        this.trackingOwnedLocally = false;
         this.openResponseMessageDialog({
           statusCode: response?.statusCode,
           status: response?.status,
@@ -815,7 +840,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       },
       error: (err) => {
         this.initiatingRecon = false;
-        this.stopProgressPolling();
+        this.trackingOwnedLocally = false;
+        this.stopProgressTracking();
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
@@ -833,60 +859,92 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  private startProgressPolling(moduleTypeId: number): void {
-    this.initiationProgress = null;
-    this.stopProgressPolling();
-
-    // The backend tracker is a single-slot cache per module, so a COMPLETED/FAILED response
-    // can be leftover from the PREVIOUS run rather than this one. RUNNING is never ambiguous
-    // that way — it only exists while a run is genuinely in flight — so trust it immediately
-    // (this matters for checkReconInProgress()'s resumed tracking, where the very first poll
-    // IS real, current data and must not be thrown away). A terminal response is only trusted
-    // once we've seen a real RUNNING update for this polling session, or its updatedAt has
-    // moved past whatever the very first poll saw (the staleness baseline).
-    let baselineUpdatedAt: string | null | undefined;
-    let sawRunningUpdate = false;
-
-    this.progressPollSub = interval(1500)
-      .pipe(
-        startWith(0),
-        switchMap(() =>
-          this.reconService.getReconProgress(moduleTypeId).pipe(catchError(() => of(null)))
-        ),
-        takeUntil(this.subject)
-      )
-      .subscribe((progress) => {
-        if (!progress || progress.stage === 'Not started') {
-          return;
-        }
-        if (baselineUpdatedAt === undefined) {
-          baselineUpdatedAt = progress.updatedAt ?? null;
-        }
-        if (progress.status === 'RUNNING') {
-          sawRunningUpdate = true;
-          this.initiationProgress = progress;
-          return;
-        }
-        // COMPLETED / FAILED
-        const isFresh = sawRunningUpdate || progress.updatedAt !== baselineUpdatedAt;
-        if (!isFresh) {
-          return;
-        }
-        this.initiationProgress = progress;
-        this.stopProgressPolling();
-        // For a run resumed via checkReconInProgress() (not the local initReconDate() call),
-        // this is the only signal that it finished — flip the button state and refresh so the
-        // completed/failed result actually shows instead of leaving it stuck on "Initiating".
-        if (this.initiatingRecon) {
-          this.initiatingRecon = false;
-          this.runPostReconLoad();
-        }
-      });
+  /** Fills the initiate button itself as a progress bar while a run is in flight. */
+  initiateButtonBackground(): string {
+    if (!this.initiatingRecon) {
+      return '#2A5CAA';
+    }
+    return `linear-gradient(to right, #1e4a8f ${this.displayedProgressPercentage}%, #2A5CAA ${this.displayedProgressPercentage}%)`;
   }
 
-  private stopProgressPolling(): void {
-    this.progressPollSub?.unsubscribe();
-    this.progressPollSub = undefined;
+  private startProgressTracking(moduleTypeId: number): void {
+    this.initiationProgress = null;
+    this.displayedProgressPercentage = 0;
+    this.stopProgressTracking();
+    this.startProgressAnimation();
+
+    // One-off snapshot fetch for the "resumed tracking" case (checkReconInProgress()), where
+    // the run may already be partway through — WS only delivers events from the moment we
+    // subscribe onward, so without this the bar would sit blank until the next checkpoint.
+    this.reconService.getReconProgress(moduleTypeId)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (progress) => this.applyProgressUpdate(progress),
+        error: () => {}
+      });
+
+    this.progressClient = new Client({
+      webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws`),
+      reconnectDelay: 2000,
+      onConnect: () => {
+        this.progressClient?.subscribe(`/topic/recon-progress/${moduleTypeId}`, (msg: IMessage) => {
+          this.applyProgressUpdate(JSON.parse(msg.body));
+        });
+      }
+    });
+    this.progressClient.activate();
+  }
+
+  private applyProgressUpdate(progress: any): void {
+    if (!progress || progress.stage === 'Not started') {
+      return;
+    }
+    this.initiationProgress = progress;
+    if (progress.status === 'COMPLETED' || progress.status === 'FAILED') {
+      // Let the fill finish sweeping to 100% (or wherever it stalled, for FAILED) instead of
+      // freezing mid-ramp when tracking stops.
+      this.displayedProgressPercentage = progress.status === 'COMPLETED' ? 100 : progress.percentage;
+      this.stopProgressTracking();
+      // For a run resumed via checkReconInProgress() (not the local initReconDate() call),
+      // this is the only signal that it finished — flip the button state and refresh so the
+      // completed/failed result actually shows instead of leaving it stuck on "Initiating".
+      // A locally-owned run (trackingOwnedLocally) is closed out solely by initReconDate()'s
+      // own POST response, so back off here to avoid racing it.
+      if (this.initiatingRecon && !this.trackingOwnedLocally) {
+        this.initiatingRecon = false;
+        this.runPostReconLoad();
+      }
+    }
+  }
+
+  // Ramps displayedProgressPercentage toward whatever the latest real percentage is, instead
+  // of snapping straight to it on every checkpoint — bigger steps while far from the target,
+  // settling in as it gets close, so the fill always looks like it's "building up".
+  private startProgressAnimation(): void {
+    this.stopProgressAnimation();
+    this.progressAnimationTimer = setInterval(() => {
+      const target = this.initiationProgress?.percentage || 0;
+      if (this.displayedProgressPercentage < target) {
+        const gap = target - this.displayedProgressPercentage;
+        const step = Math.max(1, Math.round(gap * 0.15));
+        this.displayedProgressPercentage = Math.min(target, this.displayedProgressPercentage + step);
+      }
+    }, 40);
+  }
+
+  private stopProgressAnimation(): void {
+    if (this.progressAnimationTimer) {
+      clearInterval(this.progressAnimationTimer);
+      this.progressAnimationTimer = undefined;
+    }
+  }
+
+  private stopProgressTracking(): void {
+    if (this.progressClient?.active) {
+      this.progressClient.deactivate();
+    }
+    this.progressClient = undefined;
+    this.stopProgressAnimation();
   }
 
   private openResponseMessageDialog(responseBody: {statusCode?: number; status?: string; message: string; }): void {
@@ -1042,15 +1100,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       if (response?.status === 'IN_PROGRESS') {
         this.initiatingRecon = true;
-        this.startProgressPolling(this.selectedModuleTypeId);
-      } else {
-        this.stopProgressPolling();
+        this.trackingOwnedLocally = false;
+        this.startProgressTracking(this.selectedModuleTypeId);
+      } else if (!this.trackingOwnedLocally) {
+        this.stopProgressTracking();
         this.initiatingRecon = false;
       }
     } catch {
-      // No status recorded / request failed — treat as not in progress.
-      this.stopProgressPolling();
-      this.initiatingRecon = false;
+      // No status recorded / request failed — treat as not in progress. A locally-owned run
+      // (mid-wrap-up after initReconDate()'s own POST resolved) is left alone either way.
+      if (!this.trackingOwnedLocally) {
+        this.stopProgressTracking();
+        this.initiatingRecon = false;
+      }
     }
   }
 
