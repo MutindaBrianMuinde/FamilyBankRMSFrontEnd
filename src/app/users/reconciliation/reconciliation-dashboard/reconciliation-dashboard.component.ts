@@ -9,12 +9,13 @@ import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SummaryPreviewDialogComponent } from '../summary-preview-dialog/summary-preview-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -1612,8 +1613,46 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (card.statusKey) {
       this.generateExcelReport(card);
     } else {
-      this.generateSummaryExcelReport(card);
+      this.openSummaryPreview(card);
     }
+  }
+
+  openSummaryPreview(card: Card): void {
+    this.isLoading = true;
+    let params = new HttpParams()
+      .set("reconDate", this.selectedProcessingDate)
+      .set("moduleTypeId", this.selectedModuleTypeId)
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenanceId(params);
+    params = this.appendBranchCodeParam(params);
+
+    this.reconService.getSummaryPreviewValues(params).subscribe({
+      next: (rows) => {
+        this.isLoading = false;
+        const previewDialogRef = this.dialog.open(SummaryPreviewDialogComponent, {
+          width: '900px',
+          maxWidth: '95vw',
+          data: {
+            rows: rows || [],
+            moduleName: this.getSelectedModuleName(),
+            reconDate: this.selectedProcessingDate,
+          }
+        });
+
+        previewDialogRef.afterClosed().pipe(take(1)).subscribe((result) => {
+          if (result === 'download') {
+            this.generateSummaryExcelReport(card);
+          }
+        });
+      },
+      error: (err) => {
+        this.isLoading = false;
+        // Preview isn't available for every config (e.g. the legacy matrix layout) —
+        // fall back to the direct generate/download flow instead of blocking the user.
+        console.warn('Summary preview unavailable, falling back to direct download:', err);
+        this.generateSummaryExcelReport(card);
+      }
+    });
   }
 
   generateExcelReport(card: Card): void {
@@ -1676,6 +1715,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   generateSummaryExcelReport(card: Card): void {
+    // Module-level download with more than one active GL: let the user choose between the
+    // combined "accumulated" layout (every GL as a column in one sheet) and "per GL" (one
+    // sheet per GL, each formatted like the single-GL export). GL-scoped downloads (GL Recon
+    // View, or a module with just one GL) are unaffected — always accumulated, single choice.
+    if (this.multiGLMode()) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '700px',
+        disableClose: true,
+        data: {
+          title: `Generate Summary Transaction Records Excel`,
+          message: `This module has multiple GLs — choose how to lay out the report.`,
+          confirmText: 'Accumulated',
+          secondaryConfirmText: 'Per GL',
+          cancelText: 'Cancel',
+        }
+      });
+
+      dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+        this.downloadSummaryExcel(dialogRef, 'accumulated');
+      });
+      dialogRef.componentInstance.secondaryConfirmed.pipe(take(1)).subscribe(() => {
+        this.downloadSummaryExcel(dialogRef, 'per_gl');
+      });
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
@@ -1688,48 +1753,54 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
-      this.isLoading = true;
-      let params = new HttpParams()
-        .set("reconDate", this.selectedProcessingDate)
-        .set("moduleTypeId", this.selectedModuleTypeId)
-      params = this.appendSessionParam(params);
-      params = this.appendglMaintenanceId(params);
-      params = this.appendBranchCodeParam(params);
+      this.downloadSummaryExcel(dialogRef, 'accumulated');
+    });
+  }
 
-      console.log("Parameters for Excel report generation:", params);
-      this.reconService.generateSummaryExcelReport(params).subscribe({
-        next: (res) => {
-          const a = document.createElement("a");
-          document.body.appendChild(a);
-          const blob: any = new Blob([res.data], {
-            type: "octet/stream",
-          });
-          const url = window.URL.createObjectURL(blob);
-          a.href = url;
+  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent>, layout: 'accumulated' | 'per_gl'): void {
+    this.isLoading = true;
+    let params = new HttpParams()
+      .set("reconDate", this.selectedProcessingDate)
+      .set("moduleTypeId", this.selectedModuleTypeId)
+      .set("layout", layout)
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenanceId(params);
+    params = this.appendBranchCodeParam(params);
 
-          //Include GL Name if in GL Recon View
-            const branchPrefix = this.selectedBranchCode
-              ? `branch_${this.selectedBranchCode}_`
-              : "";
+    console.log("Parameters for Excel report generation:", params);
+    this.reconService.generateSummaryExcelReport(params).subscribe({
+      next: (res) => {
+        const a = document.createElement("a");
+        document.body.appendChild(a);
+        const blob: any = new Blob([res.data], {
+          type: "octet/stream",
+        });
+        const url = window.URL.createObjectURL(blob);
+        a.href = url;
 
-            if (this.isGlReconView) {
-              a.download = `${branchPrefix}${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            } else {
-              a.download = `${branchPrefix}${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            }
-          a.click();
-          window.URL.revokeObjectURL(url);
-          this.isLoading = false;
-          dialogRef.close(true);
-          this.snackbar.showNotification("Report generated successfully", "snackbar-success");
-        },
-        error: (err) => {
-          console.error('Delete failed:', err);
-          this.isLoading = false;
-          dialogRef.close(true);
-          this.snackbar.alertError("Excel File could not be generated");
+        //Include GL Name if in GL Recon View
+        const branchPrefix = this.selectedBranchCode
+          ? `branch_${this.selectedBranchCode}_`
+          : "";
+        const layoutSuffix = layout === 'per_gl' ? '_PerGL' : '';
+
+        if (this.isGlReconView) {
+          a.download = `${branchPrefix}${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+        } else {
+          a.download = `${branchPrefix}${this.getSelectedModuleName()}_Summary_Report${layoutSuffix}_${this.selectedProcessingDate}.xlsx`;
         }
-      });
+        a.click();
+        window.URL.revokeObjectURL(url);
+        this.isLoading = false;
+        dialogRef.close(true);
+        this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+      },
+      error: (err) => {
+        console.error('Summary report generation failed:', err);
+        this.isLoading = false;
+        dialogRef.close(true);
+        this.snackbar.alertError("Excel File could not be generated");
+      }
     });
   }
 

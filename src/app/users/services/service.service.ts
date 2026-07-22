@@ -272,6 +272,11 @@ export class ServiceService {
     );
   }
 
+  public getSummaryPreviewValues(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/summary/preview-values`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public globalSearch(params): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/search`;
     return this._http.get<any[]>(API_URL, { params });
