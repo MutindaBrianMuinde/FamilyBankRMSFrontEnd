@@ -34,6 +34,7 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   columns = [
     { label: "#", field: "index" },
     { label: "Currency Name", field: "currencyName" },
+    { label: "Currency Code", field: "currencyCode" },
     {
       label: "Status",
       field: "status",

@@ -17,7 +17,8 @@ interface LookupItem {
   name: string;
   moduleName?: string; // Add this to handle service mismatch
   code?: string;
-  glNumberMatchWithStatementAccount?: boolean;
+  isCoreCombinedFiles?: boolean;
+  isThirdPartyCombinedFiles?: boolean;
   reconType?: string;
 }
 
@@ -296,15 +297,16 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     }
   }
 
-  private toggleStatementField(moduleTypeId: number) {
-    const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
-    if (moduleType?.glNumberMatchWithStatementAccount) {
-      this.step1Form.get('statementAccountNumber')?.enable();
-    } else {
-      this.step1Form.get('statementAccountNumber')?.disable();
-    }
-    console.log('Selected module:', moduleType);
+private toggleStatementField(moduleTypeId: number) {
+  const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
+
+  if (this.shouldEnableStatementField(moduleType)) {
+    this.step1Form.get('statementAccountNumber')?.enable();
+  } else {
+    this.step1Form.get('statementAccountNumber')?.disable();
   }
+  console.log('Selected module:', moduleType);
+}
 
   private setupAutocomplete(): void {
     this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
@@ -569,24 +571,36 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   //   });
   // }
 
-  onModuleTypeSelected(event: any): void {
-    const moduleType = event.option.value as LookupItem & { glNumberMatchWithStatementAccount?: boolean };
-    this.selectedModuleType = moduleType
+ onModuleTypeSelected(event: any): void {
+  const moduleType = event.option.value as LookupItem & {
+    isThirdPartyCombinedFiles?: boolean;
+    isCoreCombinedFiles?: boolean;
+  };
+  this.selectedModuleType = moduleType;
 
-    if (moduleType.reconType === 'BRANCH') this.loadBranches()
-    // Patch the selected module type
-    this.step1Form.patchValue({
-      moduleTypeId: moduleType.id,
-      moduleTypeSearch: this.displayModuleType(moduleType)
-    });
+  if (moduleType.reconType === 'BRANCH') this.loadBranches();
 
-    // Enable or disable Statement Account Number based on module type
-    if (moduleType.glNumberMatchWithStatementAccount) {
-      this.step1Form.get('statementAccountNumber')?.enable();
-    } else {
-      this.step1Form.get('statementAccountNumber')?.disable();
-    }
+  // Patch the selected module type
+  this.step1Form.patchValue({
+    moduleTypeId: moduleType.id,
+    moduleTypeSearch: this.displayModuleType(moduleType)
+  });
+
+  // Enable or disable Statement Account Number based on module type
+  if (this.shouldEnableStatementField(moduleType)) {
+    this.step1Form.get('statementAccountNumber')?.enable();
+  } else {
+    this.step1Form.get('statementAccountNumber')?.disable();
   }
+}
+
+
+private shouldEnableStatementField(
+  moduleType?: { isThirdPartyCombinedFiles?: boolean; isCoreCombinedFiles?: boolean }
+): boolean {
+  return !!(moduleType?.isThirdPartyCombinedFiles || moduleType?.isCoreCombinedFiles);
+}
+
 
   // Session storage
   private saveDraftToSession(): void {

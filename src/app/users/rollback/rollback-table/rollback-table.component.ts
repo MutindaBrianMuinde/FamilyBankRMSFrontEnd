@@ -48,6 +48,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
+  @Input() serverSideSearch = false;
   @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
   @Input() maxVisibleActions: number = 2;
@@ -82,6 +83,8 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnInit(): void {
+      console.log('totalPages:', this.totalPages);
+
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
     
@@ -106,7 +109,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
-    this.applyFilter();
+    this.syncDisplayData();
   }
 
   ngOnDestroy(): void {
@@ -130,7 +133,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     }
 
     if (changes['data']) {
-      this.applyFilter();
+      this.syncDisplayData();
     }
 
     if (changes['pageSize']) {
@@ -149,7 +152,18 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
       this.pageSize = 10;
     }
 
-    this.updatePagedData();
+    this.syncDisplayData();
+  }
+
+  syncDisplayData(): void {
+    this.filteredData = [...(this.data || [])];
+    if (this.isServerPaginated) {
+      // Server already returned the right page — show as-is
+      this.pagedData = [...this.filteredData];
+    } else {
+      // Client-side: slice the full dataset
+      this.updatePagedData();
+    }
   }
 
   displayModuleType(option: any): string {
@@ -238,7 +252,9 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   onSearch(): void {
     this.pageIndex = 0;
     this.search.emit(this.searchText);
-    this.applyFilter();
+    if (!this.serverSideSearch) {
+      this.applyFilter();
+    }
   }
 
   applyFilter(): void {
@@ -258,41 +274,83 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     this.updatePagedData();
   }
 
+  pageChangeEvent(): void {
+    console.log("pagenumber", this.pageIndex)
+    console.log("pagesize", this.pageSize)
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
+  }
+
   updatePagedData(): void {
+    // if (this.totalDataCount > this.filteredData.length) {
+    //   this.pagedData = [...this.filteredData];
+    //   return;
+    // }
+
     const start = this.pageIndex * this.pageSize;
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }
 
+  get isServerPaginated(): boolean {
+    return this.totalDataCount > 0;
+  }
+
   get totalPages(): number[] {
-    return Array.from(
-      { length: Math.ceil(this.filteredData.length / this.pageSize) },
-      (_, i) => i
-    );
+    const count = (this.serverSideSearch || this.isServerPaginated)
+      ? Math.ceil(this.totalDataCount / this.pageSize)
+      : Math.ceil(this.filteredData.length / this.pageSize);
+    return Array.from({ length: count }, (_, i) => i);
   }
 
   get pageStart(): number {
-    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+    return this.data.length ? this.pageIndex * this.pageSize + 1 : 0;
   }
 
   get pageEnd(): number {
-    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+    return (this.serverSideSearch || this.isServerPaginated)
+      ? Math.min((this.pageIndex + 1) * this.pageSize, this.totalDataCount)
+      : Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
+
+  get totalElements(): number {
+    return (this.serverSideSearch || this.isServerPaginated) ? this.totalDataCount : this.filteredData.length;
   }
 
   goToPage(index: number): void {
     this.pageIndex = index;
-    this.updatePagedData();
+    if (this.serverSideSearch || this.isServerPaginated) {
+      this.pageChangeEvent();
+    } else {
+      this.updatePagedData();
+    }
   }
 
   prevPage(): void {
     if (this.pageIndex > 0) {
       this.pageIndex--;
-      this.updatePagedData();
+      if (this.serverSideSearch || this.isServerPaginated) {
+        this.pageChangeEvent();
+      } else {
+        this.updatePagedData();
+      }
     }
   }
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
+      if (this.serverSideSearch || this.isServerPaginated) {
+        this.pageChangeEvent();
+      } else {
+        this.updatePagedData();
+      }
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.pageIndex = 0;
+    if (this.serverSideSearch || this.isServerPaginated) {
+      this.pageChangeEvent();
+    } else {
       this.updatePagedData();
     }
   }

@@ -14,17 +14,52 @@
     </button>
   </div>
   <mat-dialog-content class="overflow-visible">
-    <div class="px-6 py-1">
-      <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="space-y-2">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">
-            Currency Code (Currency code should include 3 characters (e.g. KES, USD))*
-          </label>
-          <input type="text" id="currencyName" name="currencyName" required maxlength="3" minlength="3"
-            [(ngModel)]="currencyName" [disabled]="isReadonly" placeholder="Enter Currency Code"
-            (input)="currencyName = currencyName.toUpperCase()"
-            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600" />
-        </div>
+    <div class="px-4 py-2">
+      <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <div>
+  <label class="block text-xs font-medium text-gray-600 mb-1">
+    Currency Name*
+  </label>
+  <input type="text" id="currencyName" name="currencyName" required maxlength="3" minlength="3"
+    [(ngModel)]="currencyName" #currencyNameModel="ngModel"
+    [disabled]="isReadonly" placeholder="Enter Currency Name"
+    (input)="currencyName = currencyName.toUpperCase()"
+    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600" />
+
+  <p *ngIf="currencyNameModel.invalid && (currencyNameModel.dirty || currencyNameModel.touched)"
+     class="text-xs text-red-500 mt-1">
+    <span *ngIf="currencyNameModel.errors?.['minlength'] || currencyNameModel.errors?.['maxlength']">
+      Currency Name must be exactly 3 characters (KSH)
+    </span>
+    <span *ngIf="currencyNameModel.errors?.['required']">
+      Currency Name is required
+    </span>
+  </p>
+</div>
+
+<div>
+  <label class="block text-xs font-medium text-gray-600 mb-1">
+    Currency Code*
+  </label>
+  <input type="text" id="currencyCode" name="currencyCode" required maxlength="3" minlength="3"
+    [(ngModel)]="currencyCode" #currencyCodeModel="ngModel"
+    [disabled]="isReadonly" placeholder="Enter Currency Code"
+    (input)="currencyCode = currencyCode.toUpperCase()"
+    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600" />
+
+  <p *ngIf="currencyCodeModel.invalid && (currencyCodeModel.dirty || currencyCodeModel.touched)"
+     class="text-xs text-red-500 mt-1">
+    <span *ngIf="currencyCodeModel.errors?.['minlength'] || currencyCodeModel.errors?.['maxlength']">
+      Currency Code must be exactly 3 digits (404) 
+    </span>
+    <span *ngIf="currencyCodeModel.errors?.['required']">
+      Currency Code is required
+    </span>
+  </p>
+</div>
+    </div>
         <div class="flex justify-end gap-4 pt-2">
           <button type="button" (click)="onClose()"
             class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">

@@ -156,6 +156,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
   buildView(data: any): void {
     this.leftColumnFields = [
       { label: 'Currency Name', value: data.currencyName },
+      { label: 'Currency code', value: data.currencyCode },
       { label: 'Status', value: data.status ? 'Active' : 'Inactive' },
     ];
 

@@ -19,7 +19,8 @@
       [isLoading]="isLoading"
       [pageSize]="pageSize"
       [totalDataCount]="selectedTotalCount"
-      (paginationChange)="onRollbackPaginationChange($event)">
+      (paginationChange)="onRollbackPaginationChange($event)"
+      [serverSideSearch]="true">
       <div page-widgets class="kpi-grid mb-4">
         <app-card
           *ngFor="let card of statusCards"
