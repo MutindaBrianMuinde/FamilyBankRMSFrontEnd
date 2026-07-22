@@ -14,6 +14,7 @@ export class AddCurrencyComponent implements OnInit {
   isReadonly = false;
   currencyId: number | null = null;
   currencyName: string = '';
+  currencyCode: string = '';
   status: boolean = true;
   loading: boolean = false;
   constructor(
@@ -33,6 +34,7 @@ export class AddCurrencyComponent implements OnInit {
         const row = this.data.row;
         this.currencyId = row.id;
         this.currencyName = row.currencyName;
+        this.currencyCode= row.currencyCode;
         this.status = row.status;
       }
     }
@@ -64,6 +66,7 @@ export class AddCurrencyComponent implements OnInit {
     }
     const payload = {
       currencyName: this.currencyName,
+      currencyCode: this.currencyCode,
       status: this.status
     };
 
