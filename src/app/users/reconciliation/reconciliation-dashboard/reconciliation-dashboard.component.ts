@@ -648,7 +648,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const canContinue = await this.getCheckedExists();
     if (!canContinue) {
       this.loadingRecon = false;
-      return;
+      // return;
     }
     await this.getTransactionAnalytics();
 
@@ -2238,6 +2238,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Variance Details
   async computeVariance() {
+    console.log("Selected Processing Date", this.selectedProcessingDate, " Selected Module Type ", this.selectedModuleTypeId)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
