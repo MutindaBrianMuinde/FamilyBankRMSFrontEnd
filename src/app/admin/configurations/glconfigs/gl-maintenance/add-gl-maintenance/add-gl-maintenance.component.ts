@@ -17,7 +17,8 @@ interface LookupItem {
   name: string;
   moduleName?: string; // Add this to handle service mismatch
   code?: string;
-  glNumberMatchWithStatementAccount?: boolean;
+  isCoreCombinedFiles?: boolean;
+  isThirdPartyCombinedFiles?: boolean;
   reconType?: string;
 }
 
@@ -298,7 +299,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   private toggleStatementField(moduleTypeId: number) {
     const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
-    if (moduleType?.glNumberMatchWithStatementAccount) {
+    if (moduleType?.isThirdPartyCombinedFiles) {
       this.step1Form.get('statementAccountNumber')?.enable();
     } else {
       this.step1Form.get('statementAccountNumber')?.disable();
@@ -570,7 +571,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // }
 
   onModuleTypeSelected(event: any): void {
-    const moduleType = event.option.value as LookupItem & { glNumberMatchWithStatementAccount?: boolean };
+    const moduleType = event.option.value as LookupItem & { isThirdPartyCombinedFiles?: boolean };
     this.selectedModuleType = moduleType
 
     if (moduleType.reconType === 'BRANCH') this.loadBranches()
@@ -581,7 +582,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
 
     // Enable or disable Statement Account Number based on module type
-    if (moduleType.glNumberMatchWithStatementAccount) {
+    if (moduleType.isThirdPartyCombinedFiles) {
       this.step1Form.get('statementAccountNumber')?.enable();
     } else {
       this.step1Form.get('statementAccountNumber')?.disable();
