@@ -22,6 +22,7 @@ export interface FileConfiguration {
   fileName: string;
   fileExtension: string;
   fileDateFormat: string;
+  multipleBalances: boolean;
   status: boolean;
 }
 
@@ -44,7 +45,12 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       field: "fileType",
       width: "10ch"
     },
-    // { label: "Date Format", field: "fileDateFormat" },
+    { label: "Multiple Balances", field: "multipleBalances", type: "badge",
+      formatter: (row: FileConfiguration) => ({
+        text: row.multipleBalances ? "Yes" : "No",
+        badgeClass: row.multipleBalances ? "badge-info" : "badge-secondary",
+      })
+    },
     {
       label: "Status",
       field: "status",
