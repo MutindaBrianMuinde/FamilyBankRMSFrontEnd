@@ -1661,7 +1661,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.allStatusTabs = [
           ...(hasVariance && !isBranchModule ? ['Variance'] : []), // Hide Variance tab for branch modules
           ...tabs,
-          ...(hasPostVariance ? ['Post Variance'] : []), // Show Post Variance tab for branch modules
+          ...(hasPostVariance  ? ['Post Variance'] : []), // Show Post Variance tab for branch modules
         ];
 
       } else {
@@ -1684,7 +1684,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.allStatusTabs = [
             ...(hasVariance ? ['Variance'] : []),
             ...this.multiGLModuleTabs,
-            ...(hasPostVariance ? ['Post Variance'] : []),
+            // ...(hasPostVariance ? ['Post Variance'] : []),
           ];
         }
       }
