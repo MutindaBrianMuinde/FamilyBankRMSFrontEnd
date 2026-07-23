@@ -1198,6 +1198,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     errors: [],
   };
 
+  // Verification amount mode for UI toggle (derived from which columns are set)
+  verificationAmountMode: 'split' | 'signed' = 'split';
+
   showBalanceRegexModal = false;
   balanceRegexInput = "";
   balanceRegexFlags = "";
@@ -2644,6 +2647,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         status: "FAILED",
         errors: [],
       };
+    }
+  }
+
+  /**
+   * Handle verification amount mode toggle.
+   * Clears the fields of the non-selected mode.
+   */
+  onVerificationAmountModeChange(mode: 'split' | 'signed'): void {
+    if (!this.balanceConfig.closingBalanceRule) return;
+    if (mode === 'split') {
+      // Clear signed fields
+      this.balanceConfig.closingBalanceRule.verificationAmountColIndex = null;
+      this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex = null;
+    } else {
+      // Clear split fields
+      this.balanceConfig.closingBalanceRule.verificationDebitColIndex = null;
+      this.balanceConfig.closingBalanceRule.verificationCreditColIndex = null;
     }
   }
 
@@ -4309,6 +4329,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
+
+        // Derive verificationAmountMode from loaded data
+        if (this.balanceConfig.closingBalanceRule?.verificationAmountColIndex != null) {
+          this.verificationAmountMode = 'signed';
+        } else {
+          this.verificationAmountMode = 'split';
+        }
         } else {
           this.initializeColumnMappings();
         }

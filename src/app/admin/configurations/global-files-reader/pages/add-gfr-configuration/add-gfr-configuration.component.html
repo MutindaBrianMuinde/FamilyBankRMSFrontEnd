@@ -7143,40 +7143,66 @@
                               Balance Verification Configuration
                             </h4>
                             <p class="text-xs text-amber-700 mt-0.5">
-                              Walks backward from the last row to find the last
-                              consistent balance point, then recomputes forward
-                              using transaction amounts.
+                              Resolves out-of-order transactions at the end of
+                              file by chain-matching balances to find the true
+                              closing balance.
                             </p>
                           </div>
                         </div>
 
-                        <div>
-                          <label
-                            class="block text-xs font-medium text-gray-600 mb-1"
-                            >Verification Window (rows from end)</label
-                          >
-                          <input
-                            type="number"
-                            min="2"
-                            max="100"
-                            [(ngModel)]="
-                              balanceConfig.closingBalanceRule
-                                .verificationWindowSize
-                            "
-                            class="w-32 h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
-                            placeholder="10"
-                          />
-                          <p class="text-xs text-gray-500 mt-1">
-                            How many rows from the end to verify (default 10).
-                            Keeps processing fast.
-                          </p>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-2 gap-4">
                           <div>
                             <label
                               class="block text-xs font-medium text-gray-600 mb-1"
-                              >Debit Amount Column</label
+                              >Window Size (rows from end)</label
+                            >
+                            <input
+                              type="number"
+                              min="2"
+                              max="100"
+                              [(ngModel)]="
+                                balanceConfig.closingBalanceRule
+                                  .verificationWindowSize
+                              "
+                              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                              placeholder="10"
+                            />
+                            <p class="text-xs text-gray-500 mt-1">
+                              How many tail rows to resolve (default 10)
+                            </p>
+                          </div>
+
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Amount Structure</label
+                            >
+                            <mat-select
+                              [(ngModel)]="verificationAmountMode"
+                              (ngModelChange)="
+                                onVerificationAmountModeChange($event)
+                              "
+                              class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                            >
+                              <mat-option value="split"
+                                >Split Debit & Credit Columns</mat-option
+                              >
+                              <mat-option value="signed"
+                                >Single Amount + Type Column</mat-option
+                              >
+                            </mat-select>
+                          </div>
+                        </div>
+
+                        <!-- Split Debit/Credit mode -->
+                        <div
+                          *ngIf="verificationAmountMode === 'split'"
+                          class="grid grid-cols-2 gap-3"
+                        >
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Debit Column Index</label
                             >
                             <input
                               type="number"
@@ -7186,13 +7212,13 @@
                                   .verificationDebitColIndex
                               "
                               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
-                              placeholder="Column index"
+                              placeholder="e.g. 13"
                             />
                           </div>
                           <div>
                             <label
                               class="block text-xs font-medium text-gray-600 mb-1"
-                              >Credit Amount Column</label
+                              >Credit Column Index</label
                             >
                             <input
                               type="number"
@@ -7202,21 +7228,20 @@
                                   .verificationCreditColIndex
                               "
                               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
-                              placeholder="Column index"
+                              placeholder="e.g. 12"
                             />
                           </div>
                         </div>
 
-                        <p class="text-xs text-gray-500">
-                          <strong>Or</strong> use a single signed amount column
-                          with a transaction type indicator:
-                        </p>
-
-                        <div class="grid grid-cols-2 gap-3">
+                        <!-- Single Amount + Type mode -->
+                        <div
+                          *ngIf="verificationAmountMode === 'signed'"
+                          class="grid grid-cols-2 gap-3"
+                        >
                           <div>
                             <label
                               class="block text-xs font-medium text-gray-600 mb-1"
-                              >Transaction Amount Column</label
+                              >Amount Column Index</label
                             >
                             <input
                               type="number"
@@ -7226,13 +7251,13 @@
                                   .verificationAmountColIndex
                               "
                               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
-                              placeholder="Column index"
+                              placeholder="e.g. 4"
                             />
                           </div>
                           <div>
                             <label
                               class="block text-xs font-medium text-gray-600 mb-1"
-                              >Tran Type Column (D/C)</label
+                              >Type Column (D/C)</label
                             >
                             <input
                               type="number"
@@ -7242,23 +7267,9 @@
                                   .verificationTranTypeColIndex
                               "
                               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
-                              placeholder="Column index"
+                              placeholder="e.g. 5"
                             />
                           </div>
-                        </div>
-
-                        <div
-                          class="bg-amber-100 border border-amber-300 rounded p-3"
-                        >
-                          <p class="text-xs text-amber-800">
-                            <strong>How it works:</strong> Configure
-                            <strong>either</strong> split debit/credit columns
-                            <strong>or</strong> a single amount + type column.
-                            The system walks backward from the last row
-                            verifying that each balance = previous ±
-                            transaction. When it finds a break, it recomputes
-                            forward from the last verified point.
-                          </p>
                         </div>
                       </div>
                     </div>
