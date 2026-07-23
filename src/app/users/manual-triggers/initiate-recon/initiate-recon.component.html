@@ -185,10 +185,10 @@
           <div *ngIf="model.action === 'MATCH' && isManyToManyManualEnabled()"
             class="sticky top-17 z-20 mb-2 flex justify-end">
             <span
-              class="rounded-full border bg-white px-4 py-2 text-sm font-semibold shadow-lg"
+              class="rounded-full border bg-white px-4 py-4 text-sm font-bold shadow-lg"
               [ngClass]="manualManyToManyWithinTolerance === null
-                ? 'text-[#2A5CAA] border-blue-200'
-                : (manualManyToManyWithinTolerance ? 'text-green-600 border-green-200' : 'text-red-600 border-red-200')">
+                ? '!text-[#2A5CAA] border-blue-200'
+                : (manualManyToManyWithinTolerance ? '!text-green-600 border-green-200' : '!text-red-600 border-red-200')">
               C - D: {{ manualManyToManyNetAmount | number:'1.2-2' }}
             </span>
           </div>
@@ -255,7 +255,7 @@
             Cancel
           </button>
 
-          <button type="button" (click)="manualMatch()"
+          <button type="button" (click)="manualMatch()" [disabled]="isManualMatchSubmitDisabled()"
             class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
             Submit
           </button>

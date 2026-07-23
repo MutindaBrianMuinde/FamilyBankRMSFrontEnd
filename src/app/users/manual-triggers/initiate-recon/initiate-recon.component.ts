@@ -298,6 +298,7 @@ export class InitiateReconComponent {
     const isManualManyToMany = this.isManyToManyManualEnabled();
     if (isManualManyToMany && this.isVarianceCheckEnabledForSelectedModule()) {
       const tolerance = this.getSelectedGlTolerance();
+      console.log("tolerance", tolerance);
       if (tolerance != null && Math.abs(this.manualManyToManyNetAmount) > Math.abs(tolerance)) {
         this.notificationService.alertError(
           `Cannot proceed. C - D (${this.manualManyToManyNetAmount.toFixed(2)}) exceeds allowed variance (${Math.abs(tolerance).toFixed(2)}).`
@@ -1257,9 +1258,8 @@ export class InitiateReconComponent {
 
     if (!this.isWithinTolerance(this.pendingSingleSelection, target)) {
       const tolerance = this.getApplicableTolerance(this.pendingSingleSelection, target);
-      const toleranceText = tolerance == null ? "configured tolerance" : tolerance;
       this.notificationService.alertError(
-        `Selected transaction is outside allowed tolerance (${toleranceText}).`
+        `Selected transaction is outside allowed tolerance (${tolerance}).`
       );
       target.selected = false;
       this.transactionsTable?.syncSelectionState();
@@ -1486,6 +1486,13 @@ export class InitiateReconComponent {
     return Boolean(selectedModule?.varianceCheck);
   }
 
+  isManualMatchSubmitDisabled(): boolean {
+    if (!this.isManyToManyManualEnabled()) {
+      return false;
+    }
+    return this.manualManyToManyWithinTolerance === false;
+  }
+
   private updateManualManyToManyNetAmount(selectedRows: any[]): void {
     this.manualManyToManyNetAmount = selectedRows.reduce((runningTotal, row) => {
       const amount = this.getNumericValue(row?.tranAmount) ?? 0;
@@ -1514,7 +1521,7 @@ export class InitiateReconComponent {
       return null;
     }
     const selectedTab = this.glTabs.find(tab => tab.id === this.selectedGlTabId);
-    return this.getNumericValue(selectedTab?.tolerance);
+    return this.getNumericValue(selectedTab?.tolerance) ?? 0;
   }
 
   private getNumericValue(value: any): number | null {
@@ -1530,7 +1537,7 @@ export class InitiateReconComponent {
     return Number.isFinite(parsed) ? parsed : null;
   }
 
-  private getApplicableTolerance(first: any, second: any): number | null {
+  private getApplicableTolerance(first: any, second: any): number {
     const candidates = [
       first?.glTolerance,
       second?.glTolerance,
@@ -1545,14 +1552,11 @@ export class InitiateReconComponent {
       }
     }
 
-    return null;
+    return 0;
   }
 
   private isWithinTolerance(first: any, second: any): boolean {
     const tolerance = this.getApplicableTolerance(first, second);
-    if (tolerance == null) {
-      return true;
-    }
 
     const firstAmount = this.getNumericValue(first?.tranAmount);
     const secondAmount = this.getNumericValue(second?.tranAmount);
