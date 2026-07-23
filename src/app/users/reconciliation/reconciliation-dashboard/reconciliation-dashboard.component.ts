@@ -135,26 +135,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   loadingRecon = false;
   initiatingRecon = false;
   initiationProgress: { stage: string; percentage: number; message: string; status: string; updatedAt?: string | null } | null = null;
-  /** Ramps toward initiationProgress.percentage instead of jumping straight to it on each checkpoint. */
   displayedProgressPercentage = 0;
   private progressClient?: Client;
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
-  /**
-   * True while the currently-tracked run was started by clicking Initiate in THIS tab — in
-   * that case initReconDate()'s own POST response is the sole authority for closing out
-   * initiatingRecon/loadingRecon, so the WS-driven completion handler and checkReconInProgress()
-   * both back off instead of racing it (which previously caused a "Processing → dots → Done"
-   * flash instead of going straight to Done).
-   */
   private trackingOwnedLocally = false;
-  /**
-   * True right after a NEW run is initiated, until the first non-terminal progress snapshot for
-   * it arrives. Guards against a race where the one-off GET (or even the WS subscribe) in
-   * startProgressTracking() lands on the backend just before the /init POST's own start() call
-   * resets ReconProgressTracker's cached entry for this moduleTypeId — without this, that read
-   * returns the PREVIOUS run's leftover COMPLETED/100% snapshot and the button flashes "done"
-   * before the new run has even begun.
-   */
   private awaitingFreshProgress = false;
   loadingModules = false;
   loadingCurrencies = false;
