@@ -30,6 +30,7 @@ interface FileSource {
     hasDateFormat: boolean;
   };
   databaseType?: string;
+  dateOffsetDays?: number;
   databaseName?: string;
   collectionName?: string;
   authDatabase?: string;
@@ -78,6 +79,10 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       label: "GL Name",
       field: "glName",
       width: "20ch"
+    },
+    {
+      label: "Date Intervals",
+      field: "dateOffsetDays",
     },
     {
       label: "Status",

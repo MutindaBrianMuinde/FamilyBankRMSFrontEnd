@@ -1121,6 +1121,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Balance Extraction
   balanceConfig: BalanceConfig = {
     enabled: false,
+    multiBalanceMode: false,
+    multiBalanceIdentifierCol: null,
+    multiBalanceOpeningCol: null,
+    multiBalanceClosingCol: null,
+    multiBalanceSkipHeaderRows: 1,
     openingBalanceRule: {
       balanceType: "OPENING",
       enabled: false,
@@ -2151,6 +2156,28 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.previewId = res.previewId;
         }
 
+        // Handle multi-balance mode response
+        if (res.multiBalanceMode) {
+          this.balancePreview.multiBalanceMode = true;
+          this.balancePreview.balancesList = res.balancesList || [];
+          this.balancePreview.status = res.status || (this.balancePreview.balancesList.length > 0 ? "SUCCESS" : "FAILED");
+          this.balancePreview.errors = res.errors || [];
+          this.balancePreview.openingBalance = null;
+          this.balancePreview.closingBalance = null;
+          this.balancePreview.openingSource = "";
+          this.balancePreview.closingSource = "";
+
+          this.snackBar.showNotification(
+            `Multi-balance preview: ${this.balancePreview.balancesList.length} entries extracted`,
+            "snackbar-success",
+          );
+          return;
+        }
+
+        // Single-balance mode response (existing logic)
+        this.balancePreview.multiBalanceMode = false;
+        this.balancePreview.balancesList = undefined;
+
         if (res.openingBalance !== undefined) {
           this.balancePreview.openingBalance = res.openingBalance;
           this.balancePreview.openingSource =
@@ -2617,6 +2644,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         errors: [],
       };
     }
+  }
+
+  /**
+   * Handle multi-balance mode toggle.
+   * When switching to multi-balance mode, clear single-balance rules.
+   * When switching back, clear multi-balance fields and restore default rules.
+   */
+  onMultiBalanceModeChange(): void {
+    if (this.balanceConfig.multiBalanceMode) {
+      // Set sensible defaults for multi-balance
+      if (this.balanceConfig.multiBalanceSkipHeaderRows == null) {
+        this.balanceConfig.multiBalanceSkipHeaderRows = 1;
+      }
+      if (this.balanceConfig.multiBalanceIdentifierCol == null) {
+        this.balanceConfig.multiBalanceIdentifierCol = 0;
+      }
+    } else {
+      // Clear multi-balance fields when switching back to single mode
+      this.balanceConfig.multiBalanceIdentifierCol = null;
+      this.balanceConfig.multiBalanceOpeningCol = null;
+      this.balanceConfig.multiBalanceClosingCol = null;
+      this.balanceConfig.multiBalanceSkipHeaderRows = 1;
+    }
+    this.triggerAutosave();
   }
 
   /**
@@ -3999,6 +4050,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             id: balanceConfigObj.id ?? null,
             enabled: balanceConfigObj.enabled ?? false,
             balanceSheetIndex: balanceConfigObj.balanceSheetIndex ?? null,
+            // Multi-balance mode fields
+            multiBalanceMode: balanceConfigObj.multiBalanceMode ?? false,
+            multiBalanceIdentifierCol: balanceConfigObj.multiBalanceIdentifierCol ?? null,
+            multiBalanceOpeningCol: balanceConfigObj.multiBalanceOpeningCol ?? null,
+            multiBalanceClosingCol: balanceConfigObj.multiBalanceClosingCol ?? null,
+            multiBalanceSkipHeaderRows: balanceConfigObj.multiBalanceSkipHeaderRows ?? 1,
             openingBalanceRule: balanceConfigObj.openingBalanceRule
               ? {
                   id: balanceConfigObj.openingBalanceRule.id ?? null,
@@ -4607,7 +4664,20 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           id: this.balanceConfig.id ?? null,
           enabled: this.balanceConfig.enabled,
           balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
-          openingBalanceRule: this.balanceConfig.openingBalanceRule?.enabled
+          multiBalanceMode: this.balanceConfig.multiBalanceMode || false,
+          multiBalanceIdentifierCol: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceIdentifierCol ?? null)
+            : null,
+          multiBalanceOpeningCol: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceOpeningCol ?? null)
+            : null,
+          multiBalanceClosingCol: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceClosingCol ?? null)
+            : null,
+          multiBalanceSkipHeaderRows: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceSkipHeaderRows ?? 1)
+            : null,
+          openingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.openingBalanceRule?.enabled)
             ? {
                 id: this.balanceConfig.openingBalanceRule.id ?? null,
                 balanceType: this.balanceConfig.openingBalanceRule.balanceType,
@@ -4797,7 +4867,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.openingBalanceRule.description ?? null,
               }
             : null,
-          closingBalanceRule: this.balanceConfig.closingBalanceRule?.enabled
+          closingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.closingBalanceRule?.enabled)
             ? {
                 id: this.balanceConfig.closingBalanceRule.id ?? null,
                 balanceType: this.balanceConfig.closingBalanceRule.balanceType,
@@ -7243,6 +7313,15 @@ interface BalanceConfig {
   id?: number;
   enabled: boolean;
   balanceSheetIndex?: number | null;
+
+  // Multi-balance mode fields
+  multiBalanceMode?: boolean;
+  multiBalanceIdentifierCol?: number | null;
+  multiBalanceOpeningCol?: number | null;
+  multiBalanceClosingCol?: number | null;
+  multiBalanceSkipHeaderRows?: number;
+
+  // Single-balance mode fields
   openingBalanceRule?: BalanceRule;
   closingBalanceRule?: BalanceRule;
 }
@@ -7254,6 +7333,15 @@ interface BalancePreview {
   closingSource: string;
   status: "SUCCESS" | "PARTIAL" | "FAILED";
   errors: string[];
+  // Multi-balance mode
+  multiBalanceMode?: boolean;
+  balancesList?: MultiBalanceEntry[];
+}
+
+interface MultiBalanceEntry {
+  identifier: string;
+  openingBalance: number | null;
+  closingBalance: number | null;
 }
 
 type RuleType =

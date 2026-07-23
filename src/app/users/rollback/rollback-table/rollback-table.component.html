@@ -225,13 +225,13 @@
 
   <div class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white">
     <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
+      Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
     </span>
 
     <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
       <div class="flex items-center gap-2 text-gray-500">
         <span class="whitespace-nowrap">Items per page:</span>
-        <mat-select [(ngModel)]="rowsPerPage" (selectionChange)="setRowsPerPage(rowsPerPage)"
+        <mat-select [(ngModel)]="pageSize" (selectionChange)="onPageSizeChange()"
           class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
           style="font-family: Inter, Helvetica, Arial, sans-serif"
           panelClass="custom-mat-select-panel">

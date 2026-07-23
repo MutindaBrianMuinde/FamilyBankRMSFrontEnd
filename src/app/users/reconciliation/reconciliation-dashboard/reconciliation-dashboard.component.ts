@@ -22,6 +22,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
+import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -51,6 +52,7 @@ export enum ReconType {
   FINANCE = 'Finance',
   UTILITIES = 'Utilities',
   CLEARING = 'Clearing',
+  VISASETTLEMENTS="Visa Settlement",
   HR = 'HR'
 }
 
@@ -1059,7 +1061,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.selectedModuleFields = [];
         this.displayedColumns = [];
         this.buildCards();
-        // this.snackbar.alertError('No reconciliation has been initiated for the selected date');
+        // this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
         return false;
       }
 
@@ -1658,7 +1660,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   generateExcelReport(card: Card): void {
     const status = card.statusKey;
 
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    const dialogRef = this.dialog.open(GenerateExcelConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
       data: {
@@ -1715,10 +1717,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   generateSummaryExcelReport(card: Card): void {
-    // Module-level download with more than one active GL: let the user choose between the
-    // combined "accumulated" layout (every GL as a column in one sheet) and "per GL" (one
-    // sheet per GL, each formatted like the single-GL export). GL-scoped downloads (GL Recon
-    // View, or a module with just one GL) are unaffected — always accumulated, single choice.
     if (this.multiGLMode()) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '700px',
