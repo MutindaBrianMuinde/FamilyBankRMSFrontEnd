@@ -1643,7 +1643,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         previewDialogRef.afterClosed().pipe(take(1)).subscribe((result) => {
           if (result === 'download') {
-            this.generateSummaryExcelReport(card);
+            this.generateSummaryExcelReport(card, true);
           }
         });
       },
@@ -1716,7 +1716,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  generateSummaryExcelReport(card: Card): void {
+  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false): void {
     if (this.multiGLMode()) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '700px',
@@ -1739,6 +1739,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
+    if (skipConfirmation) {
+      this.downloadSummaryExcel(null, 'accumulated');
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
@@ -1755,7 +1760,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent>, layout: 'accumulated' | 'per_gl'): void {
+  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl'): void {
     this.isLoading = true;
     let params = new HttpParams()
       .set("reconDate", this.selectedProcessingDate)
@@ -1790,13 +1795,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         a.click();
         window.URL.revokeObjectURL(url);
         this.isLoading = false;
-        dialogRef.close(true);
+        dialogRef?.close(true);
         this.snackbar.showNotification("Report generated successfully", "snackbar-success");
       },
       error: (err) => {
         console.error('Summary report generation failed:', err);
         this.isLoading = false;
-        dialogRef.close(true);
+        dialogRef?.close(true);
         this.snackbar.alertError("Excel File could not be generated");
       }
     });
