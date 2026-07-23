@@ -20,6 +20,7 @@ interface LookupItem {
   isCoreCombinedFiles?: boolean;
   isThirdPartyCombinedFiles?: boolean;
   reconType?: string;
+  glNumberMatchWithStatementAccount?: boolean
 }
 
 interface GLAccountData {
@@ -596,9 +597,9 @@ private toggleStatementField(moduleTypeId: number) {
 
 
 private shouldEnableStatementField(
-  moduleType?: { isThirdPartyCombinedFiles?: boolean; isCoreCombinedFiles?: boolean }
+  moduleType?: { isThirdPartyCombinedFiles?: boolean; isCoreCombinedFiles?: boolean, glNumberMatchWithStatementAccount?: boolean }
 ): boolean {
-  return !!(moduleType?.isThirdPartyCombinedFiles || moduleType?.isCoreCombinedFiles);
+  return !!(moduleType?.isThirdPartyCombinedFiles || moduleType?.isCoreCombinedFiles || moduleType?.glNumberMatchWithStatementAccount);
 }
 
 

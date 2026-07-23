@@ -292,10 +292,16 @@
               <div>
                 <button
                   type="submit"
-                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white"
-                  style="background:#2A5CAA">
-                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-all duration-500 disabled:opacity-50"
+                  [style.background]="initiateButtonBackground()">
+                  <span *ngIf="initiatingRecon">Processing... {{ displayedProgressPercentage }}%</span>
+                  <span *ngIf="!initiatingRecon && loadingRecon" class="flex items-end gap-0.5 h-3">
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
+                  </span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Done' : 'Initiate Recon' }}</span>
                 </button>
               </div>
             </ng-container>
@@ -380,13 +386,19 @@
             </div>
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-              <div class="flex justify-start">
+              <div class="flex flex-col justify-start">
                 <button
                   type="submit"
-                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white"
-                  style="background:#2A5CAA">
-                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-all duration-500 disabled:opacity-50"
+                  [style.background]="initiateButtonBackground()">
+                  <span *ngIf="initiatingRecon">Processing... {{ displayedProgressPercentage }}%</span>
+                  <span *ngIf="!initiatingRecon && loadingRecon" class="flex items-end gap-0.5 h-3">
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
+                  </span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Done' : 'Initiate Recon' }}</span>
                 </button>
               </div>
             </ng-container>
@@ -477,10 +489,16 @@
               <div>
                 <button
                   type="submit"
-                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white"
-                  style="background:#2A5CAA">
-                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-all duration-500 disabled:opacity-50"
+                  [style.background]="initiateButtonBackground()">
+                  <span *ngIf="initiatingRecon">Processing... {{ displayedProgressPercentage }}%</span>
+                  <span *ngIf="!initiatingRecon && loadingRecon" class="flex items-end gap-0.5 h-3">
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
+                  </span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Done' : 'Initiate Recon' }}</span>
                 </button>
               </div>
             </ng-container>
@@ -581,13 +599,19 @@
             </div>
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-              <div class="flex justify-end">
+              <div class="flex flex-col justify-end">
                 <button
                   type="submit"
-                  [disabled]="isLoading || loadingRecon || dateForm.invalid || checkedExists"
-                  class="w-full h-[35px] rounded-lg text-white"
-                  style="background:#2A5CAA">
-                  {{ loadingRecon || isLoading ? 'Loading...' : 'Initiate Recon' }}
+                  [disabled]="initiatingRecon || loadingRecon || dateForm.invalid || checkedExists"
+                  class="w-full h-[35px] rounded-lg text-white flex items-center justify-center gap-1.5 transition-all duration-500 disabled:opacity-50"
+                  [style.background]="initiateButtonBackground()">
+                  <span *ngIf="initiatingRecon">Processing... {{ displayedProgressPercentage }}%</span>
+                  <span *ngIf="!initiatingRecon && loadingRecon" class="flex items-end gap-0.5 h-3">
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.3s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce [animation-delay:-0.15s]"></span>
+                    <span class="w-1 h-1 rounded-full bg-white animate-bounce"></span>
+                  </span>
+                  <span *ngIf="!initiatingRecon && !loadingRecon">{{ checkedExists ? 'Done' : 'Initiate Recon' }}</span>
                 </button>
               </div>
             </ng-container>
