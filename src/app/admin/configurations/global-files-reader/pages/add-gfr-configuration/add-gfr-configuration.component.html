@@ -5520,6 +5520,32 @@
               </div>
             </div>
 
+            <!-- Use Transaction Filters Toggle -->
+            <div
+              class="mb-4 flex items-center gap-4 bg-gray-50 border border-gray-200 rounded-lg p-4"
+            >
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="balanceConfig.useTransactionFilters"
+                  class="sr-only peer"
+                />
+                <div
+                  class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-600"
+                ></div>
+              </label>
+              <div>
+                <span class="text-sm font-medium text-gray-900"
+                  >Use Transaction Line Filters</span
+                >
+                <p class="text-xs text-gray-600">
+                  Apply the same line filters from Step 2 to balance data. When
+                  off (default), only skip header/footer rules apply to balance
+                  extraction.
+                </p>
+              </div>
+            </div>
+
             <!-- Multi-Balance Mode Toggle -->
             <div
               class="mb-6 bg-indigo-50 border border-indigo-200 rounded-lg p-4"
@@ -7060,6 +7086,180 @@
                           }}
                           will be used as closing balance.
                         </p>
+                      </div>
+                    </div>
+
+                    <!-- Balance Verification Toggle (for RUNNING_BALANCE closing only) -->
+                    <div
+                      *ngIf="
+                        balanceConfig.closingBalanceRule.extractionMethod ===
+                        'RUNNING_BALANCE'
+                      "
+                      class="border-t border-gray-300 pt-4 mt-4"
+                    >
+                      <label class="flex items-center space-x-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          [(ngModel)]="
+                            balanceConfig.closingBalanceRule
+                              .verifyClosingBalance
+                          "
+                          class="w-4 h-4 text-amber-600 border-gray-300 rounded focus:ring-amber-500"
+                        />
+                        <div class="p-2">
+                          <span class="text-sm font-medium text-gray-900"
+                            >Enable Balance Verification</span
+                          >
+                          <p class="text-xs text-gray-600">
+                            Verify and recompute closing balance when
+                            out-of-order transactions cause incorrect running
+                            balances at the end of the file
+                          </p>
+                        </div>
+                      </label>
+
+                      <!-- Verification Configuration -->
+                      <div
+                        *ngIf="
+                          balanceConfig.closingBalanceRule.verifyClosingBalance
+                        "
+                        class="mt-4 space-y-4 bg-amber-50 border border-amber-200 rounded-lg p-4"
+                      >
+                        <div class="flex items-start gap-2 mb-3">
+                          <svg
+                            class="w-5 h-5 text-amber-600 mt-0.5"
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <path
+                              d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+                            ></path>
+                          </svg>
+                          <div>
+                            <h4 class="font-semibold text-amber-900 text-sm">
+                              Balance Verification Configuration
+                            </h4>
+                            <p class="text-xs text-amber-700 mt-0.5">
+                              Walks backward from the last row to find the last
+                              consistent balance point, then recomputes forward
+                              using transaction amounts.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            class="block text-xs font-medium text-gray-600 mb-1"
+                            >Verification Window (rows from end)</label
+                          >
+                          <input
+                            type="number"
+                            min="2"
+                            max="100"
+                            [(ngModel)]="
+                              balanceConfig.closingBalanceRule
+                                .verificationWindowSize
+                            "
+                            class="w-32 h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                            placeholder="10"
+                          />
+                          <p class="text-xs text-gray-500 mt-1">
+                            How many rows from the end to verify (default 10).
+                            Keeps processing fast.
+                          </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Debit Amount Column</label
+                            >
+                            <input
+                              type="number"
+                              min="0"
+                              [(ngModel)]="
+                                balanceConfig.closingBalanceRule
+                                  .verificationDebitColIndex
+                              "
+                              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                              placeholder="Column index"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Credit Amount Column</label
+                            >
+                            <input
+                              type="number"
+                              min="0"
+                              [(ngModel)]="
+                                balanceConfig.closingBalanceRule
+                                  .verificationCreditColIndex
+                              "
+                              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                              placeholder="Column index"
+                            />
+                          </div>
+                        </div>
+
+                        <p class="text-xs text-gray-500">
+                          <strong>Or</strong> use a single signed amount column
+                          with a transaction type indicator:
+                        </p>
+
+                        <div class="grid grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Transaction Amount Column</label
+                            >
+                            <input
+                              type="number"
+                              min="0"
+                              [(ngModel)]="
+                                balanceConfig.closingBalanceRule
+                                  .verificationAmountColIndex
+                              "
+                              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                              placeholder="Column index"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Tran Type Column (D/C)</label
+                            >
+                            <input
+                              type="number"
+                              min="0"
+                              [(ngModel)]="
+                                balanceConfig.closingBalanceRule
+                                  .verificationTranTypeColIndex
+                              "
+                              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                              placeholder="Column index"
+                            />
+                          </div>
+                        </div>
+
+                        <div
+                          class="bg-amber-100 border border-amber-300 rounded p-3"
+                        >
+                          <p class="text-xs text-amber-800">
+                            <strong>How it works:</strong> Configure
+                            <strong>either</strong> split debit/credit columns
+                            <strong>or</strong> a single amount + type column.
+                            The system walks backward from the last row
+                            verifying that each balance = previous ±
+                            transaction. When it finds a break, it recomputes
+                            forward from the last verified point.
+                          </p>
+                        </div>
                       </div>
                     </div>
 

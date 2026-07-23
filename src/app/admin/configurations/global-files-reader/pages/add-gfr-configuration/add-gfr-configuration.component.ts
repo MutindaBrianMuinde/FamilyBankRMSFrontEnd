@@ -1121,6 +1121,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Balance Extraction
   balanceConfig: BalanceConfig = {
     enabled: false,
+    useTransactionFilters: false,
     multiBalanceMode: false,
     multiBalanceIdentifierCol: null,
     multiBalanceOpeningCol: null,
@@ -4050,6 +4051,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             id: balanceConfigObj.id ?? null,
             enabled: balanceConfigObj.enabled ?? false,
             balanceSheetIndex: balanceConfigObj.balanceSheetIndex ?? null,
+            useTransactionFilters: balanceConfigObj.useTransactionFilters ?? false,
             // Multi-balance mode fields
             multiBalanceMode: balanceConfigObj.multiBalanceMode ?? false,
             multiBalanceIdentifierCol: balanceConfigObj.multiBalanceIdentifierCol ?? null,
@@ -4254,6 +4256,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   fallbackValue:
                     balanceConfigObj.closingBalanceRule.fallbackValue,
                   description: balanceConfigObj.closingBalanceRule.description,
+                  // Balance Verification fields
+                  verifyClosingBalance:
+                    balanceConfigObj.closingBalanceRule.verifyClosingBalance ?? false,
+                  verificationWindowSize:
+                    balanceConfigObj.closingBalanceRule.verificationWindowSize ?? 10,
+                  verificationDebitColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationDebitColIndex ?? null,
+                  verificationCreditColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationCreditColIndex ?? null,
+                  verificationTranTypeColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationTranTypeColIndex ?? null,
+                  verificationAmountColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationAmountColIndex ?? null,
                   useConditionalFiltering:
                     balanceConfigObj.closingBalanceRule.useConditionalFiltering ?? false,
                   searchDirection:
@@ -4664,6 +4679,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           id: this.balanceConfig.id ?? null,
           enabled: this.balanceConfig.enabled,
           balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
+          useTransactionFilters: this.balanceConfig.useTransactionFilters || false,
           multiBalanceMode: this.balanceConfig.multiBalanceMode || false,
           multiBalanceIdentifierCol: this.balanceConfig.multiBalanceMode
             ? (this.balanceConfig.multiBalanceIdentifierCol ?? null)
@@ -5129,6 +5145,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.closingBalanceRule.fallbackValue ?? null,
                 description:
                   this.balanceConfig.closingBalanceRule.description ?? null,
+                // Balance Verification fields
+                verifyClosingBalance:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance ?? false,
+                verificationWindowSize:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationWindowSize ?? 10)
+                    : null,
+                verificationDebitColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationDebitColIndex ?? null)
+                    : null,
+                verificationCreditColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationCreditColIndex ?? null)
+                    : null,
+                verificationTranTypeColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex ?? null)
+                    : null,
+                verificationAmountColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationAmountColIndex ?? null)
+                    : null,
               }
             : null,
         }
@@ -7220,6 +7259,14 @@ interface BalanceRule {
   // Common
   fallbackValue?: number;
   description?: string;
+
+  // Balance Verification (for RUNNING_BALANCE closing balance)
+  verifyClosingBalance?: boolean;
+  verificationWindowSize?: number;
+  verificationDebitColIndex?: number | null;
+  verificationCreditColIndex?: number | null;
+  verificationTranTypeColIndex?: number | null;
+  verificationAmountColIndex?: number | null;
 }
 
 interface BalanceCalculationConfig {
@@ -7313,6 +7360,9 @@ interface BalanceConfig {
   id?: number;
   enabled: boolean;
   balanceSheetIndex?: number | null;
+
+  // Use full transaction filters for balance extraction (default: false)
+  useTransactionFilters?: boolean;
 
   // Multi-balance mode fields
   multiBalanceMode?: boolean;
