@@ -52,6 +52,7 @@ interface FileConfigurationData {
   sourceType: SourceType;
   fileName: string;
   fileExtension: string;
+  multipleBalances: boolean;
   fileHasDate: boolean;
   fileDateFormat: string;
   status: boolean;
@@ -344,6 +345,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       sourceType: ["", Validators.required],
       glMaintenanceId: [null, Validators.required],
       fileHasDate: [true],
+      multipleBalances: [true],
       fileDateFormat: ["", Validators.required],
       status: [true],
       sessionId: [null],
@@ -359,6 +361,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
         sourceType: fileConfig.sourceType,
         glMaintenanceId: fileConfig.glMaintenanceId,
         fileHasDate: fileConfig.fileHasDate ?? true,
+        multipleBalances: fileConfig.multipleBalances ?? true,
         fileDateFormat: fileConfig.fileDateFormat,
         status: fileConfig.status ?? true,
         sessionId: fileConfig.sessionId ?? null,
@@ -475,6 +478,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       fileName: this.configForm.value.fileName!,
       fileExtension: this.configForm.value.fileExtension!,
       fileHasDate: this.configForm.value.fileHasDate ?? true,
+      multipleBalances: this.configForm.value.multipleBalances ?? true,
       fileDateFormat: this.configForm.value.fileHasDate
         ? (this.configForm.value.fileDateFormat ?? "")
         : "",
