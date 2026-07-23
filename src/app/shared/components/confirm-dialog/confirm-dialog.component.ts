@@ -2,11 +2,13 @@ import { Component, EventEmitter, Inject, Output } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 export interface ConfirmDialogData {
-  title?: string;           
-  message: string;          
-  confirmText?: string;     
-  cancelText?: string;     
-  isWarning?: boolean;      
+  title?: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  isWarning?: boolean;
+  /** Optional third action (e.g. an alternate format/option) — button only renders when set. */
+  secondaryConfirmText?: string;
 }
 
 @Component({
@@ -18,12 +20,14 @@ export interface ConfirmDialogData {
 export class ConfirmDialogComponent {
 
   @Output() confirmed = new EventEmitter<void>();
+  @Output() secondaryConfirmed = new EventEmitter<void>();
 
   title: string;
   message: string;
   confirmText: string;
   cancelText: string;
   isWarning: boolean;
+  secondaryConfirmText?: string;
   isLoading: boolean = false;
 
   constructor(
@@ -35,6 +39,7 @@ export class ConfirmDialogComponent {
     this.confirmText = data.confirmText || 'Yes';
     this.cancelText = data.cancelText || 'Cancel';
     this.isWarning = data.isWarning || false;
+    this.secondaryConfirmText = data.secondaryConfirmText;
   }
 
   onCancel(): void {
@@ -53,6 +58,18 @@ export class ConfirmDialogComponent {
       this.confirmed.emit();
     } else {
       this.dialogRef.close(true);
+    }
+  }
+
+  onSecondaryConfirm(): void {
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+    if (this.secondaryConfirmed.observers.length) {
+      this.secondaryConfirmed.emit();
+    } else {
+      this.dialogRef.close('secondary');
     }
   }
 
