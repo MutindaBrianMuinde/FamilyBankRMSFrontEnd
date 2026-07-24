@@ -28,8 +28,12 @@ export class JwtInterceptor implements HttpInterceptor {
    
     return next.handle(cloneReq).pipe(
       catchError((error: HttpErrorResponse) => {
-        // Handle 401 → token refresh
-        if (error.status === 401 || (error.error && (error.error as any).statusCode === 401)) {
+        // Handle 401 → logout, but never intercept the refresh endpoint itself:
+        // if the refresh call returns 401, refreshTokenSilently()'s own error handler
+        // owns the logout — intercepting it here would cause a double-logout race.
+        const isRefreshCall = request.url.includes('/authentication/refresh');
+        if (!isRefreshCall && (error.status === 401 || (error.error && (error.error as any).statusCode === 401))) {
+          console.warn('[JwtInterceptor] 401 on non-refresh request — triggering logout', { url: request.url });
           return this.handle401Error(cloneReq, next);
         }
         return throwError(() => error);

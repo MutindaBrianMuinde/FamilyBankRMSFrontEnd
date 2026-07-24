@@ -5036,6 +5036,160 @@
             </div>
           </div>
 
+          <!-- Amount Builder Section -->
+          <div class="bg-white rounded-lg border border-blue-200 p-5 mt-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <span class="text-lg font-semibold text-gray-900"
+                  >Amount Builder</span
+                >
+                <p class="text-xs text-gray-500 mt-0.5">
+                  Adjust the final transaction amount by adding or subtracting
+                  values from other columns
+                </p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="amountComputationEnabled"
+                  class="sr-only peer"
+                />
+                <div
+                  class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"
+                ></div>
+              </label>
+            </div>
+
+            <div *ngIf="amountComputationEnabled">
+              <div
+                class="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4"
+              >
+                <p class="text-xs text-blue-800">
+                  <strong>How it works:</strong> The base amount is extracted
+                  normally (from your Amount Structure in Step 1). These rules
+                  then ADD or SUBTRACT additional column values to compute the
+                  final transaction amount for each row.
+                </p>
+              </div>
+
+              <!-- Adjustments List -->
+              <div class="space-y-3">
+                <div
+                  *ngFor="let adj of amountAdjustments; let i = index"
+                  class="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3"
+                >
+                  <span class="text-xs font-bold text-gray-500 w-6">{{
+                    i + 1
+                  }}</span>
+
+                  <mat-select
+                    [(ngModel)]="adj.operation"
+                    class="!w-32 border border-gray-300 rounded text-sm text-gray-900 bg-white"
+                  >
+                    <mat-option value="ADD">+ Add</mat-option>
+                    <mat-option value="SUBTRACT">− Subtract</mat-option>
+                  </mat-select>
+
+                  <mat-select
+                    [(ngModel)]="adj.columnIndex"
+                    class="!w-48 border border-gray-300 rounded text-sm text-gray-900 bg-white"
+                    placeholder="Select column"
+                  >
+                    <mat-option
+                      *ngFor="let col of mappedColumnsForRRN"
+                      [value]="col.index"
+                    >
+                      #{{ col.index }} - {{ col.name }}
+                    </mat-option>
+                  </mat-select>
+
+                  <input
+                    type="text"
+                    [(ngModel)]="adj.label"
+                    class="flex-1 h-9 px-3 text-sm border border-gray-200 rounded-md bg-white text-gray-700 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Label (e.g., Commission)"
+                  />
+
+                  <button
+                    (click)="removeAmountAdjustment(i)"
+                    class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Remove"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path
+                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                      ></path>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Empty State -->
+                <div
+                  *ngIf="amountAdjustments.length === 0"
+                  class="text-center py-6 text-gray-400 border-2 border-dashed border-gray-300 rounded-lg"
+                >
+                  <p class="text-sm">No adjustments configured</p>
+                  <p class="text-xs mt-1">
+                    Click "Add Column" to include additional amounts
+                  </p>
+                </div>
+              </div>
+
+              <button
+                (click)="addAmountAdjustment()"
+                class="mt-3 px-4 py-2 bg-[#00A5E4] text-white text-sm rounded-md hover:bg-[#2A5CAA] transition flex items-center gap-1"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Add Column
+              </button>
+
+              <button
+                (click)="recomputeAmounts()"
+                [disabled]="!previewLoaded || loading"
+                class="mt-3 px-4 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition flex items-center gap-2"
+              >
+                <svg
+                  *ngIf="!loading"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <div
+                  *ngIf="loading"
+                  class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"
+                ></div>
+                {{ loading ? "Recomputing..." : "Recompute Preview" }}
+              </button>
+            </div>
+          </div>
+
           <!-- Navigation Buttons for Step 5 -->
           <div class="mt-6 p-4 bg-gray-50 rounded-lg flex justify-between">
             <button
@@ -5148,10 +5302,10 @@
                 </div>
                 <div class="text-center">
                   <p class="text-lg font-semibold text-gray-900">
-                    Processing RRN Preview...
+                    Processing Preview...
                   </p>
                   <p class="text-sm text-gray-600 mt-1">
-                    Please wait while we compute the reference numbers
+                    Please wait while we compute the reference numbers and tran amount
                   </p>
                 </div>
               </div>
