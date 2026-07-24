@@ -3,7 +3,6 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { BehaviorSubject, catchError, finalize, map, Observable, of, shareReplay, tap, timer, Subscription } from "rxjs";
 import { User } from "../models/user";
 import { environment } from "src/environments/environment";
-import { Router } from "@angular/router";
 import { TokenStorageService } from "./token-storage.service";
 import { switchMap } from "rxjs/operators";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
@@ -32,7 +31,6 @@ export class AuthService {
 
     constructor(
         private http: HttpClient,
-        private router: Router,
         private _tokenStorage: TokenStorageService,
         private accessPolicyService: AccessPolicy,
     ) {
@@ -72,19 +70,22 @@ export class AuthService {
 
     logout() {
         const email = this._tokenStorage.getUser()?.email;
-        // Navigate and clear storage immediately — don't block UX on the HTTP response.
-        // The server-side session invalidation fires as a best-effort background call.
-        this.clearStoragethenRedirect();
+        // sendBeacon guarantees the request is delivered even as the page navigates away.
+        // http.post would be cancelled by the browser when window.location.href fires.
         if (email) {
-            this.http.post(AUTH_API + "logout", { userEmail: email }).subscribe({ error: () => {} });
+            navigator.sendBeacon(
+                AUTH_API + 'logout',
+                new Blob([JSON.stringify({ userEmail: email })], { type: 'application/json' })
+            );
         }
+        this.clearStoragethenRedirect();
     }
 
     clearStoragethenRedirect() {
-        console.log('[AuthService] clearStoragethenRedirect() — clearing storage and navigating to signin');
         this.isAuthenticated$.next(false);
         sessionStorage.clear();
-        this.router.navigate(['/authentication/signin']);
+        localStorage.clear();
+        window.location.href = '/authentication/signin';
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
