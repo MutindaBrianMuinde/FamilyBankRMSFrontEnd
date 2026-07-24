@@ -136,18 +136,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   loadingRecon = false;
   initiatingRecon = false;
   initiationProgress: { stage: string; percentage: number; message: string; status: string; updatedAt?: string | null } | null = null;
-  /** Ramps toward initiationProgress.percentage instead of jumping straight to it on each checkpoint. */
   displayedProgressPercentage = 0;
   private progressClient?: Client;
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
-  /**
-   * True while the currently-tracked run was started by clicking Initiate in THIS tab — in
-   * that case initReconDate()'s own POST response is the sole authority for closing out
-   * initiatingRecon/loadingRecon, so the WS-driven completion handler and checkReconInProgress()
-   * both back off instead of racing it (which previously caused a "Processing → dots → Done"
-   * flash instead of going straight to Done).
-   */
   private trackingOwnedLocally = false;
+  private awaitingFreshProgress = false;
   loadingModules = false;
   loadingCurrencies = false;
   currencies: CurrencyOption[] = [];
@@ -782,7 +775,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    this.startProgressTracking(Number(moduleTypeId));
+    this.startProgressTracking(Number(moduleTypeId), true);
     this.trackingOwnedLocally = true;
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
@@ -885,9 +878,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return `linear-gradient(to right, #1e4a8f ${this.displayedProgressPercentage}%, #2A5CAA ${this.displayedProgressPercentage}%)`;
   }
 
-  private startProgressTracking(moduleTypeId: number): void {
+  private startProgressTracking(moduleTypeId: number, isNewRun: boolean = false): void {
     this.initiationProgress = null;
     this.displayedProgressPercentage = 0;
+    this.awaitingFreshProgress = isNewRun;
     this.stopProgressTracking();
     this.startProgressAnimation();
 
@@ -916,6 +910,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private applyProgressUpdate(progress: any): void {
     if (!progress || progress.stage === 'Not started') {
       return;
+    }
+    if (this.awaitingFreshProgress) {
+      if (progress.status === 'COMPLETED' || progress.status === 'FAILED') {
+        // Our own run's start() hasn't landed yet — this terminal snapshot can only be leftover
+        // from the previous run for this module. Drop it instead of flashing "done".
+        return;
+      }
+      this.awaitingFreshProgress = false;
     }
     this.initiationProgress = progress;
     if (progress.status === 'COMPLETED' || progress.status === 'FAILED') {
@@ -1695,7 +1697,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         previewDialogRef.afterClosed().pipe(take(1)).subscribe((result) => {
           if (result === 'download') {
-            this.generateSummaryExcelReport(card);
+            this.generateSummaryExcelReport(card, true);
           }
         });
       },
@@ -1768,7 +1770,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  generateSummaryExcelReport(card: Card): void {
+  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false): void {
     if (this.multiGLMode()) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '700px',
@@ -1791,6 +1793,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
+    if (skipConfirmation) {
+      this.downloadSummaryExcel(null, 'accumulated');
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
@@ -1807,7 +1814,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent>, layout: 'accumulated' | 'per_gl'): void {
+  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl'): void {
     this.isLoading = true;
     let params = new HttpParams()
       .set("reconDate", this.selectedProcessingDate)
@@ -1842,13 +1849,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         a.click();
         window.URL.revokeObjectURL(url);
         this.isLoading = false;
-        dialogRef.close(true);
+        dialogRef?.close(true);
         this.snackbar.showNotification("Report generated successfully", "snackbar-success");
       },
       error: (err) => {
         console.error('Summary report generation failed:', err);
         this.isLoading = false;
-        dialogRef.close(true);
+        dialogRef?.close(true);
         this.snackbar.alertError("Excel File could not be generated");
       }
     });
