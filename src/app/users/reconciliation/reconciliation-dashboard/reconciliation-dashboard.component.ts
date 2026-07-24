@@ -23,6 +23,7 @@ import { VarianceProfileComponent } from '../variance-profile/variance-profile.c
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
 import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
+import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -822,6 +823,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: async (response: any) => {
         this.stopProgressTracking();
 
+        if (this.shouldPromptForFileDownload(response)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(response);
+          return;
+        }
+
         // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.initiatingRecon = false;
@@ -848,6 +856,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
+        if (this.shouldPromptForFileDownload(errBody)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(errBody);
+          return;
+        }
+
         if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.openFileMissingDialog(errBody);
           return;
@@ -990,6 +1005,43 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
+  private shouldPromptForFileDownload(responseBody: any): boolean {
+    const message = (responseBody?.message || '').toString().trim();
+    return message.toLowerCase().includes('error: source file missing') || message.toLowerCase().includes('error: source files missing ');
+  }
+
+  private openMissingFilesDownloadDialog(responseBody: any): void {
+    const sourceType = this.resolveMoveFilesSourceType(responseBody);
+    const sourceLocationId = responseBody?.sourceLocationId || responseBody?.sourceLocation || responseBody?.sourceId;
+
+    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
+      disableClose: true,
+      width: '560px',
+      maxWidth: '90vw',
+      panelClass: 'missing-files-dialog',
+      data: {
+        title: 'Reconciliation Failed',
+        message: responseBody?.message || 'No data found in files',
+        defaultDate: this.selectedProcessingDate,
+        sourceType: sourceType,
+        sourceLocationId: sourceLocationId
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((result: any) => {
+      // dialog itself triggers moverService.moveFiles and closes when done; nothing further needed here
+    });
+  }
+
+  private resolveMoveFilesSourceType(responseBody: any): string {
+    const rawSourceType = responseBody?.sourceType || responseBody?.sourceTypeName || responseBody?.fileSourceType || responseBody?.source || '';
+    if (typeof rawSourceType === 'string' && rawSourceType.trim()) {
+      return rawSourceType.trim().toUpperCase();
+    }
+
+    return 'SFTP';
+  }
+
   private openFileMissingDialog(responseBody: any): void {
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
@@ -1061,7 +1113,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.selectedModuleFields = [];
         this.displayedColumns = [];
         this.buildCards();
-        // this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
+        this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
         return false;
       }
 

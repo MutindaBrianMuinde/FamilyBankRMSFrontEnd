@@ -1,0 +1,32 @@
+<div class="dialog-container">
+    <div class="flex items-center justify-between pt-6">
+    <div>
+        <h2 class="dialog-title">{{ data.title || 'Reconciliation Failed' }}</h2>
+    </div>
+
+    <button (click)="onClose()" class="text-gray-400 hover:text-gray-600 transition">
+      <mat-icon class="text-xl">close</mat-icon>
+    </button>
+  </div>
+
+  <div class="dialog-content">
+    <p class="dialog-message">{{ data.message }}</p>
+
+    <div class="date-section mt-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Selected Date</label>
+      <input
+        type="text" readonly
+        [(ngModel)]="selectedDate"
+        class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500"
+      />
+    </div>
+  </div>
+
+  <div class="flex justify-end mt-6 gap-4">
+    <button mat-stroked-button class="w-32 h-10 text-sm font-medium text-gray-700 border rounded-md" (click)="onCancel()" [disabled]="isLoading">Cancel</button>
+    <button mat-raised-button color="primary" class="w-40 h-10 text-sm font-medium text-white rounded-md" (click)="onConfirm()" [disabled]="isLoading || !selectedDate">
+      <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+      <span *ngIf="!isLoading">Download File</span>
+    </button>
+  </div>
+</div>
