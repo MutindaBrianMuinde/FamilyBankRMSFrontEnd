@@ -3,7 +3,6 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { BehaviorSubject, catchError, finalize, map, Observable, of, shareReplay, tap, timer, Subscription } from "rxjs";
 import { User } from "../models/user";
 import { environment } from "src/environments/environment";
-import { Router } from "@angular/router";
 import { TokenStorageService } from "./token-storage.service";
 import { switchMap } from "rxjs/operators";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
@@ -32,7 +31,6 @@ export class AuthService {
 
     constructor(
         private http: HttpClient,
-        private router: Router,
         private _tokenStorage: TokenStorageService,
         private accessPolicyService: AccessPolicy,
     ) {
@@ -57,6 +55,8 @@ export class AuthService {
     }
 
     refreshToken(): Observable<any> {
+        // No handleResponse pipe — silent background refresh must not show snackbars
+        // and must not have its errors swallowed or re-routed by AccessPolicy.
         return this.http.post<any>(AUTH_API + "refresh", {});
     }
 
@@ -69,23 +69,23 @@ export class AuthService {
     }
 
     logout() {
-        if (sessionStorage.length !== 0) {
-            this.http.post(AUTH_API + "logout", { userEmail: this._tokenStorage.getUser().email }).subscribe({
-                next: (_) => {
-                    this.clearStoragethenRedirect();
-                },
-                error: (_) => {
-                    this.clearStoragethenRedirect();
-                }
-            });
+        const email = this._tokenStorage.getUser()?.email;
+        // sendBeacon guarantees the request is delivered even as the page navigates away.
+        // http.post would be cancelled by the browser when window.location.href fires.
+        if (email) {
+            navigator.sendBeacon(
+                AUTH_API + 'logout',
+                new Blob([JSON.stringify({ userEmail: email })], { type: 'application/json' })
+            );
         }
+        this.clearStoragethenRedirect();
     }
 
     clearStoragethenRedirect() {
         this.isAuthenticated$.next(false);
         sessionStorage.clear();
         localStorage.clear();
-        window.location.href = '/authentication/signin'
+        window.location.href = '/authentication/signin';
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
