@@ -57,6 +57,8 @@ export class AuthService {
     }
 
     refreshToken(): Observable<any> {
+        // No handleResponse pipe — silent background refresh must not show snackbars
+        // and must not have its errors swallowed or re-routed by AccessPolicy.
         return this.http.post<any>(AUTH_API + "refresh", {});
     }
 
@@ -69,23 +71,20 @@ export class AuthService {
     }
 
     logout() {
-        if (sessionStorage.length !== 0) {
-            this.http.post(AUTH_API + "logout", { userEmail: this._tokenStorage.getUser().email }).subscribe({
-                next: (_) => {
-                    this.clearStoragethenRedirect();
-                },
-                error: (_) => {
-                    this.clearStoragethenRedirect();
-                }
-            });
+        const email = this._tokenStorage.getUser()?.email;
+        // Navigate and clear storage immediately — don't block UX on the HTTP response.
+        // The server-side session invalidation fires as a best-effort background call.
+        this.clearStoragethenRedirect();
+        if (email) {
+            this.http.post(AUTH_API + "logout", { userEmail: email }).subscribe({ error: () => {} });
         }
     }
 
     clearStoragethenRedirect() {
+        console.log('[AuthService] clearStoragethenRedirect() — clearing storage and navigating to signin');
         this.isAuthenticated$.next(false);
         sessionStorage.clear();
-        localStorage.clear();
-        window.location.href = '/authentication/signin'
+        this.router.navigate(['/authentication/signin']);
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
