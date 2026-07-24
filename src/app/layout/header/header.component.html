@@ -64,6 +64,12 @@
               <app-feather-icons [icon]="'bell'" class="!w-3.5 !h-3.5 text-white"></app-feather-icons>
             </div>
             <span class="text-sm font-semibold" style="color: #1f2937">Notifications</span>
+            <button
+              *ngIf="!notificationToast.isAudioUnlocked"
+              type="button"
+              (click)="enableNotificationSound()"
+              class="ml-2 text-[10px] font-semibold px-2 py-1 rounded-md border border-blue-200 text-blue-700 hover:bg-blue-50"
+            >Enable sound</button>
           </div>
           <button (click)="closePanel()" class="text-gray-400 hover:text-gray-600 transition-colors">
             <app-feather-icons [icon]="'x'" class="!w-4 !h-4"></app-feather-icons>

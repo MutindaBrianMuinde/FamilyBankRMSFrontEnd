@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/core/service/auth.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { RouteInfo } from '../../sidebar/sidebar.metadata';
 import { TransferPointService } from 'src/app/shared/services/transfer-point.service';
 import Swal from 'sweetalert2';

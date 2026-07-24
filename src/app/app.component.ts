@@ -5,6 +5,7 @@ import { AuthService } from "./core/service/auth.service";
 import md5 from "blueimp-md5"
 import { distinctUntilChanged, filter, Subject, Subscription, takeUntil } from "rxjs";
 import { Inactivity } from "./authservices/inactivity-service/inactivity";
+import { NotificationToastService } from "./data/services/notification-toast.service";
 
 
 @Component({
@@ -20,8 +21,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private destroy$ = new Subject<void>();
     constructor(
         public _router: Router,
-        private authService: AuthService,
-        private inactivityService: Inactivity
+    private authService: AuthService,
+        private inactivityService: Inactivity,
+        private notificationToast: NotificationToastService
     ) {
 
 
@@ -48,6 +50,9 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        document.addEventListener('click', this.restoreSound);
+        document.addEventListener('keydown', this.restoreSound);
+
         // // Validate token and start auto-refresh if valid
         // this.authService.validateToken().subscribe({
         //     next: (isValid) => {
@@ -77,7 +82,18 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        document.removeEventListener('click', this.restoreSound);
+        document.removeEventListener('keydown', this.restoreSound);
         this.destroy$.next();
         this.destroy$.complete();
     }
+
+    private readonly restoreSound = (): void => {
+        if (this.notificationToast.isSoundEnabled) {
+            this.notificationToast.unlockAudio();
+        }
+
+        document.removeEventListener('click', this.restoreSound);
+        document.removeEventListener('keydown', this.restoreSound);
+    };
 }

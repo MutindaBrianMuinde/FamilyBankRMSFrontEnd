@@ -5,7 +5,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, FileConfigSearchResult } from "../services/configshandler.service";
 import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";

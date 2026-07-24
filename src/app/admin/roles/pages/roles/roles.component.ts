@@ -10,7 +10,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { RoleService } from "../../data/services/role.service";
 import { UserError } from "../../../../shared/data/error";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { Observable, takeUntil } from "rxjs";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";

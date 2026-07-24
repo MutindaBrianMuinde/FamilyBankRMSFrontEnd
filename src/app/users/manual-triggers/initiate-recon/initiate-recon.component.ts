@@ -1,7 +1,7 @@
 import { Component, ViewChild } from "@angular/core";
 import { ManualReconInitPayload } from "../manual-triggers/manual-triggers.component";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { Router } from "@angular/router";

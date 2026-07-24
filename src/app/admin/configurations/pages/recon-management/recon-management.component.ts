@@ -2,7 +2,7 @@ import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ReconService } from "../../recon-status/recon.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";  
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
