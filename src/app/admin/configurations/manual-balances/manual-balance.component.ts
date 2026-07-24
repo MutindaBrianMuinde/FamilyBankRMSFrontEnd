@@ -3,7 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, map, Observable, startWith, Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from '../glconfigs/services/configshandler.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import {
   BalanceSourceType,
   ManualBalancePayload,

@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, NgZone, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject } from 'rxjs';
 import { Client } from '@stomp/stompjs';
@@ -6,14 +6,12 @@ import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
 import { Notification, NotificationPage } from '../models/notification.model';
 import { TokenStorageService } from './token-storage.service';
+import { NotificationToastService } from '../../data/services/notification-toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService implements OnDestroy {
 
-  // Persistent metric connection — stays alive as long as user is logged in
-  private metricClient: Client;
-  // Panel connection — only active while panel is open
-  private panelClient: Client;
+  private client: Client;
 
   private notifications$ = new BehaviorSubject<Notification[]>([]);
   private historyLoaded = false;
@@ -25,9 +23,14 @@ export class NotificationService implements OnDestroy {
   isLoading = false;
   totalElements = 0;
 
-  constructor(private http: HttpClient, private tokenStorage: TokenStorageService) {}
+  constructor(
+    private http: HttpClient,
+    private tokenStorage: TokenStorageService,
+    private zone: NgZone,
+    private toast: NotificationToastService
+  ) {}
 
-  // ── Read tracking (localStorage, per user) ──────────────────────────────────
+  // ── Read tracking ─────────────────────────────────────────────
 
   private readKey(): string {
     return `notif_read_${this.tokenStorage.getUser()?.id ?? 'anon'}`;
@@ -52,25 +55,27 @@ export class NotificationService implements OnDestroy {
   markAllRead(): void {
     const ids = new Set(this.notifications$.getValue().map(n => n.id));
     this.saveReadIds(ids);
-    const updated = this.notifications$.getValue().map(n => ({ ...n, readByThisUser: true }));
-    this.notifications$.next(updated);
+    this.notifications$.next(
+      this.notifications$.getValue().map(n => ({ ...n, readByThisUser: true }))
+    );
   }
 
   markRead(id: number): void {
     const ids = this.getReadIds();
     ids.add(id);
     this.saveReadIds(ids);
-    const updated = this.notifications$.getValue().map(n =>
-      n.id === id ? { ...n, readByThisUser: true } : n
+    this.notifications$.next(
+      this.notifications$.getValue().map(n =>
+        n.id === id ? { ...n, readByThisUser: true } : n
+      )
     );
-    this.notifications$.next(updated);
   }
 
   get unreadCount(): number {
     return this.notifications$.getValue().filter(n => !n.readByThisUser).length;
   }
 
-  // ── Initial load (called on app start for badge count) ──────────────────────
+  // ── Init ──────────────────────────────────────────────────────
 
   loadInitial(): void {
     if (this.historyLoaded) return;
@@ -78,76 +83,44 @@ export class NotificationService implements OnDestroy {
     if (!user?.email) return;
     this.loadHistory(user.email, 0);
     this.historyLoaded = true;
-    this.connectMetric();
+    this.connect();
   }
 
-  // ── Metric WebSocket — persistent, only updates badge via prepend ────────────
+  // ── Single persistent WebSocket ──────────────────────────────
 
-  private connectMetric(): void {
-    if (this.metricClient?.active) return;
+  connect(): void {
+    if (this.client?.active) return;
     const user = this.tokenStorage.getUser();
     if (!user?.email) return;
     const userId = user.id ? String(user.id) : '';
 
-    this.metricClient = new Client({
+    this.client = new Client({
       webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws?X-User-Id=${userId}`),
       reconnectDelay: 5000,
       connectHeaders: { 'X-User-Id': userId },
       onConnect: () => {
-        this.metricClient.subscribe(`/topic/notifications/${user.email}`, msg => {
-          this.prepend(JSON.parse(msg.body));
+        this.client.subscribe(`/topic/notifications/${user.email}`, msg => {
+          this.zone.run(() => this.prepend(JSON.parse(msg.body)));
         });
-        const roleName = user.roles?.name;
-        if (roleName) {
-          this.metricClient.subscribe(`/topic/notifications/role/${roleName}`, msg => {
-            this.prepend(JSON.parse(msg.body));
+        const roleNames = Array.isArray(user.roles)
+          ? user.roles.map((role: any) => role?.name).filter(Boolean)
+          : user.roles?.name ? [user.roles.name] : [];
+
+        roleNames.forEach((roleName: string) => {
+          this.client.subscribe(`/topic/notifications/role/${roleName}`, msg => {
+            this.zone.run(() => this.prepend(JSON.parse(msg.body)));
           });
-        }
+        });
       }
     });
-    this.metricClient.activate();
-  }
-
-  disconnectMetric(): void {
-    if (this.metricClient?.active) this.metricClient.deactivate();
-  }
-
-  // ── Panel WebSocket — active only while panel is open ───────────────────────
-  // Subscribes to same topics but also reloads history to catch missed items
-
-  connect(): void {
-    if (this.panelClient?.active) return;
-    const user = this.tokenStorage.getUser();
-    if (!user?.email) return;
-    const userId = user.id ? String(user.id) : '';
-
-    // Reload from page 0 to catch anything missed while panel was closed
-    this.loadHistory(user.email, 0);
-
-    this.panelClient = new Client({
-      webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws?X-User-Id=${userId}`),
-      reconnectDelay: 0,
-      connectHeaders: { 'X-User-Id': userId },
-      onConnect: () => {
-        this.panelClient.subscribe(`/topic/notifications/${user.email}`, msg => {
-          this.prepend(JSON.parse(msg.body));
-        });
-        const roleName = user.roles?.name;
-        if (roleName) {
-          this.panelClient.subscribe(`/topic/notifications/role/${roleName}`, msg => {
-            this.prepend(JSON.parse(msg.body));
-          });
-        }
-      }
-    });
-    this.panelClient.activate();
+    this.client.activate();
   }
 
   disconnect(): void {
-    if (this.panelClient?.active) this.panelClient.deactivate();
+    if (this.client?.active) this.client.deactivate();
   }
 
-  // ── REST ────────────────────────────────────────────────────────────────────
+  // ── REST ──────────────────────────────────────────────────────
 
   loadMore(): void {
     const user = this.tokenStorage.getUser();
@@ -184,14 +157,30 @@ export class NotificationService implements OnDestroy {
   }
 
   private prepend(notification: Notification): void {
+    const existing = this.notifications$.getValue();
+    const alreadyReceived = existing.some(item => item.id === notification.id);
     const read = this.getReadIds();
     const n = { ...notification, readByThisUser: read.has(notification.id) };
-    this.notifications$.next([n, ...this.notifications$.getValue()]);
+    this.notifications$.next([
+      n,
+      ...existing.filter(item => item.id !== notification.id),
+    ]);
+
+    // A notification may be delivered through both the user's and role topic.
+    // Update the stored item, but alert the user only once.
+    if (alreadyReceived) return;
+
     this.totalElements++;
+
+    const title = notification.notificationType?.split('_').join(' ') ?? 'New Notification';
+    const body = notification.message ?? '';
+
+    // Alert only for messages that arrive through the WebSocket.
+    this.toast.showNotification(title, body, 3000);
+    this.toast.playSound();
   }
 
   ngOnDestroy(): void {
     this.disconnect();
-    this.disconnectMetric();
   }
 }

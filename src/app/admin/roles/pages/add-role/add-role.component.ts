@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, UntypedFormGroup, Validators } from "@angular/f
 import { ActivatedRoute, Router } from "@angular/router";
 import { takeUntil } from "rxjs";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { RoleService } from "../../data/services/role.service";
 import { Role } from "../../data/types/role";

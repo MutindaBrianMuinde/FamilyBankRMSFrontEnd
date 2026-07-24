@@ -7,7 +7,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { SelectionModel } from "@angular/cdk/collections";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ReconService } from "../../recon-status/recon.service";
 import { MatchingConfigurationsService } from "../../matching-configurations.service";
