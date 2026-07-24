@@ -1,23 +1,32 @@
- <div *ngIf="isWarning$ | async" class="idle-overlay">
-      <div class="idle-modal">
-        <div class="modal-header">
-          <h2>Session Expiring Soon</h2>
-        </div>
-        <div class="modal-body">
-          <p>Your session will expire due to inactivity in:</p>
-          <div class="countdown">
-            <span class="time">{{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}</span>
-            <span class="label">seconds</span>
-          </div>
-          <!-- <p class="info-text">Click "Continue Session" to stay logged in.</p> -->
-        </div>
-        <!-- <div class="modal-footer">
-          <button (click)="extendSession()" class="btn-primary">
-            Continue Session
-          </button>
-          <button (click)="logout()" class="btn-secondary">
-            Logout Now
-          </button>
-        </div> -->
+<div *ngIf="isWarning$ | async" class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm flex flex-col items-center gap-4 py-8 px-6 text-center">
+
+    <!-- Icon -->
+    <div class="flex items-center justify-center w-[72px] h-[72px] rounded-full bg-blue-50">
+      <img src="assets/images/deadline.png" alt="Session Timeout" class="w-9 h-9" />
+    </div>
+
+    <!-- Header -->
+    <h2 class="text-xl font-bold tracking-tight text-[#2a5caa] m-0">
+      Session Expiring Soon
+    </h2>
+
+    <!-- Description -->
+    <p class="text-[15px] font-medium text-gray-500 leading-relaxed max-w-[300px] m-0">
+      You've been inactive for a while. Your session will end shortly unless you continue.
+    </p>
+
+    <!-- Countdown ring -->
+    <div class="flex items-center justify-center my-1">
+      <div class="flex flex-col items-center justify-center w-24 h-24 rounded-full border-[3px] border-[#2a5caa] bg-blue-50/40">
+        <span class="text-[32px] font-bold text-[#2a5caa] tabular-nums leading-none">
+          {{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}
+        </span>
+        <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.04em] mt-1">
+          seconds
+        </span>
       </div>
     </div>
+
+  </div>
+</div>
