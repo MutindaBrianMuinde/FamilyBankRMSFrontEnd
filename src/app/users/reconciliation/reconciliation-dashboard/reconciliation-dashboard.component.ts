@@ -867,19 +867,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
- private openFileMissingDialog(responseBody: any): void {
+private openFileMissingDialog(responseBody: any): void {
   const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
   const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
   const filesListHtml = missingFiles
-    .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
+    .map((f, i) => `
+      <li class="missing-file-item ${i % 2 === 0 ? 'even' : 'odd'}">
+        <span class="file-index">${i + 1}</span>
+        <span class="file-name">${f.missingFile}</span>
+      </li>
+    `)
     .join('');
 
   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
     disableClose: true,
-    width: 'clamp(320px, 75vw, 900px)',
+    width: 'clamp(320px, 60vw, 640px)',
     maxWidth: '95vw',
-    maxHeight: '85vh',
+    maxHeight: '80vh',
     panelClass: 'app-confirm-dialog',
     data: {
       title: 'Missing Reconciliation File',
@@ -889,15 +894,49 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           ${(responseBody.status as string).replace(/_/g, ' ')}
         </span>
         <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
-        <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1 sticky top-0 bg-red-50">
+        <div class="rounded-lg border border-red-100 bg-red-50 overflow-hidden">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 px-4 pt-3 pb-2 sticky top-0 bg-red-50 z-10">
             Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
           </p>
-          <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 320px); overflow-y: auto;">
+          <ul class="missing-file-list">
             ${filesListHtml}
           </ul>
         </div>
       </div>
+
+      <style>
+        .missing-file-list {
+          margin: 0;
+          padding: 0 0 6px 0;
+          list-style: none;
+          max-height: min(42vh, 340px);
+          overflow-y: auto;
+        }
+        .missing-file-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          padding: 6px 16px;
+          font-size: 12.5px;
+          line-height: 1.4;
+          color: #7f1d1d;
+          word-break: break-word;
+        }
+        .missing-file-item.odd {
+          background: rgba(254, 226, 226, 0.5);
+        }
+        .file-index {
+          flex: 0 0 auto;
+          min-width: 18px;
+          font-weight: 600;
+          color: #dc2626;
+          font-variant-numeric: tabular-nums;
+        }
+        .file-name {
+          font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+          font-size: 12px;
+        }
+      </style>
     `,
       confirmText: 'Proceed Anyway',
       cancelText: 'Investigate',
