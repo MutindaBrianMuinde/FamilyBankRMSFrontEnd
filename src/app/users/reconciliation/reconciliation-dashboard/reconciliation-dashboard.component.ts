@@ -680,10 +680,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.loadingRecon = true;
     await this.checkReconInProgress();
     const canContinue = await this.getCheckedExists();
+
     if (!canContinue) {
       this.loadingRecon = false;
-      // return;
+
+      const isNostros =
+        this.normalizeReconTypeValue(this.selectedReconType) === ReconType.NOSTROS;
+
+      if (!isNostros) {
+        return;
+      }
     }
+
     await this.getTransactionAnalytics();
 
     // Reset column tracking for fresh data
