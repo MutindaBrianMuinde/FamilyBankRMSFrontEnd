@@ -27,7 +27,7 @@
           [class.bg-red-50]="source.downloadFailed" [class.border-red-300]="source.downloadFailed">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-medium text-gray-800 truncate">{{ source.glName || source.glNumber }}</span>
+              <span class="text-sm font-medium text-gray-800 truncate">{{ source.glName }}</span>
               <span class="text-xs text-gray-500">({{ source.glNumber }})</span>
               <!-- Status badge -->
               <span *ngIf="source.isDownloaded" 
@@ -50,7 +50,7 @@
               <span class="inline-block px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full text-[10px] font-medium">
                 {{ source.sourceType || 'SFTP' }}
               </span>
-              <span class="truncate">{{ selectedDate }}</span>
+              <span class="truncate">{{ source.fileName }}</span>
               <span *ngIf="source.hasDateFormat" 
                     class="inline-block px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full text-[10px] font-medium">
                 File

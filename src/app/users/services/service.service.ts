@@ -299,9 +299,10 @@ export class ServiceService {
     );
   }
 
-  getAllFileSources(page = 0, sortBy = 'id', direction = 'desc'): Observable<any> {
+  getAllFileSources(page = 0, size = 1000, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
       .set('page', page.toString())
+      .set('size', size.toString())
       .set('sortBy', sortBy)
       .set('direction', direction);
   
