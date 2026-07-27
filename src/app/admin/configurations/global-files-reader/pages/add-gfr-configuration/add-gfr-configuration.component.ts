@@ -995,6 +995,75 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   pipeline: Rule[] = [];
   // previewResults removed - RRN is now embedded in row data from backend
 
+  // Amount Computation: additional columns to ADD/SUBTRACT from the base amount
+  amountComputationEnabled = false;
+  amountAdjustments: AmountAdjustment[] = [];
+
+  addAmountAdjustment(): void {
+    this.amountAdjustments.push({
+      columnIndex: 0,
+      operation: 'ADD',
+      label: '',
+      enabled: true,
+      priority: this.amountAdjustments.length + 1,
+    });
+  }
+
+  removeAmountAdjustment(index: number): void {
+    this.amountAdjustments.splice(index, 1);
+    this.amountAdjustments.forEach((a, i) => a.priority = i + 1);
+  }
+
+  recomputeAmounts(): void {
+    // Use the same pattern as RRN preview — re-reads the file with current config
+    // (including amount adjustments) and updates the cache.
+    // The amount computation is applied during file extraction in the backend.
+    if (!this.previewDate && !this.previewConfig.previewDate) {
+      this.snackBar.showErrorNotification("Please select a preview date first");
+      return;
+    }
+    if (!this.previewId) {
+      this.snackBar.showErrorNotification("Please run the initial preview first (Step 4)");
+      return;
+    }
+
+    const configData = this.buildConfigData();
+    let params = new HttpParams()
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", this.previewDate || this.previewConfig.previewDate)
+      .set("page", String(Math.max(0, this.currentPage - 1)))
+      .set("size", String(this.pageSize))
+      .set("searchValue", this.filterText)
+      .set("previewId", this.previewId);
+
+    this.loading = true;
+    this.previewLoaded = false;
+    this.runningPreview = true;
+    this.service.previewRRNPipeline(configData, params).subscribe({
+      next: (res: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+        this.runningPreview = false;
+        if (res.previewId) this.previewId = res.previewId;
+        this.headers = Array.isArray(res.headers) ? res.headers : [];
+        this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.totalElements = res.totalElements || 0;
+        this.totalPages = res.totalPages || 1;
+        this.currentPage = (res.page || 0) + 1;
+        this.applyHeaderLabels();
+        this.snackBar.showNotification("Amounts recomputed successfully", "snackbar-success");
+      },
+      error: (err: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+        this.runningPreview = false;
+        this.snackBar.showErrorNotification("Failed to recompute: " + (err?.message ?? err));
+      },
+    });
+  }
+
   referencePipeline: ReferencePipeline;
 
   // ─── File-Level Value Bindings ────────────────────────────────────────────
@@ -4034,6 +4103,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               }) as Rule,
           );
 
+          // Load amount adjustments
+          this.amountComputationEnabled = fileTypeObj?.amountComputationEnabled ?? false;
+          this.amountAdjustments = (fileTypeObj?.amountAdjustments || []).map((a: any) => ({
+            id: a.id ?? null,
+            columnIndex: a.columnIndex,
+            operation: a.operation ?? 'ADD',
+            label: a.label ?? '',
+            enabled: a.enabled ?? true,
+            priority: a.priority ?? 0,
+          }));
+
           // Always re-run preview so RRN column shows correct values
           // Sometimes preview rows may not yet be populated when navigating into edit mode
           // (they may be loaded asynchronously). Attempt an immediate run, then poll a few
@@ -5213,6 +5293,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       columns: columnsData,
       referencePipeline: rrnPipeline,
       balanceConfig: balanceConfiguration,
+      amountComputationEnabled: this.amountComputationEnabled || false,
+      amountAdjustments: this.amountComputationEnabled
+        ? this.amountAdjustments.filter(a => a.enabled).map((a, i) => ({
+            id: a.id ?? null,
+            columnIndex: a.columnIndex,
+            operation: a.operation,
+            label: a.label || null,
+            enabled: a.enabled,
+            priority: i + 1,
+          }))
+        : [],
       fileValueBindings: (this.fileValueBindings || [])
         .filter((b) => b.enabled !== false)
         .map((b) => ({
@@ -7401,6 +7492,15 @@ interface BalanceConfig {
   // Single-balance mode fields
   openingBalanceRule?: BalanceRule;
   closingBalanceRule?: BalanceRule;
+}
+
+interface AmountAdjustment {
+  id?: number;
+  columnIndex: number;
+  operation: 'ADD' | 'SUBTRACT';
+  label?: string;
+  enabled: boolean;
+  priority: number;
 }
 
 interface BalancePreview {

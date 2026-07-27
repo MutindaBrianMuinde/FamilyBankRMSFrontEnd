@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ServiceService } from '../../services/service.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { HeaderAction } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { MatDialog } from '@angular/material/dialog';

@@ -20,6 +20,7 @@ import { filter } from "rxjs/operators";
 import { SidebarComponent } from "../sidebar/sidebar.component";
 import { NotificationService } from "src/app/core/service/notification.service";
 import { Notification } from "src/app/core/models/notification.model";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
 const document: any = window.document;
 
@@ -74,7 +75,8 @@ export class HeaderComponent
     private router: Router,
     public languageService: LanguageService,
     private tokenStorage: TokenStorageService,
-    public notificationService: NotificationService
+    public notificationService: NotificationService,
+    public notificationToast: NotificationToastService
   ) {
     super();
   }
@@ -239,6 +241,7 @@ export class HeaderComponent
   }
 
   logout(): void {
+    this.notificationService.disconnect();
     this.authService.logout();
     this.router.navigate(["/authentication/signin"]);
   }
@@ -268,10 +271,13 @@ export class HeaderComponent
     this.selectedNotification = null;
   }
 
+  enableNotificationSound(): void {
+    this.notificationToast.enableSound();
+  }
+
   closePanel(): void {
     this.isNotifOpen = false;
     this.selectedNotification = null;
-    this.notificationService.disconnect();
   }
 
   toggleNotifications(): void {
@@ -306,7 +312,6 @@ export class HeaderComponent
   }
 
   ngOnDestroy() {
-    this.notificationService.disconnect();
     super.ngOnDestroy();
   }
 }

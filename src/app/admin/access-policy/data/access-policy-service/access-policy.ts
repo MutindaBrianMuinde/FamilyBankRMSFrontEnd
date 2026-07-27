@@ -58,11 +58,12 @@ export class AccessPolicy {
           if (showSuccess && response) {
             const successMsg = response.message ?? response?.result?.message ?? 'Success';
             this.snackbar.alertSuccess(successMsg);
+            console.log("Success", successMsg)
           }
         }),
         catchError((error) => {
           const errorMsg =  error?.error?.message || error?.message || 'Something went wrong';
-          console.log("Error:", error);
+          console.warn("Error:", error);
           this.snackbar.alertError(errorMsg);
           return throwError(() => error);
         })
