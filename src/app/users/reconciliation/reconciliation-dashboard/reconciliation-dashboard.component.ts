@@ -1031,11 +1031,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-<<<<<<< HEAD
- private openFileMissingDialog(responseBody: any): void {
-  const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
-  const missingCount: number = responseBody.missingCount ?? missingFiles.length;
-=======
+
   // Add this property to the component class
   private fileSourcesData: any[] = [];
 
@@ -1155,7 +1151,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private openFileMissingDialog(responseBody: any): void {
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
->>>>>>> ddeff7443431d81996444d4c9cf1f726001913aa
 
   const filesListHtml = missingFiles
     .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
