@@ -867,47 +867,39 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-private openFileMissingDialog(responseBody: any): void {
+ private openFileMissingDialog(responseBody: any): void {
   const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
   const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
   const filesListHtml = missingFiles
-    .map((f, i) => {
-      const bg = i % 2 === 0 ? '#ffffff' : '#fef2f2';
-      return `
-        <li style="display:flex; align-items:baseline; gap:10px; padding:7px 14px; background:${bg}; border-bottom:1px solid #fee2e2; font-size:12.5px; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-          <span style="flex:0 0 auto; min-width:18px; font-weight:600; color:#dc2626;">${i + 1}.</span>
-          <span style="font-family:Consolas,Menlo,monospace; color:#7f1d1d; overflow:hidden; text-overflow:ellipsis;" title="${f.missingFile}">${f.missingFile}</span>
-        </li>
-      `;
-    })
+    .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
     .join('');
 
   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
     disableClose: true,
-    width: 'clamp(320px, 60vw, 640px)',
+    width: 'clamp(500px, 70vw, 700px)',
     maxWidth: '95vw',
-    maxHeight: '80vh',
+    maxHeight: '85vh',
     panelClass: 'app-confirm-dialog',
     data: {
       title: 'Missing Reconciliation File',
       message: `
-      <div style="margin-top:8px;">
-        <span style="display:inline-flex; align-items:center; border-radius:999px; border:1px solid #fde68a; background:#fffbeb; padding:4px 10px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:#b45309;">
+      <div class="space-y-3 mt-2">
+        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
           ${(responseBody.status as string).replace(/_/g, ' ')}
         </span>
-        <p style="font-size:13.5px; color:#374151; line-height:1.5; margin:10px 0;">${responseBody.message}</p>
-        <div style="border:1px solid #fee2e2; border-radius:8px; overflow:hidden;">
-          <p style="margin:0; padding:10px 14px 8px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:#ef4444; background:#fff; border-bottom:1px solid #fee2e2;">
+        <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
+        <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
             Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
           </p>
-          <ul style="margin:0; padding:0; list-style:none; max-height:min(40vh, 320px); overflow-y:auto;">
+          <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
             ${filesListHtml}
           </ul>
         </div>
       </div>
     `,
-      confirmText: 'Proceed Anyway',
+      confirmText: 'Proceed',
       cancelText: 'Investigate',
       isWarning: false,
     }
