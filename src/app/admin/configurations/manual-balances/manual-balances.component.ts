@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
@@ -61,12 +61,12 @@ export class ManualBalancesComponent implements OnInit {
     { label: 'Recon Date', field: 'reconDate', type: 'date', width: '10ch' },
     { label: 'Opening Balance', field: 'openingBalance', width: '10ch' },
     { label: 'Closing Balance', field: 'closingBalance', width: '10ch' },
-    {
-      label: 'Session',
-      field: 'sessionName',
-      formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
-      width: '8ch',
-    },
+    // {
+    //   label: 'Session',
+    //   field: 'sessionName',
+    //   formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
+    //   width: '8ch',
+    // },
     {
       label: 'Branch',
       field: 'branchName',
@@ -138,6 +138,10 @@ export class ManualBalancesComponent implements OnInit {
         next: (response: ManualBalancePagedResult) => {
           this.balances = response.data;
           this.totalItems = response.totalItems;
+          this.updateColumnsForStatus(
+            this.selectedApprovalStatus,
+            this.shouldShowSessionColumn(this.balances),
+          );
           this.loadStatusSnapshots();
         },
         error: (error) => {
@@ -359,6 +363,16 @@ export class ManualBalancesComponent implements OnInit {
     });
   }
 
+  private shouldShowSessionColumn(rows: ManualBalanceRecord[]): boolean {
+    return rows.some((row) => this.hasSessionName(row));
+  }
+
+  private hasSessionName(row: ManualBalanceRecord): boolean {
+    return typeof row.sessionName === 'string'
+      ? row.sessionName.trim().length > 0
+      : !!row.sessionName;
+  }
+
   private loadStatusSnapshots(): void {
     this.manualBalancesService
       .getManualBalancesByApprovalStatus('APPROVED', 0, this.pageSize, this.sortBy, this.direction)
@@ -384,7 +398,6 @@ export class ManualBalancesComponent implements OnInit {
         next: (response) => {
           this.rejectedBalances = response.data;
           this.rejectedCount = response.totalItems;
-          this.updateColumnsForStatus(this.selectedApprovalStatus);
           this.activeActions =
             this.selectedApprovalStatus === 'PENDING' ? this.getPendingActions() : this.getStandardActions();
           this.isLoading = false;
@@ -455,16 +468,21 @@ export class ManualBalancesComponent implements OnInit {
     ];
   }
 
-  private updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+  private updateColumnsForStatus(
+    status: 'APPROVED' | 'PENDING' | 'REJECTED',
+    showSession = false,
+  ): void {
+    let columns: any[] = [];
+
     switch (status) {
       case 'APPROVED':
-        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
+        columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'PENDING':
-        this.columns = [this.checkboxColumn, ...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        columns = [this.checkboxColumn, ...this.baseColumns, this.requestedByColumn, this.statusColumn];
         break;
       case 'REJECTED':
-        this.columns = [
+        columns = [
           ...this.baseColumns,
           this.requestedByColumn,
           this.approvedByColumn,
@@ -473,6 +491,24 @@ export class ManualBalancesComponent implements OnInit {
         ];
         break;
     }
+
+    if (showSession) {
+      const sessionColumn = {
+        label: 'Session',
+        field: 'sessionName',
+        formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
+        width: '8ch',
+      };
+      const branchIndex = columns.findIndex((column) => column.field === 'branchName');
+
+      if (branchIndex >= 0) {
+        columns.splice(branchIndex, 0, sessionColumn);
+      } else {
+        columns.push(sessionColumn);
+      }
+    }
+
+    this.columns = columns;
   }
 
   private updateHeaderActions(): void {

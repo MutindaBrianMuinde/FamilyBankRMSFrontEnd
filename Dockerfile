@@ -3,14 +3,15 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
+COPY angular.json  ./
 
-RUN npm install --force
+RUN npm ci --legacy-peer-deps
 
-RUN npm install -g @angular/cli@19
+# RUN npm install -g @angular/cli@19
 
 COPY . .
 
-RUN ng build
+RUN npx ng build
 
 FROM nginx:alpine AS runner
 

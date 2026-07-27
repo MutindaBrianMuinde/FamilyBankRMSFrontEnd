@@ -148,6 +148,16 @@ export class ServiceService {
     return this._http.get<any>(allUrl, { params });
   }
 
+  public getReconProgress(moduleTypeId: number): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/init/progress`;
+    return this._http.get<any>(allUrl, { params: { moduleTypeId } });
+  }
+
+  public getReconMgtStatus(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/status`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
   //Variance Services
   //Compute Variance 
   public computeVariance(params: { moduleTypeId: any; date: any }, showSuccess: boolean = true): Observable<any> {
@@ -266,6 +276,11 @@ export class ServiceService {
     );
   }
 
+  public getSummaryPreviewValues(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/summary/preview-values`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public globalSearch(params): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/search`;
     return this._http.get<any[]>(API_URL, { params });
@@ -282,6 +297,16 @@ export class ServiceService {
       map((response) => response?.data || response?.content || response || []),
       map((rows: any[]) => Array.isArray(rows) ? rows : [])
     );
+  }
+
+  getAllFileSources(page = 0, size = 1000, sortBy = 'id', direction = 'desc'): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+  
+    return this._http.get(`${environment.baseUrl}/api/v1/source-locations`, { params });
   }
 
 

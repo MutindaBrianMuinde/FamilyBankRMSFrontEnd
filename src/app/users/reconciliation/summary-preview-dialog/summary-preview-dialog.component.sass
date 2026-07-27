@@ -1,0 +1,79 @@
+::ng-deep .mat-dialog-container
+  padding: 0 !important
+  background: transparent !important
+  box-shadow: none !important
+  border-radius: 0 !important
+
+.summary-preview-dialog
+  background: #fff
+  border-radius: 8px
+  padding: 16px
+  max-height: 80vh
+  width: 100%
+  display: flex
+  flex-direction: column
+
+  .dialog-header
+    display: flex
+    align-items: flex-start
+    justify-content: space-between
+    border-bottom: 1px solid #eef2f6
+    padding-bottom: 8px
+    margin-bottom: 12px
+
+    h2
+      margin: 0
+      font-size: 1.125rem
+      color: #2a5caa
+
+    .subtitle
+      margin: 2px 0 0
+      font-size: 0.8rem
+      color: #64748b
+
+  .summary-preview-table-wrapper
+    overflow: auto
+    margin-bottom: 12px
+
+  .summary-preview-table
+    width: 100%
+    border-collapse: collapse
+
+    thead
+      background: #f7f9fb
+      position: sticky
+      top: 0
+      th
+        text-align: left
+        padding: 8px 12px
+        font-size: 0.875rem
+        color: #475569
+        white-space: nowrap
+
+    tbody
+      tr
+        border-bottom: 1px solid #f1f5f9
+      td
+        padding: 8px 12px
+        font-size: 0.9rem
+        color: #0f172a
+        text-align: right
+        white-space: nowrap
+
+      .label-cell
+        text-align: left
+        color: #334155
+
+  .empty-state
+    padding: 24px 0
+    text-align: center
+    color: #64748b
+
+  .dialog-actions
+    display: flex
+    justify-content: flex-end
+    padding-top: 8px
+
+    button
+      min-width: 88px
+      margin-left: 8px

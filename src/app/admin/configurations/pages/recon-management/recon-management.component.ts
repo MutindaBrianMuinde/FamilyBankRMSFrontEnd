@@ -2,7 +2,7 @@ import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ReconService } from "../../recon-status/recon.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";  
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
@@ -36,6 +36,8 @@ export class ReconManagementComponent implements OnInit {
 
   isLoading = true;
   totalElements = 0;
+  // When the backend returns an overall total (e.g. totalItems), store it here
+  serverTotalElements: number | null = null;
 
   page = 0;
   size = 10;
@@ -121,7 +123,7 @@ export class ReconManagementComponent implements OnInit {
     this.selectedModuleTypeId = moduleTypeId;
     this.searchTerm = '';
 
-    this.reconService.getReconsByModuleType(this.page, 10000, moduleTypeId).subscribe({
+    this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
       next: (res) => this.handleReconsResponse(res),
       error: (err) => this.handleError(err),
     });
@@ -174,6 +176,13 @@ export class ReconManagementComponent implements OnInit {
       initiatedBy: recon.initiatedBy,
     }));
 
+    // Prefer server-side total if provided (common keys: totalItems, totalElements, total)
+    this.serverTotalElements = res?.totalItems ?? res?.totalElements ?? res?.total ?? null;
+
+    // Set the totalElements used by the pagination UI. If the server provided
+    // an overall total, use it; otherwise fall back to the local filtered count.
+    this.totalElements = this.serverTotalElements ?? this.allUserRecons.length;
+
     this.applyPagination();
     this.isLoading = false;
   }
@@ -184,7 +193,7 @@ export class ReconManagementComponent implements OnInit {
 
     const params: any = {
       page: this.page,
-      size: 10000,
+      size: this.size,
     };
 
     if (this.selectedModuleTypeId !== null) {
@@ -204,18 +213,29 @@ export class ReconManagementComponent implements OnInit {
   }
 
   private applyPagination(): void {
-    this.totalElements = this.allUserRecons.length;
-    
-    const startIdx = this.page * this.size;
-    const endIdx = startIdx + this.size;
-    const pagedRecords = this.allUserRecons.slice(startIdx, endIdx);
-    
-    // Map records with index
-    this.recons = pagedRecords.map((recon, index) => ({
-      ...recon,
-      index: startIdx + index + 1,
-    }));
-    
+    console.log('Total elements (server or local):', this.totalElements);
+
+    // If the server returned an overall total, assume server-side pagination
+    // and that `this.allUserRecons` contains only the records for the current page.
+    if (this.serverTotalElements !== null) {
+      // Use server page as-is but set a correct index offset for display
+      this.recons = this.allUserRecons.map((recon, index) => ({
+        ...recon,
+        index: this.page * this.size + index + 1,
+      }));
+    } else {
+      // Client-side pagination: slice the full dataset
+      const startIdx = this.page * this.size;
+      const endIdx = startIdx + this.size;
+      const pagedRecords = this.allUserRecons.slice(startIdx, endIdx);
+
+      // Map records with index
+      this.recons = pagedRecords.map((recon, index) => ({
+        ...recon,
+        index: startIdx + index + 1,
+      }));
+    }
+
     // Check if any records have sessions
     const hasAnySessions = this.recons.some(r => r.sessionName !== null);
     this.updateColumns(hasAnySessions);
@@ -247,7 +267,7 @@ export class ReconManagementComponent implements OnInit {
     this.selectedModuleTypeId = null;
     this.searchTerm = '';
 
-    this.reconService.getAllRecons(this.page, 10000).subscribe({
+    this.reconService.getAllRecons(this.page, this.size).subscribe({
       next: (res) => this.handleReconsResponse(res),
       error: (err) => this.handleError(err),
     });
@@ -275,7 +295,16 @@ export class ReconManagementComponent implements OnInit {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;    
-    this.applyPagination();
+    
+    if (this.searchTerm.trim()) {
+      this.searchReconMgt(this.searchTerm);
+    } else {
+      if (this.selectedModuleTypeId !== null) {
+        this.getAllRecons(this.selectedModuleTypeId);
+      } else {
+        this.fetchAllRecons();
+      }
+    }
   }
 
   gotoRecon(): void {

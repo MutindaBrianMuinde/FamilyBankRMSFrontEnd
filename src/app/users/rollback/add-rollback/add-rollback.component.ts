@@ -1,6 +1,6 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -34,6 +34,7 @@ interface Module {
 interface RollbackRequest {
   moduleTypeId: number[];
   reconDate: string;
+  startDate?: string;
   reason: string;
   sessionId?: number;
 }
@@ -62,6 +63,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   selectedRollback: any;
 
   loading = false;
+  useDateRange = false;
   modules: Module[] = [];
   loadingReconDates = false;
   loadingModules = false;
@@ -85,10 +87,15 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     this.actionType = this.dialogData.actionType;
     this.selectedRollback = this.dialogData.rollback;
 
+    // Check if startDate exists to determine if date range should be enabled
+    // This works for both ADD (when patching data) and UPDATE scenarios
+    this.useDateRange = !!(this.selectedRollback?.startDate);
+
     this.rollbackForm = this.fb.group({
       id: [this.selectedRollback?.id],
       moduleTypeId: [this.selectedRollback?.moduleTypeId],
       reconDate: [this.selectedRollback?.reconDate],
+      startDate: [this.selectedRollback?.startDate],
       reason: [this.selectedRollback?.reason],
       sessionId: [this.selectedRollback?.sessionId],
       remarks: ['']
@@ -120,12 +127,30 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         moduleTypeId: data.moduleTypeId,
         reconDate: data.reconDate,
         reason: data.reason,
-        sessionId: data.sessionId ?? null
+        sessionId: data.sessionId ?? null,
+        startDate: data.startDate || null // Ensure startDate is patched if it exists
       });
+
+      // If startDate has a value, ensure useDateRange is true
+      if (data.startDate) {
+        this.useDateRange = true;
+      }
     }
+
+    // Update validators based on initial useDateRange state
+    this.updateDateValidators();
 
     // Always load modules to get processType and other module details
     this.searchModuleTypes();
+
+    // Subscribe to date changes for validation
+    this.rollbackForm.get('startDate')?.valueChanges.subscribe(() => {
+      this.validateDateRange();
+    });
+
+    this.rollbackForm.get('reconDate')?.valueChanges.subscribe(() => {
+      this.validateDateRange();
+    });
   }
 
   get dialogTitle(): string {
@@ -162,6 +187,29 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   get selectedSessionName(): string {
     const sessionId = this.rollbackForm.get('sessionId')?.value;
     return this.selectedModule?.sessions?.find(session => session.id === sessionId)?.sessionName || '';
+  }
+
+  /**
+   * Validates that start date is not ahead of end date (reconDate)
+   * Shows notification and clears start date if invalid
+   */
+  private validateDateRange(): void {
+    if (!this.useDateRange) return;
+
+    const startDate = this.rollbackForm.get('startDate')?.value;
+    const endDate = this.rollbackForm.get('reconDate')?.value;
+
+    // Only validate if both dates are present
+    if (startDate && endDate) {
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+
+      if (start > end) {
+        this.notificationService.alertError('Start date cannot be after the end date');
+        this.rollbackForm.get('startDate')?.setValue(null, { emitEvent: false });
+        this.rollbackForm.get('startDate')?.markAsTouched();
+      }
+    }
   }
 
   searchModuleTypes(searchTerm?: string) {
@@ -224,6 +272,35 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     }
   }
 
+  toggleDateMode(): void {
+    this.useDateRange = !this.useDateRange;
+
+    // Clear both date fields when toggling
+    this.rollbackForm.patchValue({
+      reconDate: '',
+      startDate: '',
+    });
+
+    this.updateDateValidators();
+  }
+
+  private updateDateValidators(): void {
+    const reconDate = this.rollbackForm.get('reconDate');
+    const startDate = this.rollbackForm.get('startDate');
+
+    if (this.useDateRange) {
+      reconDate?.setValidators([Validators.required]);
+      startDate?.setValidators([Validators.required]);
+    } else {
+      reconDate?.setValidators([Validators.required]);
+      startDate?.clearValidators();
+      startDate?.setValue(null);
+    }
+
+    reconDate?.updateValueAndValidity();
+    startDate?.updateValueAndValidity();
+  }
+
   onModuleChange(moduleId: number): void {
     this.selectedModule = this.modules.find(m => m.id === moduleId) || null;
 
@@ -263,13 +340,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       ).subscribe({
       next: (res: any) => {
-        // Extract payload from response (same structure as recon-management)
         const recons = res?.payload || [];
-        
-        // Filter for COMPLETED status only
         const completedRecons = recons.filter((recon: any) => recon.status === 'COMPLETED');
-        
-        // Extract unique reconDates and filter out null/undefined values
         const uniqueDates = Array.from(
           new Set(completedRecons
             .map((recon: any) => recon.reconDate)
@@ -277,11 +349,12 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           )
         ).sort() as string[];
 
-        // Keep only the latest reconDate
         this.availableReconDates = uniqueDates.length > 0 ? [uniqueDates[uniqueDates.length - 1]] : [];
 
-        // Clear the current reconDate selection since we have new dates
-        this.rollbackForm.get('reconDate')?.setValue(null);
+        // Only clear reconDate if we're not in UPDATE mode with existing data
+        if (this.actionType !== 'UPDATE' || !this.selectedRollback?.reconDate) {
+          this.rollbackForm.get('reconDate')?.setValue(null);
+        }
         this.rollbackForm.get('reconDate')?.updateValueAndValidity();
       },
       error: (err: any) => {
@@ -300,13 +373,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       ).subscribe({
       next: (res: any) => {
-        // Extract payload from response (same structure as recon-management)
         const recons = res?.payload || [];
-        
-        // Filter for COMPLETED status only
         const completedRecons = recons.filter((recon: any) => recon.status === 'COMPLETED');
-        
-        // Extract unique reconDates and filter out null/undefined values
         const uniqueDates = Array.from(
           new Set(completedRecons
             .map((recon: any) => recon.reconDate)
@@ -314,7 +382,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           )
         ).sort() as string[];
 
-        // Keep only the latest reconDate
         this.availableReconDates = uniqueDates.length > 0 ? [uniqueDates[uniqueDates.length - 1]] : [];
 
         // Preserve the existing reconDate value for UPDATE action
@@ -330,6 +397,23 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   onSubmit(): void {
     if (this.rollbackForm.invalid) return;
 
+    // Additional validation for date range
+    if (this.useDateRange) {
+      const startDate = this.rollbackForm.get('startDate')?.value;
+      const endDate = this.rollbackForm.get('reconDate')?.value;
+
+      if (startDate && endDate) {
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+
+        if (start > end) {
+          this.notificationService.alertError('Start date cannot be after the end date');
+          this.rollbackForm.get('startDate')?.setValue(null);
+          return;
+        }
+      }
+    }
+
     const formValue = this.rollbackForm.value;
 
     // =========================
@@ -339,6 +423,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       const rollbackData: RollbackRequest = {
         moduleTypeId: formValue.moduleTypeId,
         reconDate: formValue.reconDate,
+        startDate: this.useDateRange ? formValue.startDate : undefined,
         reason: formValue.reason,
         sessionId: formValue.sessionId
       };
@@ -365,10 +450,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       moduleTypeId: this.selectedRollback.moduleTypeId
     };
 
-    // Route to appropriate verify endpoint based on processType from loaded module
     const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
-    console.log('Selected Module for Verify:', this.selectedModule);
-    console.log('process type', this.selectedModule?.processType);
     const request$ = isReconciliation ? this.rollbackservice.verifyReconRollback(verifyPayload)
       : this.rollbackservice.verifySettlementRollback(verifyPayload);
 

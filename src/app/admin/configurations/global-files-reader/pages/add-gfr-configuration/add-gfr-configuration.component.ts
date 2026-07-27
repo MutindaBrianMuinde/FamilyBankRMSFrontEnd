@@ -995,6 +995,75 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   pipeline: Rule[] = [];
   // previewResults removed - RRN is now embedded in row data from backend
 
+  // Amount Computation: additional columns to ADD/SUBTRACT from the base amount
+  amountComputationEnabled = false;
+  amountAdjustments: AmountAdjustment[] = [];
+
+  addAmountAdjustment(): void {
+    this.amountAdjustments.push({
+      columnIndex: 0,
+      operation: 'ADD',
+      label: '',
+      enabled: true,
+      priority: this.amountAdjustments.length + 1,
+    });
+  }
+
+  removeAmountAdjustment(index: number): void {
+    this.amountAdjustments.splice(index, 1);
+    this.amountAdjustments.forEach((a, i) => a.priority = i + 1);
+  }
+
+  recomputeAmounts(): void {
+    // Use the same pattern as RRN preview — re-reads the file with current config
+    // (including amount adjustments) and updates the cache.
+    // The amount computation is applied during file extraction in the backend.
+    if (!this.previewDate && !this.previewConfig.previewDate) {
+      this.snackBar.showErrorNotification("Please select a preview date first");
+      return;
+    }
+    if (!this.previewId) {
+      this.snackBar.showErrorNotification("Please run the initial preview first (Step 4)");
+      return;
+    }
+
+    const configData = this.buildConfigData();
+    let params = new HttpParams()
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", this.previewDate || this.previewConfig.previewDate)
+      .set("page", String(Math.max(0, this.currentPage - 1)))
+      .set("size", String(this.pageSize))
+      .set("searchValue", this.filterText)
+      .set("previewId", this.previewId);
+
+    this.loading = true;
+    this.previewLoaded = false;
+    this.runningPreview = true;
+    this.service.previewRRNPipeline(configData, params).subscribe({
+      next: (res: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+        this.runningPreview = false;
+        if (res.previewId) this.previewId = res.previewId;
+        this.headers = Array.isArray(res.headers) ? res.headers : [];
+        this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.totalElements = res.totalElements || 0;
+        this.totalPages = res.totalPages || 1;
+        this.currentPage = (res.page || 0) + 1;
+        this.applyHeaderLabels();
+        this.snackBar.showNotification("Amounts recomputed successfully", "snackbar-success");
+      },
+      error: (err: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+        this.runningPreview = false;
+        this.snackBar.showErrorNotification("Failed to recompute: " + (err?.message ?? err));
+      },
+    });
+  }
+
   referencePipeline: ReferencePipeline;
 
   // ─── File-Level Value Bindings ────────────────────────────────────────────
@@ -1121,6 +1190,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Balance Extraction
   balanceConfig: BalanceConfig = {
     enabled: false,
+    useTransactionFilters: false,
+    multiBalanceMode: false,
+    multiBalanceIdentifierCol: null,
+    multiBalanceOpeningCol: null,
+    multiBalanceClosingCol: null,
+    multiBalanceSkipHeaderRows: 1,
     openingBalanceRule: {
       balanceType: "OPENING",
       enabled: false,
@@ -1191,6 +1266,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     status: "FAILED",
     errors: [],
   };
+
+  // Verification amount mode for UI toggle (derived from which columns are set)
+  verificationAmountMode: 'split' | 'signed' = 'split';
 
   showBalanceRegexModal = false;
   balanceRegexInput = "";
@@ -2151,6 +2229,28 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.previewId = res.previewId;
         }
 
+        // Handle multi-balance mode response
+        if (res.multiBalanceMode) {
+          this.balancePreview.multiBalanceMode = true;
+          this.balancePreview.balancesList = res.balancesList || [];
+          this.balancePreview.status = res.status || (this.balancePreview.balancesList.length > 0 ? "SUCCESS" : "FAILED");
+          this.balancePreview.errors = res.errors || [];
+          this.balancePreview.openingBalance = null;
+          this.balancePreview.closingBalance = null;
+          this.balancePreview.openingSource = "";
+          this.balancePreview.closingSource = "";
+
+          this.snackBar.showNotification(
+            `Multi-balance preview: ${this.balancePreview.balancesList.length} entries extracted`,
+            "snackbar-success",
+          );
+          return;
+        }
+
+        // Single-balance mode response (existing logic)
+        this.balancePreview.multiBalanceMode = false;
+        this.balancePreview.balancesList = undefined;
+
         if (res.openingBalance !== undefined) {
           this.balancePreview.openingBalance = res.openingBalance;
           this.balancePreview.openingSource =
@@ -2617,6 +2717,47 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         errors: [],
       };
     }
+  }
+
+  /**
+   * Handle verification amount mode toggle.
+   * Clears the fields of the non-selected mode.
+   */
+  onVerificationAmountModeChange(mode: 'split' | 'signed'): void {
+    if (!this.balanceConfig.closingBalanceRule) return;
+    if (mode === 'split') {
+      // Clear signed fields
+      this.balanceConfig.closingBalanceRule.verificationAmountColIndex = null;
+      this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex = null;
+    } else {
+      // Clear split fields
+      this.balanceConfig.closingBalanceRule.verificationDebitColIndex = null;
+      this.balanceConfig.closingBalanceRule.verificationCreditColIndex = null;
+    }
+  }
+
+  /**
+   * Handle multi-balance mode toggle.
+   * When switching to multi-balance mode, clear single-balance rules.
+   * When switching back, clear multi-balance fields and restore default rules.
+   */
+  onMultiBalanceModeChange(): void {
+    if (this.balanceConfig.multiBalanceMode) {
+      // Set sensible defaults for multi-balance
+      if (this.balanceConfig.multiBalanceSkipHeaderRows == null) {
+        this.balanceConfig.multiBalanceSkipHeaderRows = 1;
+      }
+      if (this.balanceConfig.multiBalanceIdentifierCol == null) {
+        this.balanceConfig.multiBalanceIdentifierCol = 0;
+      }
+    } else {
+      // Clear multi-balance fields when switching back to single mode
+      this.balanceConfig.multiBalanceIdentifierCol = null;
+      this.balanceConfig.multiBalanceOpeningCol = null;
+      this.balanceConfig.multiBalanceClosingCol = null;
+      this.balanceConfig.multiBalanceSkipHeaderRows = 1;
+    }
+    this.triggerAutosave();
   }
 
   /**
@@ -3962,6 +4103,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               }) as Rule,
           );
 
+          // Load amount adjustments
+          this.amountComputationEnabled = fileTypeObj?.amountComputationEnabled ?? false;
+          this.amountAdjustments = (fileTypeObj?.amountAdjustments || []).map((a: any) => ({
+            id: a.id ?? null,
+            columnIndex: a.columnIndex,
+            operation: a.operation ?? 'ADD',
+            label: a.label ?? '',
+            enabled: a.enabled ?? true,
+            priority: a.priority ?? 0,
+          }));
+
           // Always re-run preview so RRN column shows correct values
           // Sometimes preview rows may not yet be populated when navigating into edit mode
           // (they may be loaded asynchronously). Attempt an immediate run, then poll a few
@@ -3999,6 +4151,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             id: balanceConfigObj.id ?? null,
             enabled: balanceConfigObj.enabled ?? false,
             balanceSheetIndex: balanceConfigObj.balanceSheetIndex ?? null,
+            useTransactionFilters: balanceConfigObj.useTransactionFilters ?? false,
+            // Multi-balance mode fields
+            multiBalanceMode: balanceConfigObj.multiBalanceMode ?? false,
+            multiBalanceIdentifierCol: balanceConfigObj.multiBalanceIdentifierCol ?? null,
+            multiBalanceOpeningCol: balanceConfigObj.multiBalanceOpeningCol ?? null,
+            multiBalanceClosingCol: balanceConfigObj.multiBalanceClosingCol ?? null,
+            multiBalanceSkipHeaderRows: balanceConfigObj.multiBalanceSkipHeaderRows ?? 1,
             openingBalanceRule: balanceConfigObj.openingBalanceRule
               ? {
                   id: balanceConfigObj.openingBalanceRule.id ?? null,
@@ -4197,6 +4356,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   fallbackValue:
                     balanceConfigObj.closingBalanceRule.fallbackValue,
                   description: balanceConfigObj.closingBalanceRule.description,
+                  // Balance Verification fields
+                  verifyClosingBalance:
+                    balanceConfigObj.closingBalanceRule.verifyClosingBalance ?? false,
+                  verificationWindowSize:
+                    balanceConfigObj.closingBalanceRule.verificationWindowSize ?? 10,
+                  verificationDebitColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationDebitColIndex ?? null,
+                  verificationCreditColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationCreditColIndex ?? null,
+                  verificationTranTypeColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationTranTypeColIndex ?? null,
+                  verificationAmountColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationAmountColIndex ?? null,
                   useConditionalFiltering:
                     balanceConfigObj.closingBalanceRule.useConditionalFiltering ?? false,
                   searchDirection:
@@ -4237,6 +4409,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
+
+        // Derive verificationAmountMode from loaded data
+        if (this.balanceConfig.closingBalanceRule?.verificationAmountColIndex != null) {
+          this.verificationAmountMode = 'signed';
+        } else {
+          this.verificationAmountMode = 'split';
+        }
         } else {
           this.initializeColumnMappings();
         }
@@ -4607,7 +4786,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           id: this.balanceConfig.id ?? null,
           enabled: this.balanceConfig.enabled,
           balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
-          openingBalanceRule: this.balanceConfig.openingBalanceRule?.enabled
+          useTransactionFilters: this.balanceConfig.useTransactionFilters || false,
+          multiBalanceMode: this.balanceConfig.multiBalanceMode || false,
+          multiBalanceIdentifierCol: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceIdentifierCol ?? null)
+            : null,
+          multiBalanceOpeningCol: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceOpeningCol ?? null)
+            : null,
+          multiBalanceClosingCol: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceClosingCol ?? null)
+            : null,
+          multiBalanceSkipHeaderRows: this.balanceConfig.multiBalanceMode
+            ? (this.balanceConfig.multiBalanceSkipHeaderRows ?? 1)
+            : null,
+          openingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.openingBalanceRule?.enabled)
             ? {
                 id: this.balanceConfig.openingBalanceRule.id ?? null,
                 balanceType: this.balanceConfig.openingBalanceRule.balanceType,
@@ -4797,7 +4990,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.openingBalanceRule.description ?? null,
               }
             : null,
-          closingBalanceRule: this.balanceConfig.closingBalanceRule?.enabled
+          closingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.closingBalanceRule?.enabled)
             ? {
                 id: this.balanceConfig.closingBalanceRule.id ?? null,
                 balanceType: this.balanceConfig.closingBalanceRule.balanceType,
@@ -5059,6 +5252,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.closingBalanceRule.fallbackValue ?? null,
                 description:
                   this.balanceConfig.closingBalanceRule.description ?? null,
+                // Balance Verification fields
+                verifyClosingBalance:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance ?? false,
+                verificationWindowSize:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationWindowSize ?? 10)
+                    : null,
+                verificationDebitColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationDebitColIndex ?? null)
+                    : null,
+                verificationCreditColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationCreditColIndex ?? null)
+                    : null,
+                verificationTranTypeColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex ?? null)
+                    : null,
+                verificationAmountColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationAmountColIndex ?? null)
+                    : null,
               }
             : null,
         }
@@ -5077,6 +5293,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       columns: columnsData,
       referencePipeline: rrnPipeline,
       balanceConfig: balanceConfiguration,
+      amountComputationEnabled: this.amountComputationEnabled || false,
+      amountAdjustments: this.amountComputationEnabled
+        ? this.amountAdjustments.filter(a => a.enabled).map((a, i) => ({
+            id: a.id ?? null,
+            columnIndex: a.columnIndex,
+            operation: a.operation,
+            label: a.label || null,
+            enabled: a.enabled,
+            priority: i + 1,
+          }))
+        : [],
       fileValueBindings: (this.fileValueBindings || [])
         .filter((b) => b.enabled !== false)
         .map((b) => ({
@@ -7150,6 +7377,14 @@ interface BalanceRule {
   // Common
   fallbackValue?: number;
   description?: string;
+
+  // Balance Verification (for RUNNING_BALANCE closing balance)
+  verifyClosingBalance?: boolean;
+  verificationWindowSize?: number;
+  verificationDebitColIndex?: number | null;
+  verificationCreditColIndex?: number | null;
+  verificationTranTypeColIndex?: number | null;
+  verificationAmountColIndex?: number | null;
 }
 
 interface BalanceCalculationConfig {
@@ -7243,8 +7478,29 @@ interface BalanceConfig {
   id?: number;
   enabled: boolean;
   balanceSheetIndex?: number | null;
+
+  // Use full transaction filters for balance extraction (default: false)
+  useTransactionFilters?: boolean;
+
+  // Multi-balance mode fields
+  multiBalanceMode?: boolean;
+  multiBalanceIdentifierCol?: number | null;
+  multiBalanceOpeningCol?: number | null;
+  multiBalanceClosingCol?: number | null;
+  multiBalanceSkipHeaderRows?: number;
+
+  // Single-balance mode fields
   openingBalanceRule?: BalanceRule;
   closingBalanceRule?: BalanceRule;
+}
+
+interface AmountAdjustment {
+  id?: number;
+  columnIndex: number;
+  operation: 'ADD' | 'SUBTRACT';
+  label?: string;
+  enabled: boolean;
+  priority: number;
 }
 
 interface BalancePreview {
@@ -7254,6 +7510,15 @@ interface BalancePreview {
   closingSource: string;
   status: "SUCCESS" | "PARTIAL" | "FAILED";
   errors: string[];
+  // Multi-balance mode
+  multiBalanceMode?: boolean;
+  balancesList?: MultiBalanceEntry[];
+}
+
+interface MultiBalanceEntry {
+  identifier: string;
+  openingBalance: number | null;
+  closingBalance: number | null;
 }
 
 type RuleType =

@@ -5,7 +5,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, FileConfigSearchResult } from "../services/configshandler.service";
 import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";
@@ -22,6 +22,7 @@ export interface FileConfiguration {
   fileName: string;
   fileExtension: string;
   fileDateFormat: string;
+  multipleBalances: boolean;
   status: boolean;
 }
 
@@ -44,7 +45,12 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       field: "fileType",
       width: "10ch"
     },
-    // { label: "Date Format", field: "fileDateFormat" },
+    { label: "Multiple Balances", field: "multipleBalances", type: "badge",
+      formatter: (row: FileConfiguration) => ({
+        text: row.multipleBalances ? "Yes" : "No",
+        badgeClass: row.multipleBalances ? "badge-info" : "badge-secondary",
+      })
+    },
     {
       label: "Status",
       field: "status",
