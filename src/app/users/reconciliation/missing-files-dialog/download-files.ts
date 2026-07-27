@@ -15,21 +15,21 @@ export class DownloadFiles {
   /**
    * Download SFTP folder by source location ID and date
    */
-  downloadSftpFolder(sourceLocationId: number, date: string): Observable<any> {
+  downloadSftpFolder(sourceLocationId: number, dateStr: string): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
-      .set('date', date);
-    return this.http.post(`${this.baseUrl}/api/sftp/download-folder`, null, { params });
+      .set('dateStr', dateStr);
+    return this.http.post(`${this.baseUrl}/api/v1/sftp-files/download-folder`, null, { params });
   }
 
   /**
    * Download SFTP file by source location ID and date
    */
-  downloadSftpFile(sourceLocationId: number, date: string): Observable<any> {
+  downloadSftpFile(sourceLocationId: number, dateStr: string): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
-      .set('date', date);
-    return this.http.post(`${this.baseUrl}/api/sftp/download-file`, null, { params });
+      .set('dateStr', dateStr);
+    return this.http.get(`${this.baseUrl}/api/v1/sftp-files/download-file`, { params });
   }
 
   /**
@@ -40,7 +40,7 @@ export class DownloadFiles {
       .set('sourceLocationId', sourceLocationId.toString())
       .set('date', date)
       .set('isFullLoad', String(isFullLoad || false));
-    return this.http.post(`${this.baseUrl}/api/database/download-folder`, null, { params });
+    return this.http.post(`${this.baseUrl}/api/v1/database/download-folder`, null, { params });
   }
 
   /**
@@ -50,7 +50,7 @@ export class DownloadFiles {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
       .set('date', date);
-    return this.http.post(`${this.baseUrl}/api/database/download-file`, null, { params });
+    return this.http.post(`${this.baseUrl}/api/v1/database/download-file`, null, { params });
   }
 
   /**
@@ -61,6 +61,6 @@ export class DownloadFiles {
       .set('email', email)
       .set('dateFrom', dateFrom)
       .set('dateTo', dateTo);
-    return this.http.post(`${this.baseUrl}/api/email/download`, null, { params });
+    return this.http.post(`${this.baseUrl}/api/v1/mail/download`, null, { params });
   }
 }
