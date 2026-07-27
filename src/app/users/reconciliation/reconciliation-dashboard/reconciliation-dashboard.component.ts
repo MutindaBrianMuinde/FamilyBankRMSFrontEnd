@@ -1079,7 +1079,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private loadFileSourcesBeforeDialog(responseBody: any, sourceType: string, sourceLocationId: number): void {
-    this.reconService.getAllFileSources(0, 'id', 'desc')
+    this.reconService.getAllFileSources(0, 1000, 'id', 'desc')
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res: any) => {
@@ -1141,7 +1141,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     dialogRef.afterClosed().subscribe((result: any) => {
-      this.initReconDate();
+      if(result.confirmed === true) {
+        this.initReconDate();
+      } 
     });
   }
 
@@ -2607,7 +2609,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     
     // Make a synchronous-like call using firstValueFrom
     firstValueFrom(
-      this.reconService.getAllFileSources(0, 'id', 'desc')
+      this.reconService.getAllFileSources(0, 1000, 'id', 'desc')
         .pipe(takeUntil(this.subject))
     ).then((res: any) => {
       const rawData = res.result?.data || res.result?.content || [];

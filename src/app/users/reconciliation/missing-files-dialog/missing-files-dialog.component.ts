@@ -204,7 +204,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
       this.snackbar.alertError('Please download all files first');
       return;
     }
-    this.dialogRef.close();
+    this.dialogRef.close({confirmed: true});
   }
 
   formatDateForInput(date: Date | null): string {
