@@ -872,12 +872,15 @@ private openFileMissingDialog(responseBody: any): void {
   const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
   const filesListHtml = missingFiles
-    .map((f, i) => `
-      <li class="missing-file-item ${i % 2 === 0 ? 'even' : 'odd'}">
-        <span class="file-index">${i + 1}</span>
-        <span class="file-name">${f.missingFile}</span>
-      </li>
-    `)
+    .map((f, i) => {
+      const bg = i % 2 === 0 ? '#ffffff' : '#fef2f2';
+      return `
+        <li style="display:flex; align-items:baseline; gap:10px; padding:7px 14px; background:${bg}; border-bottom:1px solid #fee2e2; font-size:12.5px; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <span style="flex:0 0 auto; min-width:18px; font-weight:600; color:#dc2626;">${i + 1}.</span>
+          <span style="font-family:Consolas,Menlo,monospace; color:#7f1d1d; overflow:hidden; text-overflow:ellipsis;" title="${f.missingFile}">${f.missingFile}</span>
+        </li>
+      `;
+    })
     .join('');
 
   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
@@ -889,54 +892,20 @@ private openFileMissingDialog(responseBody: any): void {
     data: {
       title: 'Missing Reconciliation File',
       message: `
-      <div class="space-y-3 mt-2">
-        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+      <div style="margin-top:8px;">
+        <span style="display:inline-flex; align-items:center; border-radius:999px; border:1px solid #fde68a; background:#fffbeb; padding:4px 10px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:#b45309;">
           ${(responseBody.status as string).replace(/_/g, ' ')}
         </span>
-        <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
-        <div class="rounded-lg border border-red-100 bg-red-50 overflow-hidden">
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 px-4 pt-3 pb-2 sticky top-0 bg-red-50 z-10">
+        <p style="font-size:13.5px; color:#374151; line-height:1.5; margin:10px 0;">${responseBody.message}</p>
+        <div style="border:1px solid #fee2e2; border-radius:8px; overflow:hidden;">
+          <p style="margin:0; padding:10px 14px 8px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:#ef4444; background:#fff; border-bottom:1px solid #fee2e2;">
             Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
           </p>
-          <ul class="missing-file-list">
+          <ul style="margin:0; padding:0; list-style:none; max-height:min(40vh, 320px); overflow-y:auto;">
             ${filesListHtml}
           </ul>
         </div>
       </div>
-
-      <style>
-        .missing-file-list {
-          margin: 0;
-          padding: 0 0 6px 0;
-          list-style: none;
-          max-height: min(42vh, 340px);
-          overflow-y: auto;
-        }
-        .missing-file-item {
-          display: flex;
-          align-items: flex-start;
-          gap: 8px;
-          padding: 6px 16px;
-          font-size: 12.5px;
-          line-height: 1.4;
-          color: #7f1d1d;
-          word-break: break-word;
-        }
-        .missing-file-item.odd {
-          background: rgba(254, 226, 226, 0.5);
-        }
-        .file-index {
-          flex: 0 0 auto;
-          min-width: 18px;
-          font-weight: 600;
-          color: #dc2626;
-          font-variant-numeric: tabular-nums;
-        }
-        .file-name {
-          font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-          font-size: 12px;
-        }
-      </style>
     `,
       confirmText: 'Proceed Anyway',
       cancelText: 'Investigate',
