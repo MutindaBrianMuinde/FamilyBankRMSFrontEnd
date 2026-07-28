@@ -3,7 +3,7 @@
 
     <!-- Icon -->
     <div class="flex items-center justify-center w-[72px] h-[72px] rounded-full bg-blue-50">
-      <img src="assets/images/deadline.png" alt="Session Timeout" class="w-9 h-9" />
+      <img [src]="iconSrc$ | async" alt="Session Timeout" class="w-9 h-9" />
     </div>
 
     <!-- Header -->
@@ -37,7 +37,8 @@
               [style.color]="ringColor$ | async">
           {{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}
         </span>
-        <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.04em] mt-1">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.04em] mt-1"
+              [style.color]="secondsColor$ | async">
           seconds
         </span>
       </div>
