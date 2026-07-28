@@ -293,6 +293,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'From', field: 'fromLabel' },
         { label: 'Columns', field: 'displayColumnsLabel' },
         { label: 'Include Pending', field: 'includePendingLabel' },
+        { label: 'Outstanding Only', field: 'outstandingOnlyLabel' },
         { label: 'Include Charges', field: 'includeChargesLabel' },
         { label: 'Charge Mode', field: 'chargeModeLabel' },
         { label: 'Inline Charge Field', field: 'inlineChargeFieldLabel' },
@@ -340,6 +341,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: ['', Validators.required],
             from: ['', Validators.required],
             includePending: [false],
+            outstandingOnly: [false],
             includeCharges: [false],
             chargeMode: ['RELATED_TXN'],
             inlineChargeField: [''],
@@ -349,6 +351,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.statusForm.get('splitCreditsDebits')?.valueChanges
             .pipe(takeUntil(this.destroy$))
             .subscribe((enabled) => this.onSplitCreditsDebitsChanged(!!enabled));
+        this.statusForm.get('includePending')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((enabled) => {
+                if (!enabled) {
+                    this.statusForm.get('outstandingOnly')?.setValue(false, { emitEvent: false });
+                }
+            });
         this.statusForm.get('statusId')?.valueChanges
             .pipe(takeUntil(this.destroy$))
             .subscribe((statusId) => this.onStatusIdChanged(statusId));
@@ -1013,6 +1022,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s.statusId == val.statusId &&
             s.from === val.from &&
             !!s.includePending === !!val.includePending &&
+            !!s.outstandingOnly === !!val.outstandingOnly &&
             !!s.includeCharges === !!val.includeCharges &&
             (s.chargeMode || 'RELATED_TXN') === (val.chargeMode || 'RELATED_TXN') &&
             (s.inlineChargeField || '') === (val.inlineChargeField || '') &&
@@ -1048,6 +1058,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 ? this.formatSplitStatusColumns(creditDisplayColumns, debitDisplayColumns)
                 : this.formatStatusColumns(sharedDisplayColumns),
             includePendingLabel: val.includePending ? 'Yes' : 'No',
+            outstandingOnlyLabel: val.includePending && val.outstandingOnly ? 'Yes' : 'No',
             includeChargesLabel: val.includeCharges ? 'Yes' : 'No',
             chargeModeLabel: val.includeCharges ? ((val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
             inlineChargeFieldLabel: val.includeCharges && (val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
@@ -1080,6 +1091,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: '',
             from: '',
             includePending: false,
+            outstandingOnly: false,
             includeCharges: false,
             chargeMode: 'RELATED_TXN',
             inlineChargeField: '',
@@ -1103,6 +1115,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: item?.statusId ?? '',
             from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
             includePending: !!item?.includePending,
+            outstandingOnly: !!item?.outstandingOnly,
             includeCharges: !!item?.includeCharges,
             chargeMode: item?.chargeMode || 'RELATED_TXN',
             inlineChargeField: item?.inlineChargeField || '',
@@ -1856,6 +1869,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             balances: this.balances.map(({ displayType, ...rest }) => rest),
             statuses: this.statuses.map(({
                 includePendingLabel,
+                outstandingOnlyLabel,
                 includeChargesLabel,
                 splitCreditsDebitsLabel,
                 chargeModeLabel,
@@ -2169,10 +2183,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             ? this.slugifyForSourceKey(status?.chargeBasisStatusId)
             : (status?.from || '').toLowerCase();
         const pendingSegment = status?.includePending ? '_plus_pending' : '';
+        const outstandingOnlySegment = status?.includePending && status?.outstandingOnly ? '_outstanding_only' : '';
         const chargesSegment = status?.includeCharges ? '_plus_charges' : '';
         const splitSegment = status?.splitCreditsDebits ? '_split_credits_debits' : '';
         const creditDebitSegment = creditDebit ? `_${creditDebit}` : '';
-        return `status_${statusName}${pendingSegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
+        return `status_${statusName}${pendingSegment}${outstandingOnlySegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
     }
 
     /** Normalizes a raw value (e.g. a Charge Basis id) into a stable worksheet-key segment.
@@ -2190,6 +2205,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             debitDisplayColumns: this.normalizeStatusDisplayColumns(status?.debitDisplayColumns || status?.displayColumns || fallbackColumns),
             from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
+            outstandingOnly: !!status?.outstandingOnly,
             includeCharges: !!status?.includeCharges,
             chargeMode: status?.chargeMode || 'RELATED_TXN',
             inlineChargeField: status?.inlineChargeField || '',
@@ -2201,6 +2217,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 )
                 : this.formatStatusColumns(status?.displayColumns || fallbackColumns),
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
+            outstandingOnlyLabel: status?.includePending && status?.outstandingOnly ? 'Yes' : 'No',
             includeChargesLabel: status?.includeCharges ? 'Yes' : 'No',
             chargeModeLabel: status?.includeCharges ? ((status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
             inlineChargeFieldLabel: status?.includeCharges && (status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
@@ -2878,6 +2895,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         // editing a different status can't silently ride along unseen.
         this.statusForm.patchValue({
             includePending: false,
+            outstandingOnly: false,
             includeCharges: false,
             chargeMode: 'RELATED_TXN',
             inlineChargeField: '',
@@ -2923,6 +2941,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s?.statusId == row?.statusId &&
             s?.from === row?.from &&
             !!s?.includePending === !!row?.includePending &&
+            !!s?.outstandingOnly === !!row?.outstandingOnly &&
             !!s?.includeCharges === !!row?.includeCharges &&
             !!s?.splitCreditsDebits === !!row?.splitCreditsDebits
         );

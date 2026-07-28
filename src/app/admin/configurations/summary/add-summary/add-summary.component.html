@@ -734,6 +734,12 @@
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
                                             <span class="text-sm text-gray-700">Include Pending</span>
                                         </label>
+                                        <label *ngIf="statusForm.get('includePending')?.value"
+                                            class="inline-flex items-center space-x-2 cursor-pointer pl-6">
+                                            <input type="checkbox" formControlName="outstandingOnly"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Outstanding Only (exclude today's new records)</span>
+                                        </label>
                                         <label class="inline-flex items-center space-x-2 cursor-pointer">
                                             <input type="checkbox" formControlName="includeCharges"
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
