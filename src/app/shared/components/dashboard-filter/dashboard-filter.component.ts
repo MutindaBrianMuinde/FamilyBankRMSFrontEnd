@@ -7,7 +7,7 @@ import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/se
 import { MatTableDataSource } from "@angular/material/table";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { MatchingConfigurationsService, GlMaintenance } from "src/app/admin/configurations/matching-configurations.service";
 
 @Component({

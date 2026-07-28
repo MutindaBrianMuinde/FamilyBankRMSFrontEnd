@@ -7,7 +7,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, GlSearchResult } from "../services/configshandler.service";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";

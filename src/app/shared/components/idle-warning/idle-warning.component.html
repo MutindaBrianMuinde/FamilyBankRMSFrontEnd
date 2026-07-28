@@ -1,23 +1,48 @@
- <div *ngIf="isWarning$ | async" class="idle-overlay">
-      <div class="idle-modal">
-        <div class="modal-header">
-          <h2>Session Expiring Soon</h2>
-        </div>
-        <div class="modal-body">
-          <p>Your session will expire due to inactivity in:</p>
-          <div class="countdown">
-            <span class="time">{{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}</span>
-            <span class="label">seconds</span>
-          </div>
-          <!-- <p class="info-text">Click "Continue Session" to stay logged in.</p> -->
-        </div>
-        <!-- <div class="modal-footer">
-          <button (click)="extendSession()" class="btn-primary">
-            Continue Session
-          </button>
-          <button (click)="logout()" class="btn-secondary">
-            Logout Now
-          </button>
-        </div> -->
+<div *ngIf="isWarning$ | async" class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm flex flex-col items-center gap-4 py-8 px-6 text-center">
+
+    <!-- Icon -->
+    <div class="flex items-center justify-center w-[72px] h-[72px] rounded-full bg-blue-50">
+      <img [src]="iconSrc$ | async" alt="Session Timeout" class="w-9 h-9" />
+    </div>
+
+    <!-- Header -->
+    <h2 class="text-xl font-bold tracking-tight text-[#2a5caa] m-0">
+      Session Expiring Soon
+    </h2>
+
+    <!-- Description -->
+    <p class="text-[15px] font-medium text-gray-500 leading-relaxed max-w-[300px] m-0">
+      You've been inactive for a while. Your session will end shortly unless you continue.
+    </p>
+
+    <!-- Countdown ring -->
+    <div class="relative flex items-center justify-center w-24 h-24 my-1">
+      <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- Track -->
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#e2e8f0" stroke-width="6"/>
+        <!-- Animated arc -->
+        <circle
+          cx="50" cy="50" r="44" fill="none"
+          [attr.stroke]="ringColor$ | async"
+          stroke-width="6"
+          stroke-linecap="round"
+          [attr.stroke-dasharray]="CIRCUMFERENCE"
+          [attr.stroke-dashoffset]="strokeDashoffset$ | async"
+          class="countdown-ring"
+        />
+      </svg>
+      <div class="flex flex-col items-center justify-center">
+        <span class="text-[32px] font-bold tabular-nums leading-none"
+              [style.color]="ringColor$ | async">
+          {{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}
+        </span>
+        <span class="text-[10px] font-semibold uppercase tracking-[0.04em] mt-1"
+              [style.color]="secondsColor$ | async">
+          seconds
+        </span>
       </div>
     </div>
+
+  </div>
+</div>
