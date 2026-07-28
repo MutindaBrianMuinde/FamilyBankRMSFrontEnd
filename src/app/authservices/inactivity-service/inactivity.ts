@@ -30,7 +30,7 @@ export class Inactivity implements OnDestroy {
   private isServiceStarted = false;
   private isActive = false;
   private isLoggingOut = false;
-  tokenDetails: { iat: number; expat: number } | null = null;
+  tokenDetails: { iat: number; expat: number; clientSaveTime: number } | null = null;
 
   constructor(
     private idle: Idle,
@@ -83,8 +83,9 @@ export class Inactivity implements OnDestroy {
 
         // Catch Token Expiry During Activity
         if (this.tokenDetails) {
-          const now = Math.floor(Date.now() / 1000);
-          const secondsLeft = this.tokenDetails.expat - now;
+          const tokenLifetime = this.tokenDetails.expat - this.tokenDetails.iat;
+          const elapsed = Math.floor(Date.now() / 1000) - this.tokenDetails.clientSaveTime;
+          const secondsLeft = tokenLifetime - elapsed;
           if (secondsLeft <= 0) {
             // console.warn(`${LOG_TAG} [${ts()}] onInterrupt: token already expired (expat=${this.tokenDetails.expat}, now=${now}) — logging out`);
             this.performLogout('token_expired_during_activity');
@@ -136,8 +137,12 @@ export class Inactivity implements OnDestroy {
       return;
     }
 
-    const now = Math.floor(Date.now() / 1000);
-    const timeUntilExpiry = this.tokenDetails.expat - now;
+    // Use duration math so a client clock that is wrong by hours still
+    // produces correct delays. Both clientSaveTime and Date.now() are read
+    // from the same (possibly wrong) client clock, so the offset cancels out.
+    const tokenLifetime = this.tokenDetails.expat - this.tokenDetails.iat;
+    const elapsed = Math.floor(Date.now() / 1000) - this.tokenDetails.clientSaveTime;
+    const timeUntilExpiry = tokenLifetime - elapsed;
     const warningDelay = Math.max(0, timeUntilExpiry - 70);
     const decisionDelay = Math.max(0, timeUntilExpiry - 10);
 
