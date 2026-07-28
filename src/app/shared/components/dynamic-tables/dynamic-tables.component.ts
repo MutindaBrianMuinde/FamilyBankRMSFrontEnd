@@ -594,6 +594,24 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         class: 'text-red-400 bg-[#2A5CAA]/10'
       };
     }
+    if (value === 'completed') {
+      return {
+        text: 'Completed',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (value === 'in_progress') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'failed') {
+      return {
+        text: 'Failed',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
     return {
       text: String(status),
       class: 'text-gray-600 bg-gray-200'
