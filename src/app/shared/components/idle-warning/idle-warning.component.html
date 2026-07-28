@@ -17,9 +17,24 @@
     </p>
 
     <!-- Countdown ring -->
-    <div class="flex items-center justify-center my-1">
-      <div class="flex flex-col items-center justify-center w-24 h-24 rounded-full border-[3px] border-[#2a5caa] bg-blue-50/40">
-        <span class="text-[32px] font-bold text-[#2a5caa] tabular-nums leading-none">
+    <div class="relative flex items-center justify-center w-24 h-24 my-1">
+      <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- Track -->
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#e2e8f0" stroke-width="6"/>
+        <!-- Animated arc -->
+        <circle
+          cx="50" cy="50" r="44" fill="none"
+          [attr.stroke]="ringColor$ | async"
+          stroke-width="6"
+          stroke-linecap="round"
+          [attr.stroke-dasharray]="CIRCUMFERENCE"
+          [attr.stroke-dashoffset]="strokeDashoffset$ | async"
+          class="countdown-ring"
+        />
+      </svg>
+      <div class="flex flex-col items-center justify-center">
+        <span class="text-[32px] font-bold tabular-nums leading-none"
+              [style.color]="ringColor$ | async">
           {{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}
         </span>
         <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.04em] mt-1">
