@@ -98,7 +98,7 @@ export class NotificationService implements OnDestroy {
 
     this.client = new Client({
       webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws?X-User-Id=${userId}`),
-      reconnectDelay: 5000,
+      reconnectDelay: 500000,
       connectHeaders: { 'X-User-Id': userId },
       onConnect: () => {
         this.client.subscribe(`/topic/notifications/${user.email}`, msg => {

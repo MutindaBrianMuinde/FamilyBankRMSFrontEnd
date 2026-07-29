@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
@@ -535,13 +535,29 @@ getReconStatusByApprovalStatus(
       { params }
     );
   }
+
+  public onboardedExceptionFileSearch(params): Observable<any> {
+    return this.http.get<any[]>(`${environment.baseUrl}/api/v1/recon/search-onboarded`, { params });
+  }
+
+  public fetchOnboardedExceptionFiles(params): Observable<any> {
+    return this.http.get<any[]>(`${environment.baseUrl}/api/v1/recon/list-onboarded`, { params });
+  }
+
+  downloadOnboardedExceptionFiles(id: Number): Observable<Blob> {
+    const url = `${environment.baseUrl}/api/v1/recon/download-onboarded/${id}`;
+  
+    return this.http.get(url, {
+      responseType: "blob",
+      headers: new HttpHeaders({
+        Accept:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+    });
+  }
+
   // Example method to get all file configurations
   getAllFileConfigurations(): Observable<any> {
     return this.http.get<any>(`${environment.apiUrl}/file-configs`);
   }
 }
-
-
-
-
-
