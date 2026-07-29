@@ -22,17 +22,37 @@ export class TourOverlayComponent implements OnInit {
 
   constructor(public tourService: TourService) { }
 
+  // ngOnInit(): void {
+  //   this.sub = this.tourService.currentIndex$.subscribe((idx) => {
+  //     this.stepIndex = idx;
+  //     this.totalSteps = this.tourService.steps.length;
+  //     this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+  //     if (this.step) {
+  //       // wait a tick so any collapsed menus/routes referenced by the step have rendered
+  //       setTimeout(() => this.positionOverlay(), 50);
+  //     }
+  //   });
+  // }
+
+
+
   ngOnInit(): void {
-    this.sub = this.tourService.currentIndex$.subscribe((idx) => {
-      this.stepIndex = idx;
-      this.totalSteps = this.tourService.steps.length;
-      this.step = idx >= 0 ? this.tourService.steps[idx] : null;
-      if (this.step) {
-        // wait a tick so any collapsed menus/routes referenced by the step have rendered
+  this.sub = this.tourService.currentIndex$.subscribe((idx) => {
+    this.stepIndex = idx;
+    this.totalSteps = this.tourService.steps.length;
+    this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+
+    if (this.step) {
+      if (this.step.expandLevel1 || this.step.expandLevel2) {
+        this.tourService.requestExpand(this.step.expandLevel1, this.step.expandLevel2);
+        // give Angular time to render the newly-expanded *ngIf block
+        setTimeout(() => this.positionOverlay(), 150);
+      } else {
         setTimeout(() => this.positionOverlay(), 50);
       }
-    });
-  }
+    }
+  });
+}
 
   @HostListener("window:resize")
   onResize(): void {

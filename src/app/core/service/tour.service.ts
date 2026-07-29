@@ -1,12 +1,12 @@
-// core/service/tour.service.ts
 import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, Subject } from "rxjs";
 import { TourStep } from "../models/tour-step";
 
 @Injectable({ providedIn: "root" })
 export class TourService {
   steps: TourStep[] = [];
-  currentIndex$ = new BehaviorSubject<number>(-1); // -1 = not running
+  currentIndex$ = new BehaviorSubject<number>(-1);
+  expandRequest$ = new Subject<{ level1?: string; level2?: string }>();
 
   start(steps: TourStep[]): void {
     this.steps = steps;
@@ -30,6 +30,10 @@ export class TourService {
   end(): void {
     this.currentIndex$.next(-1);
     this.steps = [];
+  }
+
+  requestExpand(level1?: string, level2?: string): void {
+    this.expandRequest$.next({ level1, level2 });
   }
 
   get isRunning(): boolean {
