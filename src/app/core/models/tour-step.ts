@@ -1,7 +1,8 @@
 export interface TourStep {
-
-    selector: string;       
+  selector: string;
+  title: string;
   content: string;
   placement?: 'top' | 'bottom' | 'left' | 'right';
-    expandModuleName?: string;
+  expandLevel1?: string;
+  expandLevel2?: string;
 }
