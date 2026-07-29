@@ -53,12 +53,17 @@ export class HeaderComponent
   email: string;
   isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
+
   isNotifOpen: boolean = false;
   notifTab: 'all' | 'unread' = 'all';
   notifications: Notification[] = [];
   unreadCount: number = 0;
   selectedNotification: Notification | null = null;
-  
+
+  // Profile dropdown
+  isProfileMenuOpen: boolean = false;
+  currentUserId: number | null = null;
+
   listLang = [
     { lang: "en", text: "English", short: "EN" },
     { lang: "fr", text: "French", short: "FR" },
@@ -100,10 +105,14 @@ export class HeaderComponent
     this.showLanguageSwitcher = this.subsidiary === "DRC";
 
     this.config = this.configService.configData;
-    const userRole = this.tokenStorage.getUser().roles[0];
-    this.firstName = this.tokenStorage.getUser().firstName;
-    this.lastName = this.tokenStorage.getUser().lastName;
-    this.email = this.tokenStorage.getUser().email;
+
+    // Single source of truth: whatever was saved via tokenStorage.saveUser() at OTP success
+    const currentUser = this.tokenStorage.getUser();
+    this.firstName = currentUser.firstName;
+    this.lastName = currentUser.lastName;
+    this.email = currentUser.email;
+    this.currentUserId = currentUser.id ?? null;
+
     this.userImg = "assets/images/user/profile_img.png";
 
     this.homePage = "admin/dashboard";
@@ -173,14 +182,6 @@ export class HeaderComponent
     this.isHomePage = url === "/recon-dashboard/home" || url.endsWith("/home");
   }
 
-  downloadUserGuide(): void {
-    console.log("Downloading user guide...");
-  }
-
-  downloadTechnicalGuide(): void {
-    console.log("Downloading technical guide...");
-  }
-
   callFullscreen() {
     if (
       !document.fullscreenElement &&
@@ -229,7 +230,6 @@ export class HeaderComponent
     }
   }
 
-  // Updated method to toggle sidebar using the sidebar component's method
   callSidemenuCollapse() {
     if (this.sidebar) {
       this.sidebar.toggleSidebar();
@@ -285,8 +285,39 @@ export class HeaderComponent
       this.closePanel();
     } else {
       this.isNotifOpen = true;
+      this.isProfileMenuOpen = false;
       this.notificationService.connect();
     }
+  }
+
+  // ---- Profile dropdown ----
+
+  toggleProfileMenu(): void {
+    this.isProfileMenuOpen = !this.isProfileMenuOpen;
+    if (this.isProfileMenuOpen) {
+      this.isNotifOpen = false;
+    }
+  }
+
+  closeProfileMenu(): void {
+    this.isProfileMenuOpen = false;
+  }
+
+  viewProfile(): void {
+    this.closeProfileMenu();
+    if (this.currentUserId != null) {
+      this.router.navigate(['/admin/user-accounts/view-account', this.currentUserId]);
+    } else {
+      console.warn('No user id in session — cannot navigate to profile.');
+    }
+  }
+
+  downloadUserGuide(): void {
+    this.closeProfileMenu();
+    const link = document.createElement('a');
+    link.href = 'assets/docs/user-guide.pdf';
+    link.download = 'User-Guide.pdf';
+    link.click();
   }
 
   private attachDocClickListener(): void {}

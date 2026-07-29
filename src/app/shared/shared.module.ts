@@ -45,6 +45,7 @@ import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-dire
 import { HasPermissionDirective } from '../directivies/has-permission-directive/has-permission.directive';
 import { AmountPipe } from './pipes/amount.pipe';
 import { NotifUnreadPipe } from './pipes/notif-unread.pipe';
+import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
 
 @NgModule({
   declarations: [
@@ -53,7 +54,8 @@ import { NotifUnreadPipe } from './pipes/notif-unread.pipe';
     HorizontalScrollDirective,
     AmountPipe,
     NotifUnreadPipe,
-    HasPermissionDirective
+    HasPermissionDirective,
+    TourOverlayComponent
   ],
   imports: [
     CommonModule,
@@ -115,6 +117,7 @@ import { NotifUnreadPipe } from './pipes/notif-unread.pipe';
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
     HasPermissionDirective,
+    TourOverlayComponent, 
     // ---- MATERIAL (re-exported for convenience) -------------------------
     MatIconModule,
     MatCardModule,
