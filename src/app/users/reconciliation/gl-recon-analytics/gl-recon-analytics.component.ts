@@ -53,8 +53,33 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
     dateForm: FormGroup = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
-  
+      endDate: new FormControl(""),
     });
+
+    // Range analytics — mirrors RangeHandler.RANGE_RECON_SUPPORTED_TYPES / the reconciliation
+    // dashboard's supportsDateRange gate: only meaningful for module types that support range
+    // reconciliation in the first place.
+    useDateRange = false;
+    private readonly rangeReconSupportedTypes = ['HR', 'FINANCE'];
+
+    get supportsDateRange(): boolean {
+      const selectedModule = this.moduleTypes.find(m => m.id === this.selectedModuleTypeId);
+      const reconType = (selectedModule?.reconType || '').toUpperCase();
+      return this.rangeReconSupportedTypes.includes(reconType);
+    }
+
+    toggleDateMode(): void {
+      this.useDateRange = !this.useDateRange;
+      this.dateForm.patchValue({ endDate: '' });
+      if (!this.useDateRange) {
+        this.getTransactionAnalytics();
+      }
+    }
+
+    onRangeEndDateChange(value: string): void {
+      this.dateForm.patchValue({ endDate: value }, { emitEvent: false });
+      this.getTransactionAnalytics();
+    }
   
     all: BehaviorSubject<any> = new BehaviorSubject([]);
     matched: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -119,7 +144,7 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
     searchTerm: string = ''
     selectedReconType: string = 'Mobile';
     filteredModuleTypes: string[] = [];
-    moduleTypes: { id: number; name: string }[] = [];
+    moduleTypes: { id: number; name: string; reconType?: string }[] = [];
     selectedModuleId!: number;
     selectedDate: string = '';
     selectedModuleType = '';
@@ -406,16 +431,25 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
   
     getTransactionAnalytics() {
       if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
-  
-      const params = new HttpParams()
+
+      let params = new HttpParams()
         .set('date', this.selectedProcessingDate)
         .set('moduleId', this.selectedModuleTypeId);
-  
+
+      const endDateValue = this.useDateRange && this.supportsDateRange
+        ? this._datePipe.transform(this.dateForm.get('endDate')?.value, 'yyyy-MM-dd')
+        : null;
+      if (endDateValue) {
+        params = params.set('endDate', endDateValue);
+      }
+
       this.reconService.getTransactionAnalytics(params)
         .pipe(takeUntil(this.subject))
         .subscribe({
           next: (res) => {
-            const analytics = res?.entity?.[0];
+            // entity is { mode, aggregate, glBreakdown, moduleId, ... } — module-wide totals
+            // (no glMaintenanceId sent) live under aggregate, not entity itself.
+            const analytics = res?.entity?.aggregate;
             if (!analytics) {
               this.resetAnalytics();
               return;
@@ -534,14 +568,21 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
       if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
         return;
       }
-  
-      const params = new HttpParams()
+
+      let params = new HttpParams()
         .set('date', this.selectedProcessingDate)
         .set('moduleId', this.selectedModuleTypeId)
         .set('status', this.defaultTabsStatus(status))
         .set('page', this.currentPage.toString())
         .set('size', this.pageSize.toString());
-  
+
+      const endDateValue = this.useDateRange && this.supportsDateRange
+        ? this._datePipe.transform(this.dateForm.get('endDate')?.value, 'yyyy-MM-dd')
+        : null;
+      if (endDateValue) {
+        params = params.set('endDate', endDateValue);
+      }
+
       try {
         const response = await firstValueFrom(
           this.reconService.getByStatus(params)
@@ -779,6 +820,7 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
             this.moduleTypes = (res.result?.data || []).map((item: any) => ({
               id: item.id,
               name: item.moduleName,
+              reconType: item.reconType,
               gls: item.gls,
               currency: item.currency,
               variance: item.variance

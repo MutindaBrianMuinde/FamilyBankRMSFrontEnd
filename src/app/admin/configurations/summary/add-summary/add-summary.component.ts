@@ -176,18 +176,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     statuses: any[] = [];
     calculations: CalculationStep[] = [];
 
+    // Movement breakdown sheet (credit amortization only) — debit/movements/difference blocks
+    // for whatever date range is picked at download time. Reuses summaryDisplayColumns (the
+    // same "Section Display Columns" shown when no status is being configured) instead of its
+    // own column picker — one less editor cluttering the page.
+    movementSectionEnabled = false;
+    movementSectionOutputName = 'Movement Breakdown';
+
     // Dynamic Data
     availableStatuses: any[] = [];
     hasVarianceChargeFlag = false;
     private static readonly CHARGE_STATUS_OPTION = { id: 'CHARGE', statusName: 'Charge' };
     private static readonly MATCH_BASIS_OPTION = { id: 'MATCH', statusName: 'Match' };
+    private static readonly NO_MOVEMENT_STATUS_OPTION = { id: 'NO-MOVEMENT', statusName: 'No-Movement' };
 
-    /** availableStatuses plus a synthetic "Charge" entry when the selected module has an
-     * active GL flagged to have its variance treated as a charge. */
+
     get statusOptions(): any[] {
-        return this.hasVarianceChargeFlag
-            ? [...this.availableStatuses, AddSummaryComponent.CHARGE_STATUS_OPTION]
-            : this.availableStatuses;
+        let options = this.availableStatuses;
+        if (this.hasVarianceChargeFlag) {
+            options = [...options, AddSummaryComponent.CHARGE_STATUS_OPTION];
+        }
+        if (this.supportsCreditAmortization) {
+            options = [...options, AddSummaryComponent.NO_MOVEMENT_STATUS_OPTION];
+        }
+        return options;
     }
 
     /** Options for the Charge Basis field, shown only when the Charge status is selected:
@@ -298,7 +310,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'Charge Mode', field: 'chargeModeLabel' },
         { label: 'Inline Charge Field', field: 'inlineChargeFieldLabel' },
         { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' },
-        { label: 'Charge Basis', field: 'chargeBasisLabel' }
+        { label: 'Charge Basis', field: 'chargeBasisLabel' },
+        { label: 'Amount Field', field: 'useOriginalAmountLabel' }
     ];
     statusActions = [
         { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editStatus(row) },
@@ -346,7 +359,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             chargeMode: ['RELATED_TXN'],
             inlineChargeField: [''],
             splitCreditsDebits: [false],
-            chargeBasisStatusId: ['']
+            chargeBasisStatusId: [''],
+            useOriginalAmount: [false]
         });
         this.statusForm.get('splitCreditsDebits')?.valueChanges
             .pipe(takeUntil(this.destroy$))
@@ -732,6 +746,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.includeStatuses = false;
                 }
 
+                if (data.movementSection) {
+                    this.movementSectionEnabled = !!data.movementSection.enabled;
+                    this.movementSectionOutputName = data.movementSection.outputName || 'Movement Breakdown';
+                }
+
                 if (data.summaryComputationTree) {
                     try {
                         const tree = typeof data.summaryComputationTree === 'string'
@@ -822,6 +841,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             headerOrientation: this.headerOrientation,
             balances: this.balances,
             statuses: this.statuses,
+            movementSection: { enabled: this.movementSectionEnabled, outputName: this.movementSectionOutputName },
             calculations: this.calculations,
             calculationBuilderMode: this.calculationBuilderMode,
             worksheet,
@@ -849,6 +869,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     from: b.from || b.obtainFrom || ''
                 }));
                 this.statuses = this.normalizeStatuses(draft.statuses || [], this.summaryDisplayColumns);
+                this.movementSectionEnabled = !!draft.movementSection?.enabled;
+                this.movementSectionOutputName = draft.movementSection?.outputName || 'Movement Breakdown';
                 this.calculations = (draft.calculations || [])
                     .map((c: any) => this.normalizeCalculation(c))
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
@@ -1066,6 +1088,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 : 'N/A',
             splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No',
             chargeBasisLabel,
+            useOriginalAmountLabel: val.useOriginalAmount ? 'Original Amount' : 'Tran Amount',
             // Backend-consumed: the literal Transactions.status value a Charge section
             // should query (resolved here so the backend never has to re-look up the raw
             // chargeBasisStatusId, which arrives as an ambiguously-typed JSON number).
@@ -1096,7 +1119,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             chargeMode: 'RELATED_TXN',
             inlineChargeField: '',
             splitCreditsDebits: false,
-            chargeBasisStatusId: ''
+            chargeBasisStatusId: '',
+            useOriginalAmount: false
         });
         this.creditSummaryDisplayColumns = [];
         this.debitSummaryDisplayColumns = [];
@@ -1120,7 +1144,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             chargeMode: item?.chargeMode || 'RELATED_TXN',
             inlineChargeField: item?.inlineChargeField || '',
             splitCreditsDebits: !!item?.splitCreditsDebits,
-            chargeBasisStatusId: item?.chargeBasisStatusId ?? ''
+            chargeBasisStatusId: item?.chargeBasisStatusId ?? '',
+            useOriginalAmount: !!item?.useOriginalAmount
         });
         this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.displayColumns);
         this.creditSummaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.creditDisplayColumns || item?.displayColumns);
@@ -1877,8 +1902,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 displayColumnsLabel,
                 chargeBasisLabel,
                 fromLabel,
+                useOriginalAmountLabel,
                 ...rest
-            }) => rest)
+            }) => rest),
+            movementSection: this.supportsCreditAmortization
+                ? { enabled: this.movementSectionEnabled, outputName: this.movementSectionOutputName || 'Movement Breakdown', displayColumns: this.summaryDisplayColumns }
+                : { enabled: false, outputName: this.movementSectionOutputName || 'Movement Breakdown', displayColumns: this.summaryDisplayColumns }
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -2210,6 +2239,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             chargeMode: status?.chargeMode || 'RELATED_TXN',
             inlineChargeField: status?.inlineChargeField || '',
             splitCreditsDebits: !!status?.splitCreditsDebits,
+            useOriginalAmount: !!status?.useOriginalAmount,
             displayColumnsLabel: status?.splitCreditsDebits
                 ? this.formatSplitStatusColumns(
                     status?.creditDisplayColumns || status?.displayColumns || fallbackColumns,
@@ -2224,6 +2254,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 ? (status?.inlineChargeField || 'N/A')
                 : 'N/A',
             splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No',
+            useOriginalAmountLabel: status?.useOriginalAmount ? 'Original Amount' : 'Tran Amount',
             fromLabel: this.formatSourceLabel(status?.statusId, status?.from, status?.chargeBasisLabel)
         }));
     }
@@ -2884,6 +2915,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
      * "from" stays a required SourceType on the backend — silently default it so the
      * hidden field still carries a valid value. */
     private onStatusIdChanged(statusId: any): void {
+        if (statusId === 'NO_MOVEMENT') {
+            // Source Filter still applies (a never-amortized debit can be on either side) —
+            // only the pending/charges toggles are meaningless for this computed pseudo-status.
+            this.statusForm.patchValue({
+                includePending: false,
+                outstandingOnly: false,
+                includeCharges: false,
+                chargeMode: 'RELATED_TXN',
+                inlineChargeField: '',
+                splitCreditsDebits: false
+            }, { emitEvent: false });
+            return;
+        }
+
         if (statusId !== 'CHARGE') {
             return;
         }
@@ -4368,6 +4413,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
         return this.normalizeEnumValue(selectedModuleType?.reconType) === 'BRANCH';
+    }
+
+    /** Gates the "Movement Breakdown" section option — only meaningful for modules that
+     * actually run credit amortization (see ModuleType.creditAmortizationEnabled). */
+    get supportsCreditAmortization(): boolean {
+        const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        if (!moduleTypeId) {
+            return false;
+        }
+        const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
+        return !!selectedModuleType?.creditAmortizationEnabled;
     }
 
     isPerBranchSummaryMode(): boolean {

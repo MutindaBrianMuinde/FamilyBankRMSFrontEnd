@@ -9,7 +9,7 @@
                 <p class="banner-subtitle">
                     Manage {{ selectedReconType }} Reconciliation
                 </p>
-                <div class="date-div">
+                <div class="date-div flex items-center gap-2">
                     <div
                         class="date-display inline-flex flex-row items-center gap-1 text-white bg-[#2A5CAA] rounded-md px-2 py-1">
                         <img src="assets/images/icons/date.png" alt="Calendar Icon" class="w-4 h-4" />
@@ -17,6 +17,22 @@
                             12/02/2027
                         </div>
                     </div>
+
+                    <button *ngIf="supportsDateRange" type="button" (click)="toggleDateMode()"
+                        class="text-[#2A5CAA] hover:text-[#1e4a8f] flex-shrink-0"
+                        [title]="useDateRange ? 'Switch to Single Date' : 'Switch to Date Range'">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </button>
+
+                    <input *ngIf="useDateRange && supportsDateRange" type="date"
+                        [value]="dateForm.get('endDate')?.value || ''"
+                        (change)="onRangeEndDateChange($any($event.target).value)"
+                        title="Range end date"
+                        class="h-8 px-2 text-xs border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                 </div>
             </div>
 

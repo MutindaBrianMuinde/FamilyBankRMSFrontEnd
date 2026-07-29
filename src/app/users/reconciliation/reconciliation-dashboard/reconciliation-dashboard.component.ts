@@ -90,6 +90,7 @@ interface ModuleType {
   postVarianceCheck: boolean;
   hasSessions: boolean;
   sessions: Session[];
+  creditAmortizationEnabled?: boolean;
 }
 
 interface BranchOption {
@@ -486,6 +487,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     this.runPostReconLoad();
+  }
+
+  private readonly rangeReconSupportedTypes = ['HR', 'FINANCE'];
+
+  get supportsDateRange(): boolean {
+    const reconType = (this.selectedModuleType?.reconType || '').toUpperCase();
+    return this.rangeReconSupportedTypes.includes(reconType);
   }
 
   toggleDateMode(): void {
@@ -1930,6 +1938,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
 
+    // Only meaningful for a module's configured "Movement Breakdown" sheet (credit
+    // amortization) — reuses whatever start date is already picked via the date-range
+    // toggle. Every other section of the report still resolves off reconDate alone.
+    if (this.selectedModuleType?.creditAmortizationEnabled && this.useDateRange) {
+      const startDate = this.dateForm.get('startDate')?.value;
+      if (startDate) {
+        params = params.set('startDate', this._datePipe.transform(startDate, 'yyyy-MM-dd')!);
+      }
+    }
+
     console.log("Parameters for Excel report generation:", params);
     this.reconService.generateSummaryExcelReport(params).subscribe({
       next: (res) => {
@@ -2160,6 +2178,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleType = selectedModule;
     console.log("Selected Module Type:", this.selectedModuleType);
     this.moduleTypeName = selectedModule?.name || '';
+
+    // Range mode is only offered for a subset of recon types — fall back to single-date
+    // if the newly selected module doesn't support it, so the toggle's disappearance
+    // doesn't leave the date-range panel stranded with no way back.
+    if (this.useDateRange && !this.supportsDateRange) {
+      this.toggleDateMode();
+    }
 
     // Set the default GL maintenance ID if available
     if (selectedModule?.glMaintenances && selectedModule.glMaintenances.length > 0) {
@@ -2473,7 +2498,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
                 id: s.id,
                 sessionName: s.sessionName,
                 sessionOrder: s.sessionOrder
-              })) || []
+              })) || [],
+              creditAmortizationEnabled: !!item.creditAmortizationEnabled
             }));
 
           this.applyViewOnlyState();
