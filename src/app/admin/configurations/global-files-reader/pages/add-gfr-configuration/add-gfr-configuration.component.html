@@ -5305,7 +5305,8 @@
                     Processing Preview...
                   </p>
                   <p class="text-sm text-gray-600 mt-1">
-                    Please wait while we compute the reference numbers and tran amount
+                    Please wait while we compute the reference numbers and tran
+                    amount
                   </p>
                 </div>
               </div>
@@ -5924,7 +5925,7 @@
                           Closing balance is queried live at reconciliation
                           time. Use
                           <code class="bg-purple-100 px-1 rounded"
-                            >:glAccount</code
+                            >:glMaintenanceId and :sourceType</code
                           >
                           and
                           <code class="bg-purple-100 px-1 rounded"
@@ -5966,26 +5967,32 @@
                         Query Parameters
                       </p>
 
-                      <!-- GL Account -->
+                      <!-- GL Maintenance (auto-populated from Step 1) -->
                       <div>
-                        <label
-                          class="block text-xs font-medium text-gray-600 mb-1 mb-1"
-                        >
-                          GL Account
-                          <code
-                            class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs"
-                            >:glAccount</code
-                          >
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          GL Maintenance
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:glMaintenanceId</code>
                         </label>
-                        <input
-                          type="text"
-                          [(ngModel)]="
-                            balanceConfig.closingBalanceRule.queryParameters
-                              .glAccount
-                          "
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 text-sm"
-                          placeholder="e.g. 1001234567"
-                        />
+                        <div class="w-full h-10 px-3 flex items-center text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700">
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-900">{{ glMaintenanceSearchControl }}</span>
+                          <span *ngIf="!glMaintenanceSearchControl" class="text-gray-400 italic">(select GL Maintenance in Step 1)</span>
+                          <span *ngIf="basicConfig.glMaintenanceId" class="ml-2 text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">ID: {{ basicConfig.glMaintenanceId }}</span>
+                        </div>
+                      </div>
+
+                      <!-- Source Type -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          Source Type
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:sourceType</code>
+                        </label>
+                        <mat-select
+                          [(ngModel)]="balanceConfig.closingBalanceRule.queryParameters.sourceType"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                        >
+                          <mat-option value="SOURCE">SOURCE</mat-option>
+                          <mat-option value="DESTINATION">DESTINATION</mat-option>
+                        </mat-select>
                       </div>
 
                       <!-- Test Date -->
@@ -6062,15 +6069,15 @@
                         class="text-xs text-gray-500 font-mono border-t border-gray-100 pt-2 space-y-0.5"
                       >
                         <div>
-                          <code
-                            class="bg-purple-50 text-purple-700 px-1 rounded"
-                            >:glAccount</code
-                          >
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:glMaintenanceId</code>
                           &rarr;
-                          <span class="text-gray-800 font-semibold">{{
-                            balanceConfig.closingBalanceRule.queryParameters
-                              ?.glAccount || "(not set)"
-                          }}</span>
+                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(select in Step 1)" }}</span>
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-500 text-xs ml-1">({{ glMaintenanceSearchControl }})</span>
+                        </div>
+                        <div>
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:sourceType</code>
+                          &rarr;
+                          <span class="text-gray-800 font-semibold">{{ balanceConfig.closingBalanceRule.queryParameters?.sourceType || "SOURCE" }}</span>
                         </div>
                         <div>
                           <code
@@ -6166,7 +6173,7 @@
                           "
                           rows="4"
                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 font-mono text-sm"
-                          placeholder="e.g. SELECT closing_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate"
+                          placeholder="e.g. SELECT closing_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate"
                         ></textarea>
                         <div
                           class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2.5 text-xs text-yellow-800 space-y-1"
@@ -6177,7 +6184,7 @@
                           <ul class="list-disc list-inside space-y-0.5">
                             <li>
                               <code class="bg-yellow-100 px-1 rounded"
-                                >:glAccount</code
+                                >:glMaintenanceId and :sourceType</code
                               >
                               — the GL account value you entered above
                             </li>
@@ -7885,7 +7892,7 @@
                           Opening balance is queried live at reconciliation
                           time. Use
                           <code class="bg-purple-100 px-1 rounded"
-                            >:glAccount</code
+                            >:glMaintenanceId and :sourceType</code
                           >
                           and
                           <code class="bg-purple-100 px-1 rounded"
@@ -7930,26 +7937,32 @@
                         Query Parameters
                       </p>
 
-                      <!-- GL Account -->
+                      <!-- GL Maintenance (auto-populated from Step 1) -->
                       <div>
-                        <label
-                          class="block text-xs font-medium text-gray-600 mb-1 mb-1"
-                        >
-                          GL Account
-                          <code
-                            class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs"
-                            >:glAccount</code
-                          >
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          GL Maintenance
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:glMaintenanceId</code>
                         </label>
-                        <input
-                          type="text"
-                          [(ngModel)]="
-                            balanceConfig.openingBalanceRule.queryParameters
-                              .glAccount
-                          "
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 text-sm"
-                          placeholder="e.g. 1001234567"
-                        />
+                        <div class="w-full h-10 px-3 flex items-center text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700">
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-900">{{ glMaintenanceSearchControl }}</span>
+                          <span *ngIf="!glMaintenanceSearchControl" class="text-gray-400 italic">(select GL Maintenance in Step 1)</span>
+                          <span *ngIf="basicConfig.glMaintenanceId" class="ml-2 text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">ID: {{ basicConfig.glMaintenanceId }}</span>
+                        </div>
+                      </div>
+
+                      <!-- Source Type -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          Source Type
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:sourceType</code>
+                        </label>
+                        <mat-select
+                          [(ngModel)]="balanceConfig.openingBalanceRule.queryParameters.sourceType"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                        >
+                          <mat-option value="SOURCE">SOURCE</mat-option>
+                          <mat-option value="DESTINATION">DESTINATION</mat-option>
+                        </mat-select>
                       </div>
 
                       <!-- Test Date -->
@@ -8034,15 +8047,15 @@
                         class="text-xs text-gray-500 font-mono border-t border-gray-100 pt-2 space-y-0.5"
                       >
                         <div>
-                          <code
-                            class="bg-purple-50 text-purple-700 px-1 rounded"
-                            >:glAccount</code
-                          >
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:glMaintenanceId</code>
                           &rarr;
-                          <span class="text-gray-800 font-semibold">{{
-                            balanceConfig.openingBalanceRule.queryParameters
-                              ?.glAccount || "(not set)"
-                          }}</span>
+                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(select in Step 1)" }}</span>
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-500 text-xs ml-1">({{ glMaintenanceSearchControl }})</span>
+                        </div>
+                        <div>
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:sourceType</code>
+                          &rarr;
+                          <span class="text-gray-800 font-semibold">{{ balanceConfig.openingBalanceRule.queryParameters?.sourceType || "SOURCE" }}</span>
                         </div>
                         <div>
                           <code
@@ -8138,7 +8151,7 @@
                           "
                           rows="4"
                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 font-mono text-sm"
-                          placeholder="e.g. SELECT opening_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate"
+                          placeholder="e.g. SELECT opening_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate"
                         ></textarea>
                         <div
                           class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2.5 text-xs text-yellow-800 space-y-1"
@@ -8149,7 +8162,7 @@
                           <ul class="list-disc list-inside space-y-0.5">
                             <li>
                               <code class="bg-yellow-100 px-1 rounded"
-                                >:glAccount</code
+                                >:glMaintenanceId and :sourceType</code
                               >
                               — the GL account value you entered above
                             </li>
@@ -8214,305 +8227,320 @@
                         </mat-option>
                       </mat-select>
                     </div>
-                    <div>
-                      <label
-                        class="block text-xs font-medium text-gray-600 mb-1"
-                        >Balance Column Index</label
-                      >
-                      <input
-                        type="number"
-                        min="0"
-                        [(ngModel)]="
-                          balanceConfig.openingBalanceRule.balanceColumnIndex
-                        "
-                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                        placeholder="e.g., 5"
-                      />
-                      <p class="text-xs text-gray-600 mt-2">
-                        Column containing the running balance values
-                      </p>
-                    </div>
 
-                    <!-- Conditional Filtering Toggle -->
-                    <div class="border-t border-gray-300 pt-4">
-                      <label class="flex items-center space-x-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          [(ngModel)]="
-                            balanceConfig.openingBalanceRule
-                              .useConditionalFiltering
-                          "
-                          (ngModelChange)="
-                            onOpeningBalanceConditionalFilteringToggle($event)
-                          "
-                          class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                        />
-                        <div class="p-2">
-                          <span class="text-sm font-medium text-gray-900"
-                            >Enable Conditional Filtering</span
-                          >
-                          <p class="text-xs text-gray-600">
-                            Filter rows based on other column values before
-                            extracting balance
-                          </p>
-                        </div>
-                      </label>
-                    </div>
-
-                    <!-- Conditional Filtering Configuration -->
+                    <!-- RUNNING_BALANCE Configuration -->
                     <div
                       *ngIf="
-                        balanceConfig.openingBalanceRule.useConditionalFiltering
+                        balanceConfig.openingBalanceRule.extractionMethod ===
+                        'RUNNING_BALANCE'
                       "
-                      class="space-y-4 border-t border-gray-300 pt-4"
+                      class="bg-gray-50 p-3 rounded border border-gray-200 space-y-4"
                     >
-                      <!-- Search Direction -->
                       <div>
                         <label
                           class="block text-xs font-medium text-gray-600 mb-1"
-                          >Search Direction</label
+                          >Balance Column Index</label
                         >
-                        <mat-select
+                        <input
+                          type="number"
+                          min="0"
                           [(ngModel)]="
-                            balanceConfig.openingBalanceRule.searchDirection
+                            balanceConfig.openingBalanceRule.balanceColumnIndex
                           "
-                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                        >
-                          <mat-option value="FIRST">
-                            First Matching Row (Opening Balance)
-                          </mat-option>
-                          <mat-option value="LAST"
-                            >Last Matching Row</mat-option
-                          >
-                        </mat-select>
+                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                          placeholder="e.g., 5"
+                        />
+                        <p class="text-xs text-gray-600 mt-2">
+                          Column containing the running balance values
+                        </p>
                       </div>
 
-                      <!-- Condition Logic -->
+                      <!-- Conditional Filtering Toggle -->
+                      <div class="border-t border-gray-300 pt-4">
+                        <label
+                          class="flex items-center space-x-3 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            [(ngModel)]="
+                              balanceConfig.openingBalanceRule
+                                .useConditionalFiltering
+                            "
+                            (ngModelChange)="
+                              onOpeningBalanceConditionalFilteringToggle($event)
+                            "
+                            class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                          />
+                          <div class="p-2">
+                            <span class="text-sm font-medium text-gray-900"
+                              >Enable Conditional Filtering</span
+                            >
+                            <p class="text-xs text-gray-600">
+                              Filter rows based on other column values before
+                              extracting balance
+                            </p>
+                          </div>
+                        </label>
+                      </div>
+
+                      <!-- Conditional Filtering Configuration -->
                       <div
                         *ngIf="
-                          balanceConfig.openingBalanceRule.conditions &&
-                          balanceConfig.openingBalanceRule.conditions.length > 1
+                          balanceConfig.openingBalanceRule
+                            .useConditionalFiltering
                         "
+                        class="space-y-4 border-t border-gray-300 pt-4"
                       >
-                        <label
-                          class="block text-xs font-medium text-gray-600 mb-1"
-                          >Condition Logic</label
-                        >
-                        <mat-select
-                          [(ngModel)]="
-                            balanceConfig.openingBalanceRule.conditionLogic
-                          "
-                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                        >
-                          <mat-option value="AND">
-                            All conditions must match (AND)
-                          </mat-option>
-                          <mat-option value="OR"
-                            >Any condition can match (OR)</mat-option
-                          >
-                        </mat-select>
-                      </div>
-
-                      <!-- Conditions List -->
-                      <div class="space-y-3">
-                        <div class="flex items-center justify-between">
+                        <!-- Search Direction -->
+                        <div>
                           <label
                             class="block text-xs font-medium text-gray-600 mb-1"
-                            >Filter Conditions</label
+                            >Search Direction</label
                           >
-                          <button
-                            (click)="addOpeningBalanceCondition()"
-                            type="button"
-                            class="px-3 py-1 bg-[#00A5E4] text-white text-xs rounded hover:bg-[#2A5CAA] flex items-center gap-1"
+                          <mat-select
+                            [(ngModel)]="
+                              balanceConfig.openingBalanceRule.searchDirection
+                            "
+                            class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
                           >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="2"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
+                            <mat-option value="FIRST">
+                              First Matching Row (Opening Balance)
+                            </mat-option>
+                            <mat-option value="LAST"
+                              >Last Matching Row</mat-option
                             >
-                              <line x1="12" y1="5" x2="12" y2="19"></line>
-                              <line x1="5" y1="12" x2="19" y2="12"></line>
-                            </svg>
-                            Add Condition
-                          </button>
+                          </mat-select>
                         </div>
 
-                        <!-- Condition Items -->
+                        <!-- Condition Logic -->
                         <div
-                          *ngFor="
-                            let condition of balanceConfig.openingBalanceRule
-                              .conditions;
-                            let i = index
+                          *ngIf="
+                            balanceConfig.openingBalanceRule.conditions &&
+                            balanceConfig.openingBalanceRule.conditions.length >
+                              1
                           "
-                          class="bg-white border border-gray-300 rounded-md p-3 space-y-3"
                         >
-                          <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-semibold text-gray-700"
-                              >Condition {{ i + 1 }}</span
+                          <label
+                            class="block text-xs font-medium text-gray-600 mb-1"
+                            >Condition Logic</label
+                          >
+                          <mat-select
+                            [(ngModel)]="
+                              balanceConfig.openingBalanceRule.conditionLogic
+                            "
+                            class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                          >
+                            <mat-option value="AND">
+                              All conditions must match (AND)
+                            </mat-option>
+                            <mat-option value="OR"
+                              >Any condition can match (OR)</mat-option
+                            >
+                          </mat-select>
+                        </div>
+
+                        <!-- Conditions List -->
+                        <div class="space-y-3">
+                          <div class="flex items-center justify-between">
+                            <label
+                              class="block text-xs font-medium text-gray-600 mb-1"
+                              >Filter Conditions</label
                             >
                             <button
-                              (click)="removeOpeningBalanceCondition(i)"
+                              (click)="addOpeningBalanceCondition()"
                               type="button"
-                              class="text-red-600 hover:text-red-800 text-xs font-medium"
+                              class="px-3 py-1 bg-[#00A5E4] text-white text-xs rounded hover:bg-[#2A5CAA] flex items-center gap-1"
                             >
-                              Remove
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              >
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                              </svg>
+                              Add Condition
                             </button>
                           </div>
 
-                          <div class="grid grid-cols-2 gap-3">
-                            <div>
-                              <label
-                                class="block text-xs font-medium text-gray-700 mb-1"
-                                >Column Index</label
-                              >
-                              <input
-                                type="number"
-                                min="0"
-                                [(ngModel)]="condition.columnIndex"
-                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                placeholder="e.g., 2"
-                              />
-                            </div>
-                            <div>
-                              <label
-                                class="block text-xs font-medium text-gray-700 mb-1"
-                                >Match Type</label
-                              >
-                              <mat-select
-                                [(ngModel)]="condition.matchType"
-                                (ngModelChange)="
-                                  onOpeningBalanceConditionMatchTypeChange(
-                                    condition
-                                  )
-                                "
-                                placeholder="Select match type"
-                                class="w-full border border-gray-300 rounded-md py-1.5 text-sm text-slate-900"
-                              >
-                                <mat-option value="CONTAINS"
-                                  >Contains</mat-option
-                                >
-                                <mat-option value="EQUALS">Equals</mat-option>
-                                <mat-option value="STARTS_WITH"
-                                  >Starts With</mat-option
-                                >
-                                <mat-option value="ENDS_WITH"
-                                  >Ends With</mat-option
-                                >
-                                <mat-option value="REGEX">Regex</mat-option>
-                                <mat-option value="IS_EMPTY"
-                                  >Is Empty</mat-option
-                                >
-                                <mat-option value="IS_NOT_EMPTY"
-                                  >Is Not Empty</mat-option
-                                >
-                              </mat-select>
-                            </div>
-                          </div>
-
-                          <!-- Value input (not needed for IS_EMPTY/IS_NOT_EMPTY) -->
+                          <!-- Condition Items -->
                           <div
-                            *ngIf="
-                              condition.matchType !== 'IS_EMPTY' &&
-                              condition.matchType !== 'IS_NOT_EMPTY' &&
-                              condition.matchType !== 'REGEX'
+                            *ngFor="
+                              let condition of balanceConfig.openingBalanceRule
+                                .conditions;
+                              let i = index
                             "
+                            class="bg-white border border-gray-300 rounded-md p-3 space-y-3"
                           >
-                            <label
-                              class="block text-xs font-medium text-gray-700 mb-1"
-                              >Match Value</label
+                            <div class="flex items-center justify-between mb-2">
+                              <span class="text-xs font-semibold text-gray-700"
+                                >Condition {{ i + 1 }}</span
+                              >
+                              <button
+                                (click)="removeOpeningBalanceCondition(i)"
+                                type="button"
+                                class="text-red-600 hover:text-red-800 text-xs font-medium"
+                              >
+                                Remove
+                              </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                              <div>
+                                <label
+                                  class="block text-xs font-medium text-gray-700 mb-1"
+                                  >Column Index</label
+                                >
+                                <input
+                                  type="number"
+                                  min="0"
+                                  [(ngModel)]="condition.columnIndex"
+                                  class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                  placeholder="e.g., 2"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  class="block text-xs font-medium text-gray-700 mb-1"
+                                  >Match Type</label
+                                >
+                                <mat-select
+                                  [(ngModel)]="condition.matchType"
+                                  (ngModelChange)="
+                                    onOpeningBalanceConditionMatchTypeChange(
+                                      condition
+                                    )
+                                  "
+                                  placeholder="Select match type"
+                                  class="w-full border border-gray-300 rounded-md py-1.5 text-sm text-slate-900"
+                                >
+                                  <mat-option value="CONTAINS"
+                                    >Contains</mat-option
+                                  >
+                                  <mat-option value="EQUALS">Equals</mat-option>
+                                  <mat-option value="STARTS_WITH"
+                                    >Starts With</mat-option
+                                  >
+                                  <mat-option value="ENDS_WITH"
+                                    >Ends With</mat-option
+                                  >
+                                  <mat-option value="REGEX">Regex</mat-option>
+                                  <mat-option value="IS_EMPTY"
+                                    >Is Empty</mat-option
+                                  >
+                                  <mat-option value="IS_NOT_EMPTY"
+                                    >Is Not Empty</mat-option
+                                  >
+                                </mat-select>
+                              </div>
+                            </div>
+
+                            <!-- Value input (not needed for IS_EMPTY/IS_NOT_EMPTY) -->
+                            <div
+                              *ngIf="
+                                condition.matchType !== 'IS_EMPTY' &&
+                                condition.matchType !== 'IS_NOT_EMPTY' &&
+                                condition.matchType !== 'REGEX'
+                              "
                             >
-                            <input
-                              type="text"
-                              [(ngModel)]="condition.value"
-                              class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                              placeholder="e.g., COMPLETED"
-                            />
+                              <label
+                                class="block text-xs font-medium text-gray-700 mb-1"
+                                >Match Value</label
+                              >
+                              <input
+                                type="text"
+                                [(ngModel)]="condition.value"
+                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                placeholder="e.g., COMPLETED"
+                              />
+                            </div>
+
+                            <!-- Regex inputs -->
+                            <div
+                              *ngIf="condition.matchType === 'REGEX'"
+                              class="space-y-2"
+                            >
+                              <div>
+                                <label
+                                  class="block text-xs font-medium text-gray-700 mb-1"
+                                  >Regex Pattern</label
+                                >
+                                <input
+                                  type="text"
+                                  [(ngModel)]="condition.regexPattern"
+                                  class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 font-mono"
+                                  placeholder="e.g., ^(SUCCESS|COMPLETED)$"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  class="block text-xs font-medium text-gray-700 mb-1"
+                                  >Flags (optional)</label
+                                >
+                                <input
+                                  type="text"
+                                  [(ngModel)]="condition.regexFlags"
+                                  class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                  placeholder="e.g., i"
+                                />
+                              </div>
+                            </div>
                           </div>
 
-                          <!-- Regex inputs -->
-                          <div
-                            *ngIf="condition.matchType === 'REGEX'"
-                            class="space-y-2"
+                          <p
+                            *ngIf="
+                              !balanceConfig.openingBalanceRule.conditions ||
+                              balanceConfig.openingBalanceRule.conditions
+                                .length === 0
+                            "
+                            class="text-xs text-gray-500 italic text-center py-2"
                           >
-                            <div>
-                              <label
-                                class="block text-xs font-medium text-gray-700 mb-1"
-                                >Regex Pattern</label
-                              >
-                              <input
-                                type="text"
-                                [(ngModel)]="condition.regexPattern"
-                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900 font-mono"
-                                placeholder="e.g., ^(SUCCESS|COMPLETED)$"
-                              />
-                            </div>
-                            <div>
-                              <label
-                                class="block text-xs font-medium text-gray-700 mb-1"
-                                >Flags (optional)</label
-                              >
-                              <input
-                                type="text"
-                                [(ngModel)]="condition.regexFlags"
-                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                placeholder="e.g., i"
-                              />
-                            </div>
-                          </div>
+                            No conditions added. Click "Add Condition" to start.
+                          </p>
                         </div>
 
-                        <p
-                          *ngIf="
-                            !balanceConfig.openingBalanceRule.conditions ||
-                            balanceConfig.openingBalanceRule.conditions
-                              .length === 0
-                          "
-                          class="text-xs text-gray-500 italic text-center py-2"
+                        <div
+                          class="bg-blue-50 border border-blue-200 rounded-md p-3"
                         >
-                          No conditions added. Click "Add Condition" to start.
-                        </p>
+                          <p class="text-xs text-blue-800">
+                            <strong>How it works:</strong> The system will
+                            filter rows where ALL/ANY (based on logic)
+                            conditions match, then extract the balance from the
+                            {{
+                              balanceConfig.openingBalanceRule
+                                .searchDirection === "FIRST"
+                                ? "first"
+                                : "last"
+                            }}
+                            matching row.
+                          </p>
+                        </div>
                       </div>
 
                       <div
-                        class="bg-blue-50 border border-blue-200 rounded-md p-3"
+                        *ngIf="
+                          !balanceConfig.openingBalanceRule
+                            .useConditionalFiltering
+                        "
+                        class="bg-gray-100 border border-gray-300 rounded-md p-3"
                       >
-                        <p class="text-xs text-blue-800">
-                          <strong>How it works:</strong> The system will filter
-                          rows where ALL/ANY (based on logic) conditions match,
-                          then extract the balance from the
+                        <p class="text-xs text-gray-700">
+                          <strong>Default behavior:</strong> First non-empty
+                          value in column
                           {{
-                            balanceConfig.openingBalanceRule.searchDirection ===
-                            "FIRST"
-                              ? "first"
-                              : "last"
+                            balanceConfig.openingBalanceRule.balanceColumnIndex
                           }}
-                          matching row.
+                          will be used as opening balance.
                         </p>
                       </div>
                     </div>
-
-                    <div
-                      *ngIf="
-                        !balanceConfig.openingBalanceRule
-                          .useConditionalFiltering
-                      "
-                      class="bg-gray-100 border border-gray-300 rounded-md p-3"
-                    >
-                      <p class="text-xs text-gray-700">
-                        <strong>Default behavior:</strong> First non-empty value
-                        in column
-                        {{
-                          balanceConfig.openingBalanceRule.balanceColumnIndex
-                        }}
-                        will be used as opening balance.
-                      </p>
-                    </div>
+                    <!-- END RUNNING_BALANCE Configuration -->
                   </div>
 
                   <div
