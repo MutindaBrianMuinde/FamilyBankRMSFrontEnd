@@ -2609,6 +2609,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Clear all method-specific fields first
     // RUNNING_BALANCE fields
     if (rule.extractionMethod !== "RUNNING_BALANCE") {
+      rule.balanceColumnIndex = undefined;
       rule.useConditionalFiltering = false;
       rule.conditions = [];
     }
@@ -2660,6 +2661,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Clear all method-specific fields first
     // RUNNING_BALANCE fields
     if (rule.extractionMethod !== "RUNNING_BALANCE") {
+      rule.balanceColumnIndex = undefined;
       rule.useConditionalFiltering = false;
       rule.conditions = [];
     }
@@ -4351,6 +4353,24 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                         tranTypeSource:
                           balanceConfigObj.closingBalanceRule.calculationConfig
                             .tranTypeSource ?? "use_step2_config",
+                        debitOperation:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .debitOperation ?? "SUBTRACT",
+                        creditOperation:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .creditOperation ?? "ADD",
+                        useOpeningBalance:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .useOpeningBalance ?? true,
+                        applyTransactionFiltering:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .applyTransactionFiltering ?? false,
+                        filterLogic:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .filterLogic ?? "AND",
+                        includeAllTransactions:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .includeAllTransactions ?? true,
                       }
                     : undefined,
                   fallbackValue:
@@ -4842,10 +4862,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   "FILE_EXTRACTION"
                     ? (this.balanceConfig.openingBalanceRule.extractionMethod ??
                       null)
-                    : this.balanceConfig.openingBalanceRule.sourceType ===
-                        "DATABASE_QUERY"
-                      ? "DATABASE_QUERY_BALANCE"
-                      : null,
+                    : null,
                 balanceColumnIndex:
                   this.balanceConfig.openingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
@@ -5103,13 +5120,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   "FILE_EXTRACTION"
                     ? (this.balanceConfig.closingBalanceRule.extractionMethod ??
                       null)
-                    : this.balanceConfig.closingBalanceRule.sourceType ===
-                        "CALCULATED"
-                      ? "CALCULATE_FROM_TRANSACTIONS"
-                      : this.balanceConfig.closingBalanceRule.sourceType ===
-                          "DATABASE_QUERY"
-                        ? "DATABASE_QUERY_BALANCE"
-                        : null,
+                    : null,
                 balanceColumnIndex:
                   this.balanceConfig.closingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
