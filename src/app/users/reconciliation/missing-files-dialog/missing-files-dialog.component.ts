@@ -17,7 +17,7 @@ export interface MissingFilesDialogData {
   matchingSources?: any[];
   moduleName?: string;
   canInitiate?: boolean;
-  filterSourceType?: string; // Added for filtering
+  filterSourceType?: string;
 }
 
 export interface FileSourceWithStatus {
@@ -37,8 +37,9 @@ export interface FileSourceWithStatus {
   downloadError?: string;
   downloadFailed: boolean;
   progressPercent?: number;
+  displayedProgress?: number; // For smooth animation
   jobId?: string;
-  configSourceType?: string; // Source type from reconFileConfig
+  configSourceType?: string;
 }
 
 @Component({
@@ -51,7 +52,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   selectedDate: string = '';
   isLoading = false;
   matchingSources: FileSourceWithStatus[] = [];
-  filteredSources: FileSourceWithStatus[] = []; // Added filtered sources
+  filteredSources: FileSourceWithStatus[] = [];
   downloadSuccess = false;
   canInitiate = false;
   allFilesDownloaded = false;
@@ -61,6 +62,8 @@ export class MissingFilesDialogComponent implements OnDestroy {
   failedFilesCount = 0;
   private isDownloading = false;
   private destroy$ = new Subject<void>();
+  private progressClients: Map<number, Client> = new Map();
+  private progressAnimationTimers: Map<number, ReturnType<typeof setInterval>> = new Map();
 
   constructor(
     public dialogRef: MatDialogRef<MissingFilesDialogComponent>,
@@ -71,7 +74,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
   ) {
     this.selectedDate = this.normalizeDate(data.defaultDate) || this.formatDateForInput(new Date());
     
-    // Initialize matching sources with status tracking
     this.matchingSources = (data.matchingSources || []).map((source: any) => ({
       ...source,
       isDownloading: false,
@@ -79,34 +81,29 @@ export class MissingFilesDialogComponent implements OnDestroy {
       downloadError: undefined,
       downloadFailed: false,
       hasDateFormat: source.hasDateFormat || false,
-      configSourceType: source.configSourceType || source.sourceType || ''
+      configSourceType: source.configSourceType || source.sourceType || '',
+      progressPercent: 0,
+      displayedProgress: 0
     }));
     
-    // Filter sources based on error source type if provided
     this.applyFilter();
-    
     this.canInitiate = data.canInitiate || false;
     this.updateProgress();
   }
 
-  // Apply filter based on source type from error
   private applyFilter(): void {
     const filterSourceType = this.data.filterSourceType;
     
     if (filterSourceType) {
       this.filteredSources = this.matchingSources.filter(source => {
-        // Check both sourceType and configSourceType
         const sourceType = (source.sourceType || '').toUpperCase();
         const configType = (source.configSourceType || '').toUpperCase();
         const filterType = filterSourceType.toUpperCase();
-        
         return sourceType === filterType || configType === filterType;
       });
       
-      // If no sources match the filter, show all but add a warning
       if (this.filteredSources.length === 0) {
         this.filteredSources = [...this.matchingSources];
-        // this.snackbar.alertInfo(`No ${filterSourceType} sources found for this module. Showing all sources.`);
       }
     } else {
       this.filteredSources = [...this.matchingSources];
@@ -114,11 +111,15 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-  this.destroy$.next();
-  this.destroy$.complete();
-  this.progressClients.forEach(client => client.active && client.deactivate());
-  this.progressClients.clear();
-}
+    this.destroy$.next();
+    this.destroy$.complete();
+    // Clean up all WebSocket clients
+    this.progressClients.forEach(client => client.active && client.deactivate());
+    this.progressClients.clear();
+    // Clean up all animation timers
+    this.progressAnimationTimers.forEach(timer => clearInterval(timer));
+    this.progressAnimationTimers.clear();
+  }
 
   onCancel(): void {
     if (this.isLoading || this.isAnyFileDownloading()) {
@@ -128,109 +129,144 @@ export class MissingFilesDialogComponent implements OnDestroy {
     this.dialogRef.close({ confirmed: false });
   }
 
-  private progressClients: Map<number, Client> = new Map();
-
   async downloadFileSource(source: FileSourceWithStatus): Promise<void> {
-  if (!source || !source.id || source.isDownloading || source.isDownloaded) {
-    return;
-  }
+    if (!source || !source.id || source.isDownloading || source.isDownloaded) {
+      return;
+    }
 
-  source.isDownloading = true;
-  source.downloadError = undefined;
-  source.downloadFailed = false;
-  source.progressPercent = 0;
-  this.isDownloading = true;
-  this.cdr.detectChanges();
+    source.isDownloading = true;
+    source.downloadError = undefined;
+    source.downloadFailed = false;
+    source.progressPercent = 0;
+    source.displayedProgress = 0;
+    this.isDownloading = true;
+    this.cdr.detectChanges();
 
-  const jobId = crypto.randomUUID();
-  source.jobId = jobId;
+    const jobId = crypto.randomUUID();
+    source.jobId = jobId;
 
-  const sourceType = (source.sourceType || 'SFTP').toUpperCase();
-  const useFileEndpoint = source.hasDateFormat === true;
-  const isAsyncFolder = sourceType === 'SFTP' && !useFileEndpoint;
+    const sourceType = (source.sourceType || 'SFTP').toUpperCase();
+    const useFileEndpoint = source.hasDateFormat === true;
+    const isAsyncFolder = sourceType === 'SFTP' && !useFileEndpoint;
 
-  if (sourceType === 'SFTP') {
-    this.subscribeToProgress(source, jobId);
-  }
-
-  try {
-    let downloadObservable;
+    // Start progress animation for this source
+    this.startProgressAnimation(source);
 
     if (sourceType === 'SFTP') {
-      downloadObservable = useFileEndpoint
-        ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId)
-        : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
-    } else if (sourceType === 'DATABASE') {
-      downloadObservable = useFileEndpoint
-        ? this.downloadService.downloadDatabaseFile(source.id, this.selectedDate)
-        : this.downloadService.downloadDatabaseFolder(source.id, this.selectedDate, false);
-    } else if (sourceType === 'EMAIL') {
-      if (!source.username) {
-        throw new Error('Email username not found for this source');
-      }
-      downloadObservable = this.downloadService.downloadEmailFolder(
-        source.username, this.selectedDate, this.selectedDate
-      );
-    } else {
-      throw new Error(`Unsupported source type: ${sourceType}`);
+      this.subscribeToProgress(source, jobId);
     }
 
-    await downloadObservable.pipe(takeUntil(this.destroy$)).toPromise();
+    try {
+      let downloadObservable;
 
-    // Folder downloads return 202 immediately — real completion only arrives via the
-    // WS 'COMPLETED' event (see applyJobProgress), so don't finish here for those.
-    if (!isAsyncFolder) {
+      if (sourceType === 'SFTP') {
+        downloadObservable = useFileEndpoint
+          ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId)
+          : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
+      } else if (sourceType === 'DATABASE') {
+        downloadObservable = useFileEndpoint
+          ? this.downloadService.downloadDatabaseFile(source.id, this.selectedDate)
+          : this.downloadService.downloadDatabaseFolder(source.id, this.selectedDate, false);
+      } else if (sourceType === 'EMAIL') {
+        if (!source.username) {
+          throw new Error('Email username not found for this source');
+        }
+        downloadObservable = this.downloadService.downloadEmailFolder(
+          source.username, this.selectedDate, this.selectedDate
+        );
+      } else {
+        throw new Error(`Unsupported source type: ${sourceType}`);
+      }
+
+      await downloadObservable.pipe(takeUntil(this.destroy$)).toPromise();
+
+      if (!isAsyncFolder) {
+        this.teardownProgress(source);
+        this.handleDownloadSuccess(source);
+      }
+
+    } catch (error) {
+      this.teardownProgress(source);
+      this.handleDownloadError(source, error);
+    }
+  }
+
+  private startProgressAnimation(source: FileSourceWithStatus): void {
+    // Clear any existing timer for this source
+    const existingTimer = this.progressAnimationTimers.get(source.id);
+    if (existingTimer) {
+      clearInterval(existingTimer);
+      this.progressAnimationTimers.delete(source.id);
+    }
+
+    const timer = setInterval(() => {
+      const target = source.progressPercent || 0;
+      const current = source.displayedProgress || 0;
+      
+      if (current < target) {
+        const gap = target - current;
+        const step = Math.max(1, Math.round(gap * 0.15));
+        source.displayedProgress = Math.min(target, current + step);
+        this.cdr.detectChanges();
+      }
+    }, 40);
+
+    this.progressAnimationTimers.set(source.id, timer);
+  }
+
+  private subscribeToProgress(source: FileSourceWithStatus, jobId: string): void {
+    const client = new Client({
+      webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws`),
+      reconnectDelay: 2000,
+      onConnect: () => {
+        client.subscribe(`/topic/sftp-progress/${jobId}`, (msg: IMessage) => {
+          this.applyJobProgress(source, JSON.parse(msg.body));
+        });
+      }
+    });
+    client.activate();
+    this.progressClients.set(source.id, client);
+  }
+
+  private applyJobProgress(source: FileSourceWithStatus, progress: any): void {
+    if (!progress) return;
+    
+    // Update the actual progress
+    source.progressPercent = Math.max(0, progress.percentage ?? 0);
+
+    if (progress.status === 'COMPLETED') {
       this.teardownProgress(source);
       this.handleDownloadSuccess(source);
+    } else if (progress.status === 'FAILED') {
+      this.teardownProgress(source);
+      this.handleDownloadError(source, { message: progress.errorMessage || 'Download failed' });
+    } else {
+      this.cdr.detectChanges();
     }
-
-  } catch (error) {
-    this.teardownProgress(source);
-    this.handleDownloadError(source, error);
   }
-}
 
-private subscribeToProgress(source: FileSourceWithStatus, jobId: string): void {
-  const client = new Client({
-    webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws`),
-    reconnectDelay: 2000,
-    onConnect: () => {
-      client.subscribe(`/topic/sftp-progress/${jobId}`, (msg: IMessage) => {
-        this.applyJobProgress(source, JSON.parse(msg.body));
-      });
+  private teardownProgress(source: FileSourceWithStatus): void {
+    // Clean up WebSocket client
+    const client = this.progressClients.get(source.id);
+    if (client?.active) {
+      client.deactivate();
     }
-  });
-  client.activate();
-  this.progressClients.set(source.id, client);
-}
-
-private applyJobProgress(source: FileSourceWithStatus, progress: any): void {
-  if (!progress) return;
-  source.progressPercent = Math.max(0, progress.percentage ?? 0);
-
-  if (progress.status === 'COMPLETED') {
-    this.teardownProgress(source);
-    this.handleDownloadSuccess(source);
-  } else if (progress.status === 'FAILED') {
-    this.teardownProgress(source);
-    this.handleDownloadError(source, { message: progress.errorMessage || 'Download failed' });
-  } else {
-    this.cdr.detectChanges();
+    this.progressClients.delete(source.id);
+    
+    // Clean up animation timer
+    const timer = this.progressAnimationTimers.get(source.id);
+    if (timer) {
+      clearInterval(timer);
+      this.progressAnimationTimers.delete(source.id);
+    }
   }
-}
-
-private teardownProgress(source: FileSourceWithStatus): void {
-  const client = this.progressClients.get(source.id);
-  if (client?.active) {
-    client.deactivate();
-  }
-  this.progressClients.delete(source.id);
-}
 
   private handleDownloadSuccess(source: FileSourceWithStatus): void {
     source.isDownloading = false;
     source.isDownloaded = true;
     source.downloadFailed = false;
+    source.progressPercent = 100;
+    source.displayedProgress = 100;
     this.downloadSuccess = true;
     this.isDownloading = false;
     
@@ -246,7 +282,6 @@ private teardownProgress(source: FileSourceWithStatus): void {
   private handleDownloadError(source: FileSourceWithStatus, err: any): void {
     console.error('Download error:', err);
     
-    // Force stop the downloading state
     source.isDownloading = false;
     source.isDownloaded = false;
     source.downloadFailed = true;
@@ -257,7 +292,6 @@ private teardownProgress(source: FileSourceWithStatus): void {
     this.cdr.detectChanges();
 
     const message = err?.error?.message || err?.message;
-    
     this.snackbar.alertError(message);
   }
 
@@ -267,10 +301,7 @@ private teardownProgress(source: FileSourceWithStatus): void {
     this.failedFilesCount = this.filteredSources.filter(s => s.downloadFailed).length;
     this.downloadProgress = this.totalFiles > 0 ? (this.downloadedFiles / this.totalFiles) * 100 : 0;
     
-    // Check if all files have been downloaded (and none have failed)
     this.allFilesDownloaded = this.totalFiles > 0 && this.downloadedFiles === this.totalFiles && this.failedFilesCount === 0;
-    
-    // Update canInitiate - only true when all files are downloaded successfully
     this.canInitiate = this.allFilesDownloaded;
   }
 
@@ -327,7 +358,6 @@ private teardownProgress(source: FileSourceWithStatus): void {
       return;
     }
 
-    // Download files sequentially
     for (const source of filesToDownload) {
       await this.downloadFileSource(source);
     }
@@ -348,7 +378,6 @@ private teardownProgress(source: FileSourceWithStatus): void {
       return;
     }
 
-    // Reset failed files and retry
     for (const source of failedFiles) {
       source.downloadFailed = false;
       source.downloadError = undefined;
@@ -368,5 +397,33 @@ private teardownProgress(source: FileSourceWithStatus): void {
       return `Showing ${this.data.filterSourceType} sources only`;
     }
     return '';
+  }
+
+  // Helper method to get button background with progress
+  getDownloadButtonBackground(source: FileSourceWithStatus): string {
+    if (source.isDownloaded) {
+      return '#2563eb';
+    }
+    if (source.isDownloading) {
+      const progress = source.displayedProgress || 0;
+      return `linear-gradient(to right, #1e4a8f ${progress}%, #2a5caa ${progress}%)`;
+    }
+    return '#2563eb'; // default blue
+  }
+
+  // Helper method to get button text
+  getDownloadButtonText(source: FileSourceWithStatus): string {
+    if (source.isDownloading) {
+      return `Downloading ${Math.round(source.displayedProgress || 0)}%`;
+    }
+    if (source.isDownloaded) {
+      return 'Downloaded';
+    }
+    return 'Download';
+  }
+
+  // Check if download button should be disabled
+  isDownloadButtonDisabled(source: FileSourceWithStatus): boolean {
+    return source.isDownloading || source.isDownloaded || this.isDownloading;
   }
 }
