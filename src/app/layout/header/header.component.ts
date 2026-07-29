@@ -21,6 +21,8 @@ import { SidebarComponent } from "../sidebar/sidebar.component";
 import { NotificationService } from "src/app/core/service/notification.service";
 import { Notification } from "src/app/core/models/notification.model";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
+import { TourService } from "src/app/core/service/tour.service";
+import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
 
 const document: any = window.document;
 
@@ -81,7 +83,8 @@ export class HeaderComponent
     public languageService: LanguageService,
     private tokenStorage: TokenStorageService,
     public notificationService: NotificationService,
-    public notificationToast: NotificationToastService
+    public notificationToast: NotificationToastService,
+    private tourService: TourService
   ) {
     super();
   }
@@ -319,6 +322,12 @@ export class HeaderComponent
     link.download = 'User-Guide.pdf';
     link.click();
   }
+
+startConfigTour(): void {
+  this.closeProfileMenu();
+  this.tourService.start(CONFIG_TOUR_STEPS);
+}
+
 
   private attachDocClickListener(): void {}
   private removeDocClickListener(): void {}
