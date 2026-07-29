@@ -21,6 +21,7 @@ import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 import { MatOptionSelectionChange } from '@angular/material/core';
 
 export interface ModuleTypeOption {
@@ -176,6 +177,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   constructor(
     private cdr: ChangeDetectorRef,
     private tokenStorage: TokenStorageService,
+     private accessPolicy: AccessPolicy,
   ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
@@ -185,8 +187,20 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
     
-    this.userPermissions = this.tokenStorage.getPolicies();
+    // this.userPermissions = this.tokenStorage.getPolicies();
+    // this.updateFilteredModuleTypes();
+      if (!this.userPermissions || this.userPermissions.length === 0) {
+    this.accessPolicy.rolePoliciesChanges$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(policies => {
+        if (policies) {
+          this.userPermissions = policies;
+          this.updateFilteredModuleTypes();  // re-run anything derived from permissions
+        }
+      });
+  } else {
     this.updateFilteredModuleTypes();
+  }
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),

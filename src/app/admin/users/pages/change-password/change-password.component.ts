@@ -102,7 +102,7 @@ onSubmit() {
     this.accessPolicyService.getRolePolicies(params).subscribe({
       next: (response: any) => {
         console.log("Fetched access policies:", response.result);
-        this.tokenStorage.savePolicies(response.result);
+        this.accessPolicyService.storeRolePolicies(response);
         this.router
             .navigate(["/recon-dashboard/home"], {
               state: {

@@ -7,6 +7,7 @@ import { environment } from 'src/environments/environment';
 import { Notification, NotificationPage } from '../models/notification.model';
 import { TokenStorageService } from './token-storage.service';
 import { NotificationToastService } from '../../data/services/notification-toast.service';
+import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService implements OnDestroy {
@@ -27,7 +28,8 @@ export class NotificationService implements OnDestroy {
     private http: HttpClient,
     private tokenStorage: TokenStorageService,
     private zone: NgZone,
-    private toast: NotificationToastService
+    private toast: NotificationToastService,
+    private accessPolicyService: AccessPolicy
   ) {}
 
   // ── Read tracking ─────────────────────────────────────────────
@@ -111,6 +113,19 @@ export class NotificationService implements OnDestroy {
             this.zone.run(() => this.prepend(JSON.parse(msg.body)));
           });
         });
+
+        const roleId = Array.isArray(user.roles) ? user.roles[0]?.id : user.roles?.id;
+        if (roleId) {
+          this.client.subscribe(`/topic/role-updates/${roleId}`, msg => {
+            this.zone.run(() => {
+              this.accessPolicyService.storeRolePolicies(JSON.parse(msg.body));
+              // Most permission-aware views read session storage during init.
+              // Reloading re-creates the active view so changed access takes
+              // effect immediately without waiting for the user to navigate.
+              // window.location.reload();
+            });
+          });
+        }
       }
     });
     this.client.activate();
