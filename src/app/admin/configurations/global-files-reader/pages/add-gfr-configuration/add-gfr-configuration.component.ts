@@ -2986,9 +2986,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     offset: number | string,
   ): string {
     if (!dateStr) return "(pick a test date)";
-    const d = new Date(dateStr + "T00:00:00");
+    // Parse date components to avoid timezone issues
+    const [year, month, day] = dateStr.split("-").map(Number);
+    const d = new Date(year, month - 1, day); // month is 0-indexed in JS
     d.setDate(d.getDate() + Number(offset ?? 0));
-    return d.toISOString().split("T")[0];
+    // Format manually to avoid toISOString() UTC conversion
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
   }
 
   /**
