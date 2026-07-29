@@ -4,6 +4,9 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { DownloadFiles } from './download-files';
+import { Client, IMessage } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
+import { environment } from 'src/environments/environment';
 
 export interface MissingFilesDialogData {
   title?: string;
@@ -32,6 +35,8 @@ export interface FileSourceWithStatus {
   isDownloaded: boolean;
   downloadError?: string;
   downloadFailed: boolean;
+  progressPercent?: number;
+  jobId?: string;
 }
 
 @Component({
@@ -78,9 +83,11 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
+  this.destroy$.next();
+  this.destroy$.complete();
+  this.progressClients.forEach(client => client.active && client.deactivate());
+  this.progressClients.clear();
+}
 
   onCancel(): void {
     if (this.isLoading || this.isAnyFileDownloading()) {
@@ -90,67 +97,104 @@ export class MissingFilesDialogComponent implements OnDestroy {
     this.dialogRef.close({ confirmed: false });
   }
 
+  private progressClients: Map<number, Client> = new Map();
+
   async downloadFileSource(source: FileSourceWithStatus): Promise<void> {
-    // Prevent multiple downloads of the same file
-    if (!source || !source.id || source.isDownloading || source.isDownloaded) {
-      return;
-    }
-
-    // Reset previous error state
-    source.isDownloading = true;
-    source.downloadError = undefined;
-    source.downloadFailed = false;
-    this.isDownloading = true;
-    this.cdr.detectChanges();
-
-    try {
-      // Determine which download method to call based on source type and hasDateFormat
-      const sourceType = (source.sourceType || 'SFTP').toUpperCase();
-      let downloadObservable;
-
-      // hasDateFormat determines if we download files or folders
-      const useFileEndpoint = source.hasDateFormat === true;
-
-      if (sourceType === 'SFTP') {
-        if (useFileEndpoint) {
-          // Download individual file (hasDateFormat = true)
-          downloadObservable = this.downloadService.downloadSftpFile(source.id, this.selectedDate);
-        } else {
-          // Download folder (hasDateFormat = false)
-          downloadObservable = this.downloadService.downloadSftpFolder(source.id, this.selectedDate);
-        }
-      } else if (sourceType === 'DATABASE') {
-        if (useFileEndpoint) {
-          // Download individual file (hasDateFormat = true)
-          downloadObservable = this.downloadService.downloadDatabaseFile(source.id, this.selectedDate);
-        } else {
-          // Download folder (hasDateFormat = false)
-          downloadObservable = this.downloadService.downloadDatabaseFolder(source.id, this.selectedDate, false);
-        }
-      } else if (sourceType === 'EMAIL') {
-        if (!source.username) {
-          throw new Error('Email username not found for this source');
-        }
-        // Email always uses folder download with date range
-        downloadObservable = this.downloadService.downloadEmailFolder(
-          source.username,
-          this.selectedDate,
-          this.selectedDate
-        );
-      } else {
-        throw new Error(`Unsupported source type: ${sourceType}`);
-      }
-
-      // Execute the download
-      await downloadObservable.pipe(takeUntil(this.destroy$)).toPromise();
-
-      // Success
-      this.handleDownloadSuccess(source);
-
-    } catch (error) {
-      this.handleDownloadError(source, error);
-    }
+  if (!source || !source.id || source.isDownloading || source.isDownloaded) {
+    return;
   }
+
+  source.isDownloading = true;
+  source.downloadError = undefined;
+  source.downloadFailed = false;
+  source.progressPercent = 0;
+  this.isDownloading = true;
+  this.cdr.detectChanges();
+
+  const jobId = crypto.randomUUID();
+  source.jobId = jobId;
+
+  const sourceType = (source.sourceType || 'SFTP').toUpperCase();
+  const useFileEndpoint = source.hasDateFormat === true;
+  const isAsyncFolder = sourceType === 'SFTP' && !useFileEndpoint;
+
+  if (sourceType === 'SFTP') {
+    this.subscribeToProgress(source, jobId);
+  }
+
+  try {
+    let downloadObservable;
+
+    if (sourceType === 'SFTP') {
+      downloadObservable = useFileEndpoint
+        ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId)
+        : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
+    } else if (sourceType === 'DATABASE') {
+      downloadObservable = useFileEndpoint
+        ? this.downloadService.downloadDatabaseFile(source.id, this.selectedDate)
+        : this.downloadService.downloadDatabaseFolder(source.id, this.selectedDate, false);
+    } else if (sourceType === 'EMAIL') {
+      if (!source.username) {
+        throw new Error('Email username not found for this source');
+      }
+      downloadObservable = this.downloadService.downloadEmailFolder(
+        source.username, this.selectedDate, this.selectedDate
+      );
+    } else {
+      throw new Error(`Unsupported source type: ${sourceType}`);
+    }
+
+    await downloadObservable.pipe(takeUntil(this.destroy$)).toPromise();
+
+    // Folder downloads return 202 immediately — real completion only arrives via the
+    // WS 'COMPLETED' event (see applyJobProgress), so don't finish here for those.
+    if (!isAsyncFolder) {
+      this.teardownProgress(source);
+      this.handleDownloadSuccess(source);
+    }
+
+  } catch (error) {
+    this.teardownProgress(source);
+    this.handleDownloadError(source, error);
+  }
+}
+
+private subscribeToProgress(source: FileSourceWithStatus, jobId: string): void {
+  const client = new Client({
+    webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws`),
+    reconnectDelay: 2000,
+    onConnect: () => {
+      client.subscribe(`/topic/sftp-progress/${jobId}`, (msg: IMessage) => {
+        this.applyJobProgress(source, JSON.parse(msg.body));
+      });
+    }
+  });
+  client.activate();
+  this.progressClients.set(source.id, client);
+}
+
+private applyJobProgress(source: FileSourceWithStatus, progress: any): void {
+  if (!progress) return;
+  source.progressPercent = Math.max(0, progress.percentage ?? 0);
+
+  if (progress.status === 'COMPLETED') {
+    this.teardownProgress(source);
+    this.handleDownloadSuccess(source);
+  } else if (progress.status === 'FAILED') {
+    this.teardownProgress(source);
+    this.handleDownloadError(source, { message: progress.errorMessage || 'Download failed' });
+  } else {
+    this.cdr.detectChanges();
+  }
+}
+
+private teardownProgress(source: FileSourceWithStatus): void {
+  const client = this.progressClients.get(source.id);
+  if (client?.active) {
+    client.deactivate();
+  }
+  this.progressClients.delete(source.id);
+}
 
   private handleDownloadSuccess(source: FileSourceWithStatus): void {
     source.isDownloading = false;
