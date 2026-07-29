@@ -5967,14 +5967,16 @@
                         Query Parameters
                       </p>
 
-                      <!-- GL Maintenance ID (auto-populated) -->
+                      <!-- GL Maintenance (auto-populated from Step 1) -->
                       <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">
-                          GL Maintenance ID
+                          GL Maintenance
                           <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:glMaintenanceId</code>
                         </label>
                         <div class="w-full h-10 px-3 flex items-center text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700">
-                          {{ basicConfig.glMaintenanceId || "(auto-populated from Step 1)" }}
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-900">{{ glMaintenanceSearchControl }}</span>
+                          <span *ngIf="!glMaintenanceSearchControl" class="text-gray-400 italic">(select GL Maintenance in Step 1)</span>
+                          <span *ngIf="basicConfig.glMaintenanceId" class="ml-2 text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">ID: {{ basicConfig.glMaintenanceId }}</span>
                         </div>
                       </div>
 
@@ -6069,7 +6071,8 @@
                         <div>
                           <code class="bg-purple-50 text-purple-700 px-1 rounded">:glMaintenanceId</code>
                           &rarr;
-                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(auto from Step 1)" }}</span>
+                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(select in Step 1)" }}</span>
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-500 text-xs ml-1">({{ glMaintenanceSearchControl }})</span>
                         </div>
                         <div>
                           <code class="bg-purple-50 text-purple-700 px-1 rounded">:sourceType</code>
@@ -7934,14 +7937,16 @@
                         Query Parameters
                       </p>
 
-                      <!-- GL Maintenance ID (auto-populated) -->
+                      <!-- GL Maintenance (auto-populated from Step 1) -->
                       <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">
-                          GL Maintenance ID
+                          GL Maintenance
                           <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:glMaintenanceId</code>
                         </label>
                         <div class="w-full h-10 px-3 flex items-center text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700">
-                          {{ basicConfig.glMaintenanceId || "(auto-populated from Step 1)" }}
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-900">{{ glMaintenanceSearchControl }}</span>
+                          <span *ngIf="!glMaintenanceSearchControl" class="text-gray-400 italic">(select GL Maintenance in Step 1)</span>
+                          <span *ngIf="basicConfig.glMaintenanceId" class="ml-2 text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">ID: {{ basicConfig.glMaintenanceId }}</span>
                         </div>
                       </div>
 
@@ -8044,7 +8049,8 @@
                         <div>
                           <code class="bg-purple-50 text-purple-700 px-1 rounded">:glMaintenanceId</code>
                           &rarr;
-                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(auto from Step 1)" }}</span>
+                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(select in Step 1)" }}</span>
+                          <span *ngIf="glMaintenanceSearchControl" class="text-gray-500 text-xs ml-1">({{ glMaintenanceSearchControl }})</span>
                         </div>
                         <div>
                           <code class="bg-purple-50 text-purple-700 px-1 rounded">:sourceType</code>
