@@ -9,7 +9,8 @@ import { TourStep } from "src/app/core/models/tour-step";
   styleUrls: ["./tour-overlay.component.scss"],
   standalone: false,
 })
-export class TourOverlayComponent implements OnInit, OnDestroy {
+// export class TourOverlayComponent implements OnInit, OnDestroy {
+export class TourOverlayComponent implements OnInit {
   step: TourStep | null = null;
   stepIndex = -1;
   totalSteps = 0;
