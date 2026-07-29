@@ -17,6 +17,7 @@ export interface MissingFilesDialogData {
   matchingSources?: any[];
   moduleName?: string;
   canInitiate?: boolean;
+  filterSourceType?: string; // Added for filtering
 }
 
 export interface FileSourceWithStatus {
@@ -37,6 +38,7 @@ export interface FileSourceWithStatus {
   downloadFailed: boolean;
   progressPercent?: number;
   jobId?: string;
+  configSourceType?: string; // Source type from reconFileConfig
 }
 
 @Component({
@@ -49,6 +51,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   selectedDate: string = '';
   isLoading = false;
   matchingSources: FileSourceWithStatus[] = [];
+  filteredSources: FileSourceWithStatus[] = []; // Added filtered sources
   downloadSuccess = false;
   canInitiate = false;
   allFilesDownloaded = false;
@@ -75,11 +78,39 @@ export class MissingFilesDialogComponent implements OnDestroy {
       isDownloaded: false,
       downloadError: undefined,
       downloadFailed: false,
-      hasDateFormat: source.hasDateFormat || false
+      hasDateFormat: source.hasDateFormat || false,
+      configSourceType: source.configSourceType || source.sourceType || ''
     }));
+    
+    // Filter sources based on error source type if provided
+    this.applyFilter();
     
     this.canInitiate = data.canInitiate || false;
     this.updateProgress();
+  }
+
+  // Apply filter based on source type from error
+  private applyFilter(): void {
+    const filterSourceType = this.data.filterSourceType;
+    
+    if (filterSourceType) {
+      this.filteredSources = this.matchingSources.filter(source => {
+        // Check both sourceType and configSourceType
+        const sourceType = (source.sourceType || '').toUpperCase();
+        const configType = (source.configSourceType || '').toUpperCase();
+        const filterType = filterSourceType.toUpperCase();
+        
+        return sourceType === filterType || configType === filterType;
+      });
+      
+      // If no sources match the filter, show all but add a warning
+      if (this.filteredSources.length === 0) {
+        this.filteredSources = [...this.matchingSources];
+        // this.snackbar.alertInfo(`No ${filterSourceType} sources found for this module. Showing all sources.`);
+      }
+    } else {
+      this.filteredSources = [...this.matchingSources];
+    }
   }
 
   ngOnDestroy(): void {
@@ -231,9 +262,9 @@ private teardownProgress(source: FileSourceWithStatus): void {
   }
 
   private updateProgress(): void {
-    this.totalFiles = this.matchingSources.length;
-    this.downloadedFiles = this.matchingSources.filter(s => s.isDownloaded).length;
-    this.failedFilesCount = this.matchingSources.filter(s => s.downloadFailed).length;
+    this.totalFiles = this.filteredSources.length;
+    this.downloadedFiles = this.filteredSources.filter(s => s.isDownloaded).length;
+    this.failedFilesCount = this.filteredSources.filter(s => s.downloadFailed).length;
     this.downloadProgress = this.totalFiles > 0 ? (this.downloadedFiles / this.totalFiles) * 100 : 0;
     
     // Check if all files have been downloaded (and none have failed)
@@ -277,7 +308,7 @@ private teardownProgress(source: FileSourceWithStatus): void {
   }
 
   isAnyFileDownloading(): boolean {
-    return this.matchingSources.some(source => source.isDownloading) || this.isDownloading;
+    return this.filteredSources.some(source => source.isDownloading) || this.isDownloading;
   }
 
   hasAnyFailed(): boolean {
@@ -289,7 +320,7 @@ private teardownProgress(source: FileSourceWithStatus): void {
       return;
     }
 
-    const filesToDownload = this.matchingSources.filter(s => !s.isDownloaded && !s.isDownloading && !s.downloadFailed);
+    const filesToDownload = this.filteredSources.filter(s => !s.isDownloaded && !s.isDownloading && !s.downloadFailed);
     
     if (filesToDownload.length === 0) {
       this.updateProgress();
@@ -311,7 +342,7 @@ private teardownProgress(source: FileSourceWithStatus): void {
       return;
     }
 
-    const failedFiles = this.matchingSources.filter(s => s.downloadFailed);
+    const failedFiles = this.filteredSources.filter(s => s.downloadFailed);
     
     if (failedFiles.length === 0) {
       return;
@@ -330,5 +361,12 @@ private teardownProgress(source: FileSourceWithStatus): void {
 
   getRemainingFilesCount(): number {
     return this.totalFiles - this.downloadedFiles;
+  }
+
+  getFilterDisplayText(): string {
+    if (this.data.filterSourceType) {
+      return `Showing ${this.data.filterSourceType} sources only`;
+    }
+    return '';
   }
 }

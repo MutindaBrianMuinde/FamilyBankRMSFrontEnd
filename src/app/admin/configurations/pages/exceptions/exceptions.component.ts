@@ -14,7 +14,6 @@ import { MatchingConfigurationsService } from "../../matching-configurations.ser
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { HttpParams } from "@angular/common/http";
-import { GenerateExcelConfirmDialogComponent } from "src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface LookupItem {
