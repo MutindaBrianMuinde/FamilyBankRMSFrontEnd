@@ -36,6 +36,7 @@ interface FileSource {
   authDatabase?: string;
   clientId?: string;
   clientSecret?: string;
+  jobId?: string;
   emailAccountType?: string;
 }
 
@@ -302,7 +303,8 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         this.isDownloading = false;
         this.refresh();
       },
-      row.id,             
+      row.id,
+      row.jobId,       
       row.username,
       row.reconFileConfig?.hasDateFormat
     );
