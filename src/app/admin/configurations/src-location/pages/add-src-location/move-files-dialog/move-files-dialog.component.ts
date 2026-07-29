@@ -314,7 +314,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
 
   getButtonBackground(): string {
     if (this.downloadComplete) {
-      return '#22c55e'; // green
+      return '#2a5caa';
     }
     if (this.isDownloading) {
       // Gradient progress bar on button
@@ -328,7 +328,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
       return `Downloading ${this.getProgressPercent()}%`;
     }
     if (this.downloadComplete) {
-      return '✓ Complete';
+      return 'Complete';
     }
     return this.data.confirmText;
   }
@@ -338,7 +338,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
       return `Downloading ${this.getProgressPercent()}%`;
     }
     if (this.downloadComplete) {
-      return '✓ Complete';
+      return 'Complete';
     }
     return this.data.fileButtonText || 'Move File';
   }

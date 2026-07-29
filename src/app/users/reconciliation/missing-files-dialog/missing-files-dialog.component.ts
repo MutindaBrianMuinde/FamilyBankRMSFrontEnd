@@ -402,7 +402,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   // Helper method to get button background with progress
   getDownloadButtonBackground(source: FileSourceWithStatus): string {
     if (source.isDownloaded) {
-      return '#2563eb'; // green
+      return '#2563eb';
     }
     if (source.isDownloading) {
       const progress = source.displayedProgress || 0;
