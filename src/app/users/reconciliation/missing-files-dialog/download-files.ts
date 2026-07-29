@@ -15,21 +15,23 @@ export class DownloadFiles {
   /**
    * Download SFTP folder by source location ID and date
    */
-  downloadSftpFolder(sourceLocationId: number, dateStr: string): Observable<any> {
-    const params = new HttpParams()
-      .set('sourceLocationId', sourceLocationId.toString())
-      .set('dateStr', dateStr);
-    return this.http.post(`${this.baseUrl}/api/v1/sftp-files/download-folder`, null, { params });
+  downloadSftpFolder(sourceLocationId: number, dateStr: string, jobId: string): Observable<any> {
+  const params = new HttpParams()
+    .set('sourceLocationId', sourceLocationId.toString())
+    .set('dateStr', dateStr)
+    .set('jobId', jobId);
+  return this.http.post(`${this.baseUrl}/api/v1/sftp-files/download-folder`, null, { params });
   }
 
   /**
    * Download SFTP file by source location ID and date
    */
-  downloadSftpFile(sourceLocationId: number, dateStr: string): Observable<any> {
-    const params = new HttpParams()
-      .set('sourceLocationId', sourceLocationId.toString())
-      .set('dateStr', dateStr);
-    return this.http.get(`${this.baseUrl}/api/v1/sftp-files/download-file`, { params });
+  downloadSftpFile(sourceLocationId: number, dateStr: string, jobId: string): Observable<any> {
+  const params = new HttpParams()
+    .set('sourceLocationId', sourceLocationId.toString())
+    .set('dateStr', dateStr)
+    .set('jobId', jobId);
+  return this.http.get(`${this.baseUrl}/api/v1/sftp-files/download-file`, { params });
   }
 
   /**
