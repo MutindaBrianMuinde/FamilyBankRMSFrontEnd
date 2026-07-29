@@ -5925,7 +5925,7 @@
                           Closing balance is queried live at reconciliation
                           time. Use
                           <code class="bg-purple-100 px-1 rounded"
-                            >:glAccount</code
+                            >:glMaintenanceId and :sourceType</code
                           >
                           and
                           <code class="bg-purple-100 px-1 rounded"
@@ -5967,26 +5967,30 @@
                         Query Parameters
                       </p>
 
-                      <!-- GL Account -->
+                      <!-- GL Maintenance ID (auto-populated) -->
                       <div>
-                        <label
-                          class="block text-xs font-medium text-gray-600 mb-1 mb-1"
-                        >
-                          GL Account
-                          <code
-                            class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs"
-                            >:glAccount</code
-                          >
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          GL Maintenance ID
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:glMaintenanceId</code>
                         </label>
-                        <input
-                          type="text"
-                          [(ngModel)]="
-                            balanceConfig.closingBalanceRule.queryParameters
-                              .glAccount
-                          "
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 text-sm"
-                          placeholder="e.g. 1001234567"
-                        />
+                        <div class="w-full h-10 px-3 flex items-center text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700">
+                          {{ basicConfig.glMaintenanceId || "(auto-populated from Step 1)" }}
+                        </div>
+                      </div>
+
+                      <!-- Source Type -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          Source Type
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:sourceType</code>
+                        </label>
+                        <mat-select
+                          [(ngModel)]="balanceConfig.closingBalanceRule.queryParameters.sourceType"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                        >
+                          <mat-option value="SOURCE">SOURCE</mat-option>
+                          <mat-option value="DESTINATION">DESTINATION</mat-option>
+                        </mat-select>
                       </div>
 
                       <!-- Test Date -->
@@ -6063,15 +6067,14 @@
                         class="text-xs text-gray-500 font-mono border-t border-gray-100 pt-2 space-y-0.5"
                       >
                         <div>
-                          <code
-                            class="bg-purple-50 text-purple-700 px-1 rounded"
-                            >:glAccount</code
-                          >
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:glMaintenanceId</code>
                           &rarr;
-                          <span class="text-gray-800 font-semibold">{{
-                            balanceConfig.closingBalanceRule.queryParameters
-                              ?.glAccount || "(not set)"
-                          }}</span>
+                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(auto from Step 1)" }}</span>
+                        </div>
+                        <div>
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:sourceType</code>
+                          &rarr;
+                          <span class="text-gray-800 font-semibold">{{ balanceConfig.closingBalanceRule.queryParameters?.sourceType || "SOURCE" }}</span>
                         </div>
                         <div>
                           <code
@@ -6167,7 +6170,7 @@
                           "
                           rows="4"
                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 font-mono text-sm"
-                          placeholder="e.g. SELECT closing_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate"
+                          placeholder="e.g. SELECT closing_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate"
                         ></textarea>
                         <div
                           class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2.5 text-xs text-yellow-800 space-y-1"
@@ -6178,7 +6181,7 @@
                           <ul class="list-disc list-inside space-y-0.5">
                             <li>
                               <code class="bg-yellow-100 px-1 rounded"
-                                >:glAccount</code
+                                >:glMaintenanceId and :sourceType</code
                               >
                               — the GL account value you entered above
                             </li>
@@ -7886,7 +7889,7 @@
                           Opening balance is queried live at reconciliation
                           time. Use
                           <code class="bg-purple-100 px-1 rounded"
-                            >:glAccount</code
+                            >:glMaintenanceId and :sourceType</code
                           >
                           and
                           <code class="bg-purple-100 px-1 rounded"
@@ -7931,26 +7934,30 @@
                         Query Parameters
                       </p>
 
-                      <!-- GL Account -->
+                      <!-- GL Maintenance ID (auto-populated) -->
                       <div>
-                        <label
-                          class="block text-xs font-medium text-gray-600 mb-1 mb-1"
-                        >
-                          GL Account
-                          <code
-                            class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs"
-                            >:glAccount</code
-                          >
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          GL Maintenance ID
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:glMaintenanceId</code>
                         </label>
-                        <input
-                          type="text"
-                          [(ngModel)]="
-                            balanceConfig.openingBalanceRule.queryParameters
-                              .glAccount
-                          "
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 text-sm"
-                          placeholder="e.g. 1001234567"
-                        />
+                        <div class="w-full h-10 px-3 flex items-center text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-700">
+                          {{ basicConfig.glMaintenanceId || "(auto-populated from Step 1)" }}
+                        </div>
+                      </div>
+
+                      <!-- Source Type -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">
+                          Source Type
+                          <code class="ml-1 text-purple-600 bg-purple-100 px-1 rounded text-xs">:sourceType</code>
+                        </label>
+                        <mat-select
+                          [(ngModel)]="balanceConfig.openingBalanceRule.queryParameters.sourceType"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                        >
+                          <mat-option value="SOURCE">SOURCE</mat-option>
+                          <mat-option value="DESTINATION">DESTINATION</mat-option>
+                        </mat-select>
                       </div>
 
                       <!-- Test Date -->
@@ -8035,15 +8042,14 @@
                         class="text-xs text-gray-500 font-mono border-t border-gray-100 pt-2 space-y-0.5"
                       >
                         <div>
-                          <code
-                            class="bg-purple-50 text-purple-700 px-1 rounded"
-                            >:glAccount</code
-                          >
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:glMaintenanceId</code>
                           &rarr;
-                          <span class="text-gray-800 font-semibold">{{
-                            balanceConfig.openingBalanceRule.queryParameters
-                              ?.glAccount || "(not set)"
-                          }}</span>
+                          <span class="text-gray-800 font-semibold">{{ basicConfig.glMaintenanceId || "(auto from Step 1)" }}</span>
+                        </div>
+                        <div>
+                          <code class="bg-purple-50 text-purple-700 px-1 rounded">:sourceType</code>
+                          &rarr;
+                          <span class="text-gray-800 font-semibold">{{ balanceConfig.openingBalanceRule.queryParameters?.sourceType || "SOURCE" }}</span>
                         </div>
                         <div>
                           <code
@@ -8139,7 +8145,7 @@
                           "
                           rows="4"
                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 font-mono text-sm"
-                          placeholder="e.g. SELECT opening_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate"
+                          placeholder="e.g. SELECT opening_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate"
                         ></textarea>
                         <div
                           class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2.5 text-xs text-yellow-800 space-y-1"
@@ -8150,7 +8156,7 @@
                           <ul class="list-disc list-inside space-y-0.5">
                             <li>
                               <code class="bg-yellow-100 px-1 rounded"
-                                >:glAccount</code
+                                >:glMaintenanceId and :sourceType</code
                               >
                               — the GL account value you entered above
                             </li>

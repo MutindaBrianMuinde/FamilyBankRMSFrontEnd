@@ -1217,7 +1217,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Database Query defaults
       queryType: "opening_balance_today",
       databaseQuery: "",
-      queryParameters: { glAccount: "", reconDateOffset: 0 },
+      queryParameters: { sourceType: "SOURCE", reconDateOffset: 0 },
     },
     closingBalanceRule: {
       balanceType: "CLOSING",
@@ -1240,7 +1240,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Database Query defaults
       queryType: "closing_balance_yesterday",
       databaseQuery: "",
-      queryParameters: { glAccount: "", reconDateOffset: -1 },
+      queryParameters: { sourceType: "SOURCE", reconDateOffset: -1 },
       // Calculation defaults
       calculationConfig: {
         useOpeningBalance: true,
@@ -2849,7 +2849,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.sourceType === "DATABASE_QUERY") {
       rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "closing_balance_yesterday";
-      rule.queryParameters = { glAccount: "", reconDateOffset: -1 };
+      rule.queryParameters = { sourceType: "SOURCE", reconDateOffset: -1 };
       rule.databaseQuery = this.buildAutoQuery("closing_balance_yesterday");
     } else if (rule.sourceType === "FILE_EXTRACTION") {
       rule.extractionMethod = "RUNNING_BALANCE";
@@ -2923,7 +2923,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.sourceType === "DATABASE_QUERY") {
       rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "opening_balance_today";
-      rule.queryParameters = { glAccount: "", reconDateOffset: 0 };
+      rule.queryParameters = { sourceType: "SOURCE", reconDateOffset: 0 };
       rule.databaseQuery = this.buildAutoQuery("opening_balance_today");
     } else if (rule.sourceType === "FILE_EXTRACTION") {
       rule.extractionMethod = "RUNNING_BALANCE";
@@ -2958,7 +2958,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   /**
    * Returns the auto-generated SQL for a preset queryType.
-   * Uses the gl_balance table with :glAccount and :reconDate named params.
+   * Uses the gl_balance table with :glMaintenanceId, :sourceType and :reconDate named params.
    */
   buildAutoQuery(
     queryType:
@@ -2969,9 +2969,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   ): string {
     switch (queryType) {
       case "opening_balance_today":
-        return "SELECT opening_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate";
+        return "SELECT opening_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate";
       case "closing_balance_yesterday":
-        return "SELECT closing_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate";
+        return "SELECT closing_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate";
       default:
         return "";
     }
@@ -4230,7 +4230,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                           ...qp,
                           reconDateOffset: Number(qp.reconDateOffset ?? 0),
                         }
-                      : { glAccount: "", reconDateOffset: 0 })(),
+                      : { sourceType: "SOURCE", reconDateOffset: 0 })(),
                   fallbackValue:
                     balanceConfigObj.openingBalanceRule.fallbackValue,
                   description: balanceConfigObj.openingBalanceRule.description,
@@ -4336,7 +4336,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                           ...qp,
                           reconDateOffset: Number(qp.reconDateOffset ?? -1),
                         }
-                      : { glAccount: "", reconDateOffset: -1 })(),
+                      : { sourceType: "SOURCE", reconDateOffset: -1 })(),
                   calculationConfig: balanceConfigObj.closingBalanceRule
                     .calculationConfig
                     ? {
@@ -7108,7 +7108,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const qp = this.balanceConfig.closingBalanceRule.queryParameters;
           this.balanceConfig.closingBalanceRule.queryParameters = qp
             ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? -1) }
-            : { glAccount: "", reconDateOffset: -1 };
+            : { sourceType: "SOURCE", reconDateOffset: -1 };
         }
         if (
           this.balanceConfig.openingBalanceRule?.sourceType === "DATABASE_QUERY"
@@ -7116,7 +7116,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const qp = this.balanceConfig.openingBalanceRule.queryParameters;
           this.balanceConfig.openingBalanceRule.queryParameters = qp
             ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? 0) }
-            : { glAccount: "", reconDateOffset: 0 };
+            : { sourceType: "SOURCE", reconDateOffset: 0 };
         }
         // Ensure transactionFilters is never null after restoring draft
         if (
@@ -7339,7 +7339,7 @@ interface BalanceRule {
   databaseQuery?: string;
   queryType?: "closing_balance_yesterday" | "opening_balance_today" | "custom";
   queryParameters?: {
-    glAccount?: string;
+    sourceType?: "SOURCE" | "DESTINATION";
     reconDateOffset?: number;
     [key: string]: any;
   };
