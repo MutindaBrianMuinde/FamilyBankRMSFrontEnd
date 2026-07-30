@@ -59,7 +59,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   isDownloadingReport: boolean = false;
   isDownloadingParticipantFile: boolean = false;
   isViewOnlyMode: boolean = false;
-  showStartDate: boolean = false;
+  useDateRange = false;
 
   // Preview state
   isPreviewing: boolean = false;
@@ -220,6 +220,7 @@ readonly kraTypes = Object.values(KraType);
 
   reconTypes: ReconType[] = Object.values(ReconType);
   onReconTypeChange(event: string) {
+    this.useDateRange = false;
     //Reset Displayed Modules, Selected Modules and Sessions
     this.moduleTypes = [];
     this.selectedModuleTypeId = 0;
@@ -353,10 +354,12 @@ onDateChange(event: any): void {
     this.runPostReconLoad();
   }
 
-  toggleStartDate(): void {
-    this.showStartDate = !this.showStartDate;
-    if (!this.showStartDate) {
-      this.dateForm.get('startDate')?.setValue(null, { emitEvent: false });
+  onStartDateChange(event: any): void {
+    const rawDate = event.target?.value || event.value;
+    this.resetTable();
+    this.resetPreview();
+    if (rawDate && this.dateForm.get('reconDate')?.value) {
+      this.runPostReconLoad();
     }
   }
 
@@ -546,6 +549,7 @@ if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDat
 
   public runPostReconLoad(): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+    if (this.useDateRange && !this.dateForm.get('startDate')?.value) return;
 
     this.selectedModuleType = this.moduleTypes.find(m => m.id === this.selectedModuleTypeId) ?? null;
     this.buildColumns();
@@ -940,5 +944,23 @@ this.tableData = {
 
   getTableSubtitle(): string {
     return 'Settlement Transactions';
+  }
+
+
+  toggleDateMode(): void {
+    this.useDateRange = !this.useDateRange;
+    this.dateForm.patchValue({ reconDate: '', startDate: '' }, { emitEvent: false });
+
+    const startDate = this.dateForm.get('startDate');
+    if (this.useDateRange) {
+      startDate?.setValidators([Validators.required]);
+    } else {
+      startDate?.clearValidators();
+    }
+    startDate?.updateValueAndValidity({ emitEvent: false });
+
+    this.selectedProcessingDate = '';
+    this.resetTable();
+    this.resetPreview();
   }
 }
