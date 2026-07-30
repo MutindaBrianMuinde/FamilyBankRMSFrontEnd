@@ -276,6 +276,7 @@
                   class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
                 />
                 <button
+                  *ngIf="supportsDateRange"
                   type="button"
                   class="text-blue-600 hover:text-blue-800 flex-shrink-0"
                   (click)="toggleDateMode()"
@@ -474,6 +475,7 @@
                   class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
                 />
                 <button
+                  *ngIf="supportsDateRange"
                   type="button"
                   class="text-blue-600 hover:text-blue-800 flex-shrink-0"
                   (click)="toggleDateMode()"

@@ -22,7 +22,8 @@ export enum ReconType {
   UTILITIES = 'UTILITIES',
   CLEARING = 'CLEARING',
   VISASETTLEMENTS="VISA SETTLEMENTS",
-  HR = 'HR'
+  HR = 'HR',
+  CREDIT = 'CREDIT'
 }
 
 interface LookupItem {
@@ -53,6 +54,7 @@ interface ModuleTypeData {
   subsidiaryId: number;
   autoBalanceMatching?: boolean;
   autoCleanDuplicates?: boolean;
+  creditAmortizationEnabled?: boolean;
 }
 
 @Component({
@@ -148,6 +150,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSessions: [false],
       autoCleanDuplicates: [false],
       autoBalanceMatching: [false],
+      creditAmortizationEnabled: [false],
       sessions: this.fb.array([])
     });
 
@@ -321,7 +324,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasBridgeFile: moduleType.hasBridgeFile || false,
       hasSessions: moduleType.hasSessions || false,
       autoBalanceMatching: moduleType.autoBalanceMatching || false,
-      autoCleanDuplicates: moduleType.autoCleanDuplicates || false
+      autoCleanDuplicates: moduleType.autoCleanDuplicates || false,
+      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false
     });
 
     // CLEAR EXISTING
@@ -414,7 +418,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       reconType: this.moduleForm.value.reconType,
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
       autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
-      autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false
+      autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false,
+      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false
     };
 
     const apiCall = this.mode === 'edit'
