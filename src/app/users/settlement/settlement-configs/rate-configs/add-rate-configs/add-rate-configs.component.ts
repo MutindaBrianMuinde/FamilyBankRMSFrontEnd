@@ -17,7 +17,8 @@ export enum ReconType {
   IMTS = 'IMTS',
   ATM = 'ATM',
   CONTROLLED = 'CONTROLLED',
-  CLEARING = 'CLEARING'
+  CLEARING = 'CLEARING',
+  CREDIT = 'CREDIT'
 }
 
 interface LookupItem {
