@@ -153,6 +153,10 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     });
   }
 
+  get showStartDate(): boolean {
+    return this.rollbackForm.get('startDate')?.value;
+  }
+
   get dialogTitle(): string {
     const actionTypeFormatted = this.actionType.charAt(0) + this.actionType.slice(1).toLowerCase();
     const processTypeFormatted = this.selectedModule?.processType 
