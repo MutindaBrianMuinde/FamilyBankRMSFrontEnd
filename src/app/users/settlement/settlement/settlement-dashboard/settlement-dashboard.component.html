@@ -43,21 +43,21 @@
     <!-- Filters -->
     <div class="bg-white rounded-xl border p-4 mb-6">
       <form (ngSubmit)="initSettlement()" [formGroup]="dateForm">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div class="flex flex-wrap gap-4 items-end">
 
           <!-- Recon Type -->
-           <div class="md:col-span-1 relative flex flex-col">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-              <mat-select formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)"
-                placeholder="Select Recon Type">
-                <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
-                  {{ reconType }}
-                </mat-option>
-              </mat-select>
-            </div>
+          <div class="flex-1 min-w-[150px] relative flex flex-col">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
+            <mat-select formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)"
+              placeholder="Select Recon Type">
+              <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
+                {{ reconType }}
+              </mat-option>
+            </mat-select>
+          </div>
 
           <!-- Module Type -->
-          <div class="md:col-span-1 relative flex flex-col"
+          <div class="flex-1 min-w-[150px] relative flex flex-col"
             *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
             <mat-select formControlName="moduleTypeId" [disabled]="isViewOnlyMode" (click)="checkModulesOnClick()"
@@ -72,7 +72,7 @@
           </div>
 
           <!-- Session — only shown when module has sessions -->
-          <div *ngIf="selectedModuleType?.hasSessions" class="md:col-span-1 relative flex flex-col">
+          <div *ngIf="selectedModuleType?.hasSessions" class="flex-1 min-w-[150px] relative flex flex-col">
             <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
             <mat-select formControlName="sessionId" [disabled]="isViewOnlyMode"
               (selectionChange)="onSessionChange($event.value)" placeholder="Select Session">
@@ -82,30 +82,52 @@
             </mat-select>
           </div>
 
-          <!-- Date Picker -->
-          <div class="md:col-span-1 relative">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-              [disabled]="isViewOnlyMode" placeholder="Select settlement date" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px]
+          <!-- Start Date: only shown in UTILITIES date-range mode -->
+          <div *ngIf="dateForm.get('reconType')?.value === ReconType.UTILITIES && useDateRange"
+            class="flex-1 min-w-[150px] relative flex flex-col">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+            <input type="date" formControlName="startDate" (change)="onStartDateChange($event)"
+              [max]="dateForm.get('reconDate')?.value || maxDate" [disabled]="isViewOnlyMode" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px]
                      focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                      !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
           </div>
 
-          <!-- Action Buttons row -->
+          <!-- Date Picker -->
+          <div class="flex-1 min-w-[150px] relative">
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              {{ useDateRange ? 'End Date' : 'Date' }}
+            </label>
+            <div class="flex items-center gap-2">
+              <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
+                [min]="useDateRange ? (dateForm.get('startDate')?.value || '') : ''"
+                [disabled]="isViewOnlyMode" placeholder="Select settlement date" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px]
+                          focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                          !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+              <button *ngIf="dateForm.get('reconType')?.value === ReconType.UTILITIES" type="button"
+                class="text-blue-600 hover:text-blue-800 flex-shrink-0" (click)="toggleDateMode()"
+                [title]="useDateRange ? 'Switch to Single Date' : 'Switch to Date Range'">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                  stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <!-- Action Buttons -->
           <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_SETTLEMENT, selectedModuleTypeId]">
-            <div class="md:col-span-1 flex justify-start md:justify-end gap-2" *ngIf="!isViewOnlyMode">
+            <div class="flex-shrink-0 flex items-end gap-2" *ngIf="!isViewOnlyMode">
 
               <button *ngIf="selectedModuleType?.hasSessions" type="button"
-                [disabled]="isLoading || isPreviewing || dateForm.invalid" (click)="previewSettlement()" class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
+                [disabled]="isLoading || isPreviewing || dateForm.invalid" (click)="previewSettlement()" class="w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
                        transition disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: #00a5e4">
                 <span *ngIf="isPreviewing" class="spinner-border spinner-border-sm mr-2"></span>
                 {{ isPreviewing ? 'Loading...' : 'Preview' }}
               </button>
 
-            
               <button type="submit"
                 [disabled]="isLoading || dateForm.invalid || isSettlementDisabled || (selectedModuleType?.hasSessions && !hasPreviewedForSession)"
-                class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
+                class="w-[160px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
                        transition disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: #2a5caa">
                 <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
                 {{ isLoading ? 'Loading...' : 'Initiate Settlement' }}
@@ -115,7 +137,7 @@
           </ng-container>
         </div>
 
-      
+
         <p *ngIf="selectedModuleType?.hasSessions && !hasPreviewedForSession && !isSettlementDisabled && !isViewOnlyMode"
           class="text-sm text-blue-600 mt-4 mb-0">
           Please preview the settlement records before initiating settlement.
@@ -138,7 +160,7 @@
 
     <div *ngIf="previewParticipants.length > 0" class="mb-6">
 
-      
+
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-sm font-semibold text-blue-800">
           Settlement Preview
@@ -154,43 +176,36 @@
 
 
       <div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
-        <button
-          *ngFor="let p of previewParticipants"
-          type="button"
-          (click)="selectParticipant(p.picCode)"
+        <button *ngFor="let p of previewParticipants" type="button" (click)="selectParticipant(p.picCode)"
           class="px-4 h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed text-xs"
           [ngClass]="selectedPicCode === p.picCode
             ? 'opacity-90'
-            : ''"
-          [style.background-color]="selectedPicCode === p.picCode ? '#2a5caa' : '#00a5e4'">
+            : ''" [style.background-color]="selectedPicCode === p.picCode ? '#2a5caa' : '#00a5e4'">
           {{ p.participantName }}
         </button>
       </div>
 
       <div *ngIf="filteredParticipant" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
-    <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between"
-      style="background-color: #eef3fb;">
-      <div>
-        <h4 class="text-sm font-semibold !text-[#2a5caa]">
-          {{ filteredParticipant.participantName }}
-          <span class="ml-1 text-xs font-normal text-blue-400">(PIC: {{ filteredParticipant.picCode }})</span>
-        </h4>
-        <p class="text-xs text-blue-500 mt-0.5">
-          {{ filteredParticipant.rows.length | number }} transaction(s)
-        </p>
-      </div>
-      <button 
-    *ngIf="filteredParticipant.participantName !== 'CBK SETTLEMENT'"
-    type="button" 
-    (click)="downloadParticipantFile()" 
-    [disabled]="isDownloadingParticipantFile"
-    class="flex items-center gap-2 px-3 py-1.5 text-white text-xs rounded-lg shadow-sm transition disabled:opacity-50"
-    style="background-color: #00a5e4">
-    <i-feather name="download" class="w-3.5 h-3.5"></i-feather>
-    {{ isDownloadingParticipantFile ? 'Downloading...' : 'Participant File' }}
-</button>
-    </div>
+        <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between"
+          style="background-color: #eef3fb;">
+          <div>
+            <h4 class="text-sm font-semibold !text-[#2a5caa]">
+              {{ filteredParticipant.participantName }}
+              <span class="ml-1 text-xs font-normal text-blue-400">(PIC: {{ filteredParticipant.picCode }})</span>
+            </h4>
+            <p class="text-xs text-blue-500 mt-0.5">
+              {{ filteredParticipant.rows.length | number }} transaction(s)
+            </p>
+          </div>
+          <button *ngIf="filteredParticipant.participantName !== 'CBK SETTLEMENT'" type="button"
+            (click)="downloadParticipantFile()" [disabled]="isDownloadingParticipantFile"
+            class="flex items-center gap-2 px-3 py-1.5 text-white text-xs rounded-lg shadow-sm transition disabled:opacity-50"
+            style="background-color: #00a5e4">
+            <i-feather name="download" class="w-3.5 h-3.5"></i-feather>
+            {{ isDownloadingParticipantFile ? 'Downloading...' : 'Participant File' }}
+          </button>
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
 
@@ -244,8 +259,7 @@
             </div>
             <div class="flex items-center justify-between text-xs">
               <span class="text-gray-500 font-medium">VAT Amount</span>
-              <span *ngIf="filteredParticipant.summary.vatApplicable; else noVat"
-                class="font-semibold text-amber-600">
+              <span *ngIf="filteredParticipant.summary.vatApplicable; else noVat" class="font-semibold text-amber-600">
                 {{ filteredParticipant.summary.vatAmount | number:'1.2-2' }}
               </span>
               <ng-template #noVat>
@@ -255,8 +269,7 @@
           </div>
 
           <!-- Net Settlement -->
-          <div class="rounded-xl bg-white px-4 py-3 shadow-sm"
-            [ngClass]="filteredParticipant.summary.netSettlement >= 0
+          <div class="rounded-xl bg-white px-4 py-3 shadow-sm" [ngClass]="filteredParticipant.summary.netSettlement >= 0
               ? 'border border-green-300'
               : 'border border-red-300'">
             <p class="text-[10px] font-bold uppercase tracking-widest mb-2"
@@ -272,8 +285,7 @@
             </div>
             <div class="flex items-center justify-between text-xs">
               <span class="text-gray-500 font-medium">Position</span>
-              <span class="font-semibold px-2 py-0.5 rounded-full text-[10px]"
-                [ngClass]="filteredParticipant.summary.netSettlement >= 0
+              <span class="font-semibold px-2 py-0.5 rounded-full text-[10px]" [ngClass]="filteredParticipant.summary.netSettlement >= 0
                   ? 'bg-green-100 text-green-700'
                   : 'bg-red-100 text-red-700'">
                 {{ filteredParticipant.summary.netSettlement >= 0 ? 'Net Payable' : 'Net Receivable' }}
@@ -293,14 +305,14 @@
                 <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">GL Account</th>
                 <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Reference No.</th>
                 <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Settlement Date</th>
-                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide text-right">Amount</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide text-right">Amount
+                </th>
                 <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Particulars</th>
                 <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Fin. Cycle</th>
               </tr>
             </thead>
             <tbody>
-              <tr
-                *ngFor="let row of pagedParticipantRows; let i = index"
+              <tr *ngFor="let row of pagedParticipantRows; let i = index"
                 class="border-b border-gray-100 last:border-0 transition-colors"
                 [ngClass]="i % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
 
@@ -309,17 +321,14 @@
                 </td>
 
                 <td class="px-4 py-3">
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold"
-                    [ngClass]="row.transactionType === 'D'
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold" [ngClass]="row.transactionType === 'D'
                       ? 'bg-red-100 text-red-700'
                       : 'bg-green-100 text-green-700'">
                     {{ row.transactionType === 'D' ? 'Debit' : 'Credit' }}
                   </span>
                 </td>
 
-                <td class="px-4 py-3 text-gray-800 font-mono text-xs max-w-[160px] truncate"
-                  [title]="row.glAccount">
+                <td class="px-4 py-3 text-gray-800 font-mono text-xs max-w-[160px] truncate" [title]="row.glAccount">
                   {{ row.glAccount }}
                 </td>
 
@@ -335,8 +344,7 @@
                   {{ row.settlementAmount | number:'1.2-2' }}
                 </td>
 
-                <td class="px-4 py-3 text-gray-600 text-xs max-w-[200px] truncate"
-                  [title]="row.transParticular">
+                <td class="px-4 py-3 text-gray-600 text-xs max-w-[200px] truncate" [title]="row.transParticular">
                   {{ row.transParticular }}
                 </td>
 
@@ -373,11 +381,8 @@
           <div class="flex items-center gap-1.5">
 
             <!-- Prev -->
-            <button
-              type="button"
-              [disabled]="participantPage === 0"
-              (click)="changeParticipantPage(participantPage - 1)"
-              class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
+            <button type="button" [disabled]="participantPage === 0"
+              (click)="changeParticipantPage(participantPage - 1)" class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
                     bg-[#2a5caa] text-white border-[#2a5caa]
                     hover:bg-[#1a4a99] hover:border-[#1a4a99]
                     disabled:opacity-40 disabled:cursor-not-allowed">
@@ -386,11 +391,8 @@
 
             <!-- Page number pills -->
             <ng-container *ngFor="let p of getParticipantPageRange()">
-              <button
-                type="button"
-                (click)="changeParticipantPage(p)"
-                class="w-8 h-8 text-xs rounded-full border font-semibold transition-all"
-                [ngClass]="p === participantPage
+              <button type="button" (click)="changeParticipantPage(p)"
+                class="w-8 h-8 text-xs rounded-full border font-semibold transition-all" [ngClass]="p === participantPage
                   ? 'bg-gray-800 text-white border-gray-800'
                   : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'">
                 {{ p + 1 }}
@@ -398,11 +400,8 @@
             </ng-container>
 
             <!-- Next -->
-            <button
-              type="button"
-              [disabled]="participantPage >= participantTotalPages - 1"
-              (click)="changeParticipantPage(participantPage + 1)"
-              class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
+            <button type="button" [disabled]="participantPage >= participantTotalPages - 1"
+              (click)="changeParticipantPage(participantPage + 1)" class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
                     bg-[#2a5caa] text-white border-[#2a5caa]
                     hover:bg-[#1a4a99] hover:border-[#1a4a99]
                     disabled:opacity-40 disabled:cursor-not-allowed">
@@ -413,9 +412,7 @@
           <!-- Rows per page -->
           <div class="flex items-center gap-2">
             <span class="text-xs text-gray-600 font-medium">Rows per page:</span>
-            <select
-              [value]="participantPageSize"
-              (change)="onParticipantPageSizeChange(+$any($event.target).value)"
+            <select [value]="participantPageSize" (change)="onParticipantPageSizeChange(+$any($event.target).value)"
               class="text-xs border border-gray-300 rounded-full px-3 py-1.5 bg-white
                     text-gray-700 font-semibold focus:outline-none
                     focus:ring-2 focus:ring-gray-400 cursor-pointer">
