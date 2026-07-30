@@ -24,6 +24,15 @@ export class NotificationService implements OnDestroy {
   isLoading = false;
   totalElements = 0;
 
+  // ── Reconnect backoff state (new) ───────────────────────────
+  private reconnectAttempt = 0;
+  private reconnectTimer: any = null;
+  private readonly baseDelay = 1000;             // start at 1s
+  private readonly maxDelay = 5 * 60 * 1000;      // cap each wait at 5 min
+  private readonly giveUpAfter = 60 * 60 * 1000;  // stop entirely after 1 hour total
+  private firstFailureAt: number | null = null;
+  private hasGivenUp = false;
+
   constructor(
     private http: HttpClient,
     private tokenStorage: TokenStorageService,
@@ -32,7 +41,7 @@ export class NotificationService implements OnDestroy {
     private accessPolicyService: AccessPolicy
   ) {}
 
-  // ── Read tracking ─────────────────────────────────────────────
+  // ── Read tracking ───────────────────────────────────────────── (unchanged)
 
   private readKey(): string {
     return `notif_read_${this.tokenStorage.getUser()?.id ?? 'anon'}`;
@@ -77,7 +86,7 @@ export class NotificationService implements OnDestroy {
     return this.notifications$.getValue().filter(n => !n.readByThisUser).length;
   }
 
-  // ── Init ──────────────────────────────────────────────────────
+  // ── Init ────────────────────────────────────────────────────── (unchanged)
 
   loadInitial(): void {
     if (this.historyLoaded) return;
@@ -88,7 +97,7 @@ export class NotificationService implements OnDestroy {
     this.connect();
   }
 
-  // ── Single persistent WebSocket ──────────────────────────────
+  // ── Single persistent WebSocket ────────────────────────────── (upgraded)
 
   connect(): void {
     if (this.client?.active) return;
@@ -98,12 +107,28 @@ export class NotificationService implements OnDestroy {
 
     this.client = new Client({
       webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws?X-User-Id=${userId}`),
-      reconnectDelay: 500000,
       connectHeaders: { 'X-User-Id': userId },
+
+      // Heartbeats: actively check the connection is alive rather than
+      // waiting to be told it died. This is what actually detects a
+      // killed backend — without this, a dead connection can go unnoticed.
+      heartbeatIncoming: 10000,
+      heartbeatOutgoing: 10000,
+
+      // Reconnects handled manually below (exponential backoff, capped, gives up after 1hr)
+      reconnectDelay: 0,
+
       onConnect: () => {
+        // Successful connection — reset all backoff state
+        this.reconnectAttempt = 0;
+        this.firstFailureAt = null;
+        this.hasGivenUp = false;
+        clearTimeout(this.reconnectTimer);
+
         this.client.subscribe(`/topic/notifications/${user.email}`, msg => {
           this.zone.run(() => this.prepend(JSON.parse(msg.body)));
         });
+
         const roleNames = Array.isArray(user.roles)
           ? user.roles.map((role: any) => role?.name).filter(Boolean)
           : user.roles?.name ? [user.roles.name] : [];
@@ -119,23 +144,59 @@ export class NotificationService implements OnDestroy {
           this.client.subscribe(`/topic/role-updates/${roleId}`, msg => {
             this.zone.run(() => {
               this.accessPolicyService.storeRolePolicies(JSON.parse(msg.body));
-              // Most permission-aware views read session storage during init.
-              // Reloading re-creates the active view so changed access takes
-              // effect immediately without waiting for the user to navigate.
-              // window.location.reload();
             });
           });
         }
-      }
+
+        // Personal permission push — private queue, this user only
+        // (matches backend's convertAndSendToUser(username, "/queue/profile-updates", ...))
+        this.client.subscribe(`/user/queue/profile-updates`, msg => {
+          this.zone.run(() => {
+            this.accessPolicyService.storeRolePolicies(JSON.parse(msg.body));
+          });
+        });
+      },
+
+      onWebSocketClose: () => this.scheduleReconnect(),
+      onStompError: () => this.scheduleReconnect(),
     });
+
     this.client.activate();
   }
 
+  // ── Reconnect backoff (new) ─────────────────────────────────
+
+  private scheduleReconnect(): void {
+    if (this.hasGivenUp) return;
+
+    if (this.firstFailureAt === null) {
+      this.firstFailureAt = Date.now();
+    }
+
+    const elapsed = Date.now() - this.firstFailureAt;
+    if (elapsed >= this.giveUpAfter) {
+      this.hasGivenUp = true;
+      console.warn('WebSocket: giving up after 1 hour of failed reconnects. Live updates paused — REST calls still work as usual. Refresh or re-login to retry.');
+      return;
+    }
+
+    const delay = Math.min(this.baseDelay * Math.pow(2, this.reconnectAttempt), this.maxDelay);
+    this.reconnectAttempt++;
+
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = setTimeout(() => {
+      if (!this.client?.active) {
+        this.client.activate();
+      }
+    }, delay);
+  }
+
   disconnect(): void {
+    clearTimeout(this.reconnectTimer);
     if (this.client?.active) this.client.deactivate();
   }
 
-  // ── REST ──────────────────────────────────────────────────────
+  // ── REST ────────────────────────────────────────────────────── (unchanged)
 
   loadMore(): void {
     const user = this.tokenStorage.getUser();
