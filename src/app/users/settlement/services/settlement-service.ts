@@ -278,6 +278,7 @@ export class SettlementService {
     moduleTypeId: number;
     settlementDate: string;
     sessionId?: number;
+    startDate?: Date;
   }): Observable<any> {
     return this.http.post<any>(`${this.settlement_url}/process`, payload);
   }

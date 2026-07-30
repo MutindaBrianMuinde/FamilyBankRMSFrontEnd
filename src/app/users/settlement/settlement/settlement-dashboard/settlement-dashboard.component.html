@@ -90,7 +90,30 @@
                      focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                      !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
           </div>
-
+ <!-- Optional Start Date toggle -->
+          <div class="md:col-span-1 flex flex-col justify-end">
+            <button
+              *ngIf="!showStartDate"
+              type="button"
+              (click)="toggleStartDate()"
+              class="text-sm text-[#2a5caa] font-medium hover:underline text-left h-[35px]">
+              + Add start date (optional)
+            </button>
+            <ng-container *ngIf="showStartDate">
+              <div class="relative flex flex-col">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-sm font-medium text-gray-700">Start Date</label>
+                  <button type="button" (click)="toggleStartDate()" class="text-xs text-red-500 hover:text-red-700">
+                    Remove
+                  </button>
+                </div>
+                <input type="date" formControlName="startDate" [max]="maxDate" [disabled]="isViewOnlyMode"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px]
+                         focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                         !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+              </div>
+            </ng-container>
+          </div>
           <!-- Action Buttons row -->
           <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_SETTLEMENT, selectedModuleTypeId]">
             <div class="md:col-span-1 flex justify-start md:justify-end gap-2" *ngIf="!isViewOnlyMode">

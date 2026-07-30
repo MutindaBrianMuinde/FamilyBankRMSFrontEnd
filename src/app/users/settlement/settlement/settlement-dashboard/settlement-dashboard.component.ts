@@ -49,7 +49,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     reconType: new FormControl(''),
     moduleTypeId: new FormControl('', Validators.required),
     reconDate: new FormControl('', Validators.required),
-    sessionId: new FormControl('')
+    sessionId: new FormControl(''),
+    startDate: new FormControl(''),
   });
 
   isLoading: boolean = false;
@@ -58,6 +59,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   isDownloadingReport: boolean = false;
   isDownloadingParticipantFile: boolean = false;
   isViewOnlyMode: boolean = false;
+  showStartDate: boolean = false;
 
   // Preview state
   isPreviewing: boolean = false;
@@ -342,13 +344,20 @@ readonly kraTypes = Object.values(KraType);
     this.runPostReconLoad();
   }
 
-  onDateChange(event: any): void {
+onDateChange(event: any): void {
     const rawDate = event.target?.value || event.value;
     if (!rawDate) return;
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetTable();
     this.resetPreview();
     this.runPostReconLoad();
+  }
+
+  toggleStartDate(): void {
+    this.showStartDate = !this.showStartDate;
+    if (!this.showStartDate) {
+      this.dateForm.get('startDate')?.setValue(null, { emitEvent: false });
+    }
   }
 
   //Preview
@@ -481,6 +490,8 @@ readonly kraTypes = Object.values(KraType);
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
     const sessionId = this.dateForm.get('sessionId')?.value;
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+    const rawStartDate = this.dateForm.get('startDate')?.value;
+
 
     if (selectedModule?.hasSessions && !sessionId) {
       this.isLoading = false;
@@ -498,6 +509,10 @@ readonly kraTypes = Object.values(KraType);
     if (selectedModule?.hasSessions && sessionId) {
       payload.sessionId = Number(sessionId);
     }
+   
+if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDate) {
+  payload.startDate = this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')!;
+}
 
     this.settlementService.processSettlement(payload).subscribe({
       next: (response) => {
