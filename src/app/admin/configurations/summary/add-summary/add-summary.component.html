@@ -50,14 +50,13 @@
                                     />
                                 </div>
                             
+                                <mat-option *ngIf="moduleTypesLoading" disabled>
+                                    Loading module types...
+                                </mat-option>
                                 <mat-option *ngFor="let type of moduleTypes" [value]="type.id">
                                     {{ type.moduleName }}
                                 </mat-option>
                             </mat-select>
-                            <div *ngIf="moduleTypesLoading" class="mt-2 flex items-center gap-2 text-xs text-gray-500">
-                                <mat-progress-spinner [diameter]="16" mode="indeterminate" color="primary"></mat-progress-spinner>
-                                Loading module types...
-                            </div>
                             <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Module Type is required

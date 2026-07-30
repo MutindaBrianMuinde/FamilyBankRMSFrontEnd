@@ -75,11 +75,13 @@
                     focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
                   />
                 </div>
+                <mat-option *ngIf="loadingModuleTypes" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.moduleName }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Module Type is required
@@ -695,6 +697,9 @@
                           (input)="searchGLs($event.target.value)" (keydown)="$event.stopPropagation()"
                           class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                       </div>
+                      <mat-option *ngIf="loadingGlMaintenances" disabled>
+                        Loading GL accounts...
+                      </mat-option>
                       <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
                         {{ gl.glName }}<span *ngIf="gl.glNumber"> ({{ gl.glNumber }})</span>
                       </mat-option>
@@ -703,8 +708,6 @@
                       *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched"
                       class="text-red-600 text-xs mt-1">
                       GL Maintenance is required
-                    </div>
-                    <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GL maintenances...
                     </div>
                   </div>
 

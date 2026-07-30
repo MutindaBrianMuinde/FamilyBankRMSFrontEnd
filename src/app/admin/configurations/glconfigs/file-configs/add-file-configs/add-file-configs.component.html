@@ -126,11 +126,13 @@
                     (input)="searchGLs($event.target.value)" (keydown)="$event.stopPropagation()"
                     class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                 </div>
+                <mat-option *ngIf="loadingGLAccounts" disabled>
+                  Loading GL accounts...
+                </mat-option>
                 <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
                   {{ gl.glName }}<span *ngIf="gl.glNumber"> ({{ gl.glNumber }})</span>
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingGLAccounts" class="text-blue-600 text-xs mt-1">Loading GL accounts...</div>
             </div>
           </div>
 

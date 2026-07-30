@@ -74,6 +74,9 @@
                   focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" style="color: #1a1a1a !important;"
                 />
               </div>
+              <mat-option *ngIf="loadingReconFileConfigs" disabled>
+                Loading file configs...
+              </mat-option>
               <mat-option *ngFor="let config of reconFileConfigs" [value]="config.id" style="width: 600px">
                 {{ config.fileName }} - ({{config.glMaintenanceName}})
               </mat-option>
