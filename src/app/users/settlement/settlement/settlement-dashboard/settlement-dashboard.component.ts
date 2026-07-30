@@ -603,6 +603,7 @@ if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDat
     // UTILS uses the KRA summary endpoint
     if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
 
+      const rawStartDate = this.dateForm.get('startDate')?.value;
       const response = await firstValueFrom(
   this.settlementService.getKraSummary({
     glMaintenanceId: this.selectedModuleTypeId,
@@ -610,6 +611,9 @@ if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDat
     pageNumber: this.currentPage,
     pageSize: this.pageSize,
     kraType: this.selectedKraType,
+    ...(this.useDateRange && rawStartDate
+      ? { startDate: this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')! }
+      : {}),
   }).pipe(takeUntil(this.subject))
 );
 
