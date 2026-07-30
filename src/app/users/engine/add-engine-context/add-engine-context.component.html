@@ -61,11 +61,13 @@
                                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
                                     />
                                 </div>
+                                <mat-option *ngIf="loadingModuleTypes" disabled>
+                                    Loading module types...
+                                </mat-option>
                                 <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
                                     {{ module.moduleName }}
                                 </mat-option>
                             </mat-select>
-                            <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
                             <div *ngIf="engineContextForm.get('moduleTypeId')?.invalid
                                 && engineContextForm.get('moduleTypeId')?.touched" class="text-red-600 text-xs mt-1">
 

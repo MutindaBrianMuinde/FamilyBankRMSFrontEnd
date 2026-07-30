@@ -1,10 +1,13 @@
 import { Component, Inject, OnDestroy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { Subject, interval } from 'rxjs';
-import { takeUntil, switchMap, takeWhile } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
+import { Client, IMessage } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
+import { environment } from 'src/environments/environment';
 
 export interface MoveFilesDialogData {
   title: string;
@@ -44,10 +47,12 @@ export class MoveFilesDialogComponent implements OnDestroy {
   downloadProgress = 0;
   downloadComplete = false;
   downloadFailed = false;
+  downloadStatus = '';
   private destroy$ = new Subject<void>();
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
   private displayedProgressPercentage = 0;
-  private currentProgress: any = null;
+  private progressClient?: Client;
+  private currentJobId?: string;
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
@@ -61,6 +66,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     this.stopProgressAnimation();
+    this.disconnectProgressClient();
   }
 
   isDateValid(): boolean {
@@ -76,6 +82,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
       this.snackbar.alertInfo('Please wait for the download to complete');
       return;
     }
+    this.disconnectProgressClient();
     this.dialogRef.close({ confirmed: false });
     this.router.navigate(["/admin/configurations/src-location/file-sources"]);
   }
@@ -101,7 +108,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
     this.displayedProgressPercentage = 0;
     this.downloadComplete = false;
     this.downloadFailed = false;
-    this.currentProgress = null;
+    this.downloadStatus = 'Starting download...';
     
     // Start progress animation
     this.startProgressAnimation();
@@ -170,11 +177,15 @@ export class MoveFilesDialogComponent implements OnDestroy {
     // Execute the download
     downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
       next: (response: any) => {
-        // Check if operation is async and we need to poll for progress
-        if (response.taskId) {
-          this.pollDownloadProgress(response.taskId);
+        // Check if we have a job ID for progress tracking
+        if (response.jobId || response.taskId) {
+          this.currentJobId = response.jobId || response.taskId;
+          this.subscribeToProgress(this.currentJobId);
+          this.downloadStatus = 'Download in progress...';
         } else {
           // Immediate success
+          this.downloadProgress = 100;
+          this.displayedProgressPercentage = 100;
           this.handleDownloadComplete('Download completed successfully!');
         }
       },
@@ -184,52 +195,37 @@ export class MoveFilesDialogComponent implements OnDestroy {
     });
   }
 
-  private pollDownloadProgress(taskId: string): void {
-    let progressObservable;
-
-    const sourceType = this.data.sourceType;
-    if (sourceType === 'SFTP') {
-      progressObservable = this.reconService.getSftpDownloadProgress(taskId);
-    } else if (sourceType === 'EMAIL') {
-      progressObservable = this.reconService.getEmailDownloadProgress(taskId);
-    } else if (sourceType === 'DATABASE') {
-      progressObservable = this.reconService.getDatabaseDownloadProgress(taskId);
-    }
-
-    if (!progressObservable) {
-      this.handleDownloadError(new Error('Unable to track download progress'));
-      return;
-    }
-
-    interval(2000)
-      .pipe(
-        switchMap(() => progressObservable!),
-        takeWhile(
-          (progress: any) =>
-            progress.status !== "COMPLETED" &&
-            progress.status !== "FAILED",
-          true
-        ),
-        takeUntil(this.destroy$)
-      )
-      .subscribe({
-        next: (progress: any) => {
-          this.currentProgress = progress;
-          this.updateProgress(progress);
-
-          if (progress.status === "COMPLETED") {
-            this.handleDownloadComplete(progress.message || 'Download completed successfully!');
-          } else if (progress.status === "FAILED") {
-            this.handleDownloadError(new Error(progress.message || 'Download failed'));
-          }
-        },
-        error: (error: any) => {
-          this.handleDownloadError(error);
-        }
-      });
+  private subscribeToProgress(jobId: string): void {
+    this.disconnectProgressClient();
+    
+    this.progressClient = new Client({
+      webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws`),
+      reconnectDelay: 2000,
+      onConnect: () => {
+        // Subscribe to the progress topic for this job
+        this.progressClient?.subscribe(`/topic/sftp-progress/${jobId}`, (msg: IMessage) => {
+          this.applyJobProgress(JSON.parse(msg.body));
+        });
+        
+        // Also subscribe to the generic progress topic as fallback
+        this.progressClient?.subscribe(`/topic/download-progress/${jobId}`, (msg: IMessage) => {
+          this.applyJobProgress(JSON.parse(msg.body));
+        });
+      },
+      onStompError: (frame) => {
+        console.error('STOMP error:', frame);
+        // If WebSocket fails, fall back to simulated progress
+        this.downloadStatus = 'Downloading...';
+      }
+    });
+    
+    this.progressClient.activate();
   }
 
-  private updateProgress(progress: any): void {
+  private applyJobProgress(progress: any): void {
+    if (!progress) return;
+    
+    // Update progress based on the response
     if (progress.percentage !== undefined) {
       this.downloadProgress = Math.min(100, Math.round(progress.percentage));
     }
@@ -241,16 +237,44 @@ export class MoveFilesDialogComponent implements OnDestroy {
     if (progress.filesDownloaded !== undefined && progress.totalFiles !== undefined && progress.totalFiles > 0) {
       this.downloadProgress = Math.min(100, Math.round((progress.filesDownloaded / progress.totalFiles) * 100));
     }
+    
+    if (progress.message) {
+      this.downloadStatus = progress.message;
+    }
+    
+    if (progress.stage) {
+      this.downloadStatus = `${progress.stage}...`;
+    }
+    
+    // Handle completion
+    if (progress.status === 'COMPLETED' || progress.status === 'SUCCESS') {
+      this.downloadProgress = 100;
+      this.displayedProgressPercentage = 100;
+      this.handleDownloadComplete(progress.message || 'Download completed successfully!');
+    }
+    
+    // Handle failure
+    if (progress.status === 'FAILED' || progress.status === 'ERROR') {
+      this.handleDownloadError(new Error(progress.message || 'Download failed'));
+    }
+  }
+
+  private disconnectProgressClient(): void {
+    if (this.progressClient?.active) {
+      this.progressClient.deactivate();
+    }
+    this.progressClient = undefined;
+    this.currentJobId = undefined;
   }
 
   private handleDownloadComplete(message: string): void {
-    this.downloadProgress = 100;
-    this.displayedProgressPercentage = 100;
     this.isLoading = false;
     this.isDownloading = false;
     this.downloadComplete = true;
     this.downloadFailed = false;
+    this.downloadStatus = 'Complete';
     this.stopProgressAnimation();
+    this.disconnectProgressClient();
     
     this.snackbar.alertSuccess(message);
     
@@ -270,17 +294,20 @@ export class MoveFilesDialogComponent implements OnDestroy {
     this.isDownloading = false;
     this.downloadFailed = true;
     this.downloadComplete = false;
+    this.downloadStatus = 'Failed';
     this.stopProgressAnimation();
+    this.disconnectProgressClient();
     
     const errorMessage = error?.error?.message || error?.message || 'Download failed';
     this.snackbar.alertError(errorMessage);
   }
 
-  // Progress animation similar to recon dashboard
+  // Progress animation - smoothly ramps up the progress
   private startProgressAnimation(): void {
     this.stopProgressAnimation();
     this.progressAnimationTimer = setInterval(() => {
-      const target = this.currentProgress?.percentage || this.downloadProgress || 0;
+      // Smoothly animate toward the actual progress
+      const target = this.downloadProgress || 0;
       if (this.displayedProgressPercentage < target) {
         const gap = target - this.displayedProgressPercentage;
         const step = Math.max(1, Math.round(gap * 0.15));
@@ -314,11 +341,11 @@ export class MoveFilesDialogComponent implements OnDestroy {
 
   getButtonBackground(): string {
     if (this.downloadComplete) {
-      return '#2a5caa';
+      return '#2a5caa'; 
     }
     if (this.isDownloading) {
-      // Gradient progress bar on button
-      return `linear-gradient(to right, #1e4a8f ${this.getProgressPercent()}%, #2a5caa ${this.getProgressPercent()}%)`;
+      // Gradient progress bar on button - similar to recon dashboard
+      return `linear-gradient(to right, #1a5c3a ${this.getProgressPercent()}%, #2a5caa ${this.getProgressPercent()}%)`;
     }
     return '#2a5caa'; // default blue
   }
@@ -351,5 +378,15 @@ export class MoveFilesDialogComponent implements OnDestroy {
     if (this.downloadFailed && !this.isDownloading) {
       this.startDownload('folder');
     }
+  }
+
+  getStatusText(): string {
+    if (this.downloadComplete) {
+      return '✓ Download Complete';
+    }
+    if (this.isDownloading) {
+      return this.downloadStatus || 'Downloading...';
+    }
+    return '';
   }
 }

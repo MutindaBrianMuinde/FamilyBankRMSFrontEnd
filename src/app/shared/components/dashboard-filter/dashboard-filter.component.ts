@@ -9,6 +9,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { MatchingConfigurationsService, GlMaintenance } from "src/app/admin/configurations/matching-configurations.service";
+import { Subject, finalize, takeUntil } from "rxjs";
 
 @Component({
   selector: "app-dashboard-filter",
@@ -38,10 +39,13 @@ export class DashboardFilterComponent {
   placeholdername: string = "Select Subsidiary";
   filterForm!: FormGroup;
   isLoading = false;
+  loadingModuleTypes = false;
 
   dataSource!: MatTableDataSource<any>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
+
+  private destroy$ = new Subject<void>();
 
   constructor(
     private formBuilder: FormBuilder,
@@ -136,7 +140,7 @@ export class DashboardFilterComponent {
   }
 
   getModules(searchTerm?: string) {
-    this.isLoading = true;
+    this.loadingModuleTypes = true;
 
     const params = {
       page: 0,
@@ -148,6 +152,11 @@ export class DashboardFilterComponent {
 
     this.configService
       .searchAllModuleTypes(params)
+      .pipe(
+        finalize(() => {
+          this.loadingModuleTypes = false;
+        }),
+        takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           // Store full module objects with their glMaintenances
@@ -228,5 +237,10 @@ export class DashboardFilterComponent {
     if (this.glAccounts.length === 0) {
       this.snackbar.alertError('No GL accounts found for this module type');
     }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

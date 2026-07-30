@@ -8,7 +8,6 @@ import { MatDialog } from "@angular/material/dialog";
 import { SettlementService } from "../../../services/settlement-service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 export enum ReconType {
@@ -18,7 +17,8 @@ export enum ReconType {
   IMTS = 'IMTS',
   ATM = 'ATM',
   CONTROLLED = 'CONTROLLED',
-  CLEARING = 'CLEARING'
+  CLEARING = 'CLEARING',
+  CREDIT = 'CREDIT'
 }
 
 interface LookupItem {

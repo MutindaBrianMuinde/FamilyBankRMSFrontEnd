@@ -39,11 +39,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -143,11 +145,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -230,11 +234,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -319,11 +325,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required

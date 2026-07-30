@@ -37,6 +37,9 @@
                     focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
                   />
                 </div>
+                <mat-option *ngIf="loadingModuleTypes" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
                   {{ module.name }}
                 </mat-option>
