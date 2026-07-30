@@ -564,6 +564,25 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     return this.pagedData.some(row => row.showMoreActions);
   }
 
+  formatBackendDate(value: any): Date | null {
+    if (!value) return null;
+
+    // LocalDate → [yyyy, mm, dd]
+    if (Array.isArray(value) && value.length === 3) {
+      const [year, month, day] = value;
+      return new Date(year, month - 1, day);
+    }
+
+    // LocalDateTime → [yyyy, mm, dd, hh, mm, ss, nanos]
+    if (Array.isArray(value) && value.length >= 6) {
+      const [year, month, day, hour, minute, second] = value;
+      return new Date(year, month - 1, day, hour, minute, second);
+    }
+
+    // Already a valid date/string
+    return new Date(value);
+  }
+
   getStatusBadgeClass(status: any): { text: string; class: string } {
     const value = String(status)?.toLowerCase();
     if (status === true || status === 1 || value === 'active') {

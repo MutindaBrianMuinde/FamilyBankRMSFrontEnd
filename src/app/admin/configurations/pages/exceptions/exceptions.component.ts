@@ -14,7 +14,6 @@ import { MatchingConfigurationsService } from "../../matching-configurations.ser
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { HttpParams } from "@angular/common/http";
-import { GenerateExcelConfirmDialogComponent } from "src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface LookupItem {
@@ -76,13 +75,11 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   // Table properties
   columns = [
     { label: "#", field: "index" },
-    { label: "Module Type", field: "moduleTypeName", width: "12ch" },
-    { label: "GL Account", field: "glMaintenanceName", width: "10ch" },
+    { label: "GL Account", field: "glMaintenanceName", width: "14ch" },
     { label: "File Name", field: "fileName", width: "10ch" },
-    { label: "Onboarded Date", field: "completedAt", type: "date" },
+    { label: "Start Date", field: "startedAt", type: "date" },
+    { label: "End Date", field: "completedAt", type: "date" },
     { label: "Total Records", field: "totalRecords" },
-    { label: "Total Credits", field: "totalCredit" },
-    { label: "Total Debits", field: "totalDebit" },
     { label: "Status", field: "status", type: "badge" },
   ];
 

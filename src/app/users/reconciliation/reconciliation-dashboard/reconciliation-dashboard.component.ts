@@ -1037,9 +1037,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   // Modify the shouldPromptForFileDownload method
   private shouldPromptForFileDownload(responseBody: any): boolean {
-    // Get matching file sources for the current module
-    this.matchingSources = this.getMatchingFileSources();
-
     const message = (responseBody?.message || '')
       .toString()
       .toLowerCase()
@@ -1064,7 +1061,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       message.includes('not found') ||
       message.includes('no file found');
 
-    return containsFileMissing || (containsReconDate && containsNotFound);
+    // Also check for specific source type messages
+    const containsSourceType = Object.values(SourceCategory).some(type => 
+      message.includes(type.toLowerCase())
+    );
+
+    return containsFileMissing || (containsReconDate && containsNotFound) || containsSourceType;
   }
 
   // Modify the openMissingFilesDownloadDialog method
@@ -1093,14 +1095,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
             reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
             sourceType: item.sourceType ?? "N/A",
+            // Map the reconFileConfig sourceType to the enum
+            configSourceType: item.reconFileConfig?.sourceType ?? "N/A",
             glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
             status: item.status === true || item.status === false ? item.status : false,
           }));
           
           this.fileSources = this.fileSourcesData;
           
-          // Get matching sources for the current module
-          const matchingSources = this.getMatchingFileSources();
+          // Get matching sources for the current module, filtered by source type from error
+          const errorSourceType = this.extractSourceTypeFromError(responseBody);
+          const matchingSources = this.getMatchingFileSources(errorSourceType);
           
           // Open dialog with matching sources
           this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, matchingSources);
@@ -1114,8 +1119,39 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
+  // Helper method to extract source type from error response
+  private extractSourceTypeFromError(responseBody: any): string | undefined {
+    // Check if the error message contains a source type
+    const message = responseBody?.message || '';
+    
+    // Look for source type in the message
+    for (const type of Object.values(SourceCategory)) {
+      if (message.toUpperCase().includes(type)) {
+        return type;
+      }
+    }
+    
+    // Also check if there's a specific sourceType field
+    if (responseBody?.sourceType) {
+      return responseBody.sourceType.toUpperCase();
+    }
+    
+    return undefined;
+  }
+
   private resolveMoveFilesSourceType(responseBody: any): string {
-    const rawSourceType = responseBody?.sourceType || responseBody?.sourceTypeName || responseBody?.fileSourceType || responseBody?.source || '';
+    // First, try to get the source type from the error message
+    const errorSourceType = this.extractSourceTypeFromError(responseBody);
+    if (errorSourceType) {
+      return errorSourceType;
+    }
+    
+    // Then try the regular fields
+    const rawSourceType = responseBody?.sourceType || 
+                          responseBody?.sourceTypeName || 
+                          responseBody?.fileSourceType || 
+                          responseBody?.source || '';
+    
     if (typeof rawSourceType === 'string' && rawSourceType.trim()) {
       return rawSourceType.trim().toUpperCase();
     }
@@ -1124,6 +1160,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private openMissingFilesDialogWithSources(responseBody: any, sourceType: string, sourceLocationId: number, matchingSources: any[]): void {
+    // Extract the source type to filter by
+    const filterSourceType = this.extractSourceTypeFromError(responseBody);
+    
     const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
       disableClose: true,
       width: '700px',
@@ -1137,7 +1176,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         sourceLocationId: sourceLocationId,
         matchingSources: matchingSources,
         moduleName: this.selectedModuleType?.name,
-        canInitiate: false
+        canInitiate: false,
+        filterSourceType: filterSourceType // Pass the filter
       }
     });
 
@@ -2565,7 +2605,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  private getMatchingFileSources(): FileSourceMatch[] {
+  private getMatchingFileSources(errorResponseSourceType?: string): FileSourceMatch[] {
     if (!this.selectedModuleType || !this.selectedModuleType.glMaintenances) {
       return [];
     }
@@ -2581,7 +2621,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.fileSourcesData.forEach((source: any) => {
       if (source.reconFileConfig?.glMaintenance?.id) {
         const glId = source.reconFileConfig.glMaintenance.id;
+        
+        // Check if GL matches module
         if (moduleGlIds.includes(glId)) {
+          // If error response has a sourceType, filter by it
+          if (errorResponseSourceType) {
+            const fileSourceType = source.reconFileConfig?.sourceType;
+            // Only include if sourceType matches (case-insensitive)
+            if (fileSourceType?.toUpperCase() !== errorResponseSourceType.toUpperCase()) {
+              return; // Skip this source
+            }
+          }
+          
           matches.push({
             id: source.id,
             sourceType: source.sourceType || 'SFTP',

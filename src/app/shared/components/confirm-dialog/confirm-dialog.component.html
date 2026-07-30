@@ -32,6 +32,17 @@
       {{ cancelText }}
     </button>
 
+
+    <button
+        *ngIf="secondaryConfirmText"
+        type="button"
+        [disabled]="isLoading"
+        (click)="onSecondaryConfirm()"
+        class="w-32 h-10 text-sm font-medium text-[#2A5CAA] border border-[#2A5CAA] rounded-md hover:bg-blue-50 transition"
+      >
+        {{ secondaryConfirmText }}
+      </button>
+
     <button
       type="button"
       [disabled]="isLoading"

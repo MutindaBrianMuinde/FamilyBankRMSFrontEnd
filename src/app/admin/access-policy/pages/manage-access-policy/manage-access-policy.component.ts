@@ -181,7 +181,7 @@ export class ManageAccessPolicyComponent {
           this.accessPolicyForm.get('id')?.setValue(this.accessPolicy?.policyDetails?.id);
           this.accessPolicyForm.get('accessPolicyName')?.setValue(this.accessPolicy?.policyDetails?.policyName);
           this.accessPolicyForm.get('accessPolicyDescription')?.setValue(this.accessPolicy?.policyDetails?.policyDescription);
-          this.accessPolicyForm.get('permissionIds')?.setValue(this.selectedPermissions);
+          this.accessPolicyForm.get('permissionIds')?.setValue(this.accessPolicy?.permissions);
           this.selectedPermissions = (this.accessPolicy?.permissions || []).map((permisssion: any) => permisssion.id).map(String)
           console.log("Selected Permissions", this.selectedPermissions);
           this.initializeModuleSelection()
