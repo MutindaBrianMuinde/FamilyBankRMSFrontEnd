@@ -1,0 +1,53 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.trend-panel {
+  background: #ffffff;
+  border: 1px solid #2a5caa;
+  border-radius: 12px;
+  padding: 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+
+.panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #2a5caa;
+  margin: 0;
+  padding-top: 2px;
+}
+
+.chart-area {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+
+canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.trend-footer {
+  font-size: 12px;
+  font-weight: 500;
+  padding-top: 6px;
+  border-top: 1px solid #f3f4f6;
+  flex-shrink: 0;
+
+  &.trend-down { color: #10b981; }
+  &.trend-up   { color: #ef4444; }
+}

@@ -1,0 +1,161 @@
+.kpi-card {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #2a5caa;
+  border-radius: 12px;
+  padding: 12px 16px 10px;
+  min-width: 180px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  }
+
+  &.danger {
+    background: #fef2f2;
+    border-color: #ef4444;
+  }
+}
+
+// ── Top row ──────────────────────────────────────────────────────────────────
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+// ── Title ─────────────────────────────────────────────────────────────────────
+.card-title {
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+
+  &.title-default {
+    color: #6b7280;
+  }
+
+  &.title-danger {
+    color: #ef4444;
+  }
+}
+
+// ── Value ─────────────────────────────────────────────────────────────────────
+.card-value {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.2;
+
+  &.value-default {
+    color: #2a5caa;
+  }
+
+  &.value-percentage {
+    color: #02a5e4;
+  }
+
+  &.value-danger {
+    color: #dc2626;
+  }
+}
+
+// ── Icon ──────────────────────────────────────────────────────────────────────
+.card-icon img {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+.card-footer {
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  padding-top: 6px;
+  overflow: hidden;
+  min-height: 20px;
+}
+
+// Text footer
+.footer-scroll-wrapper {
+  overflow: hidden;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.footer-text-item {
+  font-size: 11px;
+  color: #9ca3af;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer-ticker {
+  display: inline-flex;
+  gap: 32px;
+  animation: ticker-scroll 10s linear infinite;
+}
+
+.ticker-item {
+  font-size: 11px;
+  color: #9ca3af;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@keyframes ticker-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+// Progress footer
+.footer-progress {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+
+  &.trend-positive {
+    .trend-arrow,
+    .trend-amount {
+      color: #10b981;
+    }
+  }
+
+  &.trend-negative {
+    .trend-arrow,
+    .trend-amount {
+      color: #ef4444;
+    }
+  }
+}
+
+.trend-arrow {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.trend-amount {
+  font-weight: 600;
+}
+
+.trend-period {
+  color: #9ca3af;
+  font-size: 11px;
+}

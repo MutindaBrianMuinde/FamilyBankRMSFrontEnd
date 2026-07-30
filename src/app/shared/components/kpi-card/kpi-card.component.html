@@ -1,0 +1,39 @@
+<div
+  class="kpi-card"
+  [ngClass]="data.variant ?? 'default'"
+  (click)="onClick()"
+>
+  <div class="card-top">
+    <div class="card-left">
+      <span class="card-title" [ngClass]="titleClass">{{ data.title }}</span>
+      <span class="card-value" [ngClass]="valueClass">{{ data.value }}</span>
+    </div>
+    <div class="card-icon">
+      <img [src]="'assets/images/icons/' + data.icon" [alt]="data.title" />
+    </div>
+  </div>
+
+  <div class="card-footer" *ngIf="data.footer">
+    <!-- Text footer: scrolling ticker when multiple items -->
+    <ng-container *ngIf="textFooter as tf">
+      <div class="footer-scroll-wrapper">
+        <span *ngIf="tf.items.length === 1" class="footer-text-item">
+          {{ tf.items[0] }}
+        </span>
+        <div *ngIf="tf.items.length > 1" class="footer-ticker">
+          <span class="ticker-item" *ngFor="let item of tf.items">{{ item }}</span>
+          <span class="ticker-item" *ngFor="let item of tf.items" aria-hidden="true">{{ item }}</span>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Progress footer: trend indicator -->
+    <ng-container *ngIf="progressFooter as pf">
+      <div class="footer-progress" [ngClass]="pf.isPositive ? 'trend-positive' : 'trend-negative'">
+        <span class="trend-arrow">{{ pf.direction === 'up' ? '↑' : '↓' }}</span>
+        <span class="trend-amount">{{ pf.amount }}%</span>
+        <span class="trend-period">vs {{ pf.period }}</span>
+      </div>
+    </ng-container>
+  </div>
+</div>

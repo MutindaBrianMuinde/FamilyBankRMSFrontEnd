@@ -1,0 +1,20 @@
+<div class="segmented-bar-wrapper" *ngIf="segments.length > 0">
+  <p class="bar-title" *ngIf="title">{{ title }}</p>
+
+  <div class="bar-track">
+    <div
+      *ngFor="let seg of segments"
+      class="bar-segment"
+      [style.width.%]="seg.percentage"
+      [style.background-color]="seg.color"
+      [title]="seg.item + ': ' + seg.value"
+    ></div>
+  </div>
+
+  <div class="bar-legend">
+    <div class="legend-item" *ngFor="let seg of segments">
+      <span class="legend-swatch" [style.background-color]="seg.color"></span>
+      <span class="legend-label">{{ seg.item }} &middot; {{ seg.value | number }}</span>
+    </div>
+  </div>
+</div>

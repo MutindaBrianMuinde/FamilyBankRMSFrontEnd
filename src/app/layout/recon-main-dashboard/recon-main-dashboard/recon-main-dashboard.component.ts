@@ -5,6 +5,8 @@ import { ChartConfiguration, ChartData, ChartType } from "chart.js";
 import { BaseChartDirective } from "ng2-charts";
 import { forkJoin, Observable, tap } from "rxjs";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
+import { KpiCardData } from "src/app/shared/components/kpi-card/kpi-card.component";
+import { GlMatchRateItem } from "src/app/shared/components/gl-match-rate/gl-match-rate.component";
 
 export interface Metrics {
   jvmMemory: {
@@ -47,6 +49,50 @@ export class ReconMainDashboardComponent implements OnInit {
     exceptions: 0,
     reversals: 0
   };
+
+  kpiCards: KpiCardData[] = [
+    {
+      title: 'Unreconciled exposure',
+      value: 'KES 96.3M',
+      valueType: 'text',
+      icon: 'alert_icon.svg',
+      footer: { type: 'text', items: ['+ USD 410K'] },
+      key: 'unreconciled',
+    },
+    {
+      title: 'Open items',
+      value: '2,847',
+      valueType: 'text',
+      icon: 'alert_icon.svg',
+      footer: { type: 'progress', direction: 'up', amount: 4, period: 'last week', isPositive: false },
+      key: 'open_items',
+    },
+    {
+      title: 'Auto-match rate',
+      value: '84.7%',
+      valueType: 'percentage',
+      icon: 'trending_icon.svg',
+      footer: { type: 'text', items: ['across 5 GLs'] },
+      key: 'match_rate',
+    },
+    {
+      title: 'Aged 90+ days',
+      value: '71',
+      valueType: 'text',
+      icon: 'date_icon.svg',
+      variant: 'danger',
+      footer: { type: 'text', items: ['KES 14.2M at risk'] },
+      key: 'aged_90',
+    },
+  ];
+
+  glMatchRates: GlMatchRateItem[] = [
+    { label: 'Nostro USD 1001',  percentage: 98 },
+    { label: 'Mpesa settlement', percentage: 95 },
+    { label: 'Card suspense',    percentage: 88 },
+    { label: 'ATM GL 4020',      percentage: 61 },
+  ];
+
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
   selectedPeriod = new FormControl("day");
   isLoading = false;

@@ -32,6 +32,10 @@ import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-se
 import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
 import { GenerateExcelConfirmDialogComponent } from "./generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
 import { RealtimeNotificationToastComponent } from "./realtime-notification-toast/realtime-notification-toast.component";
+import { SegmentedBarComponent } from "./segmented-bar/segmented-bar.component";
+import { KpiCardComponent } from "./kpi-card/kpi-card.component";
+import { GlMatchRateComponent } from "./gl-match-rate/gl-match-rate.component";
+import { OpenItemsTrendComponent } from "./open-items-trend/open-items-trend.component";
 @NgModule({
   declarations: [
     IdleWarningComponent,
@@ -57,6 +61,9 @@ import { RealtimeNotificationToastComponent } from "./realtime-notification-toas
     CardInputComponent,
     DynamicTablesInbuiltSearchComponent,
     RealtimeNotificationToastComponent,
+    SegmentedBarComponent,
+    GlMatchRateComponent,
+    OpenItemsTrendComponent,
   ],
   imports: [
     CommonModule,
@@ -68,6 +75,7 @@ import { RealtimeNotificationToastComponent } from "./realtime-notification-toas
     MatIconModule,
     CardComponent,
     ReconDashboardCardComponent,
+    KpiCardComponent,
     MaterialModule,
     FormsModule,
   ],
@@ -88,6 +96,10 @@ import { RealtimeNotificationToastComponent } from "./realtime-notification-toas
     CardInputComponent,
     DynamicTablesInbuiltSearchComponent,
     IdleWarningComponent,
+    SegmentedBarComponent,
+    KpiCardComponent,
+    GlMatchRateComponent,
+    OpenItemsTrendComponent,
   ],
 })
 export class ComponentsModule { }

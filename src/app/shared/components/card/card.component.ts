@@ -10,7 +10,7 @@ export class CardComponent {
   @Input() cardData: {
     title: string;
     subTitle?: string;
-    count: number;
+    count: any;
     icon: string;
     key?: string;
   } | null = null;

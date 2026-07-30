@@ -1,0 +1,14 @@
+<div class="trend-panel">
+  <div class="panel-header">
+    <img src="assets/images/icons/trending_icon.svg" class="w-5 h-5" alt="" />
+    <h6 class="panel-title">{{ title }}</h6>
+  </div>
+
+  <div class="chart-area">
+    <canvas #trendChart></canvas>
+  </div>
+
+  <div class="trend-footer" [class.trend-down]="isTrendingDown" [class.trend-up]="!isTrendingDown">
+    {{ footerText }}
+  </div>
+</div>

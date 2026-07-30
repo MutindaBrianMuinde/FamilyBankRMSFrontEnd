@@ -1,0 +1,21 @@
+<div class="gl-rate-panel">
+  <div class="panel-header">
+    <img src="assets/images/icons/matched_icon.svg" class="w-5 h-5" alt="" />
+    <h6 class="panel-title">{{ title }}</h6>
+  </div>
+
+  <div class="gl-list">
+    <div class="gl-row" *ngFor="let item of items">
+      <span class="gl-label">{{ item.label }}</span>
+      <div class="bar-track">
+        <div
+          class="bar-fill"
+          [style.width.%]="item.percentage"
+          [style.background-color]="getBarColor(item.percentage)"
+        ></div>
+      </div>
+      <span class="gl-pct" [ngClass]="getPctClass(item.percentage)">{{ item.percentage }}%</span>
+    </div>
+  </div>
+
+</div>
