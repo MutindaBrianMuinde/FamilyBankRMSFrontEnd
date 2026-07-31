@@ -168,10 +168,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
         downloadObservable = useFileEndpoint
           ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId)
           : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
-      } else if (sourceType === 'DATABASE') {
-        downloadObservable = useFileEndpoint
-          ? this.downloadService.downloadDatabaseFile(source.id, this.selectedDate)
-          : this.downloadService.downloadDatabaseFolder(source.id, this.selectedDate, false);
       } else if (sourceType === 'EMAIL') {
         if (!source.username) {
           throw new Error('Email username not found for this source');
