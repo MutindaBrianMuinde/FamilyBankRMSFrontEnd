@@ -2730,28 +2730,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  loadGlAccount(id: number): void {
-    this.isLoading = true;
-
-    this.configService.getGLAccountById(id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (gl) => {
-          this.glAccount = gl;
-          this.allowMissingFile = gl.allowFileMiss;
-          console.log('GL Account loaded:', gl);
-          console.log('Allow missing file:', this.allowMissingFile);
-
-          this.isLoading = false;
-        },
-        error: (error) => {
-          console.error('Failed to load GL details', error);
-          this.snackbar.alertError('Failed to load GL details');
-          this.isLoading = false;
-        }
-      });
-  }
-
   //MODULE WITH MULTIPLE GLs
   getMultiGLPageTitle(): string {
     if (this.selectedMultiGLTab === 'Variance') {
