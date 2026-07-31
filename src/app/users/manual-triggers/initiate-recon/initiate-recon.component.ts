@@ -19,6 +19,7 @@ interface LookupItem {
   name: string;
   code?: string;
   hasManyToManyManualMatching?: boolean;
+  openManualMatching?: boolean;
   varianceCheck?: boolean;
 }
 
@@ -256,6 +257,7 @@ export class InitiateReconComponent {
           id: item.id,
           name: item.moduleName || item.name,
           hasManyToManyManualMatching: item.hasManyToManyManualMatching ?? false,
+          openManualMatching: item.openManualMatching ?? false,
           varianceCheck: item.varianceCheck ?? false
         })) : [];
 
@@ -1486,8 +1488,20 @@ export class InitiateReconComponent {
     return Boolean(selectedModule?.varianceCheck);
   }
 
+  private isOpenManualMatchingEnabled(): boolean {
+    const selectedModuleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!selectedModuleTypeId) {
+      return false;
+    }
+    const selectedModule = this.moduleTypes.find(m => m.id === selectedModuleTypeId);
+    return Boolean(selectedModule?.openManualMatching);
+  }
+
   isManualMatchSubmitDisabled(): boolean {
     if (!this.isManyToManyManualEnabled()) {
+      return false;
+    }
+    if (this.isOpenManualMatchingEnabled()) {
       return false;
     }
     return this.manualManyToManyWithinTolerance === false;
