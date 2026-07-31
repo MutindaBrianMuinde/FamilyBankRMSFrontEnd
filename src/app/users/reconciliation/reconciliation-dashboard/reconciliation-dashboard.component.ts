@@ -599,6 +599,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
+  // In range mode selectedProcessingDate holds the range END date (see initReconDate),
+  // so the analytics 'date' param must be overridden to the range START date here,
+  // with 'endDate' set alongside it for the backend's date..endDate query.
+  private appendDateRangeParam(params: HttpParams): HttpParams {
+    if (this.useDateRange && this.supportsDateRange) {
+      const startDate = this._datePipe.transform(this.dateForm.get('startDate')?.value, 'yyyy-MM-dd');
+      const endDate = this._datePipe.transform(this.dateForm.get('endDate')?.value, 'yyyy-MM-dd');
+      if (startDate && endDate) {
+        return params.set('date', startDate).set('endDate', endDate);
+      }
+    }
+    return params;
+  }
+
   private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
     return entry ? entry[0] : null;
@@ -1300,6 +1314,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
     params = this.appendCurrencyCodeParam(params);
+    params = this.appendDateRangeParam(params);
 
     try {
       const res = await firstValueFrom(
@@ -1462,6 +1477,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId)
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
+    params = this.appendDateRangeParam(params);
     try {
       const response = await firstValueFrom(
         (this.isBranchFilterApplied()
