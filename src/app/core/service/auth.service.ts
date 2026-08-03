@@ -1,4 +1,5 @@
 import { Injectable } from "@angular/core";
+import { Router } from "@angular/router";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { BehaviorSubject, catchError, finalize, map, Observable, of, shareReplay, tap, timer, Subscription } from "rxjs";
 import { User } from "../models/user";
@@ -33,6 +34,7 @@ export class AuthService {
         private http: HttpClient,
         private _tokenStorage: TokenStorageService,
         private accessPolicyService: AccessPolicy,
+        private router: Router,
     ) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
         this.currentUser = this.currentUserSubject.asObservable();
@@ -85,7 +87,7 @@ export class AuthService {
         this.isAuthenticated$.next(false);
         sessionStorage.clear();
         localStorage.clear();
-        window.location.href = '/authentication/signin';
+        this.router.navigate(['/authentication/signin']);
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
