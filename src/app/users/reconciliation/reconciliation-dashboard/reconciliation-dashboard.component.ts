@@ -1805,11 +1805,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   openSummaryPreview(card: Card): void {
     this.isLoading = true;
+    // Deliberately NOT calling appendglMaintenanceId here: the preview dialog now shows every
+    // GL of the module (switchable via its own dropdown) instead of being locked to whichever
+    // single GL the dashboard's own drill-down view happens to be scoped to.
     let params = new HttpParams()
       .set("reconDate", this.selectedProcessingDate)
       .set("moduleTypeId", this.selectedModuleTypeId)
     params = this.appendSessionParam(params);
-    params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
 
     this.reconService.getSummaryPreviewValues(params).subscribe({
@@ -1822,6 +1824,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             rows: rows || [],
             moduleName: this.getSelectedModuleName(),
             reconDate: this.selectedProcessingDate,
+            glMaintenances: this.selectedModuleType?.glMaintenances || [],
           }
         });
 
