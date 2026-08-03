@@ -17,6 +17,7 @@ interface ManualBatchTransaction {
   tranParticular?: string;
   status?: string;
   reconDate?: string;
+  moduleTypeId?: number;
 }
 
 @Component({
@@ -108,9 +109,10 @@ export class ViewTransactionComponent implements OnInit {
     }
 
     const selectedIds = this.selectedTransactions.map((tx) => Number(tx.id));
+    const moduleTypeId = Number(this.selectedTransactions[0]?.moduleTypeId);
     this.isSubmitting = true;
 
-    this.reconService.approveManualRequests(selectedIds).subscribe({
+    this.reconService.approveManualRequests(selectedIds, moduleTypeId).subscribe({
       next: () => {
         this.isSubmitting = false;
         this.notificationService.alertSuccess('Selected transactions approved successfully');
@@ -145,9 +147,10 @@ export class ViewTransactionComponent implements OnInit {
       }
 
       const selectedIds = this.selectedTransactions.map((tx) => Number(tx.id));
+      const moduleTypeId = Number(this.selectedTransactions[0]?.moduleTypeId);
       this.isSubmitting = true;
 
-      this.reconService.rejectManualRequests(selectedIds, reason).subscribe({
+      this.reconService.rejectManualRequests(selectedIds, reason, moduleTypeId).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.notificationService.alertSuccess('Selected transactions rejected successfully');

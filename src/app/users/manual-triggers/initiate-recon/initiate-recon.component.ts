@@ -245,11 +245,6 @@ export class InitiateReconComponent {
 
   private loadModuleTypes(state?: any): void {
   this.loadingModuleTypes = true;
-  // Same mechanism the reconciliation dashboard uses (reconService.fetchModules with
-  // returnAccessibleModulesOnly=true) instead of configservice.getAllModuleTypes, which returns
-  // every module regardless of the current user's access policies. Manual matching is an
-  // execution/action screen like normal reconciliation, not an admin config screen, so it should
-  // only ever offer modules the user is actually permitted to act on.
   const params = new HttpParams()
     .set('page', 0)
     .set('size', 1000)
@@ -345,6 +340,7 @@ export class InitiateReconComponent {
     const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
+      moduleTypeId: this.step1Form.value.moduleTypeId,
       reason,
       manualMatchAction: this.model.action,
       manualMatchReconDate: formattedDate,
