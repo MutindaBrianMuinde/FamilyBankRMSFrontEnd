@@ -66,11 +66,12 @@ export enum ReconType {
   FLOAT = 'Float',
   BRANCH = 'Branch',
   FINANCE = 'Finance',
+  MPESA_FLOAT = 'Mpesa Float',
   UTILITIES = 'Utilities',
   CLEARING = 'Clearing',
   VISASETTLEMENTS="Visa Settlement",
   HR = 'HR',
-  CREDIT = 'CREDIT'
+  CREDIT = 'Credit'
 }
 
 interface Session {

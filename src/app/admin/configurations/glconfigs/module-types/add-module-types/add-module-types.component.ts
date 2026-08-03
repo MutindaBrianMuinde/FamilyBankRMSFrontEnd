@@ -23,7 +23,8 @@ export enum ReconType {
   CLEARING = 'CLEARING',
   VISASETTLEMENTS="VISA SETTLEMENTS",
   HR = 'HR',
-  CREDIT = 'CREDIT'
+  CREDIT = 'CREDIT',
+  MPESA_FLOAT = 'MPESA_FLOAT',
 }
 
 interface LookupItem {
