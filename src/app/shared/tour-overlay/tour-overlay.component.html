@@ -1,6 +1,5 @@
 <!-- tour-overlay.component.html -->
 <ng-container *ngIf="step">
-  <!-- Dark backdrop with spotlight cutout -->
   <div
     class="tour-spotlight"
     [style.top.px]="spotlight.top"
@@ -9,7 +8,6 @@
     [style.height.px]="spotlight.height"
   ></div>
 
-  <!-- Pulsing ring around the highlighted element -->
   <div
     class="tour-pulse-ring"
     [style.top.px]="spotlight.top"
@@ -18,7 +16,6 @@
     [style.height.px]="spotlight.height"
   ></div>
 
-  <!-- Tooltip -->
   <div class="tour-tooltip" [ngStyle]="tooltipStyle">
     <div class="flex items-center justify-between mb-2">
       <span class="text-[10px] font-semibold text-blue-600 uppercase tracking-wide">

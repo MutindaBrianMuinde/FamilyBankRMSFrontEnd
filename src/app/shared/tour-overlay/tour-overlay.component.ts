@@ -10,7 +10,7 @@ import { TourStep } from "src/app/core/models/tour-step";
   standalone: false,
 })
 // export class TourOverlayComponent implements OnInit, OnDestroy {
-export class TourOverlayComponent implements OnInit {
+export class TourOverlayComponent implements OnInit, OnDestroy {
   step: TourStep | null = null;
   stepIndex = -1;
   totalSteps = 0;
@@ -45,7 +45,6 @@ export class TourOverlayComponent implements OnInit {
     if (this.step) {
       if (this.step.expandLevel1 || this.step.expandLevel2) {
         this.tourService.requestExpand(this.step.expandLevel1, this.step.expandLevel2);
-        // give Angular time to render the newly-expanded *ngIf block
         setTimeout(() => this.positionOverlay(), 150);
       } else {
         setTimeout(() => this.positionOverlay(), 50);
@@ -53,6 +52,10 @@ export class TourOverlayComponent implements OnInit {
     }
   });
 }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
 
   @HostListener("window:resize")
   onResize(): void {
