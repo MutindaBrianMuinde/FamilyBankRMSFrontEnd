@@ -17,7 +17,7 @@ export interface MissingFilesDialogData {
   matchingSources?: any[];
   moduleName?: string;
   canInitiate?: boolean;
-  filterSourceType?: string;
+  filterSourceTypes?: string[];
 }
 
 export interface FileSourceWithStatus {
@@ -37,7 +37,7 @@ export interface FileSourceWithStatus {
   downloadError?: string;
   downloadFailed: boolean;
   progressPercent?: number;
-  displayedProgress?: number; // For smooth animation
+  displayedProgress?: number;
   jobId?: string;
   configSourceType?: string;
 }
@@ -92,18 +92,26 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   private applyFilter(): void {
-    const filterSourceType = this.data.filterSourceType;
+    const filterSourceTypes = this.data.filterSourceTypes || [];
     
-    if (filterSourceType) {
+    if (filterSourceTypes.length > 0) {
+      // Convert all to uppercase for case-insensitive comparison
+      const filterTypesUpper = filterSourceTypes.map(t => t.toUpperCase());
+      
       this.filteredSources = this.matchingSources.filter(source => {
         const sourceType = (source.sourceType || '').toUpperCase();
         const configType = (source.configSourceType || '').toUpperCase();
-        const filterType = filterSourceType.toUpperCase();
-        return sourceType === filterType || configType === filterType;
+        
+        // Check if either sourceType or configSourceType matches any filter type
+        return filterTypesUpper.some(filterType => 
+          sourceType === filterType || configType === filterType
+        );
       });
       
+      // If no sources match the filter, show all but add a warning
       if (this.filteredSources.length === 0) {
         this.filteredSources = [...this.matchingSources];
+        this.snackbar.alertInfo(`No matching sources found for the specified source types. Showing all sources.`);
       }
     } else {
       this.filteredSources = [...this.matchingSources];
@@ -113,10 +121,8 @@ export class MissingFilesDialogComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    // Clean up all WebSocket clients
     this.progressClients.forEach(client => client.active && client.deactivate());
     this.progressClients.clear();
-    // Clean up all animation timers
     this.progressAnimationTimers.forEach(timer => clearInterval(timer));
     this.progressAnimationTimers.clear();
   }
@@ -149,7 +155,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
     const useFileEndpoint = source.hasDateFormat === true;
     const isAsyncFolder = sourceType === 'SFTP' && !useFileEndpoint;
 
-    // Start progress animation for this source
     this.startProgressAnimation(source);
 
     if (sourceType === 'SFTP') {
@@ -163,10 +168,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
         downloadObservable = useFileEndpoint
           ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId)
           : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
-      } else if (sourceType === 'DATABASE') {
-        downloadObservable = useFileEndpoint
-          ? this.downloadService.downloadDatabaseFile(source.id, this.selectedDate)
-          : this.downloadService.downloadDatabaseFolder(source.id, this.selectedDate, false);
       } else if (sourceType === 'EMAIL') {
         if (!source.username) {
           throw new Error('Email username not found for this source');
@@ -192,7 +193,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   private startProgressAnimation(source: FileSourceWithStatus): void {
-    // Clear any existing timer for this source
     const existingTimer = this.progressAnimationTimers.get(source.id);
     if (existingTimer) {
       clearInterval(existingTimer);
@@ -231,7 +231,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
   private applyJobProgress(source: FileSourceWithStatus, progress: any): void {
     if (!progress) return;
     
-    // Update the actual progress
     source.progressPercent = Math.max(0, progress.percentage ?? 0);
 
     if (progress.status === 'COMPLETED') {
@@ -246,14 +245,12 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   private teardownProgress(source: FileSourceWithStatus): void {
-    // Clean up WebSocket client
     const client = this.progressClients.get(source.id);
     if (client?.active) {
       client.deactivate();
     }
     this.progressClients.delete(source.id);
     
-    // Clean up animation timer
     const timer = this.progressAnimationTimers.get(source.id);
     if (timer) {
       clearInterval(timer);
@@ -393,13 +390,12 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   getFilterDisplayText(): string {
-    if (this.data.filterSourceType) {
-      return `Showing ${this.data.filterSourceType} sources only`;
+    if (this.data.filterSourceTypes && this.data.filterSourceTypes.length > 0) {
+      return `Showing ${this.data.filterSourceTypes.join(', ')} sources only`;
     }
     return '';
   }
 
-  // Helper method to get button background with progress
   getDownloadButtonBackground(source: FileSourceWithStatus): string {
     if (source.isDownloaded) {
       return '#2563eb';
@@ -408,10 +404,9 @@ export class MissingFilesDialogComponent implements OnDestroy {
       const progress = source.displayedProgress || 0;
       return `linear-gradient(to right, #1e4a8f ${progress}%, #2a5caa ${progress}%)`;
     }
-    return '#2563eb'; // default blue
+    return '#2563eb';
   }
 
-  // Helper method to get button text
   getDownloadButtonText(source: FileSourceWithStatus): string {
     if (source.isDownloading) {
       return `Downloading ${Math.round(source.displayedProgress || 0)}%`;
@@ -422,7 +417,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
     return 'Download';
   }
 
-  // Check if download button should be disabled
   isDownloadButtonDisabled(source: FileSourceWithStatus): boolean {
     return source.isDownloading || source.isDownloaded || this.isDownloading;
   }

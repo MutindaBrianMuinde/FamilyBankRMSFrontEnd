@@ -1,6 +1,6 @@
 import { Component, ViewChild } from "@angular/core";
+import { HttpParams } from "@angular/common/http";
 import { ManualReconInitPayload } from "../manual-triggers/manual-triggers.component";
-import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
@@ -19,6 +19,7 @@ interface LookupItem {
   name: string;
   code?: string;
   hasManyToManyManualMatching?: boolean;
+  openManualMatching?: boolean;
   varianceCheck?: boolean;
 }
 
@@ -154,7 +155,6 @@ export class InitiateReconComponent {
     private notificationService: NotificationService,
     private router: Router,
     private reconService: ServiceService,
-    private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
   ) {
@@ -245,17 +245,23 @@ export class InitiateReconComponent {
 
   private loadModuleTypes(state?: any): void {
   this.loadingModuleTypes = true;
-  this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc').pipe(
+  const params = new HttpParams()
+    .set('page', 0)
+    .set('size', 1000)
+    .set('sortBy', 'id')
+    .set('direction', 'desc');
+  this.reconService.fetchModules(params, true).pipe(
     finalize(() => this.loadingModuleTypes = false),
     takeUntil(this.destroy$)
   ).subscribe({
     next: (response) => {
-      const data = response;
+      const data = response?.result?.data || response?.data || response;
       this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true)
         .map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name,
           hasManyToManyManualMatching: item.hasManyToManyManualMatching ?? false,
+          openManualMatching: item.openManualMatching ?? false,
           varianceCheck: item.varianceCheck ?? false
         })) : [];
 
@@ -334,6 +340,7 @@ export class InitiateReconComponent {
     const formattedDate = transactionDate ? new Date(transactionDate.getTime() - transactionDate.getTimezoneOffset() * 60000).toISOString().split("T")[0] : null;
     
     const payload: any = {
+      moduleTypeId: this.step1Form.value.moduleTypeId,
       reason,
       manualMatchAction: this.model.action,
       manualMatchReconDate: formattedDate,
@@ -1486,8 +1493,20 @@ export class InitiateReconComponent {
     return Boolean(selectedModule?.varianceCheck);
   }
 
+  private isOpenManualMatchingEnabled(): boolean {
+    const selectedModuleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!selectedModuleTypeId) {
+      return false;
+    }
+    const selectedModule = this.moduleTypes.find(m => m.id === selectedModuleTypeId);
+    return Boolean(selectedModule?.openManualMatching);
+  }
+
   isManualMatchSubmitDisabled(): boolean {
     if (!this.isManyToManyManualEnabled()) {
+      return false;
+    }
+    if (this.isOpenManualMatchingEnabled()) {
       return false;
     }
     return this.manualManyToManyWithinTolerance === false;

@@ -38,6 +38,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   branchForm!: FormGroup;
   loading             = false;
   loadingModuleTypes  = false;
+  loadingCurrencies   = false;
+  loadingSubsidiaries = false;
   uploadingFile       = false;
   downloadingTemplate = false;
   templateDownloaded  = false;
@@ -81,7 +83,6 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     private snackbar: SnackbarService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
-    private reconService: ReconService,
   ) {}
 
   ngOnInit(): void {
@@ -181,20 +182,40 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     this.loadSubsidiaries();
   }
 
-  private loadModuleTypes(): void {
+  loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc').pipe(
-      finalize(() => this.loadingModuleTypes = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: data => this.moduleTypes = data,
-      error: ()   => this.showError('Failed to load module types'),
-    });
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configService
+      .searchAllModuleTypes(params)
+      .pipe(
+        finalize(() => (this.loadingModuleTypes = false)),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            name: m.moduleName,
+          }));
+
+          this.loading = false;
+        },
+        error: () => this.showError("Failed to load module types"),
+      });
   }
 
   private loadCurrencies(): void {
+    this.loadingCurrencies = true;
     this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
-      takeUntil(this.destroy$)
+      takeUntil(this.destroy$), finalize(() => this.loadingCurrencies = false)
     ).subscribe({
       next: response => {
         const data = response.result?.data || response;
@@ -207,8 +228,9 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true
     this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
-      takeUntil(this.destroy$)
+      takeUntil(this.destroy$), finalize(() => this.loadingSubsidiaries = false)  
     ).subscribe({
       next: response => {
         const data = response.result?.data || response;

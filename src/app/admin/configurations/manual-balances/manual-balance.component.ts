@@ -201,6 +201,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     this.sessions = [];
     this.fileTagOptions = [];
     this.filteredFileTagOptions = [];
+    this.applyGlAccountFilter();
 
     if (isBranchModule) {
       this.loadBranches();
@@ -304,19 +305,26 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
     this.configService
-      .getAllModuleTypes(0, 1000, 'id', 'desc')
+      .searchAllModuleTypes(params)
       .pipe(
-        finalize(() => {
-          this.loadingModuleTypes = false;
-        }),
+        finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (response: any[]) => {
-          this.moduleTypes = (response || [])
+        next: (response: any) => {
+          this.moduleTypes = (response?.data || [])
             .filter((module: any) => module.status !== false)
             .map((module: any) => ({
               id: module.id,
@@ -413,7 +421,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             code: gl.glNumber,
             moduleTypeId: gl.moduleTypeId,
           }));
-          this.filteredGlAccounts = [...this.glAccounts];
+          this.applyGlAccountFilter();
         },
         error: () => {
           this.notificationService.alertError('Failed to load GL accounts');
@@ -586,6 +594,11 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     if (selected && !this.filteredFileTagOptions.some((opt) => opt.value === selected)) {
       this.form.patchValue({ fileTag: null }, { emitEvent: false });
     }
+  }
+
+  private applyGlAccountFilter(): void {
+    const currentValue = this.form.get('glMaintenanceSearch')?.value;
+    this.filterGlAccounts(currentValue ?? '');
   }
 
   private filterGlAccounts(value: string | GlLookupItem): GlLookupItem[] {
