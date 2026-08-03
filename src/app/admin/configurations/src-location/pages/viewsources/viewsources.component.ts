@@ -174,14 +174,27 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     return value.length > 60 ? value.substring(0, 60) + '...' : value;
   }
 
+  private formatDate(dateValue: any): string {
+    if (!dateValue) return '-';
+    
+    try {
+      const date = new Date(dateValue);
+      if (isNaN(date.getTime())) {
+        return '-';
+      }
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day}, ${hours}:${minutes}`;
+    } catch (error) {
+      return '-';
+    }
+  }
+
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
-
-    const formatDate = (dateArray: any): string => {
-      if (!dateArray || !Array.isArray(dateArray)) return '-';
-      const [year, month, day, hour, minute, second] = dateArray;
-      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-    };
 
     switch (sourceType) {
       case SourceType.SFTP:
@@ -198,8 +211,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Remote Path', value: this.truncateTo20Ch(source.remotePath) || '-' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
-            { label: 'Created At', value: formatDate((source as any).createdAt) },
-            { label: 'Updated At', value: formatDate((source as any).updatedAt) },
+            { label: 'Created At', value: this.formatDate((source as any).createdAt) },
+            { label: 'Updated At', value: this.formatDate((source as any).updatedAt) },
           ],
         };
         break;
@@ -217,8 +230,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
-            { label: 'Created At', value: formatDate((source as any).createdAt) },
-            { label: 'Updated At', value: formatDate((source as any).updatedAt) },
+            { label: 'Created At', value: this.formatDate((source as any).createdAt) },
+            { label: 'Updated At', value: this.formatDate((source as any).updatedAt) },
           ],
         };
         break;
@@ -257,8 +270,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
-            { label: 'Created At', value: formatDate((source as any).createdAt) },
-            { label: 'Updated At', value: formatDate((source as any).updatedAt) },
+            { label: 'Created At', value: this.formatDate((source as any).createdAt) },
+            { label: 'Updated At', value: this.formatDate((source as any).updatedAt) },
           ],
         };
         break;

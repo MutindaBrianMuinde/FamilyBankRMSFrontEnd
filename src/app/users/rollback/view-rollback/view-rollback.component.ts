@@ -52,12 +52,13 @@ export class ViewRollbackComponent {
   ) { }
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    console.log('ID Param:', idParam);
-    if (idParam) {
-      this.rollbackId = Number(idParam);
-      this.loadRollbackDetails(this.rollbackId);
-    }
+    this.route.params.pipe(takeUntil(this.subject)).subscribe(params => {
+      const id = Number(params['id']);
+      if (id) {
+        this.rollbackId = id;
+        this.loadRollbackDetails(id);
+      }
+    });
   }
 
   loadRollbackDetails(id: number): void {

@@ -63,13 +63,25 @@
             <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
               <mat-select formControlName="moduleTypeId" placeholder="Select Module Type" [disabled]="mode === 'view'"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <mat-option value="">Select Module Type</mat-option>
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 
+                focus:ring-blue-500 focus:border-blue-500 appearance-none" (selectionChange)="onModuleChange($event.value)">
+                
+                <!-- Search input -->
+                <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                  <input type="text" placeholder="Search modules..."
+                    (input)="loadModuleTypes($event.target.value)"
+                    (keydown)="$event.stopPropagation()"
+                    class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                    focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
+                  />
+                </div>
+                <mat-option *ngIf="loadingModuleTypes" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
-                  {{ moduleType.name }}
+                  {{ moduleType.moduleName }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Module Type is required
@@ -676,18 +688,26 @@
                   <!-- GL Maintenance -->
                   <div *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
                     <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
-                    <mat-select formControlName="glMaintenanceId" placeholder="Select GL Maintenance"
-                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
-                        {{ gl.glName }} ({{ gl.glNumber }})
+                    <mat-select formControlName="glMaintenanceId" [disabled]="mode === 'view'"
+                      placeholder="Select GL account" (selectionChange)="onGLSelectionChange($event)">
+
+                      <!-- Search input -->
+                      <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                        <input type="text" placeholder="Search GLs..."
+                          (input)="searchGLs($event.target.value)" (keydown)="$event.stopPropagation()"
+                          class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+                      </div>
+                      <mat-option *ngIf="loadingGlMaintenances" disabled>
+                        Loading GL accounts...
+                      </mat-option>
+                      <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
+                        {{ gl.glName }}<span *ngIf="gl.glNumber"> ({{ gl.glNumber }})</span>
                       </mat-option>
                     </mat-select>
                     <div
                       *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched"
                       class="text-red-600 text-xs mt-1">
                       GL Maintenance is required
-                    </div>
-                    <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GL maintenances...
                     </div>
                   </div>
 

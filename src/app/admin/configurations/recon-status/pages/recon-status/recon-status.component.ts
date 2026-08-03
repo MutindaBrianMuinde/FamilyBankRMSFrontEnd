@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ReconService, StatusCondition, OperationType, ConditionCategory, ReconSearchResult } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";

@@ -8,8 +8,8 @@ import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/se
 import { MatTableDataSource } from "@angular/material/table";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
-import { NotificationService } from "src/app/data/services/notification.service";
 import { MatchingConfigurationsService, GlMaintenance } from "src/app/admin/configurations/matching-configurations.service";
+import { NotificationService } from "src/app/core/service/notification.service";
 
 export interface DashboardFilters {
   subsidiaryId?: number;
@@ -217,7 +217,7 @@ export class DashboardFilterComponent {
         console.error("Error fetching GL accounts:", err);
         this.isLoading = false;
         const errorMsg = err.error?.message || err.message || "Failed to load GL accounts";
-        this.notificationService.alertError(errorMsg);
+        this.snackbar.alertError(errorMsg);
       },
     });
   }

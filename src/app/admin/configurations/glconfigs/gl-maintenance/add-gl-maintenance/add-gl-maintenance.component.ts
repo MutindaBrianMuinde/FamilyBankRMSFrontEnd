@@ -17,8 +17,10 @@ interface LookupItem {
   name: string;
   moduleName?: string; // Add this to handle service mismatch
   code?: string;
-  glNumberMatchWithStatementAccount?: boolean;
+  isCoreCombinedFiles?: boolean;
+  isThirdPartyCombinedFiles?: boolean;
   reconType?: string;
+  glNumberMatchWithStatementAccount?: boolean
 }
 
 interface GLAccountData {
@@ -33,6 +35,7 @@ interface GLAccountData {
   accessFee: number;
   status?: boolean;
   allowFileMiss: boolean;
+  flagVarianceAsCharge: boolean;
   branchIds?: number[]
 }
 
@@ -211,6 +214,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]],
       allowFileMiss: [false],
+      flagVarianceAsCharge: [false],
       branchIds: [[]]
     });
 
@@ -257,6 +261,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: gl.tolerance,
       accessFee: gl.accessFee,
       allowFileMiss: gl.allowFileMiss,
+      flagVarianceAsCharge: gl.flagVarianceAsCharge,
       branchIds: gl?.branchIds
     });
 
@@ -293,15 +298,16 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     }
   }
 
-  private toggleStatementField(moduleTypeId: number) {
-    const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
-    if (moduleType?.glNumberMatchWithStatementAccount) {
-      this.step1Form.get('statementAccountNumber')?.enable();
-    } else {
-      this.step1Form.get('statementAccountNumber')?.disable();
-    }
-    console.log('Selected module:', moduleType);
+private toggleStatementField(moduleTypeId: number) {
+  const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
+
+  if (this.shouldEnableStatementField(moduleType)) {
+    this.step1Form.get('statementAccountNumber')?.enable();
+  } else {
+    this.step1Form.get('statementAccountNumber')?.disable();
   }
+  console.log('Selected module:', moduleType);
+}
 
   private setupAutocomplete(): void {
     this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
@@ -566,24 +572,36 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   //   });
   // }
 
-  onModuleTypeSelected(event: any): void {
-    const moduleType = event.option.value as LookupItem & { glNumberMatchWithStatementAccount?: boolean };
-    this.selectedModuleType = moduleType
+ onModuleTypeSelected(event: any): void {
+  const moduleType = event.option.value as LookupItem & {
+    isThirdPartyCombinedFiles?: boolean;
+    isCoreCombinedFiles?: boolean;
+  };
+  this.selectedModuleType = moduleType;
 
-    if (moduleType.reconType === 'BRANCH') this.loadBranches()
-    // Patch the selected module type
-    this.step1Form.patchValue({
-      moduleTypeId: moduleType.id,
-      moduleTypeSearch: this.displayModuleType(moduleType)
-    });
+  if (moduleType.reconType === 'BRANCH') this.loadBranches();
 
-    // Enable or disable Statement Account Number based on module type
-    if (moduleType.glNumberMatchWithStatementAccount) {
-      this.step1Form.get('statementAccountNumber')?.enable();
-    } else {
-      this.step1Form.get('statementAccountNumber')?.disable();
-    }
+  // Patch the selected module type
+  this.step1Form.patchValue({
+    moduleTypeId: moduleType.id,
+    moduleTypeSearch: this.displayModuleType(moduleType)
+  });
+
+  // Enable or disable Statement Account Number based on module type
+  if (this.shouldEnableStatementField(moduleType)) {
+    this.step1Form.get('statementAccountNumber')?.enable();
+  } else {
+    this.step1Form.get('statementAccountNumber')?.disable();
   }
+}
+
+
+private shouldEnableStatementField(
+  moduleType?: { isThirdPartyCombinedFiles?: boolean; isCoreCombinedFiles?: boolean, glNumberMatchWithStatementAccount?: boolean }
+): boolean {
+  return !!(moduleType?.isThirdPartyCombinedFiles || moduleType?.isCoreCombinedFiles || moduleType?.glNumberMatchWithStatementAccount);
+}
+
 
   // Session storage
   private saveDraftToSession(): void {
@@ -803,6 +821,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: this.step1Form.value.tolerance!,
       accessFee: this.step1Form.value.accessFee!,
       allowFileMiss: this.step1Form.value.allowFileMiss ?? false,
+      flagVarianceAsCharge: this.step1Form.value.flagVarianceAsCharge ?? false,
       branchIds: this.step1Form.value.branchIds,
     };
 

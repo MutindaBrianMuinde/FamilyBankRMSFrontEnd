@@ -7,7 +7,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, GlSearchResult } from "../services/configshandler.service";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
@@ -307,41 +307,30 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   onImportGlConfiguration(): void {
-    this.configService.getAllModuleTypes(0, 1000, 'moduleName', 'asc').subscribe({
-      next: (moduleTypes) => {
-        const dialogRef = this.dialog.open(ModuleTypeImportDialogComponent, {
-          width: '560px',
-          panelClass: 'app-confirm-dialog',
-          data: {
-            mode: 'gl',
-            title: 'Import GL Configuration',
-            hint: 'Upload a GL-only export file, then choose the module it should be created under.',
-            moduleTypes: moduleTypes.map((module: any) => ({
-              id: module.id,
-              name: module.moduleName || module.name
-            }))
-          }
-        });
-
-        dialogRef.afterClosed().subscribe((result: any) => {
-          if (!result?.payload || !result?.moduleTypeId) {
-            return;
-          }
-
-          this.configService.importGlConfiguration(result.moduleTypeId, result.payload).subscribe({
-            next: (res: any) => {
-              this.snackbar.alertSuccess(res?.message || 'GL import completed successfully');
-              this.loadAllGLAccounts();
-            },
-            error: (err) => {
-              this.snackbar.alertError(err?.error?.message || err?.message || 'GL import failed');
-            }
-          });
-        });
-      },
-      error: () => {
-        this.snackbar.alertError('Failed to load module types for import');
+    const dialogRef = this.dialog.open(ModuleTypeImportDialogComponent, {
+      width: '560px',
+      panelClass: 'app-confirm-dialog',
+      data: {
+        mode: 'gl',
+        title: 'Import GL Configuration',
+        hint: 'Upload a GL-only export file, then choose the module it should be created under.'
       }
+    });
+
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (!result?.payload || !result?.moduleTypeId) {
+        return;
+      }
+
+      this.configService.importGlConfiguration(result.moduleTypeId, result.payload).subscribe({
+        next: (res: any) => {
+          this.snackbar.alertSuccess(res?.message || 'GL import completed successfully');
+          this.loadAllGLAccounts();
+        },
+        error: (err) => {
+          this.snackbar.alertError(err?.error?.message || err?.message || 'GL import failed');
+        }
+      });
     });
   }
 

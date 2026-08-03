@@ -2,10 +2,12 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
+import { HeaderAction } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
+import { BulkRejectReasonDialogComponent } from './bulk-reject-reason-dialog/bulk-reject-reason-dialog.component';
 import {
   ManualBalancePagedResult,
   ManualBalanceRecord,
@@ -38,6 +40,12 @@ export class ManualBalancesComponent implements OnInit {
   activeActions: any[] = [];
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
 
+  selectedBalances: ManualBalanceRecord[] = [];
+  tableHeaderActions: HeaderAction[] = [];
+  isBulkSubmitting = false;
+
+  checkboxColumn = { label: 'Select', field: 'select', type: 'checkbox', width: '6ch' };
+
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
     { label: 'GL Account', field: 'glAccount', width: '10ch' },
@@ -53,17 +61,23 @@ export class ManualBalancesComponent implements OnInit {
     { label: 'Recon Date', field: 'reconDate', type: 'date', width: '10ch' },
     { label: 'Opening Balance', field: 'openingBalance', width: '10ch' },
     { label: 'Closing Balance', field: 'closingBalance', width: '10ch' },
-    {
-      label: 'Session',
-      field: 'sessionName',
-      formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
-      width: '8ch',
-    },
+    // {
+    //   label: 'Session',
+    //   field: 'sessionName',
+    //   formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
+    //   width: '8ch',
+    // },
     {
       label: 'Branch',
       field: 'branchName',
       formatter: (row: ManualBalanceRecord) => row.branchName || 'N/A',
       width: '10ch',
+    },
+    {
+      label: 'Currency',
+      field: 'currencyName',
+      formatter: (row: ManualBalanceRecord) => row.currencyName || 'N/A',
+      width: '8ch',
     },
   ];
   requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
@@ -124,6 +138,10 @@ export class ManualBalancesComponent implements OnInit {
         next: (response: ManualBalancePagedResult) => {
           this.balances = response.data;
           this.totalItems = response.totalItems;
+          this.updateColumnsForStatus(
+            this.selectedApprovalStatus,
+            this.shouldShowSessionColumn(this.balances),
+          );
           this.loadStatusSnapshots();
         },
         error: (error) => {
@@ -136,15 +154,100 @@ export class ManualBalancesComponent implements OnInit {
   onPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.pageIndex = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.clearSelection();
     this.loadBalances();
   }
 
   onApprovalStatusFilterChange(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
     this.selectedApprovalStatus = status;
     this.pageIndex = 0;
+    this.clearSelection();
     this.updateColumnsForStatus(status);
     this.activeActions = status === 'PENDING' ? this.getPendingActions() : this.getStandardActions();
     this.loadBalances();
+  }
+
+  onSelectionChange(selectedRows: ManualBalanceRecord[]): void {
+    this.selectedBalances = selectedRows || [];
+    this.updateHeaderActions();
+  }
+
+  bulkApproveSelected(): void {
+    if (!this.selectedBalances.length) {
+      this.notificationService.alertError('Select at least one balance to approve');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Approve Selected Manual Balances',
+        message: `Are you sure you want to approve ${this.selectedBalances.length} selected manual balance(s)?`,
+        confirmText: 'Approve',
+        cancelText: 'Cancel',
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+
+      const selectedIds = this.selectedBalances.map((balance) => Number(balance.id));
+      this.isBulkSubmitting = true;
+
+      this.manualBalancesService.bulkApproveManualBalances(selectedIds).subscribe({
+        next: (response) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertSuccess(response?.message || 'Selected balances approved successfully');
+          this.clearSelection();
+          this.loadBalances();
+        },
+        error: (error) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertError(error?.error?.message || 'Failed to approve selected balances');
+        },
+      });
+    });
+  }
+
+  bulkRejectSelected(): void {
+    if (!this.selectedBalances.length) {
+      this.notificationService.alertError('Select at least one balance to reject');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(BulkRejectReasonDialogComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      disableClose: true,
+      data: {
+        title: 'Reject Selected Manual Balances',
+        count: this.selectedBalances.length,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((reason: string | null) => {
+      if (!reason) {
+        return;
+      }
+
+      const selectedIds = this.selectedBalances.map((balance) => Number(balance.id));
+      this.isBulkSubmitting = true;
+
+      this.manualBalancesService.bulkRejectManualBalances(selectedIds, reason).subscribe({
+        next: (response) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertSuccess(response?.message || 'Selected balances rejected successfully');
+          this.clearSelection();
+          this.loadBalances();
+        },
+        error: (error) => {
+          this.isBulkSubmitting = false;
+          this.notificationService.alertError(error?.error?.message || 'Failed to reject selected balances');
+        },
+      });
+    });
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
@@ -225,6 +328,7 @@ export class ManualBalancesComponent implements OnInit {
           { label: 'Source', value: String(sourceLabel).toUpperCase() },
           { label: 'Session', value: row.sessionName || 'N/A' },
           { label: 'Branch', value: row.branchName || 'N/A' },
+          { label: 'Currency', value: row.currencyName || 'N/A' },
           { label: 'Opening Balance', value: String(row.openingBalance ?? 'N/A') },
           { label: 'Closing Balance', value: String(row.closingBalance ?? 'N/A') },
         ],
@@ -259,6 +363,16 @@ export class ManualBalancesComponent implements OnInit {
     });
   }
 
+  private shouldShowSessionColumn(rows: ManualBalanceRecord[]): boolean {
+    return rows.some((row) => this.hasSessionName(row));
+  }
+
+  private hasSessionName(row: ManualBalanceRecord): boolean {
+    return typeof row.sessionName === 'string'
+      ? row.sessionName.trim().length > 0
+      : !!row.sessionName;
+  }
+
   private loadStatusSnapshots(): void {
     this.manualBalancesService
       .getManualBalancesByApprovalStatus('APPROVED', 0, this.pageSize, this.sortBy, this.direction)
@@ -284,7 +398,6 @@ export class ManualBalancesComponent implements OnInit {
         next: (response) => {
           this.rejectedBalances = response.data;
           this.rejectedCount = response.totalItems;
-          this.updateColumnsForStatus(this.selectedApprovalStatus);
           this.activeActions =
             this.selectedApprovalStatus === 'PENDING' ? this.getPendingActions() : this.getStandardActions();
           this.isLoading = false;
@@ -355,16 +468,21 @@ export class ManualBalancesComponent implements OnInit {
     ];
   }
 
-  private updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+  private updateColumnsForStatus(
+    status: 'APPROVED' | 'PENDING' | 'REJECTED',
+    showSession = false,
+  ): void {
+    let columns: any[] = [];
+
     switch (status) {
       case 'APPROVED':
-        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
+        columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'PENDING':
-        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        columns = [this.checkboxColumn, ...this.baseColumns, this.requestedByColumn, this.statusColumn];
         break;
       case 'REJECTED':
-        this.columns = [
+        columns = [
           ...this.baseColumns,
           this.requestedByColumn,
           this.approvedByColumn,
@@ -373,5 +491,54 @@ export class ManualBalancesComponent implements OnInit {
         ];
         break;
     }
+
+    if (showSession) {
+      const sessionColumn = {
+        label: 'Session',
+        field: 'sessionName',
+        formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
+        width: '8ch',
+      };
+      const branchIndex = columns.findIndex((column) => column.field === 'branchName');
+
+      if (branchIndex >= 0) {
+        columns.splice(branchIndex, 0, sessionColumn);
+      } else {
+        columns.push(sessionColumn);
+      }
+    }
+
+    this.columns = columns;
+  }
+
+  private updateHeaderActions(): void {
+    if (!this.selectedBalances.length || this.selectedApprovalStatus !== 'PENDING') {
+      this.tableHeaderActions = [];
+      return;
+    }
+
+    this.tableHeaderActions = [
+      {
+        icon: 'check_circle',
+        tooltip: 'Approve Selected',
+        permission: this.PermissionsReference.APPROVE_MANUAL_BALANCE,
+        onClick: () => this.bulkApproveSelected(),
+        disabled: () => this.isBulkSubmitting,
+        className: 'border-[#00a5e4] text-[#00a5e4] hover:bg-[#00a5e4]/10',
+      },
+      {
+        icon: 'cancel',
+        tooltip: 'Reject Selected',
+        permission: this.PermissionsReference.REJECT_MANUAL_BALANCE,
+        onClick: () => this.bulkRejectSelected(),
+        disabled: () => this.isBulkSubmitting,
+        className: 'border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10',
+      },
+    ];
+  }
+
+  private clearSelection(): void {
+    this.selectedBalances = [];
+    this.tableHeaderActions = [];
   }
 }

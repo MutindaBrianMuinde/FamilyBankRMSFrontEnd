@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
@@ -337,22 +337,22 @@ getReconStatusByModuleType(
   }
 
 
-  downloadSftpFolder(sourceLocationId: number, dateStr: string): Observable<any> {
+  downloadSftpFolder(sourceLocationId: number, dateStr: string, jobId: string): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
       .set('dateStr', dateStr)
-
+      .set('jobId', jobId);
     console.log('Downloading SFTP folder with params:', { sourceLocationId, dateStr });
     return this.http.post<any>(`${this.sftpUrl}/download-folder`, null, { params });
   }
 
 
 
-  downloadSftpFile(sourceLocationId: number, dateStr: string): Observable<any> {
+  downloadSftpFile(sourceLocationId: number, dateStr: string, jobId: string): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
-      .set('dateStr', dateStr);
-
+      .set('dateStr', dateStr)
+      .set('jobId', jobId);
     console.log('Downloading SFTP file with params:', { sourceLocationId, dateStr });
     return this.http.get<any>(`${this.sftpUrl}/download-file`, { params });
   }
@@ -535,13 +535,29 @@ getReconStatusByApprovalStatus(
       { params }
     );
   }
+
+  public onboardedExceptionFileSearch(params): Observable<any> {
+    return this.http.get<any[]>(`${environment.baseUrl}/api/v1/recon/search-onboarded`, { params });
+  }
+
+  public fetchOnboardedExceptionFiles(params): Observable<any> {
+    return this.http.get<any[]>(`${environment.baseUrl}/api/v1/recon/list-onboarded`, { params });
+  }
+
+  downloadOnboardedExceptionFiles(id: Number): Observable<Blob> {
+    const url = `${environment.baseUrl}/api/v1/recon/download-onboarded/${id}`;
+  
+    return this.http.get(url, {
+      responseType: "blob",
+      headers: new HttpHeaders({
+        Accept:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+    });
+  }
+
   // Example method to get all file configurations
   getAllFileConfigurations(): Observable<any> {
     return this.http.get<any>(`${environment.apiUrl}/file-configs`);
   }
 }
-
-
-
-
-

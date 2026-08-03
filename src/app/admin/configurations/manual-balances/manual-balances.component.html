@@ -9,12 +9,15 @@
       [buttonPermission]="PermissionsReference.CREATE_MANUAL_BALANCE"
       [showSecondaryButton]="true"
       [secondaryButtonLabel]="'Bulk Upload'"
+      [secondaryButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#2a5caa]'"
+      [addButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#00a5e4]'"
       [secondaryButtonPermission]="PermissionsReference.CREATE_MANUAL_BALANCE"
       [showModuleTypeFilter]="false"
       [moduleTypes]="approvalStatusOptions"
       [columns]="columns"
       [data]="balances"
       [actions]="activeActions"
+      [headerActions]="tableHeaderActions"
       [isLoading]="isLoading"
       [totalDataCount]="totalItems"
       [pageIndex]="pageIndex"
@@ -22,6 +25,7 @@
       [showSearch]="false"
       (add)="addManualBalance()"
       (secondaryButtonClick)="bulkUpload()"
+      (selectionChange)="onSelectionChange($event)"
       (paginationChange)="onPaginationChange($event)">
       <div page-widgets class="kpi-grid mb-4">
         <app-card

@@ -1,44 +1,60 @@
-<div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col">
- <button
-  (click)="onCancel()"
-  [disabled]="isLoading"
-  class="absolute top-6 right-4 text-gray-400 hover:text-gray-600 transition"
->
-  <mat-icon class="!text-[20px]">close</mat-icon>
-</button>
-  <div class="px-8 pt-6 border-b">
+<div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col max-h-[80vh]">
+  <button
+    (click)="onCancel()"
+    [disabled]="isLoading"
+    class="absolute top-6 right-4 text-gray-400 hover:text-gray-600 transition z-10"
+  >
+    <mat-icon class="!text-[20px]">close</mat-icon>
+  </button>
+
+  <!-- Fixed header -->
+  <div class="px-8 pt-6 pb-4 border-b shrink-0">
     <h3 class="text-base font-semibold !text-[#2A5CAA]">
       {{ title }}
     </h3>
-
-    <p class="text-xs text-gray-500 mt-1" [innerHTML]="message"></p>
   </div>
-  <mat-dialog-content class="overflow-visible">
-    <div class="px-4 py-2 flex justify-end gap-3">
-      <button
+
+  <!-- Scrollable body: message + missing files list live here -->
+  <mat-dialog-content class="!max-h-none flex-1 min-h-0 overflow-y-auto px-8 py-4">
+    <div class="text-xs text-gray-500" [innerHTML]="message"></div>
+  </mat-dialog-content>
+
+  <!-- Fixed footer -->
+  <div class="px-6 py-4 flex justify-end gap-3 border-t shrink-0 bg-white">
+    <button
+      type="button"
+      (click)="onCancel()"
+      [disabled]="isLoading"
+      class="w-32 h-10 text-sm font-medium text-red-400
+      border border-red-600 rounded-md
+      hover:bg-red-50 transition"
+    >
+      {{ cancelText }}
+    </button>
+
+
+    <button
+        *ngIf="secondaryConfirmText"
         type="button"
-        (click)="onCancel()"
         [disabled]="isLoading"
-        class="w-32 h-10 text-sm font-medium text-red-400
-        border border-red-600 rounded-md
-        hover:bg-red-50 transition"
+        (click)="onSecondaryConfirm()"
+        class="w-32 h-10 text-sm font-medium text-[#2A5CAA] border border-[#2A5CAA] rounded-md hover:bg-blue-50 transition"
       >
-        {{ cancelText }}
+        {{ secondaryConfirmText }}
       </button>
 
-      <button
-        type="button"
-        [disabled]="isLoading"
-        (click)="onConfirm()"
-        [ngClass]="{
-          'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': !isWarning,
-          'bg-red-600 hover:bg-red-700 text-white': isWarning
-        }"
-        class="w-32 h-10 text-sm font-medium rounded-md transition"
-      >
+    <button
+      type="button"
+      [disabled]="isLoading"
+      (click)="onConfirm()"
+      [ngClass]="{
+        'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': !isWarning,
+        'bg-red-600 hover:bg-red-700 text-white': isWarning
+      }"
+      class="w-32 h-10 text-sm font-medium rounded-md transition"
+    >
       <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
-        {{ isLoading ? 'Loading...' : confirmText }}
-      </button>
-    </div>
-  </mat-dialog-content>
+      {{ isLoading ? 'Loading...' : confirmText }}
+    </button>
+  </div>
 </div>

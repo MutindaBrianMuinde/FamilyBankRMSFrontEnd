@@ -44,6 +44,13 @@ export class GfrService {
     return this.http.get<any>(reconTypesUrl);
   }
 
+  public getBridgeColumns(glMaintenanceId: number): Observable<string[]> {
+    const bridgeColumnsUrl = `${environment.apiUrl}/api/v1/gfr/bridge-columns`;
+    return this.http.get<string[]>(bridgeColumnsUrl, {
+      params: { glMaintenanceId },
+    });
+  }
+
   public updateConfiguration(request: any): Observable<any> {
     const addGLUrl = `${environment.apiUrl}/api/v1/gfr/update`;
     return this.http.put<any>(addGLUrl, request);

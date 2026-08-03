@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BranchMaintenanceService } from '../branch-maintenance.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { BehaviorSubject, Subject, Observable, combineLatest } from 'rxjs';
 import { takeUntil, startWith, map } from 'rxjs/operators';

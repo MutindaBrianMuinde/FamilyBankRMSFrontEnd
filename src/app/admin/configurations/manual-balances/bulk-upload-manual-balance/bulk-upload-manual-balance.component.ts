@@ -3,12 +3,13 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from '../../glconfigs/services/configshandler.service';
 import {
   ManualBalancesService,
   ManualBalanceUploadSummary,
 } from '../../manual-balances.service';
+import { MatchingConfigurationsService } from '../../matching-configurations.service';
 
 interface LookupItem {
   id: number;
@@ -27,6 +28,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
 
   moduleTypes: LookupItem[] = [];
   glAccounts: LookupItem[] = [];
+  selectedModule: LookupItem | null = null;
   loadingModuleTypes = false;
   loadingGlAccounts = false;
 
@@ -47,6 +49,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
     private manualBalancesService: ManualBalancesService,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
+    private matchingService: MatchingConfigurationsService,
     private router: Router,
     private route: ActivatedRoute,
   ) {
@@ -67,6 +70,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
         this.loadGlAccountsByModuleType(moduleTypeId);
       }
     });
+    this.loadGLAccounts();
   }
 
   ngOnDestroy(): void {
@@ -74,30 +78,38 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private loadModuleTypes(): void {
+  loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
     this.configService
-      .getAllModuleTypes(0, 1000, 'id', 'desc')
+      .searchAllModuleTypes(params)
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (response: any) => {
-          const data = response || [];
-          this.moduleTypes = Array.isArray(data)
-            ? data
-                .filter((module: any) => module.status !== false)
-                .map((module: any) => ({
-                  id: module.id,
-                  name: module.moduleName || module.name,
-                }))
-            : [];
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            name: m.moduleName,
+          }));
+
+          this.loading = false;
         },
-        error: () => {
-          this.notificationService.alertError('Failed to load module types');
-        },
+        error: () => this.notificationService.alertError('Failed to load module types'),
       });
+  }
+
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
   }
 
   private loadGlAccountsByModuleType(moduleTypeId: number): void {
@@ -124,6 +136,33 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
         error: () => {
           this.glAccounts = [];
           this.notificationService.alertError('Failed to load GL accounts for selected module type');
+        },
+      });
+  }
+
+  private loadGLAccounts(): void {
+    this.loadingGlAccounts = true;
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
+      .pipe(
+        finalize(() => (this.loadingGlAccounts = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response || [];
+          this.glAccounts = Array.isArray(data)
+            ? data
+            .filter((item: any) => item.status === true) 
+            .map((item: any) => ({
+              id: item.id,
+              name: item.glName,
+              code: item.glNumber,
+            }))
+            : [];
+        },
+        error: (error) => {
+          console.error("Error loading GL accounts:", error);
+          this.notificationService.alertError("Failed to load GL accounts");
         },
       });
   }

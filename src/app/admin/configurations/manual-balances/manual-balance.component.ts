@@ -3,7 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, map, Observable, startWith, Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from '../glconfigs/services/configshandler.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import {
   BalanceSourceType,
   ManualBalancePayload,
@@ -52,9 +52,11 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   loadingSessions = false;
   loadingBalance = false;
   loadingBranches = false;
+  loadingCurrencies = false;
 
   moduleTypes: Array<{ id: number; name: string; reconType?: string }> = [];
   branches: Array<{ id: number; name: string; branchCode?: string }> = [];
+  currencies: Array<{ id: number; name: string }> = [];
   glAccounts: GlLookupItem[] = [];
   filteredGlAccounts: GlLookupItem[] = [];
   sessions: SessionLookupItem[] = [];
@@ -80,6 +82,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     this.buildForm();
     this.loadModuleTypes();
     this.loadGlAccounts();
+    this.loadCurrencies();
     this.setupGlFilter();
     this.setupSelectionListeners();
     this.setupRoute();
@@ -115,6 +118,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       customSource: this.normalizeText(this.form.get('customSource')?.value),
       fileTag: this.normalizeText(this.form.get('fileTag')?.value),
       branchId: this.form.get('branchId')?.value || null,
+      currencyId: this.form.get('currencyId')?.value || null,
     };
 
     this.loading = true;
@@ -181,6 +185,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   onModuleTypeChange(): void {
     const isBranchModule = this.getSelectedModuleType()?.reconType === 'BRANCH';
     const currentBranchId = this.form.get('branchId')?.value ?? null;
+    const currentCurrencyId = this.form.get('currencyId')?.value ?? null;
 
     this.form.patchValue(
       {
@@ -189,12 +194,14 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
         sessionId: null,
         fileTag: null,
         branchId: isBranchModule ? currentBranchId : null,
+        currencyId: isBranchModule ? currentCurrencyId : null,
       },
       { emitEvent: false },
     );
     this.sessions = [];
     this.fileTagOptions = [];
     this.filteredFileTagOptions = [];
+    this.applyGlAccountFilter();
 
     if (isBranchModule) {
       this.loadBranches();
@@ -242,6 +249,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       fileTag: new FormControl<string | null>(null),
       sessionId: new FormControl<number | null>(null),
       branchId: new FormControl<number | null>(null),
+      currencyId: new FormControl<number | null>(null),
       openingBalance: new FormControl<string | null>(''),
       closingBalance: new FormControl<string | null>(''),
       customSource: new FormControl<string | null>(''),
@@ -297,19 +305,26 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadModuleTypes(): void {
+  private loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
     this.configService
-      .getAllModuleTypes(0, 1000, 'id', 'desc')
+      .searchAllModuleTypes(params)
       .pipe(
-        finalize(() => {
-          this.loadingModuleTypes = false;
-        }),
+        finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
       )
       .subscribe({
-        next: (response: any[]) => {
-          this.moduleTypes = (response || [])
+        next: (response: any) => {
+          this.moduleTypes = (response?.data || [])
             .filter((module: any) => module.status !== false)
             .map((module: any) => ({
               id: module.id,
@@ -361,6 +376,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             fileTag: (balance as any).fileTag ?? null,
             sessionId: balance.sessionId ?? null,
             branchId: (balance as any).branchId ?? null,
+            currencyId: (balance as any).currencyId ?? null,
             openingBalance: balance.openingBalance ?? '',
             closingBalance: balance.closingBalance ?? '',
             customSource: balance.customSource ?? '',
@@ -405,7 +421,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
             code: gl.glNumber,
             moduleTypeId: gl.moduleTypeId,
           }));
-          this.filteredGlAccounts = [...this.glAccounts];
+          this.applyGlAccountFilter();
         },
         error: () => {
           this.notificationService.alertError('Failed to load GL accounts');
@@ -462,6 +478,33 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
         error: () => {
           this.branches = [];
           this.notificationService.alertError('Failed to load branches');
+        },
+      });
+  }
+
+  private loadCurrencies(): void {
+    this.loadingCurrencies = true;
+    this.configService
+      .getAllCurrencies(0, 1000, 'currencyName', 'asc')
+      .pipe(
+        finalize(() => {
+          this.loadingCurrencies = false;
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response?.result?.data ?? response?.data ?? [];
+          this.currencies = (Array.isArray(data) ? data : [])
+            .filter((currency: any) => currency.status !== false)
+            .map((currency: any) => ({
+              id: currency.id,
+              name: currency.currencyName,
+            }));
+        },
+        error: () => {
+          this.currencies = [];
+          this.notificationService.alertError('Failed to load currencies');
         },
       });
   }
@@ -551,6 +594,11 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
     if (selected && !this.filteredFileTagOptions.some((opt) => opt.value === selected)) {
       this.form.patchValue({ fileTag: null }, { emitEvent: false });
     }
+  }
+
+  private applyGlAccountFilter(): void {
+    const currentValue = this.form.get('glMaintenanceSearch')?.value;
+    this.filterGlAccounts(currentValue ?? '');
   }
 
   private filterGlAccounts(value: string | GlLookupItem): GlLookupItem[] {

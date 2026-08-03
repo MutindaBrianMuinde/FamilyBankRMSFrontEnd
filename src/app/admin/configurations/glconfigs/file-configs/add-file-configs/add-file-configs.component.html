@@ -116,26 +116,27 @@
 
             <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
-              <div class="relative flex items-center">
-                <ng-container *ngIf="loadingGLAccounts; else glSelect">
-                  <div
-                    class="w-full h-10 flex items-center px-3 border border-gray-200 rounded-md bg-gray-50 text-sm text-gray-400">
-                    Loading GL accounts...
-                  </div>
-                </ng-container>
-                <ng-template #glSelect>
-                  <mat-select formControlName="glMaintenanceId" [disabled]="mode === 'view'"
-                    placeholder="Select GL account" (click)="checkGlsOnClick()">
-                    <mat-option *ngFor="let gl of glAccounts" [value]="gl.id">
-                      {{ gl.name }}<span *ngIf="gl.code"> ({{ gl.code }})</span>
-                    </mat-option>
-                  </mat-select>
-                </ng-template>
-              </div>
+
+              <mat-select formControlName="glMaintenanceId" [disabled]="mode === 'view'"
+                placeholder="Select GL account" (selectionChange)="onGLSelectionChange($event)">
+
+                <!-- Search input -->
+                <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                  <input type="text" placeholder="Search GLs..."
+                    (input)="searchGLs($event.target.value)" (keydown)="$event.stopPropagation()"
+                    class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+                </div>
+                <mat-option *ngIf="loadingGLAccounts" disabled>
+                  Loading GL accounts...
+                </mat-option>
+                <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
+                  {{ gl.glName }}<span *ngIf="gl.glNumber"> ({{ gl.glNumber }})</span>
+                </mat-option>
+              </mat-select>
             </div>
           </div>
 
-          <!-- ROW 3: Source Type + File Has Date / Date Format -->
+          <!-- ROW 3: Source Type + Session (or Date Format if no sessions) -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="mb-4">
               <label class="block text-xs font-medium text-gray-600 mb-1">Source Type*</label>
@@ -146,57 +147,98 @@
               </div>
             </div>
 
-            <div class="mb-4">
-              <div class="grid grid-cols-12 gap-3 items-end">
-                <!-- Checkbox -->
-                <div class="col-span-4 flex items-center h-10">
-                  <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" formControlName="fileHasDate"
-                      class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500" />
-                    <span class="text-xs font-medium text-gray-600 whitespace-nowrap">File name has date</span>
-                  </label>
-                </div>
-
-                <!-- Conditional date format picker -->
-                <div class="col-span-8" *ngIf="configForm.get('fileHasDate')?.value">
-                  <label class="block text-xs font-medium text-gray-600 mb-1">File Date Format*</label>
-                  <div class="relative flex items-center">
-                    <mat-select formControlName="fileDateFormat" placeholder="Select Date Format">
-                      <mat-option>
-                        <ngx-mat-select-search
-                          [formControl]="fileDateFormatFilterCtrl"
-                          placeholderLabel="Search date formats..."
-                          noEntriesFoundLabel="No date format found">
-                        </ngx-mat-select-search>
+            <ng-container *ngIf="hasSessions || loadingSessions; else noSessionsDateFormat">
+              <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Session</label>
+                <div class="relative flex items-center">
+                  <ng-container *ngIf="loadingSessions; else sessionSelect">
+                    <div
+                      class="w-full h-10 flex items-center px-3 border border-gray-200 rounded-md bg-gray-50 text-sm text-gray-400">
+                      Loading sessions...
+                    </div>
+                  </ng-container>
+                  <ng-template #sessionSelect>
+                    <mat-select formControlName="sessionId" [disabled]="mode === 'view'" placeholder="Select Session">
+                      <mat-option [value]="null">-- None --</mat-option>
+                      <mat-option *ngFor="let session of sessions" [value]="session.id">
+                        {{ session.name }}
                       </mat-option>
-                      <mat-option *ngFor="let format of filteredDateFormats" [value]="format">{{ format }}</mat-option>
                     </mat-select>
-                  </div>
+                  </ng-template>
                 </div>
               </div>
+            </ng-container>
+
+            <ng-template #noSessionsDateFormat>
+              <div class="mb-4" *ngIf="configForm.get('fileHasDate')?.value">
+                <label class="block text-xs font-medium text-gray-600 mb-1">File Date Format*</label>
+                <div class="relative flex items-center">
+                  <mat-select formControlName="fileDateFormat" placeholder="Select Date Format">
+                    <mat-option>
+                      <ngx-mat-select-search
+                        [formControl]="fileDateFormatFilterCtrl"
+                        placeholderLabel="Search date formats..."
+                        noEntriesFoundLabel="No date format found">
+                      </ngx-mat-select-search>
+                    </mat-option>
+                    <mat-option *ngFor="let format of filteredDateFormats" [value]="format">{{ format }}</mat-option>
+                  </mat-select>
+                </div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- ROW 4: Date Format + Checkboxes (when sessions exist) -->
+          <div *ngIf="hasSessions || loadingSessions" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div *ngIf="configForm.get('fileHasDate')?.value">
+              <label class="block text-xs font-medium text-gray-600 mb-1">File Date Format*</label>
+              <div class="relative flex items-center">
+                <mat-select formControlName="fileDateFormat" placeholder="Select Date Format">
+                  <mat-option>
+                    <ngx-mat-select-search
+                      [formControl]="fileDateFormatFilterCtrl"
+                      placeholderLabel="Search date formats..."
+                      noEntriesFoundLabel="No date format found">
+                    </ngx-mat-select-search>
+                  </mat-option>
+                  <mat-option *ngFor="let format of filteredDateFormats" [value]="format">{{ format }}</mat-option>
+                </mat-select>
+              </div>
+            </div>
+
+            <div class="flex items-center h-20">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" formControlName="fileHasDate"
+                  class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500" />
+                <span class="text-xs font-medium text-gray-600 whitespace-nowrap">File name has date</span>
+              </label>
+            </div>
+
+            <div class="flex items-center h-20">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" formControlName="multipleBalances"
+                  class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500" />
+                <span class="text-xs font-medium text-gray-600 whitespace-nowrap">File has multiple balances</span>
+              </label>
             </div>
           </div>
 
-          <!-- ROW 4: Dynamic Session (only when selected GL has sessions) -->
-          <div *ngIf="hasSessions || loadingSessions" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Session</label>
-              <div class="relative flex items-center">
-                <ng-container *ngIf="loadingSessions; else sessionSelect">
-                  <div
-                    class="w-full h-10 flex items-center px-3 border border-gray-200 rounded-md bg-gray-50 text-sm text-gray-400">
-                    Loading sessions...
-                  </div>
-                </ng-container>
-                <ng-template #sessionSelect>
-                  <mat-select formControlName="sessionId" [disabled]="mode === 'view'" placeholder="Select Session">
-                    <mat-option [value]="null">-- None --</mat-option>
-                    <mat-option *ngFor="let session of sessions" [value]="session.id">
-                      {{ session.name }}
-                    </mat-option>
-                  </mat-select>
-                </ng-template>
-              </div>
+          <!-- ROW 4: Checkboxes only (when no sessions) -->
+          <div *ngIf="!(hasSessions || loadingSessions)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex items-center h-10">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" formControlName="fileHasDate"
+                  class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500" />
+                <span class="text-xs font-medium text-gray-600 whitespace-nowrap">File name has date</span>
+              </label>
+            </div>
+
+            <div class="flex items-center h-10">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" formControlName="multipleBalances"
+                  class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500" />
+                <span class="text-xs font-medium text-gray-600 whitespace-nowrap">File has multiple balances</span>
+              </label>
             </div>
           </div>
 

@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GlDetailsDialogComponent } from './gl-details-dialog.component';
+import { TourOverlayComponent } from './tour-overlay.component';
 
-describe('GlDetailsDialogComponent', () => {
-  let component: GlDetailsDialogComponent;
-  let fixture: ComponentFixture<GlDetailsDialogComponent>;
+describe('TourOverlayComponent', () => {
+  let component: TourOverlayComponent;
+  let fixture: ComponentFixture<TourOverlayComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GlDetailsDialogComponent]
+      imports: [TourOverlayComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(GlDetailsDialogComponent);
+    fixture = TestBed.createComponent(TourOverlayComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

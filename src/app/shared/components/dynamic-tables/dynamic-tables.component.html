@@ -214,7 +214,13 @@
                   </span>
 
                   <span *ngSwitchCase="'date'" class="text-center block">
-                    {{ row?.[col.field] | date: "dd/MM/yyyy" }}
+                    <ng-container *ngIf="col.field === 'startedAt' || col.field === 'completedAt'; else normalField">
+                      {{ formatBackendDate(row?.[col.field]) | date : 'yyyy-MM-dd, HH:mm:ss' }}
+                    </ng-container>
+
+                    <ng-template #normalField>
+                      {{ row?.[col.field] | date: "dd/MM/yyyy" }}
+                    </ng-template>
                   </span>
 
                   <span *ngSwitchDefault class="truncate block cursor-pointer text-left"

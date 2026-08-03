@@ -63,6 +63,7 @@ export class ViewManualBalanceComponent implements OnInit {
     this.rightColumnFields = [
       { label: 'Opening Balance', value: String(data.openingBalance ?? 'N/A') },
       { label: 'Closing Balance', value: String(data.closingBalance ?? 'N/A') },
+      { label: 'Currency', value: data.currencyName || 'N/A' },
     ];
 
     this.entityActions = [

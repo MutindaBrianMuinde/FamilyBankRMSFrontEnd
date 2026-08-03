@@ -60,16 +60,17 @@
 
           <div *ngIf="!sidebarItem.groupTitle">
             <a
-              (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
-              [routerLink]="
-                !hasChildren(sidebarItem) ? [sidebarItem.path] : null
-              "
-              routerLinkActive="bg-blue-50 text-blue-600"
-              [routerLinkActiveOptions]="{ exact: true }"
-              [state]="{ data: { permissions: sidebarItem.permissions } }"
-              class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
-              [class.bg-blue-50]="isLevel1Expanded(sidebarItem)"
-            >
+            (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
+            [routerLink]="
+              !hasChildren(sidebarItem) ? [sidebarItem.path] : null
+            "
+            routerLinkActive="bg-blue-50 text-blue-600"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [state]="{ data: { permissions: sidebarItem.permissions } }"
+            [attr.data-tour-target]="sidebarItem.moduleName"
+            class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
+            [class.bg-blue-50]="isLevel1Expanded(sidebarItem)"
+          >
               <div class="flex items-center gap-3">
                 <div
                   class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa] shrink-0 mr-2"
@@ -107,20 +108,21 @@
             >
               <li *ngFor="let sidebarSubItem of sidebarItem.submenu">
                 <a
-                  *ngIf="canView(sidebarSubItem)"
-                  (click)="callLevel2Toggle($event, sidebarSubItem.moduleName)"
-                  [routerLink]="
-                    !hasChildren(sidebarSubItem)
-                      ? [sidebarSubItem.path]
-                      : null
-                  "
-                  routerLinkActive="bg-blue-50 text-blue-600"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                  [state]="{
-                    data: { permissions: sidebarSubItem.permissions },
-                  }"
-                  class="flex items-center justify-between px-4 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
-                >
+             *ngIf="canView(sidebarSubItem)"
+              (click)="callLevel2Toggle($event, sidebarSubItem.moduleName)"
+              [routerLink]="
+                !hasChildren(sidebarSubItem)
+                  ? [sidebarSubItem.path]
+                  : null
+              "
+              routerLinkActive="bg-blue-50 text-blue-600"
+              [routerLinkActiveOptions]="{ exact: true }"
+              [state]="{
+                data: { permissions: sidebarSubItem.permissions },
+              }"
+              [attr.data-tour-target]="sidebarSubItem.moduleName"
+              class="flex items-center justify-between px-4 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
+            >
                   <span
                     class="font-medium text-[11px] tracking-wide text-gray-600"
                   >
@@ -144,16 +146,17 @@
                 >
                   <li *ngFor="let sidebarSubsubItem of sidebarSubItem.submenu">
                     <a
-                      *ngIf="canView(sidebarSubsubItem)"
-                      [routerLink]="sidebarSubsubItem.path"
-                      (click)="
-                        callLevel3Toggle($event, sidebarSubsubItem.moduleName)
-                      "
-                      class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition"
-                      [class.text-blue-600]="
-                        level3Menu === sidebarSubsubItem.moduleName
-                      "
-                    >
+                *ngIf="canView(sidebarSubsubItem)"
+                [routerLink]="sidebarSubsubItem.path"
+                (click)="
+                  callLevel3Toggle($event, sidebarSubsubItem.moduleName)
+                "
+                [attr.data-tour-target]="sidebarSubsubItem.moduleName"
+                class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition"
+                [class.text-blue-600]="
+                  level3Menu === sidebarSubsubItem.moduleName
+                "
+              >
                       <i-feather
                         *ngIf="sidebarSubsubItem.icon"
                         [name]="sidebarSubsubItem.icon"

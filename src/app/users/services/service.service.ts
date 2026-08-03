@@ -44,7 +44,11 @@ export enum SourceCategory {
   OTHER = 'OTHER',
   SETTLEMENT = 'SETTLEMENT',
   COMMISSION = 'COMMISSION',
-  SUMMARY = 'SUMMARY'
+  SUMMARY = 'SUMMARY',
+  SWEEPING_SUMMARY = 'SWEEPING SUMMARY',
+  REVENUE_COLLECTION = 'REVENUE COLLECTION',
+  TAX_CODES = 'TAX CODES',
+  PRN_BREAKDOWN = 'PRN BREAKDOWN'
 }
 
 export interface NarrationConfig {
@@ -130,13 +134,27 @@ export class ServiceService {
   private draftKey = 'initiateReconDraft';
 
   // Reconciliation Services
-  public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
+  public initReconDate(body: { moduleTypeId: number;reconDate?: string;
+  startDate?: string;
+  endDate?: string;
+  sessionId?: number;
+  proceedOnFileMiss?: boolean; }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
 
   public checkExists(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
+  public getReconProgress(moduleTypeId: number): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/init/progress`;
+    return this._http.get<any>(allUrl, { params: { moduleTypeId } });
+  }
+
+  public getReconMgtStatus(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/status`;
     return this._http.get<any>(allUrl, { params });
   }
 
@@ -258,6 +276,11 @@ export class ServiceService {
     );
   }
 
+  public getSummaryPreviewValues(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/summary/preview-values`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public globalSearch(params): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/search`;
     return this._http.get<any[]>(API_URL, { params });
@@ -274,6 +297,16 @@ export class ServiceService {
       map((response) => response?.data || response?.content || response || []),
       map((rows: any[]) => Array.isArray(rows) ? rows : [])
     );
+  }
+
+  getAllFileSources(page = 0, size = 1000, sortBy = 'id', direction = 'desc'): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+  
+    return this._http.get(`${environment.baseUrl}/api/v1/source-locations`, { params });
   }
 
 
@@ -565,6 +598,7 @@ export class ServiceService {
   }
 
   manualMatch(body: {
+    moduleTypeId: number;
     transactionPairs?: { leftTransactionId: number; rightTransactionId: number }[];
     transactionIds?: number[];
     reason: string;
@@ -641,14 +675,15 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { params });
   }
 
-  approveManualRequest(requestId: number): Observable<any> {
-    return this.approveManualRequests([requestId]);
+  approveManualRequest(requestId: number, moduleTypeId: number): Observable<any> {
+    return this.approveManualRequests([requestId], moduleTypeId);
   }
 
-  approveManualRequests(transactionIds: number[]): Observable<any> {
+  approveManualRequests(transactionIds: number[], moduleTypeId: number): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
 
     const payload = {
+      moduleTypeId,
       transactionIds,
       decision: 'APPROVED',
       comments: ''
@@ -657,14 +692,15 @@ export class ServiceService {
     return this._http.post<any>(API_URL, payload);
   }
 
-  rejectManualRequest(requestId: number, reason: string): Observable<any> {
-    return this.rejectManualRequests([requestId], reason);
+  rejectManualRequest(requestId: number, reason: string, moduleTypeId: number): Observable<any> {
+    return this.rejectManualRequests([requestId], reason, moduleTypeId);
   }
 
-  rejectManualRequests(transactionIds: number[], reason: string): Observable<any> {
+  rejectManualRequests(transactionIds: number[], reason: string, moduleTypeId: number): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
 
     const payload = {
+      moduleTypeId,
       transactionIds,
       decision: 'REJECTED',
       comments: reason

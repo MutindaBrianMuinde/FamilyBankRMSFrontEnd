@@ -87,7 +87,7 @@ export class OtpComponent implements OnInit {
 
       console.log('Fetched access policies:', response.result);
 
-      this._tokenStorage.savePolicies(response.result);
+      this.accessPolicyService.storeRolePolicies(response);
 
       await this._router.navigate(['/recon-dashboard/home'], {
         state: {

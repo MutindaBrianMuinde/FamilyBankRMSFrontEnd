@@ -4,7 +4,7 @@ import { ServiceService } from '../services/service.service';
 import { Observable } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
-import { NavigationExtras, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { PermissionsReference } from '../../data/types/permissions-reference';  
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatPaginator } from '@angular/material/paginator';
@@ -28,6 +28,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
   totalRejectedCount = 0;
   isLoading = true;
   currentPage = 0;
+  page = 0;
   pageSize = 10;
   searchTerm: any;
 
@@ -156,6 +157,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
   onRollbackPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.loadAllRollbacks();
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
@@ -179,10 +181,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
       break;
     }
 
-    // Only filter locally if NOT searching
-    if (!this.searchTerm) {
-      this.applyFilter();
-    }
+    this.applyFilter();
   }
 
   get currentActions(): any[] {
@@ -221,7 +220,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     let params = new HttpParams()
       .set('requestStatus', status)
       .set('page', this.currentPage.toString())
-      .set('size', 1000);
+      .set('size', this.pageSize.toString());
 
     if (this.searchTerm) {
       params = params.set('searchTerm', this.searchTerm);

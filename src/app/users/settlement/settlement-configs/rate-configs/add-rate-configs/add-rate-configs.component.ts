@@ -8,7 +8,6 @@ import { MatDialog } from "@angular/material/dialog";
 import { SettlementService } from "../../../services/settlement-service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 export enum ReconType {
@@ -18,7 +17,8 @@ export enum ReconType {
   IMTS = 'IMTS',
   ATM = 'ATM',
   CONTROLLED = 'CONTROLLED',
-  CLEARING = 'CLEARING'
+  CLEARING = 'CLEARING',
+  CREDIT = 'CREDIT'
 }
 
 interface LookupItem {
@@ -60,6 +60,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
   rateConfigForm: FormGroup;
   reconTypes: ReconType[] = Object.values(ReconType);
   modules: ReconModule[] = [];
+  selectedModule: ReconModule | null = null;
   loadingModules = false;
 
 
@@ -79,7 +80,6 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private settlementService: SettlementService,
     private configservice: ConfigshandlerService,
-    private reconService: ReconService,
   ) {
     this.rateConfigForm = this.createRateConfigForm();
   }
@@ -117,16 +117,38 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     });
   }
 
-
-
-  private loadModules(): void {
+  loadModules(searchTerm?: string): void {
     this.loadingModules = true;
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc').pipe(
-      finalize(() => this.loadingModules = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (modules) => this.modules = modules
-    });
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configservice
+      .searchAllModuleTypes(params)
+      .pipe(
+        finalize(() => (this.loadingModules = false)),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (res: any) => {
+          this.modules = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            name: m.moduleName,
+          }));
+
+          this.loading = false;
+        },
+        error: () => this.snackbar.alertError('Failed to load modules'),
+      });
+  }
+
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.modules.find(m => m.id === moduleId) || null;
   }
 
   private loadRateConfig(): void {

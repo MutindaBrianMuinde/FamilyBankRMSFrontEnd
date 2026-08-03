@@ -81,7 +81,9 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
   }
 
   getGlAccounts(): void {
-    if (!this.currency?.id) return;
+    if (!this.currency?.id) {
+      return;
+    }
 
     this.isLoading = true;
 
@@ -89,21 +91,25 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
       .getAllGlMaintenances(0, 1000, 'id', 'desc')
       .subscribe({
         next: (res: any) => {
-          console.log('res', res)
-          const allAccounts = res || [];
-          console.log('gl accounts', allAccounts)
 
-          // Filter by matching currencyId
-          this.glAccounts = allAccounts.filter(
-            (account: any) => account.currencyId === this.currency.id
+          // Get the array from the paginated response
+          const allAccounts = res?.result?.data ?? [];
+
+          // Filter GL Accounts that contain this currency
+          this.glAccounts = allAccounts.filter((account: any) =>
+            Array.isArray(account.currencyIds) &&
+            account.currencyIds.includes(this.currency.id)
           );
 
-          const glAccountTab = this.tabs.find(tab => tab.label === 'GL Accounts');
+          // Update the tab
+          const glAccountTab = this.tabs.find(
+            tab => tab.label === 'GL Accounts'
+          );
 
           if (glAccountTab) {
             glAccountTab.data = this.glAccounts;
 
-            if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(glAccountTab)) {
+            if (this.viewDetailsComponent) {
               this.viewDetailsComponent.applyFilter();
             }
           }
@@ -111,9 +117,11 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.snackbar.alertError("Failed to load GL Accounts: " + err.message);
+          this.snackbar.alertError(
+            'Failed to load GL Accounts: ' + err.message
+          );
           this.isLoading = false;
-        },
+        }
       });
   }
 
@@ -148,6 +156,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
   buildView(data: any): void {
     this.leftColumnFields = [
       { label: 'Currency Name', value: data.currencyName },
+      { label: 'Currency code', value: data.currencyCode },
       { label: 'Status', value: data.status ? 'Active' : 'Inactive' },
     ];
 

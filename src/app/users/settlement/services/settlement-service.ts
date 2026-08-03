@@ -278,6 +278,7 @@ export class SettlementService {
     moduleTypeId: number;
     settlementDate: string;
     sessionId?: number;
+    startDate?: Date;
   }): Observable<any> {
     return this.http.post<any>(`${this.settlement_url}/process`, payload);
   }
@@ -367,19 +368,23 @@ export class SettlementService {
 getKraSummary(params: {
   glMaintenanceId: number;
   settlementDate: string;
-  pageSize: number
-  pageNumber: number
-  kraType:string;
+  pageSize: number;
+  pageNumber: number;
+  kraType: string;
+  startDate?: string;
 }): Observable<any> {
 
-  const httpParams = new HttpParams()
+  let httpParams = new HttpParams()
     .set('glMaintenanceId', params.glMaintenanceId.toString())
     .set('settlementDate', params.settlementDate)
-    .set("pageSize",(params.pageSize ?? 10).toString())
-    .set("pageNumber",params.pageNumber??0)
-    .set("SortBy","kraType");
+    .set('pageSize', (params.pageSize ?? 10).toString())
+    .set('pageNumber', params.pageNumber ?? 0)
+    .set('SortBy', 'kraType');
 
-  
+  if (params.startDate) {
+    httpParams = httpParams.set('startDate', params.startDate);
+  }
+
   return this.http.get<any>(
     `${this.kra_settlement}/get-kra-records`,
     { params: httpParams }

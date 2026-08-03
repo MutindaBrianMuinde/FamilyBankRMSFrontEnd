@@ -50,8 +50,9 @@ import { AddEngineContextComponent } from "./engine/add-engine-context/add-engin
 import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
 import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/gl-recon-analytics.component';
 import { VarianceProfileComponent } from './reconciliation/variance-profile/variance-profile.component';
-import { GlDetailsDialogComponent } from "./reconciliation/gl-details-dialog/gl-details-dialog.component";
+import { SummaryPreviewDialogComponent } from "./reconciliation/summary-preview-dialog/summary-preview-dialog.component";
 import { NgxMatSelectSearchModule } from "ngx-mat-select-search";
+import { MissingFilesDialogComponent } from "./reconciliation/missing-files-dialog/missing-files-dialog.component";
 
 @NgModule({
   declarations: [
@@ -75,7 +76,8 @@ import { NgxMatSelectSearchModule } from "ngx-mat-select-search";
     TransactionProfileComponent,
     ViewEngineContextComponent,
     VarianceProfileComponent,
-    GlDetailsDialogComponent
+    SummaryPreviewDialogComponent,
+    MissingFilesDialogComponent
   ],
   imports: [
     DragDropModule,

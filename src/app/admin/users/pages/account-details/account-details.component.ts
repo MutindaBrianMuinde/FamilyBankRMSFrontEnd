@@ -59,12 +59,13 @@ export class AccountDetailsComponent {
   ) { }
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      const id = Number(idParam);
-      this.loadUser(id);
-      this.loadAllSubsidiaries(this.page, this.size, this.sortBy, this.direction);
-    }
+    this.route.params.pipe(takeUntil(this.subject)).subscribe(params => {
+      const id = Number(params['id']);
+      if (id) {
+        this.loadUser(id);
+        this.loadAllSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+      }
+    });
   }
 
   loadAuditsForUser(date: string): void {

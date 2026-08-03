@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { SummaryService } from '../summary.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { Subject } from 'rxjs';
@@ -15,6 +15,7 @@ import {
     WorksheetCellConfigDialogResult
 } from './worksheet-cell-config-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ConfigshandlerService } from '../../glconfigs/services/configshandler.service';
 
 interface CalculationOperand {
     source: string;
@@ -103,6 +104,9 @@ interface WorksheetCell {
     sheetName?: string;
     sortByTranAmount?: boolean;
     branchSplitGroupId?: string;
+    filterField?: string;
+    filterMatchType?: string;
+    filterValue?: string;
 }
 
 type WorksheetSelectionMode = 'none' | 'clear' | 'branchSplit';
@@ -172,8 +176,37 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     statuses: any[] = [];
     calculations: CalculationStep[] = [];
 
+    // Movement breakdown sheet (credit amortization only) — debit/movements/difference blocks
+    // for whatever date range is picked at download time. Reuses summaryDisplayColumns (the
+    // same "Section Display Columns" shown when no status is being configured) instead of its
+    // own column picker — one less editor cluttering the page.
+    movementSectionEnabled = false;
+    movementSectionOutputName = 'Movement Breakdown';
+
     // Dynamic Data
     availableStatuses: any[] = [];
+    hasVarianceChargeFlag = false;
+    private static readonly CHARGE_STATUS_OPTION = { id: 'CHARGE', statusName: 'Charge' };
+    private static readonly MATCH_BASIS_OPTION = { id: 'MATCH', statusName: 'Match' };
+    private static readonly NO_MOVEMENT_STATUS_OPTION = { id: 'NO-MOVEMENT', statusName: 'No-Movement' };
+
+
+    get statusOptions(): any[] {
+        let options = this.availableStatuses;
+        if (this.hasVarianceChargeFlag) {
+            options = [...options, AddSummaryComponent.CHARGE_STATUS_OPTION];
+        }
+        if (this.supportsCreditAmortization) {
+            options = [...options, AddSummaryComponent.NO_MOVEMENT_STATUS_OPTION];
+        }
+        return options;
+    }
+
+    /** Options for the Charge Basis field, shown only when the Charge status is selected:
+     * a synthetic "Match" entry plus the module's other real configured statuses. */
+    get chargeBasisOptions(): any[] {
+        return [AddSummaryComponent.MATCH_BASIS_OPTION, ...this.availableStatuses];
+    }
     availableSources: string[] = [];
     availableSourceSearch: string = '';
     balanceSourceVariants: Record<string, BalanceSourceVariant[]> = {};
@@ -269,13 +302,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     statusColumns = [
         { label: "#", field: "index" },
         { label: 'Status Name', field: 'statusName' },
-        { label: 'From', field: 'from' },
+        { label: 'From', field: 'fromLabel' },
         { label: 'Columns', field: 'displayColumnsLabel' },
         { label: 'Include Pending', field: 'includePendingLabel' },
+        { label: 'Outstanding Only', field: 'outstandingOnlyLabel' },
         { label: 'Include Charges', field: 'includeChargesLabel' },
         { label: 'Charge Mode', field: 'chargeModeLabel' },
         { label: 'Inline Charge Field', field: 'inlineChargeFieldLabel' },
-        { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' }
+        { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' },
+        { label: 'Charge Basis', field: 'chargeBasisLabel' },
+        { label: 'Amount Field', field: 'useOriginalAmountLabel' }
     ];
     statusActions = [
         { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editStatus(row) },
@@ -289,6 +325,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         private router: Router,
         private route: ActivatedRoute,
         private summaryService: SummaryService,
+        private configservice: ConfigshandlerService,
         private notificationService: NotificationService,
         private matchingService: MatchingConfigurationsService,
         private reconService: ReconService,
@@ -317,14 +354,27 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: ['', Validators.required],
             from: ['', Validators.required],
             includePending: [false],
+            outstandingOnly: [false],
             includeCharges: [false],
             chargeMode: ['RELATED_TXN'],
             inlineChargeField: [''],
-            splitCreditsDebits: [false]
+            splitCreditsDebits: [false],
+            chargeBasisStatusId: [''],
+            useOriginalAmount: [false]
         });
         this.statusForm.get('splitCreditsDebits')?.valueChanges
             .pipe(takeUntil(this.destroy$))
             .subscribe((enabled) => this.onSplitCreditsDebitsChanged(!!enabled));
+        this.statusForm.get('includePending')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((enabled) => {
+                if (!enabled) {
+                    this.statusForm.get('outstandingOnly')?.setValue(false, { emitEvent: false });
+                }
+            });
+        this.statusForm.get('statusId')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((statusId) => this.onStatusIdChanged(statusId));
 
         this.calculationForm = this.fb.group({
             computed_name: ['', Validators.required]
@@ -474,6 +524,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.updateModuleGlOptions(Number(id));
                 } else {
                     this.availableStatuses = [];
+                    this.hasVarianceChargeFlag = false;
                     this.moduleGlOptions = [];
                     this.showSummaryScopeSelector = false;
                     this.showBranchModeSelector = false;
@@ -541,11 +592,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.calculationForm.disable();
     }
 
-    loadModuleTypes(): void {
+    loadModuleTypes(searchTerm?: string): void {
         this.moduleTypesLoading = true;
-        this.matchingService.getAllModuleTypes(0, 1000, "id", "desc").subscribe({
+
+        const params = {
+            page: 0,
+            size: 1000,
+            direction: 'desc',
+            sortBy: 'id',
+            keyword: searchTerm ? searchTerm : ''    
+        };
+
+        this.configservice.searchAllModuleTypes(params).subscribe({
             next: (types) => {
-                this.moduleTypes = types;
+                this.moduleTypes = (types?.data || []).filter((m: any) => m.status === true || m.status === undefined);
                 this.moduleTypesLoading = false;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
                 if (moduleTypeId) {
@@ -594,8 +654,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.showSummaryScopeSelector = activeGlOptions.length > 1
             || (this.mode !== 'add' && currentScope === 'PER_GL');
         this.syncSelectAllState();
-
-        if (!isBranchModule) {
+        
+        if (moduleType && !isBranchModule) {
             this.step1Form.patchValue({ branchMode: 'ACCUMULATED' }, { emitEvent: false });
         }
 
@@ -646,6 +706,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             next: (data) => this.availableStatuses = data || [],
             error: () => console.error('Failed to load statuses')
         });
+        this.configservice.hasVarianceChargeFlag(moduleTypeId).subscribe({
+            next: (result) => this.hasVarianceChargeFlag = !!result,
+            error: () => this.hasVarianceChargeFlag = false
+        });
     }
 
     loadSummary(id: number): void {
@@ -680,6 +744,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.includeStatuses = this.statuses.length > 0;
                 } else {
                     this.includeStatuses = false;
+                }
+
+                if (data.movementSection) {
+                    this.movementSectionEnabled = !!data.movementSection.enabled;
+                    this.movementSectionOutputName = data.movementSection.outputName || 'Movement Breakdown';
                 }
 
                 if (data.summaryComputationTree) {
@@ -772,6 +841,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             headerOrientation: this.headerOrientation,
             balances: this.balances,
             statuses: this.statuses,
+            movementSection: { enabled: this.movementSectionEnabled, outputName: this.movementSectionOutputName },
             calculations: this.calculations,
             calculationBuilderMode: this.calculationBuilderMode,
             worksheet,
@@ -799,6 +869,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     from: b.from || b.obtainFrom || ''
                 }));
                 this.statuses = this.normalizeStatuses(draft.statuses || [], this.summaryDisplayColumns);
+                this.movementSectionEnabled = !!draft.movementSection?.enabled;
+                this.movementSectionOutputName = draft.movementSection?.outputName || 'Movement Breakdown';
                 this.calculations = (draft.calculations || [])
                     .map((c: any) => this.normalizeCalculation(c))
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
@@ -961,6 +1033,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.notificationService.alertError('Select Inline Charge Field for Inline Column charge mode');
             return;
         }
+        if (val.statusId === 'CHARGE' && !(val.chargeBasisStatusId || '').toString().trim()) {
+            this.notificationService.alertError('Select a Charge Basis (Match or a configured status)');
+            return;
+        }
         const canUpdateExisting = this.isEditingStatus && this.editedStatusIndex > -1;
 
         // Duplicate Check
@@ -968,10 +1044,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s.statusId == val.statusId &&
             s.from === val.from &&
             !!s.includePending === !!val.includePending &&
+            !!s.outstandingOnly === !!val.outstandingOnly &&
             !!s.includeCharges === !!val.includeCharges &&
             (s.chargeMode || 'RELATED_TXN') === (val.chargeMode || 'RELATED_TXN') &&
             (s.inlineChargeField || '') === (val.inlineChargeField || '') &&
             !!s.splitCreditsDebits === !!val.splitCreditsDebits &&
+            (s.chargeBasisStatusId || '') === (val.chargeBasisStatusId || '') &&
             (!canUpdateExisting || idx !== this.editedStatusIndex)
         );
 
@@ -980,7 +1058,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        const selected = this.availableStatuses.find(s => s.id == val.statusId);
+        const selected = this.statusOptions.find(s => s.id == val.statusId);
         const sharedDisplayColumns = this.normalizeStatusDisplayColumns(this.summaryDisplayColumns);
         const creditDisplayColumns = val.splitCreditsDebits
             ? this.normalizeStatusDisplayColumns(this.creditSummaryDisplayColumns.length > 0 ? this.creditSummaryDisplayColumns : sharedDisplayColumns)
@@ -988,6 +1066,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const debitDisplayColumns = val.splitCreditsDebits
             ? this.normalizeStatusDisplayColumns(this.debitSummaryDisplayColumns.length > 0 ? this.debitSummaryDisplayColumns : sharedDisplayColumns)
             : [];
+        const resolvedChargeBasis = val.statusId === 'CHARGE'
+            ? this.chargeBasisOptions.find(s => s.id == val.chargeBasisStatusId)
+            : null;
+        const chargeBasisLabel = resolvedChargeBasis?.statusName || 'N/A';
         const item = {
             ...val,
             statusName: selected ? selected.statusName : 'Unknown',
@@ -998,12 +1080,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 ? this.formatSplitStatusColumns(creditDisplayColumns, debitDisplayColumns)
                 : this.formatStatusColumns(sharedDisplayColumns),
             includePendingLabel: val.includePending ? 'Yes' : 'No',
+            outstandingOnlyLabel: val.includePending && val.outstandingOnly ? 'Yes' : 'No',
             includeChargesLabel: val.includeCharges ? 'Yes' : 'No',
             chargeModeLabel: val.includeCharges ? ((val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
             inlineChargeFieldLabel: val.includeCharges && (val.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
                 ? (val.inlineChargeField || 'N/A')
                 : 'N/A',
-            splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No'
+            splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No',
+            chargeBasisLabel,
+            useOriginalAmountLabel: val.useOriginalAmount ? 'Original Amount' : 'Tran Amount',
+            // Backend-consumed: the literal Transactions.status value a Charge section
+            // should query (resolved here so the backend never has to re-look up the raw
+            // chargeBasisStatusId, which arrives as an ambiguously-typed JSON number).
+            chargeBasisStatusName: resolvedChargeBasis?.statusName || null,
+            fromLabel: this.formatSourceLabel(val.statusId, val.from, chargeBasisLabel)
         };
 
         if (canUpdateExisting) {
@@ -1024,10 +1114,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: '',
             from: '',
             includePending: false,
+            outstandingOnly: false,
             includeCharges: false,
             chargeMode: 'RELATED_TXN',
             inlineChargeField: '',
-            splitCreditsDebits: false
+            splitCreditsDebits: false,
+            chargeBasisStatusId: '',
+            useOriginalAmount: false
         });
         this.creditSummaryDisplayColumns = [];
         this.debitSummaryDisplayColumns = [];
@@ -1046,10 +1139,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: item?.statusId ?? '',
             from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
             includePending: !!item?.includePending,
+            outstandingOnly: !!item?.outstandingOnly,
             includeCharges: !!item?.includeCharges,
             chargeMode: item?.chargeMode || 'RELATED_TXN',
             inlineChargeField: item?.inlineChargeField || '',
-            splitCreditsDebits: !!item?.splitCreditsDebits
+            splitCreditsDebits: !!item?.splitCreditsDebits,
+            chargeBasisStatusId: item?.chargeBasisStatusId ?? '',
+            useOriginalAmount: !!item?.useOriginalAmount
         });
         this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.displayColumns);
         this.creditSummaryDisplayColumns = this.normalizeStatusDisplayColumns(item?.creditDisplayColumns || item?.displayColumns);
@@ -1551,6 +1647,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
+        const chargeLabel = this.formatChargeSectionSource(source);
+        if (chargeLabel) return chargeLabel;
         const metadata = this.parseBalanceSourceMetadata(source);
         const baseSource = metadata.baseKey;
         const withBalanceMetadata = (label: string): string => {
@@ -1598,6 +1696,35 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const baseLabel = sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
         return withBalanceMetadata(baseLabel);
+    }
+
+    /** Charge section keys always end in "_source" (Source Filter is hidden/silently
+     * defaulted for the Charge status), so the generic "(source)"/"(destination)" suffix
+     * formatSource would normally produce is meaningless there — show the selected Charge
+     * Basis instead. Returns null when the key isn't a Charge section key (or its owning
+     * status can't be found), so the caller falls back to the generic formatting. */
+    private formatChargeSectionSource(source: string): string | null {
+        const raw = (source || '').replace(/\|.*$/g, '');
+        if (!/^status_charge(_|$)/i.test(raw)) {
+            return null;
+        }
+        const matched = this.statuses.find((s) => s?.statusId === 'CHARGE' && this.getStatusSourceKeys(s).includes(raw));
+        const basisLabel = matched?.chargeBasisLabel;
+        if (!basisLabel || basisLabel === 'N/A') {
+            return null;
+        }
+        // The key's trailing segment is now the (basis-derived) slug, not source/destination,
+        // so tell credit/debit apart by which split variant this key actually is, not by
+        // pattern-matching the tail.
+        if (matched.splitCreditsDebits) {
+            if (raw === this.getStatusSourceKeyWithSplit(matched, 'debit')) {
+                return `Debit Charge (${basisLabel})`;
+            }
+            if (raw === this.getStatusSourceKeyWithSplit(matched, 'credit')) {
+                return `Credit Charge (${basisLabel})`;
+            }
+        }
+        return `Charge (${basisLabel})`;
     }
 
     selectExpressionGroup(groupId: string): void {
@@ -1767,13 +1894,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             balances: this.balances.map(({ displayType, ...rest }) => rest),
             statuses: this.statuses.map(({
                 includePendingLabel,
+                outstandingOnlyLabel,
                 includeChargesLabel,
                 splitCreditsDebitsLabel,
                 chargeModeLabel,
                 inlineChargeFieldLabel,
                 displayColumnsLabel,
+                chargeBasisLabel,
+                fromLabel,
+                useOriginalAmountLabel,
                 ...rest
-            }) => rest)
+            }) => rest),
+            movementSection: this.supportsCreditAmortization
+                ? { enabled: this.movementSectionEnabled, outputName: this.movementSectionOutputName || 'Movement Breakdown', displayColumns: this.summaryDisplayColumns }
+                : { enabled: false, outputName: this.movementSectionOutputName || 'Movement Breakdown', displayColumns: this.summaryDisplayColumns }
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -2071,12 +2205,25 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private getStatusSourceKeyWithSplit(status: any, creditDebit?: 'credit' | 'debit'): string {
         const statusName = (status?.statusName || '').toLowerCase().trim().replace(/\s+/g, '_');
-        const from = (status?.from || '').toLowerCase();
+        // Source Filter is hidden/silently defaulted for Charge, so "from" carries no real
+        // distinguishing value there — key on the selected Charge Basis instead so two Charge
+        // entries with different bases don't collide onto the same worksheet source key.
+        const from = status?.statusId === 'CHARGE'
+            ? this.slugifyForSourceKey(status?.chargeBasisStatusId)
+            : (status?.from || '').toLowerCase();
         const pendingSegment = status?.includePending ? '_plus_pending' : '';
+        const outstandingOnlySegment = status?.includePending && status?.outstandingOnly ? '_outstanding_only' : '';
         const chargesSegment = status?.includeCharges ? '_plus_charges' : '';
         const splitSegment = status?.splitCreditsDebits ? '_split_credits_debits' : '';
         const creditDebitSegment = creditDebit ? `_${creditDebit}` : '';
-        return `status_${statusName}${pendingSegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
+        return `status_${statusName}${pendingSegment}${outstandingOnlySegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
+    }
+
+    /** Normalizes a raw value (e.g. a Charge Basis id) into a stable worksheet-key segment.
+     * Must stay in lockstep with the backend's identical slugification in SummaryService. */
+    private slugifyForSourceKey(value: any): string {
+        const normalized = (value ?? '').toString().trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        return normalized || 'unset';
     }
 
     private normalizeStatuses(statuses: any[], fallbackColumns: StatusDisplayColumnConfig[] = this.summaryDisplayColumns): any[] {
@@ -2087,10 +2234,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             debitDisplayColumns: this.normalizeStatusDisplayColumns(status?.debitDisplayColumns || status?.displayColumns || fallbackColumns),
             from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
+            outstandingOnly: !!status?.outstandingOnly,
             includeCharges: !!status?.includeCharges,
             chargeMode: status?.chargeMode || 'RELATED_TXN',
             inlineChargeField: status?.inlineChargeField || '',
             splitCreditsDebits: !!status?.splitCreditsDebits,
+            useOriginalAmount: !!status?.useOriginalAmount,
             displayColumnsLabel: status?.splitCreditsDebits
                 ? this.formatSplitStatusColumns(
                     status?.creditDisplayColumns || status?.displayColumns || fallbackColumns,
@@ -2098,12 +2247,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 )
                 : this.formatStatusColumns(status?.displayColumns || fallbackColumns),
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
+            outstandingOnlyLabel: status?.includePending && status?.outstandingOnly ? 'Yes' : 'No',
             includeChargesLabel: status?.includeCharges ? 'Yes' : 'No',
             chargeModeLabel: status?.includeCharges ? ((status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN' ? 'Inline Column' : 'Related Transactions') : 'N/A',
             inlineChargeFieldLabel: status?.includeCharges && (status?.chargeMode || 'RELATED_TXN') === 'INLINE_COLUMN'
                 ? (status?.inlineChargeField || 'N/A')
                 : 'N/A',
-            splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No'
+            splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No',
+            useOriginalAmountLabel: status?.useOriginalAmount ? 'Original Amount' : 'Tran Amount',
+            fromLabel: this.formatSourceLabel(status?.statusId, status?.from, status?.chargeBasisLabel)
         }));
     }
 
@@ -2759,8 +2911,59 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
     }
 
+    /** Source Filter is hidden for the Charge status (it's replaced by Charge Basis), but
+     * "from" stays a required SourceType on the backend — silently default it so the
+     * hidden field still carries a valid value. */
+    private onStatusIdChanged(statusId: any): void {
+        if (statusId === 'NO_MOVEMENT') {
+            // Source Filter still applies (a never-amortized debit can be on either side) —
+            // only the pending/charges toggles are meaningless for this computed pseudo-status.
+            this.statusForm.patchValue({
+                includePending: false,
+                outstandingOnly: false,
+                includeCharges: false,
+                chargeMode: 'RELATED_TXN',
+                inlineChargeField: '',
+                splitCreditsDebits: false
+            }, { emitEvent: false });
+            return;
+        }
+
+        if (statusId !== 'CHARGE') {
+            return;
+        }
+        if (!this.statusForm.get('from')?.value) {
+            this.statusForm.patchValue({ from: 'SOURCE' }, { emitEvent: false });
+        }
+        // Include Pending / Include Charges / Charge Mode / Inline Charge Field / Split
+        // Credits-Debits are hidden for Charge — reset them so a value inherited from
+        // editing a different status can't silently ride along unseen.
+        this.statusForm.patchValue({
+            includePending: false,
+            outstandingOnly: false,
+            includeCharges: false,
+            chargeMode: 'RELATED_TXN',
+            inlineChargeField: '',
+            splitCreditsDebits: false
+        }, { emitEvent: false });
+    }
+
     private normalizeEnumValue(value: any): string {
         return (value || '').toString().trim().toUpperCase();
+    }
+
+    /** Source Filter is hidden for the Charge status (replaced by Charge Basis), so the
+     * "From" column shows the selected basis for those rows instead of the raw, silently
+     * defaulted SOURCE/DESTINATION enum value. */
+    private formatSourceLabel(statusId: any, from: any, chargeBasisLabel?: string): string {
+        if (statusId === 'CHARGE') {
+            return chargeBasisLabel || 'N/A';
+        }
+        const normalized = (from || '').toString().trim();
+        if (!normalized) {
+            return 'N/A';
+        }
+        return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
     }
 
     private findBalanceIndex(row: any): number {
@@ -2783,6 +2986,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s?.statusId == row?.statusId &&
             s?.from === row?.from &&
             !!s?.includePending === !!row?.includePending &&
+            !!s?.outstandingOnly === !!row?.outstandingOnly &&
             !!s?.includeCharges === !!row?.includeCharges &&
             !!s?.splitCreditsDebits === !!row?.splitCreditsDebits
         );
@@ -3280,6 +3484,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 sectionOptions: this.transactionSectionSources.map((source) => ({
                     value: source,
                     label: this.formatSource(source)
+                })),
+                filterField: cell.filterField || '',
+                filterMatchType: cell.filterMatchType || 'EQUALS',
+                filterValue: cell.filterValue || '',
+                filterFieldOptions: this.availableStatusColumnOptions.map((option) => ({
+                    value: option.field,
+                    label: `${option.label} (${option.field})`
                 }))
             }
         });
@@ -3319,8 +3530,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             const currentCell = this.getWorksheetCell(targetAddress);
             if (result.kind === 'section') {
                 currentCell.sortByTranAmount = !!result.sortByTranAmount;
+                if (result.filterField) {
+                    currentCell.filterField = result.filterField;
+                    currentCell.filterMatchType = result.filterMatchType || 'EQUALS';
+                    currentCell.filterValue = result.filterValue || '';
+                } else {
+                    delete currentCell.filterField;
+                    delete currentCell.filterMatchType;
+                    delete currentCell.filterValue;
+                }
             } else {
                 delete currentCell.sortByTranAmount;
+                delete currentCell.filterField;
+                delete currentCell.filterMatchType;
+                delete currentCell.filterValue;
             }
 
             this.calculationForm.patchValue(
@@ -3667,7 +3890,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return cell.branchSplitGroupId ? 'Split per branch' : '';
         }
         if (cell.kind === 'section') {
-            return cell.branchSplitGroupId ? 'Transaction Section • Split per branch' : 'Transaction Section';
+            const parts = ['Transaction Section'];
+            if (cell.branchSplitGroupId) parts.push('Split per branch');
+            if (cell.filterField && cell.filterValue) parts.push('Filtered');
+            return parts.join(' • ');
         }
 
         if (this.extractWorksheetColumn(address) === 'A') {
@@ -4039,7 +4265,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             outputName: cell.outputName || null,
                             sheetName: sheetIndex > 0 ? (cell.sheetName || sheet.name) : null,
                             sortByTranAmount: cell.kind === 'section' ? !!cell.sortByTranAmount : false,
-                            branchSplitGroupId: cell.branchSplitGroupId || null
+                            branchSplitGroupId: cell.branchSplitGroupId || null,
+                            filterField: cell.kind === 'section' ? (cell.filterField || null) : null,
+                            filterMatchType: cell.kind === 'section' ? (cell.filterMatchType || null) : null,
+                            filterValue: cell.kind === 'section' ? (cell.filterValue || null) : null
                         }
                     ])
             )
@@ -4072,6 +4301,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (rawCell?.outputName) cell.outputName = rawCell.outputName;
                 if (rawCell?.sheetName) cell.sheetName = rawCell.sheetName;
                 if (rawCell?.sortByTranAmount != null) cell.sortByTranAmount = !!rawCell.sortByTranAmount;
+                if (rawCell?.filterField) cell.filterField = rawCell.filterField;
+                if (rawCell?.filterMatchType) cell.filterMatchType = rawCell.filterMatchType;
+                if (rawCell?.filterValue) cell.filterValue = rawCell.filterValue;
                 if (rawCell?.branchSplitGroupId) cell.branchSplitGroupId = rawCell.branchSplitGroupId;
                 if (rawCell?.splitPerBranch) cell.branchSplitGroupId = `legacy_branch_split_${address}`;
                 cells[address] = cell;
@@ -4181,6 +4413,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
         return this.normalizeEnumValue(selectedModuleType?.reconType) === 'BRANCH';
+    }
+
+    /** Gates the "Movement Breakdown" section option — only meaningful for modules that
+     * actually run credit amortization (see ModuleType.creditAmortizationEnabled). */
+    get supportsCreditAmortization(): boolean {
+        const moduleTypeId = Number(this.step1Form.get('moduleTypeId')?.value || 0);
+        if (!moduleTypeId) {
+            return false;
+        }
+        const selectedModuleType = this.moduleTypes.find((type) => Number(type.id) === moduleTypeId);
+        return !!selectedModuleType?.creditAmortizationEnabled;
     }
 
     isPerBranchSummaryMode(): boolean {

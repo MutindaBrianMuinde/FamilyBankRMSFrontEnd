@@ -1,24 +1,29 @@
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { finalize, firstValueFrom, Subject, take, takeUntil } from 'rxjs';
+import { Client, IMessage } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
+import { environment } from 'src/environments/environment';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { GlDetailsDialogComponent } from '../gl-details-dialog/gl-details-dialog.component';
+import { SummaryPreviewDialogComponent } from '../summary-preview-dialog/summary-preview-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
+import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
+import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -28,6 +33,26 @@ interface Card {
   count: number;
   icon: string;
   statusKey?: string;
+}
+
+interface CurrencyOption {
+  id: number;
+  currencyName: string;
+}
+
+interface FileSourceMatch {
+  id: number;
+  sourceType: string;
+  localPath: string;
+  remotePath: string;
+  fileName: string;
+  glMaintenanceId: number;
+  glNumber: string;
+  glName: string;
+  reconFileConfigId: number;
+  username?: string;
+  hasDateFormat?: boolean;
+  configSourceType: string;
 }
 
 export enum ReconType {
@@ -41,8 +66,12 @@ export enum ReconType {
   FLOAT = 'Float',
   BRANCH = 'Branch',
   FINANCE = 'Finance',
+  MPESA_FLOAT = 'Mpesa Float',
   UTILITIES = 'Utilities',
-  CLEARING = 'Clearing'
+  CLEARING = 'Clearing',
+  VISASETTLEMENTS="Visa Settlement",
+  HR = 'HR',
+  CREDIT = 'Credit'
 }
 
 interface Session {
@@ -63,7 +92,7 @@ interface ModuleType {
   postVarianceCheck: boolean;
   hasSessions: boolean;
   sessions: Session[];
-
+  creditAmortizationEnabled?: boolean;
 }
 
 interface BranchOption {
@@ -74,7 +103,9 @@ interface BranchOption {
 
 interface InitReconPayload {
   moduleTypeId: number;
-  reconDate: string;
+  reconDate?: string;
+  startDate?: string;
+  endDate?: string;
   sessionId?: number;
 }
 
@@ -107,7 +138,7 @@ interface DynamicCard extends Card {
   templateUrl: './reconciliation-dashboard.component.html',
   styleUrl: './reconciliation-dashboard.component.scss'
 })
-export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
+export class ReconciliationDashboardComponent extends BaseComponent implements OnInit, OnDestroy {
   protected readonly PermissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
@@ -117,9 +148,27 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     branchCode: new FormControl("")
   });
 
+  useDateRange = false;
+
   isLoading: boolean = true;
   loadingRecon = false;
+  initiatingRecon = false;
+  initiationProgress: { stage: string; percentage: number; message: string; status: string; updatedAt?: string | null } | null = null;
+  displayedProgressPercentage = 0;
+  private progressClient?: Client;
+  private progressAnimationTimer?: ReturnType<typeof setInterval>;
+  private trackingOwnedLocally = false;
+  private awaitingFreshProgress = false;
   loadingModules = false;
+  loadingCurrencies = false;
+  matchingSources: any[] = []
+  glAccount: any[] = []
+  allowMissingFile: any;
+  currencies: CurrencyOption[] = [];
+  filteredCurrencyOptions: CurrencyOption[] = [];
+
+  currencySearchControl = new FormControl<CurrencyOption | string | null>(null);
+  selectedCurrencyCode: string | null = null;
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -138,6 +187,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   actions: any[] = [];
+  fileSources: any[] = [];
   transactionActions = [
     {
       label: "View",
@@ -203,6 +253,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   varianceTabColumns: string[] = ['glName', 'glNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
   reconTabColumns: string[] = ['glName', 'glNumber']; //From this list, append reconstatuses + Actions
   isSelecting: boolean;
+  branchVarianceBreakdown: any[] = [];
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -241,8 +292,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     sourceClosingBal: 'Src. Closing Bal',
     destinationClosingBal: 'Dest. Closing Bal',
     currentDestinationClosingBal: 'Dest. Closing Bal',
-    netComputedVariance: 'Net Variance'
+    netComputedVariance: 'Net Variance',
+    netVariance: 'Net Variance',
+    currency: 'Currency',
+    branch: 'Branch'
   };
+
 
   columnTypes: { [key: string]: string } = {
     reconDate: 'date',
@@ -316,6 +371,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   //Single GL Recon View for Modules containing multiple GLs
   isGlReconView: boolean = false;
 
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    this.stopProgressTracking();
+  }
+
   ngOnInit(): void {
     const navigation = this.router.getCurrentNavigation();
     const state = (navigation?.extras?.state || window.history.state) as ReconNavigationState;
@@ -328,11 +388,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
       reconType: new FormControl("", Validators.required),
+      startDate: new FormControl(""),
+      endDate: new FormControl(""),
+      useDateRange: new FormControl(false),
       sessionId: new FormControl(""), // optional by default
       branchCode: new FormControl("")
     });
 
     this.getModules();
+    this.loadCurrencies();
     this.getGLs('')
     this.setDefaultCards();
     this.setTabs('default');
@@ -429,6 +493,41 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
+  private readonly rangeReconSupportedTypes = ['HR', 'FINANCE'];
+
+  get supportsDateRange(): boolean {
+    const reconType = (this.selectedModuleType?.reconType || '').toUpperCase();
+    return this.rangeReconSupportedTypes.includes(reconType);
+  }
+
+  toggleDateMode(): void {
+    this.useDateRange = !this.useDateRange;
+
+    this.dateForm.patchValue({
+      reconDate: '',
+      startDate: '',
+      endDate: ''
+    });
+
+    const reconDate = this.dateForm.get('reconDate');
+    const startDate = this.dateForm.get('startDate');
+    const endDate = this.dateForm.get('endDate');
+
+    if (this.useDateRange) {
+      reconDate?.clearValidators();
+      startDate?.setValidators([Validators.required]);
+      endDate?.setValidators([Validators.required]);
+    } else {
+      reconDate?.setValidators([Validators.required]);
+      startDate?.clearValidators();
+      endDate?.clearValidators();
+    }
+
+    reconDate?.updateValueAndValidity();
+    startDate?.updateValueAndValidity();
+    endDate?.updateValueAndValidity();
+  }
+
   private distributeCards(): void {
     // Reset
     this.parentContainers = [[], [], []];
@@ -446,7 +545,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .replace(/\b\w/g, c => c.toUpperCase());
   }
   columnPreferenceData: any;
-
 
   private getActiveSessionId(): number | null {
     if (!this.selectedModuleType?.hasSessions) return null;
@@ -477,13 +575,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get shouldShowBranchFilter(): boolean {
-    return this.isBranchReconType(this.selectedReconType)
-      && !!this.selectedModuleTypeId
-      && (this.checkedExists || this.isViewOnlyMode);
+    return this.isBranchReconType(this.selectedReconType) && !!this.selectedModuleTypeId
+    && (this.checkedExists || this.isViewOnlyMode);
   }
 
   private isBranchFilterApplied(): boolean {
     return this.shouldShowBranchFilter && !!this.selectedBranchCode;
+  }
+
+  get shouldShowCurrencyFilter(): boolean {
+    // return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
+    return false; // Disable currency filter for now // not needed
   }
 
   appendglMaintenanceId(params: HttpParams): HttpParams {
@@ -491,6 +593,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
     }
     return params
+  }
+
+  private appendCurrencyCodeParam(params: HttpParams): HttpParams {
+    if (this.selectedCurrencyCode) {
+      return params.set('currencyCode', this.selectedCurrencyCode);
+    }
+
+    return params;
+  }
+
+  // In range mode selectedProcessingDate holds the range END date (see initReconDate),
+  // so the analytics 'date' param must be overridden to the range START date here,
+  // with 'endDate' set alongside it for the backend's date..endDate query.
+  private appendDateRangeParam(params: HttpParams): HttpParams {
+    if (this.useDateRange && this.supportsDateRange) {
+      const startDate = this._datePipe.transform(this.dateForm.get('startDate')?.value, 'yyyy-MM-dd');
+      const endDate = this._datePipe.transform(this.dateForm.get('endDate')?.value, 'yyyy-MM-dd');
+      if (startDate && endDate) {
+        return params.set('date', startDate).set('endDate', endDate);
+      }
+    }
+    return params;
   }
 
   private getReconTypeEnumKey(value: string): string | null {
@@ -518,9 +642,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconTable?.selection.clear();
     this.currentPage = 0;
 
-    //If Variance is selected while in single-gl Mode
+    //If Variance or Post Variance is selected while in single-gl Mode
     if (tab === 'Variance' || tab === 'Post Variance') {
-      this.computeVariance();
+      // For Post Variance on Branch modules, call the branch-specific variance loader
+      if (tab === 'Post Variance' && this.isBranchReconType(this.selectedReconType)) {
+        await this.computeBranchVariance();
+      } else {
+        await this.computeVariance();
+      }
       return;
     }
     this.actions = this.transactionActions
@@ -576,7 +705,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
     this.loadingRecon = true;
-    await this.getCheckedExists();
+    await this.checkReconInProgress();
+    const canContinue = await this.getCheckedExists();
+
+    if (!canContinue) {
+      this.loadingRecon = false;
+
+      const isNostros =
+        this.normalizeReconTypeValue(this.selectedReconType) === ReconType.NOSTROS;
+
+      if (!isNostros) {
+        return;
+      }
+    }
+
     await this.getTransactionAnalytics();
 
     // Reset column tracking for fresh data
@@ -665,7 +807,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   initReconDate(proceedOnFileMiss: boolean = false): void {
-    this.loadingRecon = true;
+    this.initiatingRecon = true;
 
     if (this.moduleMode === 'multi-gl') {
       this.onMultiGLTabChange('Reconciliation');
@@ -677,12 +819,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
     if (selectedModule?.hasSessions && !sessionId) {
-      this.loadingRecon = false;
+      this.initiatingRecon = false;
       this.snackbar.alertError(
         `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
       );
       return;
     }
+
+    this.startProgressTracking(Number(moduleTypeId), true);
+    this.trackingOwnedLocally = true;
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -692,40 +837,76 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.selectedSessionId = Number(sessionId);
     }
 
-    const body: InitReconPayload & { proceedOnFileMiss?: boolean } = {
-      moduleTypeId: this.selectedModuleTypeId,
-      reconDate: this.selectedProcessingDate,
+    const body: InitReconPayload & {proceedOnFileMiss?: boolean;} = {
+      moduleTypeId: this.selectedModuleTypeId
     };
+
+    if (this.useDateRange) {
+      body.startDate = this._datePipe.transform(this.dateForm.value.startDate, 'yyyy-MM-dd')!;
+      body.endDate = this._datePipe.transform(this.dateForm.value.endDate, 'yyyy-MM-dd')!;
+
+      // Keep the selected processing date as the end date for
+      // downstream analytics/navigation.
+      this.selectedProcessingDate = body.endDate;
+      this.currentSelectedDate = body.endDate;
+    } else {
+      body.reconDate = this._datePipe.transform(this.dateForm.value.reconDate, 'yyyy-MM-dd')!;
+      this.selectedProcessingDate = body.reconDate;
+      this.currentSelectedDate = body.reconDate;
+    }
 
     if (selectedModule?.hasSessions && this.selectedSessionId) {
       body.sessionId = this.selectedSessionId;
     }
 
     if (proceedOnFileMiss) {
-      body['proceedOnFileMiss'] = true;
+      body.proceedOnFileMiss = true;
     }
 
     this.reconService.initReconDate(body).subscribe({
-      next: (response: any) => {
-        this.loadingRecon = false;
+      next: async (response: any) => {
+        this.stopProgressTracking();
+
+        if (this.shouldPromptForFileDownload(response)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(response);
+          return;
+        }
 
         // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
           this.openFileMissingDialog(response);
           return;
         }
 
-        this.runPostReconLoad();
+        // Keep showing "Processing..." through the refresh instead of flipping to the
+        // dots-only loading state and back — go straight from Processing to Done.
+        await this.runPostReconLoad();
+        this.initiatingRecon = false;
+        this.trackingOwnedLocally = false;
         this.openResponseMessageDialog({
           statusCode: response?.statusCode,
+          status: response?.status,
           message: response?.message || 'Reconciliation initiated successfully'
         });
       },
       error: (err) => {
-        this.loadingRecon = false;
+        this.initiatingRecon = false;
+        this.trackingOwnedLocally = false;
+        this.stopProgressTracking();
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
+        if (this.shouldPromptForFileDownload(errBody)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(errBody);
+          return;
+        }
+
         if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.openFileMissingDialog(errBody);
           return;
@@ -733,17 +914,113 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         this.openResponseMessageDialog({
           statusCode: errBody?.statusCode || err?.status,
+          status: errBody?.status,
           message: errBody?.message || err?.message || 'Failed to initiate reconciliation'
         });
       }
     });
   }
 
-  private openResponseMessageDialog(responseBody: {statusCode: number; message: string; }): void {
+  /** Fills the initiate button itself as a progress bar while a run is in flight. */
+  initiateButtonBackground(): string {
+    if (!this.initiatingRecon) {
+      return '#2A5CAA';
+    }
+    return `linear-gradient(to right, #1e4a8f ${this.displayedProgressPercentage}%, #2A5CAA ${this.displayedProgressPercentage}%)`;
+  }
 
+  private startProgressTracking(moduleTypeId: number, isNewRun: boolean = false): void {
+    this.initiationProgress = null;
+    this.displayedProgressPercentage = 0;
+    this.awaitingFreshProgress = isNewRun;
+    this.stopProgressTracking();
+    this.startProgressAnimation();
+
+    this.reconService.getReconProgress(moduleTypeId)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (progress) => this.applyProgressUpdate(progress),
+        error: () => {}
+      });
+
+    this.progressClient = new Client({
+      webSocketFactory: () => new SockJS(`${environment.apiUrl}/ws`),
+      reconnectDelay: 2000,
+      onConnect: () => {
+        this.progressClient?.subscribe(`/topic/recon-progress/${moduleTypeId}`, (msg: IMessage) => {
+          this.applyProgressUpdate(JSON.parse(msg.body));
+        });
+      }
+    });
+    this.progressClient.activate();
+  }
+
+  private applyProgressUpdate(progress: any): void {
+    if (!progress || progress.stage === 'Not started') {
+      return;
+    }
+    if (this.awaitingFreshProgress) {
+      if (progress.status === 'COMPLETED' || progress.status === 'FAILED') {
+        // Our own run's start() hasn't landed yet — this terminal snapshot can only be leftover
+        // from the previous run for this module. Drop it instead of flashing "done".
+        return;
+      }
+      this.awaitingFreshProgress = false;
+    }
+    this.initiationProgress = progress;
+    if (progress.status === 'COMPLETED' || progress.status === 'FAILED') {
+      // Let the fill finish sweeping to 100% (or wherever it stalled, for FAILED) instead of
+      // freezing mid-ramp when tracking stops.
+      this.displayedProgressPercentage = progress.status === 'COMPLETED' ? 100 : progress.percentage;
+      this.stopProgressTracking();
+      // For a run resumed via checkReconInProgress() (not the local initReconDate() call),
+      // this is the only signal that it finished — flip the button state and refresh so the
+      // completed/failed result actually shows instead of leaving it stuck on "Initiating".
+      // A locally-owned run (trackingOwnedLocally) is closed out solely by initReconDate()'s
+      // own POST response, so back off here to avoid racing it.
+      if (this.initiatingRecon && !this.trackingOwnedLocally) {
+        this.initiatingRecon = false;
+        this.runPostReconLoad();
+      }
+    }
+  }
+
+  // Ramps displayedProgressPercentage toward whatever the latest real percentage is, instead
+  // of snapping straight to it on every checkpoint — bigger steps while far from the target,
+  // settling in as it gets close, so the fill always looks like it's "building up".
+  private startProgressAnimation(): void {
+    this.stopProgressAnimation();
+    this.progressAnimationTimer = setInterval(() => {
+      const target = this.initiationProgress?.percentage || 0;
+      if (this.displayedProgressPercentage < target) {
+        const gap = target - this.displayedProgressPercentage;
+        const step = Math.max(1, Math.round(gap * 0.15));
+        this.displayedProgressPercentage = Math.min(target, this.displayedProgressPercentage + step);
+      }
+    }, 40);
+  }
+
+  private stopProgressAnimation(): void {
+    if (this.progressAnimationTimer) {
+      clearInterval(this.progressAnimationTimer);
+      this.progressAnimationTimer = undefined;
+    }
+  }
+
+  private stopProgressTracking(): void {
+    if (this.progressClient?.active) {
+      this.progressClient.deactivate();
+    }
+    this.progressClient = undefined;
+    this.stopProgressAnimation();
+  }
+
+  private openResponseMessageDialog(responseBody: {statusCode?: number; status?: string; message: string; }): void {
     const isSuccess =
-      responseBody.statusCode >= 200 &&
-      responseBody.statusCode < 300;
+      (responseBody.statusCode !== undefined &&
+        responseBody.statusCode >= 200 &&
+        responseBody.statusCode < 300) ||
+      responseBody.status === 'RANGE_RECON_COMPLETED';
 
     this.dialog.open(NotificationDialogComponent, {
       disableClose: true,
@@ -763,7 +1040,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               ${isSuccess
                 ? 'border border-green-200 bg-green-50 text-green-700'
                 : 'border border-red-200 bg-red-50 text-red-700'}">
-              Status Code: ${responseBody.statusCode}
+              Status Code: ${responseBody.statusCode || responseBody.status}
             </span>
 
             <p class="text-sm text-gray-700 leading-relaxed mt-3">
@@ -778,18 +1055,190 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
+
+  // Add this property to the component class
+  private fileSourcesData: any[] = [];
+
+  // Modify the shouldPromptForFileDownload method
+  private shouldPromptForFileDownload(responseBody: any): boolean {
+    const message = (responseBody?.message || '')
+      .toString()
+      .toLowerCase()
+      .trim();
+
+    if (!message) {
+      return false;
+    }
+
+    const containsFileMissing =
+      message.includes('file missing') ||
+      message.includes('files missing') ||
+      message.includes('missing file') ||
+      message.includes('missing files');
+
+    const containsReconDate =
+      message.includes('recon date') ||
+      message.includes('reconciliation date');
+
+    const containsNotFound =
+      message.includes('not found for date') ||
+      message.includes('not found') ||
+      message.includes('no file found');
+
+    // Also check for specific source type messages
+    const containsSourceType = Object.values(SourceCategory).some(type => 
+      message.includes(type.toLowerCase())
+    );
+
+    return containsFileMissing || (containsReconDate && containsNotFound) || containsSourceType;
+  }
+
+  // Modify the openMissingFilesDownloadDialog method
+  private openMissingFilesDownloadDialog(responseBody: any): void {
+    const sourceType = this.resolveMoveFilesSourceType(responseBody);
+    const sourceLocationId = responseBody?.sourceLocationId || responseBody?.sourceLocation || responseBody?.sourceId;
+      
+    // Show loading state
+    this.isLoading = true;
+      
+    // Load file sources first, then open dialog
+    this.loadFileSourcesBeforeDialog(responseBody, sourceType, sourceLocationId);
+  }
+
+  private loadFileSourcesBeforeDialog(responseBody: any, sourceType: string, sourceLocationId: number): void {
+    this.reconService.getAllFileSources(0, 1000, 'id', 'desc')
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res: any) => {
+          this.isLoading = false;
+          const rawData = res.result?.data || res.result?.content || [];
+          
+          this.fileSourcesData = rawData.map((item: any) => ({
+            ...item,
+            reconFileConfig: item.reconFileConfig,
+            reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+            reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+            sourceType: item.sourceType ?? "N/A",
+            configSourceType: item.reconFileConfig?.sourceType ?? "N/A",
+            glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
+            status: item.status === true || item.status === false ? item.status : false,
+          }));
+          
+          this.fileSources = this.fileSourcesData;
+          
+          // Get matching sources for the current module, filtered by source types from error
+          const errorSourceTypes = this.extractSourceTypesFromError(responseBody);
+          const matchingSources = this.getMatchingFileSources(errorSourceTypes);
+          
+          // Open dialog with matching sources
+          this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, matchingSources);
+        },
+        error: (err) => {
+          this.isLoading = false;
+          console.error('Error loading file sources:', err);
+          this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, []);
+        }
+      });
+  }
+
+  // Helper method to extract multiple source types from error response
+  private extractSourceTypesFromError(responseBody: any): string[] {
+    const message = responseBody?.message || '';
+    if (!message) return [];
+
+    const foundTypes = new Set<string>();
+    const validTypes = Object.values(SourceCategory).map(t => t.toUpperCase());
+
+    // Check each source type with patterns
+    for (const type of validTypes) {
+      const patterns = [
+        `${type} FILE MISSING`,
+        `${type} FILES MISSING`,
+        `${type}: FILE MISSING`,
+        `${type}: FILES MISSING`,
+        `${type} FILE NOT FOUND`,
+        `${type} FILES NOT FOUND`
+      ];
+      
+      if (patterns.some(pattern => message.toUpperCase().includes(pattern))) {
+        foundTypes.add(type);
+      }
+    }
+
+    // If nothing found, try word boundary matching
+    if (foundTypes.size === 0) {
+      const regex = new RegExp(`\\b(${validTypes.join('|')})\\b`, 'gi');
+      const matches = message.match(regex);
+      if (matches) {
+        matches.forEach(m => foundTypes.add(m.toUpperCase()));
+      }
+    }
+
+    return Array.from(foundTypes);
+  }
+
+  private resolveMoveFilesSourceType(responseBody: any): string {
+    // First, try to get the source type from the error message
+    const errorSourceTypes = this.extractSourceTypesFromError(responseBody);
+    if (errorSourceTypes && errorSourceTypes.length > 0) {
+      return errorSourceTypes[0]; // Return the first found type
+    }
+    
+    // Then try the regular fields
+    const rawSourceType = responseBody?.sourceType || 
+                          responseBody?.sourceTypeName || 
+                          responseBody?.fileSourceType || 
+                          responseBody?.source || '';
+    
+    if (typeof rawSourceType === 'string' && rawSourceType.trim()) {
+      return rawSourceType.trim().toUpperCase();
+    }
+
+    return 'SFTP';
+  }
+
+  private openMissingFilesDialogWithSources(responseBody: any, sourceType: string, sourceLocationId: number, matchingSources: any[]): void {
+    // Extract the source type to filter by
+    const filterSourceType = this.extractSourceTypesFromError(responseBody);
+    
+    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
+      disableClose: true,
+      width: '700px',
+      maxWidth: '90vw',
+      panelClass: 'missing-files-dialog',
+      data: {
+        title: 'Reconciliation Failed',
+        message: responseBody?.message || 'No data found in files',
+        defaultDate: this.selectedProcessingDate,
+        sourceType: sourceType,
+        sourceLocationId: sourceLocationId,
+        matchingSources: matchingSources,
+        moduleName: this.selectedModuleType?.name,
+        canInitiate: false,
+        filterSourceType: filterSourceType // Pass the filter
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if(result.confirmed === true) {
+        this.initReconDate();
+      } 
+    });
+  }
+
   private openFileMissingDialog(responseBody: any): void {
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
     const filesListHtml = missingFiles
-      .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
+      .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
       .join('');
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       disableClose: true,
-      width: '520px',
-      maxWidth: '90vw',
+      width: 'clamp(500px, 70vw, 700px)',
+      maxWidth: '95vw',
+      maxHeight: '85vh',
       panelClass: 'app-confirm-dialog',
       data: {
         title: 'Missing Reconciliation File',
@@ -803,13 +1252,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
               Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
             </p>
-            <ul style="margin: 0; padding-left: 1rem; list-style: disc;">
+            <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
               ${filesListHtml}
             </ul>
           </div>
         </div>
       `,
-        confirmText: 'Proceed Anyway',
+        confirmText: 'Proceed',
         cancelText: 'Investigate',
         isWarning: false,
       }
@@ -824,7 +1273,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  async getCheckedExists() {
+  async getCheckedExists(): Promise<boolean> {
     this.checkedExists = false;
 
     let params = new HttpParams()
@@ -838,21 +1287,75 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           .pipe(takeUntil(this.subject))
       )
 
-      if (response && response.message && response.message.toLowerCase().includes("true")) {
-        this.checkedExists = true;
-      } else {
-        this.checkedExists = false;
+      const responseMessage = response?.message?.toString().trim().toLowerCase();
+      const exists = responseMessage === 'true' || responseMessage?.includes('true');
+      this.checkedExists = exists;
+
+      if (!exists) {
+        this.resetAnalytics();
+        this.tableData = [];
+        this.displayedActions = [];
+        this.selectedModuleFields = [];
+        this.displayedColumns = [];
+        this.buildCards();
+        this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
+        return false;
       }
 
       if (this.checkedExists && this.isBranchReconType(this.selectedReconType) && this.selectedModuleTypeId && this.branches.length === 0) {
         this.loadBranchesForModule(this.selectedModuleTypeId);
       }
 
+      return true;
     } catch (error) {
       this.checkedExists = false;
-
+      this.snackbar.alertError('The recon for this date has not been initiated');
+      return false;
     }
   }
+
+  /**
+   * Checks recon_mgt for the selected module/date/session and resumes progress tracking if a
+   * run is already IN_PROGRESS — e.g. started from another tab/session, or left running while
+   * navigating away and back — instead of showing the button as idle. Runs unconditionally on
+   * every date/module switch (not just when idle) so that switching AWAY from a date whose run
+   * is still being tracked correctly tears down that stale polling instead of leaving the
+   * button stuck on "Initiating" for a date the user is no longer looking at.
+   */
+  private async checkReconInProgress(): Promise<void> {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    let params = new HttpParams()
+      .set('reconDate', this.selectedProcessingDate)
+      .set('moduleTypeId', this.selectedModuleTypeId);
+    params = this.appendSessionParam(params);
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getReconMgtStatus(params)
+          .pipe(takeUntil(this.subject))
+      );
+
+      if (response?.status === 'IN_PROGRESS') {
+        this.initiatingRecon = true;
+        this.trackingOwnedLocally = false;
+        this.startProgressTracking(this.selectedModuleTypeId);
+      } else if (!this.trackingOwnedLocally) {
+        this.stopProgressTracking();
+        this.initiatingRecon = false;
+      }
+    } catch {
+      // No status recorded / request failed — treat as not in progress. A locally-owned run
+      // (mid-wrap-up after initReconDate()'s own POST resolved) is left alone either way.
+      if (!this.trackingOwnedLocally) {
+        this.stopProgressTracking();
+        this.initiatingRecon = false;
+      }
+    }
+  }
+
   multiGLModuleAnalytics: any[] = [];
 
   async getTransactionAnalytics(): Promise<void> {
@@ -865,6 +1368,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId);
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
+    params = this.appendCurrencyCodeParam(params);
+    params = this.appendDateRangeParam(params);
 
     try {
       const res = await firstValueFrom(
@@ -877,6 +1382,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const analytics = res?.entity?.mode === 'module_aggregate'
         ? res?.entity?.aggregate
         : res?.entity?.glBreakdown?.[0];
+
+      this.branchVarianceBreakdown = (res?.entity?.glBreakdown ?? [])
+        .flatMap((gl: any) => gl.varianceBreakdown ?? []);
 
       this.multiGLModuleAnalytics = Array.isArray(res?.entity?.glBreakdown)
         ? res.entity.glBreakdown
@@ -1024,6 +1532,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId)
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
+    params = this.appendDateRangeParam(params);
     try {
       const response = await firstValueFrom(
         (this.isBranchFilterApplied()
@@ -1345,14 +1854,52 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (card.statusKey) {
       this.generateExcelReport(card);
     } else {
-      this.generateSummaryExcelReport(card);
+      this.openSummaryPreview(card);
     }
+  }
+
+  openSummaryPreview(card: Card): void {
+    this.isLoading = true;
+    let params = new HttpParams()
+      .set("reconDate", this.selectedProcessingDate)
+      .set("moduleTypeId", this.selectedModuleTypeId)
+    params = this.appendSessionParam(params);
+    params = this.appendBranchCodeParam(params);
+
+    this.reconService.getSummaryPreviewValues(params).subscribe({
+      next: (rows) => {
+        this.isLoading = false;
+        const previewDialogRef = this.dialog.open(SummaryPreviewDialogComponent, {
+          width: '900px',
+          maxWidth: '95vw',
+          data: {
+            rows: rows || [],
+            moduleName: this.getSelectedModuleName(),
+            reconDate: this.selectedProcessingDate,
+            glMaintenances: this.selectedModuleType?.glMaintenances || [],
+          }
+        });
+
+        previewDialogRef.afterClosed().pipe(take(1)).subscribe((result) => {
+          if (result === 'download') {
+            this.generateSummaryExcelReport(card, true);
+          }
+        });
+      },
+      error: (err) => {
+        this.isLoading = false;
+        // Preview isn't available for every config (e.g. the legacy matrix layout) —
+        // fall back to the direct generate/download flow instead of blocking the user.
+        console.warn('Summary preview unavailable, falling back to direct download:', err);
+        this.generateSummaryExcelReport(card);
+      }
+    });
   }
 
   generateExcelReport(card: Card): void {
     const status = card.statusKey;
 
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    const dialogRef = this.dialog.open(GenerateExcelConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
       data: {
@@ -1408,7 +1955,34 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  generateSummaryExcelReport(card: Card): void {
+  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false): void {
+    if (this.multiGLMode()) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '700px',
+        disableClose: true,
+        data: {
+          title: `Generate Summary Transaction Records Excel`,
+          message: `This module has multiple GLs — choose how to lay out the report.`,
+          confirmText: 'Accumulated',
+          secondaryConfirmText: 'Per GL',
+          cancelText: 'Cancel',
+        }
+      });
+
+      dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+        this.downloadSummaryExcel(dialogRef, 'accumulated');
+      });
+      dialogRef.componentInstance.secondaryConfirmed.pipe(take(1)).subscribe(() => {
+        this.downloadSummaryExcel(dialogRef, 'per_gl');
+      });
+      return;
+    }
+
+    if (skipConfirmation) {
+      this.downloadSummaryExcel(null, 'accumulated');
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '700px',
       disableClose: true,
@@ -1421,48 +1995,64 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
-      this.isLoading = true;
-      let params = new HttpParams()
-        .set("reconDate", this.selectedProcessingDate)
-        .set("moduleTypeId", this.selectedModuleTypeId)
-      params = this.appendSessionParam(params);
-      params = this.appendglMaintenanceId(params);
-      params = this.appendBranchCodeParam(params);
+      this.downloadSummaryExcel(dialogRef, 'accumulated');
+    });
+  }
 
-      console.log("Parameters for Excel report generation:", params);
-      this.reconService.generateSummaryExcelReport(params).subscribe({
-        next: (res) => {
-          const a = document.createElement("a");
-          document.body.appendChild(a);
-          const blob: any = new Blob([res.data], {
-            type: "octet/stream",
-          });
-          const url = window.URL.createObjectURL(blob);
-          a.href = url;
+  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl'): void {
+    this.isLoading = true;
+    let params = new HttpParams()
+      .set("reconDate", this.selectedProcessingDate)
+      .set("moduleTypeId", this.selectedModuleTypeId)
+      .set("layout", layout)
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenanceId(params);
+    params = this.appendBranchCodeParam(params);
 
-          //Include GL Name if in GL Recon View
-            const branchPrefix = this.selectedBranchCode
-              ? `branch_${this.selectedBranchCode}_`
-              : "";
+    // Only meaningful for a module's configured "Movement Breakdown" sheet (credit
+    // amortization) — reuses whatever start date is already picked via the date-range
+    // toggle. Every other section of the report still resolves off reconDate alone.
+    if (this.selectedModuleType?.creditAmortizationEnabled && this.useDateRange) {
+      const startDate = this.dateForm.get('startDate')?.value;
+      if (startDate) {
+        params = params.set('startDate', this._datePipe.transform(startDate, 'yyyy-MM-dd')!);
+      }
+    }
 
-            if (this.isGlReconView) {
-              a.download = `${branchPrefix}${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            } else {
-              a.download = `${branchPrefix}${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            }
-          a.click();
-          window.URL.revokeObjectURL(url);
-          this.isLoading = false;
-          dialogRef.close(true);
-          this.snackbar.showNotification("Report generated successfully", "snackbar-success");
-        },
-        error: (err) => {
-          console.error('Delete failed:', err);
-          this.isLoading = false;
-          dialogRef.close(true);
-          this.snackbar.alertError("Excel File could not be generated");
+    console.log("Parameters for Excel report generation:", params);
+    this.reconService.generateSummaryExcelReport(params).subscribe({
+      next: (res) => {
+        const a = document.createElement("a");
+        document.body.appendChild(a);
+        const blob: any = new Blob([res.data], {
+          type: "octet/stream",
+        });
+        const url = window.URL.createObjectURL(blob);
+        a.href = url;
+
+        //Include GL Name if in GL Recon View
+        const branchPrefix = this.selectedBranchCode
+          ? `branch_${this.selectedBranchCode}_`
+          : "";
+        const layoutSuffix = layout === 'per_gl' ? '_PerGL' : '';
+
+        if (this.isGlReconView) {
+          a.download = `${branchPrefix}${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+        } else {
+          a.download = `${branchPrefix}${this.getSelectedModuleName()}_Summary_Report${layoutSuffix}_${this.selectedProcessingDate}.xlsx`;
         }
-      });
+        a.click();
+        window.URL.revokeObjectURL(url);
+        this.isLoading = false;
+        dialogRef?.close(true);
+        this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+      },
+      error: (err) => {
+        console.error('Summary report generation failed:', err);
+        this.isLoading = false;
+        dialogRef?.close(true);
+        this.snackbar.alertError("Excel File could not be generated");
+      }
     });
   }
 
@@ -1519,6 +2109,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const canAccessVariance = this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id);
       const hasVariance = this.selectedModuleType.varianceCheck && canAccessVariance;
       const hasPostVariance = this.selectedModuleType.postVarianceCheck && canAccessVariance;
+      
+      // Check if this is a Branch module
+      const isBranchModule = this.isBranchReconType(this.selectedReconType);
 
       if (this.moduleMode === 'single-gl') {
         // Reset columns for single-gl mode
@@ -1552,9 +2145,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         // Add variance/post-variance tabs if enabled && user has access
         this.allStatusTabs = [
-          ...(hasVariance ? ['Variance'] : []),
+          ...(hasVariance && !isBranchModule ? ['Variance'] : []), // Hide Variance tab for branch modules
           ...tabs,
-          ...(hasPostVariance ? ['Post Variance'] : []),
+          ...(hasPostVariance  ? ['Post Variance'] : []), // Show Post Variance tab for branch modules
         ];
 
       } else {
@@ -1563,14 +2156,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.columnsInitialized = false;
         this.reconTabColumns = ['glName', 'glNumber'];
 
-        this.allStatusTabs = [
-          ...(hasVariance ? ['Variance'] : []),
-          ...this.multiGLModuleTabs,
-          // ...(hasPostVariance ? ['Post Variance'] : []),
-        ];
+        // For branch modules with postVarianceCheck, only show Post Variance tab (not Variance)
+        if (isBranchModule && hasPostVariance) {
+          this.allStatusTabs = [
+            ...this.multiGLModuleTabs,
+            'Post Variance'
+          ];
+          // Set default tab to Post Variance if this is the first load
+          if (!this.selectedMultiGLTab || this.selectedMultiGLTab === 'Variance') {
+            this.selectedMultiGLTab = 'Post Variance';
+          }
+        } else {
+          this.allStatusTabs = [
+            ...(hasVariance ? ['Variance'] : []),
+            ...this.multiGLModuleTabs,
+            // ...(hasPostVariance ? ['Post Variance'] : []),
+          ];
+        }
       }
+      this.changeDetector.detectChanges();
     }
-    this.changeDetector.detectChanges();
   }
 
   public resetUIForNewSelection(): void {
@@ -1586,6 +2191,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
+  }
+
+  onStartDateChange(event: Event): void {
+    this.validateDateRangeAndLoad();
+  }
+
+  onEndDateChange(event: Event): void {
+    this.validateDateRangeAndLoad();
+  }
+
+  private validateDateRangeAndLoad(): void {
+    const startDate = this.dateForm.get('startDate')?.value;
+    const endDate   = this.dateForm.get('endDate')?.value;
+
+    if (!startDate || !endDate) {
+      return;
+    }
+
+    // Prevent invalid ranges
+    if (new Date(startDate) > new Date(endDate)) {
+      this.snackbar.alertError('Start Date cannot be later than End Date');
+      return;
+    }
+
+    this.selectedProcessingDate = this._datePipe.transform(
+      endDate,
+      'yyyy-MM-dd'
+    )!;
+
+    this.currentSelectedDate = this.selectedProcessingDate;
+
+    // Only load if a module has already been selected
+    if (this.selectedModuleTypeId) {
+      this.resetUIForNewSelection();
+      this.runPostReconLoad();
+    }
   }
 
   onSessionChange(sessionId: number): void {
@@ -1608,6 +2249,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleType = selectedModule;
     console.log("Selected Module Type:", this.selectedModuleType);
     this.moduleTypeName = selectedModule?.name || '';
+
+    // Range mode is only offered for a subset of recon types — fall back to single-date
+    // if the newly selected module doesn't support it, so the toggle's disappearance
+    // doesn't leave the date-range panel stranded with no way back.
+    if (this.useDateRange && !this.supportsDateRange) {
+      this.toggleDateMode();
+    }
 
     // Set the default GL maintenance ID if available
     if (selectedModule?.glMaintenances && selectedModule.glMaintenances.length > 0) {
@@ -1775,6 +2423,77 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
+  loadCurrencies(): void {
+    this.loadingCurrencies = true;
+
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc')
+      .pipe(
+        finalize(() => this.loadingCurrencies = false),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+          next: (response: any) => {
+            const currencies = response?.result?.data ?? [];
+
+            this.currencies = currencies.map((item: any) => ({
+              id: item.id,
+              currencyName: item.currencyName
+            }));
+
+            this.filteredCurrencyOptions = [...this.currencies];
+          },
+
+          error: err => {
+            console.error(err);
+          }
+      });
+  }
+
+  displayCurrency = (currency?: CurrencyOption | string | null): string => {
+    if (!currency) {
+      return '';
+    }
+
+    if (typeof currency === 'string') {
+      return currency;
+    }
+
+    return currency.currencyName;
+  };
+
+  onCurrencyInput(value: string | null): void {
+    const search = (value || '').toLowerCase();
+
+    this.filteredCurrencyOptions = this.currencies.filter(currency =>
+      currency.currencyName.toLowerCase().includes(search)
+    );
+  }
+
+  onCurrencyFocus(): void {
+    this.filteredCurrencyOptions = [...this.currencies];
+  }
+
+  onCurrencyBlur(): void {
+    const selected = this.currencies.find(
+      c => c.currencyName === this.selectedCurrencyCode
+    );
+
+    this.currencySearchControl.setValue(selected ?? null, { emitEvent: false });
+  }
+
+  clearCurrencyFilter(): void {
+    this.selectedCurrencyCode = null;
+    this.currencySearchControl.reset();
+    this.filteredCurrencyOptions = [...this.currencies];
+    this.runPostReconLoad();
+  }
+
+  onCurrencySelected(currency: CurrencyOption): void {
+    this.selectedCurrencyCode = currency.currencyName;
+    this.currencySearchControl.setValue(currency);
+    this.runPostReconLoad();
+  }
+
   getCreatedStatusClassificationId(statusName: string): number | null {
     const status = this.columnPreferences.find((status: any) => status.statusClassificationName === statusName)
     return status?.id ?? null
@@ -1850,7 +2569,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
                 id: s.id,
                 sessionName: s.sessionName,
                 sessionOrder: s.sessionOrder
-              })) || []
+              })) || [],
+              creditAmortizationEnabled: !!item.creditAmortizationEnabled
             }));
 
           this.applyViewOnlyState();
@@ -1943,6 +2663,87 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  private getMatchingFileSources(errorResponseSourceTypes?: string[]): FileSourceMatch[] {
+    if (!this.selectedModuleType || !this.selectedModuleType.glMaintenances) {
+      return [];
+    }
+
+    const moduleGlIds = this.selectedModuleType.glMaintenances.map((gl: any) => gl.id);
+    
+    this.loadFileSourcesSync();
+    
+    const matches: FileSourceMatch[] = [];
+    
+    this.fileSourcesData.forEach((source: any) => {
+      if (source.reconFileConfig?.glMaintenance?.id) {
+        const glId = source.reconFileConfig.glMaintenance.id;
+        
+        if (moduleGlIds.includes(glId)) {
+          // If error response has source types, filter by them
+          if (errorResponseSourceTypes && errorResponseSourceTypes.length > 0) {
+            const fileSourceType = source.reconFileConfig?.sourceType?.toUpperCase() || '';
+            const sourceSourceType = source.sourceType?.toUpperCase() || '';
+            const filterTypes = errorResponseSourceTypes.map(t => t.toUpperCase());
+            
+            // Check if either sourceType matches any filter type
+            const matchesFilter = filterTypes.some(filterType => 
+              fileSourceType === filterType || sourceSourceType === filterType
+            );
+            
+            if (!matchesFilter) {
+              return; // Skip this source
+            }
+          }
+          
+          matches.push({
+            id: source.id,
+            sourceType: source.sourceType || 'SFTP',
+            localPath: source.localPath || '',
+            remotePath: source.remotePath || '',
+            fileName: source.reconFileConfig.fileName || '',
+            glMaintenanceId: glId,
+            glNumber: source.reconFileConfig.glMaintenance.glNumber || '',
+            glName: source.reconFileConfig.glMaintenance.glName || '',
+            reconFileConfigId: source.reconFileConfig.id,
+            hasDateFormat: source.reconFileConfig?.hasDateFormat === true,
+            username: source.username || '',
+            configSourceType: source.reconFileConfig?.sourceType || ''
+          });
+        }
+      }
+    });
+    
+    return matches;
+  }
+
+  // Add synchronous method to load file sources
+  private loadFileSourcesSync(): void {
+    // If we already have the data, don't reload
+    if (this.fileSourcesData.length > 0) {
+      return;
+    }
+    
+    // Make a synchronous-like call using firstValueFrom
+    firstValueFrom(
+      this.reconService.getAllFileSources(0, 1000, 'id', 'desc')
+        .pipe(takeUntil(this.subject))
+    ).then((res: any) => {
+      const rawData = res.result?.data || res.result?.content || [];
+      this.fileSourcesData = rawData.map((item: any) => ({
+        ...item,
+        reconFileConfig: item.reconFileConfig,
+        reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+        reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+        sourceType: item.sourceType ?? "N/A",
+        glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
+        status: item.status === true || item.status === false ? item.status : false,
+      }));
+      console.log('Loaded file sources synchronously:', this.fileSourcesData);
+    }).catch((err) => {
+      console.error('Error loading file sources:', err);
+    });
+  }
+
   //MODULE WITH MULTIPLE GLs
   getMultiGLPageTitle(): string {
     if (this.selectedMultiGLTab === 'Variance') {
@@ -1975,7 +2776,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   selectedMultiGLTab: string = 'Variance';
-  onMultiGLTabChange(tab: string) {
+  async onMultiGLTabChange(tab: string) {
     this.selectedMultiGLTab = tab;
     this.activeTab = tab;
     this.tableData = [];
@@ -1983,8 +2784,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = 0;
     this.searchTerm = '';
 
+    // Check if this is a Branch module with postVarianceCheck
+    const isBranchWithPostVariance = this.isBranchReconType(this.selectedReconType) && 
+    this.selectedModuleType?.postVarianceCheck === true;
+
     if (this.selectedMultiGLTab === 'Variance' || this.selectedMultiGLTab === 'Post Variance') {
-      this.computeVariance();
+      if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Post Variance') {
+        // For branch modules, only the Post Variance tab should show branch data
+        // Call the branch-specific loader
+        await this.computeBranchVariance();
+      } else if (isBranchWithPostVariance && this.selectedMultiGLTab === 'Variance') {
+        // For branch modules, Variance tab should show regular variance or be disabled
+        // If you want to hide variance tab for branch modules, you can skip this
+        // Or you can show a message
+        this.snackbar.alertInfo('Variance data is available in the Post Variance tab for branch modules');
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+        this.isLoading = false;
+      } else {
+        await this.computeVariance();
+      }
     } else {
       this.getModuleGLs();
     }
@@ -1992,25 +2813,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Variance Details
   async computeVariance() {
+    console.log("Selected Processing Date", this.selectedProcessingDate, " Selected Module Type ", this.selectedModuleTypeId)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.isLoading = true
 
-
-    //If module has statementAccNumber display it
+    // If module has statementAccNumber display it
     if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
       console.log("Module has statementAccNumber, adding to varianceTabColumns")
       this.varianceTabColumns.splice(2, 0, 'statementAccountNumber')
     }
 
-        //Create Variance Table Columns
+    // Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
 
     console.log("Variance Tab Columns:", this.varianceTabColumns)
     this.displayedActions = []
     this.actions = this.varianceActions
 
+    // Existing variance computation logic for non-branch modules
     if (this.checkedExists) {
       const params = {
         moduleTypeId: this.selectedModuleTypeId,
@@ -2026,7 +2848,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false
         const rows = response?.entity?.data ?? [];
 
-        //Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
+        // Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
         this.originalMultiGLData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
         // Apply search filter
         if (this.searchTerm && this.searchTerm.trim() !== '') {
@@ -2047,7 +2869,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       } finally {
       }
     }
-    //If Recon was already done, GET Variance Don't Compute
+    // If Recon was already done, GET Variance Don't Compute
     else {
       try {
         const params = {
@@ -2079,6 +2901,73 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
       } finally {
       }
+    }
+  }
+
+  // Compute branch-specific variance view (delegates to branch analytics fetch)
+  public async computeBranchVariance(): Promise<void> {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    this.isLoading = true;
+
+    // Delegate the heavy lifting to the existing fetchBranchVarianceData method
+    await this.fetchBranchVarianceData();
+  }
+
+  // Add this new method to fetch branch variance data
+  private async fetchBranchVarianceData(): Promise<void> {
+    try {
+      let params = new HttpParams()
+        .set('date', this.selectedProcessingDate)
+        .set('moduleId', this.selectedModuleTypeId);
+      params = this.appendSessionParam(params);
+      params = this.appendBranchCodeParam(params);
+      params = this.appendCurrencyCodeParam(params);
+      
+      const response = await firstValueFrom(
+        this.reconService.getBranchTransactionAnalytics(params)
+          .pipe(takeUntil(this.subject))
+      );
+      
+      this.isLoading = false;
+      
+      // Extract branch variance breakdown from the response
+      const branchVarianceData = response?.entity?.glBreakdown?.flatMap((gl: any) => gl.varianceBreakdown ?? []) || [];
+      
+      // Set branch-specific variance columns to match varianceBreakdown fields
+      this.varianceTabColumns = ['branch', 'currency', 'sourceClosingBal', 'destinationClosingBal', 'netVariance'];
+      // If module maps GL number to statement account, insert statementAccountNumber
+      if (this.selectedModuleType?.glNumberMatchWithStatementAccount && !this.varianceTabColumns.includes('statementAccountNumber')) {
+        this.varianceTabColumns.splice(2, 0, 'statementAccountNumber');
+      }
+      this.updateColumns(this.varianceTabColumns);
+      this.displayedActions = [];
+      this.actions = this.varianceActions;
+      
+      if (branchVarianceData.length > 0) {
+        this.originalMultiGLData = branchVarianceData;
+        this.filteredMultiGLData = [...branchVarianceData];
+        this.totalElements = branchVarianceData.length;
+        this.applyMultiGLSearchFilter();
+      } else {
+        // If no variance data, show empty state
+        this.originalMultiGLData = [];
+        this.filteredMultiGLData = [];
+        this.totalElements = 0;
+        this.tableData = [];
+      }
+    } catch (error) {
+      console.error("Error fetching branch analytics:", error);
+      this.isLoading = false;
+      this.snackbar.alertError('Failed to load branch variance data');
+      
+      // Show empty state
+      this.originalMultiGLData = [];
+      this.filteredMultiGLData = [];
+      this.totalElements = 0;
+      this.tableData = [];
     }
   }
 
@@ -2134,7 +3023,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         // Skip base fields
         if (col === 'glName' || col === 'glNumber') return;
 
-        row[col] = glBreakDown?.statusBreakdown?.[col]?.count ?? glBreakDown[col] ?? 0
+        row[col] = glBreakDown?.statusBreakdown?.[col]?.count ?? glBreakDown[col] ?? glBreakDown?.varianceBreakdown?.[0]?.[col] ?? 0
       });
 
       return row;

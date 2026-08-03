@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { FormGroup, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfigshandlerService } from '../../services/configshandler.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { Subject, finalize, takeUntil } from 'rxjs';
@@ -18,7 +18,9 @@ export enum ScheduleType {
 
 export interface FileSource {
   id?: number;
-  scheduleType: "EMAIL" | "SFTP" | "API" | "DATABASE";
+  scheduleType?: "EMAIL" | "SFTP" | "API" | "DATABASE" | string;
+  sourceType?: string;
+  reconFileConfigName?: string;
   localPath?: string;
   remotePath?: string;
   hostname?: string;
@@ -51,8 +53,10 @@ export class AddSchedulerComponent {
   showApiConfiguration = false;
   isLoading = false;
   loadingFileSources = false;
+  selectedFileSource: FileSource | null = null;
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
+  fileSourceSearchTerm = '';
   isEditMode = false;
   schedulerId: number | null = null;
   private destroy$ = new Subject<void>();
@@ -120,12 +124,22 @@ export class AddSchedulerComponent {
     });
   }
 
-  loadFileSources(callback?: () => void): void {
+  loadFileSources(callback?: (searchTerm?: string) => void, searchTerm: string = ''): void {
     this.loadingFileSources = true;
-    this.configService.getAllFileSourcesForDropdown().pipe(
+    this.fileSourceSearchTerm = searchTerm.trim();
+
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      searchValue: this.fileSourceSearchTerm
+    };
+
+    this.configService.searchAllFileSources(params).pipe(
       finalize(() => this.loadingFileSources = false),
       takeUntil(this.destroy$)
-    ).subscribe({
+      ).subscribe({
       next: (res: any) => {
         const rawData = (res.result?.data || res.data || res) || [];
 
@@ -138,17 +152,32 @@ export class AddSchedulerComponent {
           status: item.status ?? false,
         }));
 
-        this.filteredFileSources = [...this.fileSources];
+        this.filteredFileSources = this.filterFileSources(this.fileSources, this.fileSourceSearchTerm);
 
         if (callback) callback();
       }
     });
   }
 
-  checkFileSourcesOnClick() {
-    if (this.filteredFileSources.length === 0 && !this.loadingFileSources) {
-      this.notificationService.alertError('No File Sources found');
+  onFileSourceSearch(searchTerm: string): void {
+    this.loadFileSources(undefined, searchTerm);
+  }
+
+  private filterFileSources(sources: FileSource[], searchTerm: string): FileSource[] {
+    const term = searchTerm.toLowerCase();
+
+    if (!term) {
+      return [...sources];
     }
+
+    return sources.filter((source) => {
+      const label = `${source.sourceType ?? ''} ${source.reconFileConfigName ?? ''} ${source.id ?? ''}`.toLowerCase();
+      return label.includes(term);
+    });
+  }
+
+  onFileSourceChange(reconFileId: number): void {
+    this.selectedFileSource = this.filteredFileSources.find(c => c.id === reconFileId) || null;
   }
 
   onscheduleTypeChange(): void {

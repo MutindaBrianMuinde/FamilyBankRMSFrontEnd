@@ -8,21 +8,35 @@
 
   <div *ngIf="isGlImport" class="module-picker">
     <label for="import-module-type">Target Module</label>
-    <select id="import-module-type" [(ngModel)]="selectedModuleTypeId">
-      <option [ngValue]="null">Select module type...</option>
-      <option *ngFor="let module of moduleTypes" [ngValue]="module.id">
-        {{ module.name || $any(module).moduleName }}
-      </option>
-    </select>
+
+    <mat-select id="import-module-type" [(ngModel)]="selectedModuleTypeId"
+      placeholder="Select a Module Type" (openedChange)="onModuleSelectOpened($event)">
+
+      <div class="module-search-box">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search modules..."
+          [value]="searchTerm"
+          (input)="onModuleSearchInput($any($event.target).value)"
+          (keydown)="$event.stopPropagation()"
+        />
+      </div>
+
+      <mat-option *ngIf="isLoadingModuleTypes" disabled>Loading modules...</mat-option>
+      <mat-option *ngIf="!isLoadingModuleTypes && moduleTypes.length === 0" disabled>No modules found</mat-option>
+      <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
+        {{ module.name || $any(module).moduleName || 'Unnamed module' }}
+      </mat-option>
+    </mat-select>
   </div>
 
-<div
+  <div
     class="dropzone"
     [class.dragover]="isDragOver"
     (dragover)="onDragOver($event)"
     (dragleave)="onDragLeave($event)"
-    (drop)="onDrop($event)"
-  >
+    (drop)="onDrop($event)">
     <ng-container *ngIf="!fileName; else selectedFileTpl">
       <div class="upload-icon" aria-hidden="true">↑</div>
       <p>{{ isGlImport ? 'Drop the GL JSON file' : 'Drop the module JSON file' }}</p>

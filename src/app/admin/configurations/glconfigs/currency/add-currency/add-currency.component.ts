@@ -1,6 +1,6 @@
 import { Component, Inject, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 @Component({
@@ -14,6 +14,7 @@ export class AddCurrencyComponent implements OnInit {
   isReadonly = false;
   currencyId: number | null = null;
   currencyName: string = '';
+  currencyCode: string = '';
   status: boolean = true;
   loading: boolean = false;
   constructor(
@@ -33,6 +34,7 @@ export class AddCurrencyComponent implements OnInit {
         const row = this.data.row;
         this.currencyId = row.id;
         this.currencyName = row.currencyName;
+        this.currencyCode= row.currencyCode;
         this.status = row.status;
       }
     }
@@ -55,7 +57,8 @@ export class AddCurrencyComponent implements OnInit {
         },
         error: (err) => {
           this.loading = false;
-          this.notificationService.alertError('Failed to delete subsidiary: ' + err.message);
+          const errorMessage = err.error?.message || err.message || 'Failed to delete currency';
+          this.notificationService.alertError(errorMessage);
         },
         complete: () => (this.loading = false)
       });
@@ -63,6 +66,7 @@ export class AddCurrencyComponent implements OnInit {
     }
     const payload = {
       currencyName: this.currencyName,
+      currencyCode: this.currencyCode,
       status: this.status
     };
 
@@ -82,7 +86,8 @@ export class AddCurrencyComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
+        const errorMessage = err.error?.message || err.message || 'Failed to save currency';
+        this.notificationService.alertError(errorMessage);
       },
       complete: () => (this.loading = false)
     });

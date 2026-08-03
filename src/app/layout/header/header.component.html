@@ -1,59 +1,209 @@
-<nav
-  class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
-  [ngStyle]="{ left: sidebar.isSidebarCollapsed ? '0' : '15rem', right: '0' }"
->
+<nav class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
+  [ngStyle]="{ left: sidebar.isSidebarCollapsed ? '0' : '15rem', right: '0' }">
   <div class="flex items-center justify-between h-full px-6">
     <!-- Left: Search + Refresh/Export -->
     <div class="flex items-center gap-4">
       <!-- Mobile Menu Button -->
-      <button
-        (click)="callSidemenuCollapse()"
-        class="lg:hidden p-2 rounded-md hover:bg-gray-100 transition-colors"
-      >
-        <app-feather-icons
-          [icon]="'menu'"
-          class="w-6 h-6 text-gray-800"
-        ></app-feather-icons>
+      <button (click)="callSidemenuCollapse()" class="lg:hidden p-2 rounded-md hover:bg-gray-100 transition-colors">
+        <app-feather-icons [icon]="'menu'" class="w-6 h-6 text-gray-800"></app-feather-icons>
       </button>
     </div>
 
     <!-- Right: User -->
     <div class="flex items-center gap-2">
       <!-- Buttons -->
-      <button
-        mat-icon-button
-        (click)="callFullscreen()"
-        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors"
-      >
-        <app-feather-icons
-          [icon]="'maximize'"
-          class="w-5 h-5 text-gray-900"
-        ></app-feather-icons>
+      <button mat-icon-button (click)="callFullscreen()"
+        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors">
+        <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900"></app-feather-icons>
       </button>
 
-      <button
-        mat-icon-button
-        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors"
-      >
-        <img
-          src="assets/images/notifications.png"
-          alt="Notifications"
-          class="w-5 h-5"
-        />
+      <button mat-icon-button (click)="toggleNotifications()"
+        class="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors">
+        <img src="assets/images/notifications.png" alt="Notifications" class="w-5 h-5" />
+        <span *ngIf="unreadCount > 0"
+          class="absolute top-0.5 right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5">{{
+          unreadCount > 9 ? '9+' : unreadCount }}</span>
       </button>
 
-      <!-- User Info -->
-      <div class="flex items-center gap-2 mr-6">
-        <div class="relative">
-          <img
-            src="assets/images/avatar.png"
-            alt="User"
-            class="w-8 h-8 rounded-full ring-2 ring-white shadow"
-          />
+      <!-- Backdrop: closes panel when clicking outside -->
+      <div *ngIf="isNotifOpen" class="fixed inset-0 z-40" (click)="closePanel()"></div>
+
+      <!-- Notifications Panel -->
+      <div *ngIf="isNotifOpen"
+        class="absolute right-4 top-[60px] z-50 w-96 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden"
+        style="font-family: 'Inter', system-ui, sans-serif; animation: dropdownReveal 0.25s cubic-bezier(0.18,0.89,0.32,1.1);"
+        (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 flex items-center justify-center rounded" style="background-color: var(--dark-blue)">
+              <app-feather-icons [icon]="'bell'" class="!w-3.5 !h-3.5 text-white"></app-feather-icons>
+            </div>
+            <span class="text-sm font-semibold" style="color: #1f2937">Notifications</span>
+            <button *ngIf="!notificationToast.isAudioUnlocked" type="button" (click)="enableNotificationSound()"
+              class="ml-2 text-[10px] font-semibold px-2 py-1 rounded-md border border-blue-200 text-blue-700 hover:bg-blue-50">Enable
+              sound</button>
+          </div>
+          <button (click)="closePanel()" class="text-gray-400 hover:text-gray-600 transition-colors">
+            <app-feather-icons [icon]="'x'" class="!w-4 !h-4"></app-feather-icons>
+          </button>
         </div>
-        <div class="flex flex-col leading-tight">
-          <span class="text-sm font-semibold text-gray-700"> {{ firstName }} {{ lastName }}</span>
-          <span class="text-xs text-gray-500">{{ email }}</span>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-gray-100">
+          <button (click)="notifTab = 'all'" class="flex-1 py-2 text-xs font-semibold transition-colors border-b-2"
+            [style.color]="notifTab === 'all' ? 'var(--dark-blue)' : '#9ca3af'"
+            [style.border-color]="notifTab === 'all' ? 'var(--dark-blue)' : 'transparent'">All ({{
+            notificationService.totalElements }})</button>
+          <button (click)="notifTab = 'unread'" class="flex-1 py-2 text-xs font-semibold transition-colors border-b-2"
+            [style.color]="notifTab === 'unread' ? 'var(--dark-blue)' : '#9ca3af'"
+            [style.border-color]="notifTab === 'unread' ? 'var(--dark-blue)' : 'transparent'">Unread ({{ unreadCount
+            }})</button>
+        </div>
+
+        <!-- List -->
+        <div class="max-h-80 overflow-y-auto">
+          <ng-container *ngIf="(notifTab === 'all' ? notifications : notifications | notifUnread).length === 0">
+            <div class="flex flex-col items-center justify-center py-10 text-gray-400">
+              <app-feather-icons [icon]="'bell-off'" class="!w-8 !h-8 mb-2"></app-feather-icons>
+              <span class="text-xs">{{ notifTab === 'unread' ? 'No unread notifications' : 'No notifications yet'
+                }}</span>
+            </div>
+          </ng-container>
+
+          <div *ngFor="let n of (notifTab === 'all' ? notifications : notifications | notifUnread)"
+            class="px-5 py-3 border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer"
+            [style.background-color]="!n.readByThisUser ? '#eff6ff' : ''" (click)="openDetail(n)">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                [style.background-color]="n.notificationType === 'CHECKER' ? '#dbeafe' : n.notificationType === 'MAKER' ? '#dcfce7' : '#f3f4f6'">
+                <app-feather-icons
+                  [icon]="n.notificationType === 'CHECKER' ? 'check-circle' : n.notificationType === 'MAKER' ? 'user-check' : 'info'"
+                  class="!w-4 !h-4"
+                  [style.color]="n.notificationType === 'CHECKER' ? 'var(--dark-blue)' : n.notificationType === 'MAKER' ? '#16a34a' : '#6b7280'"></app-feather-icons>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-semibold text-gray-800 truncate">{{ n.notificationType?.split('_').join(' ') }}
+                    <span *ngIf="n.outcome" class="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded-full"
+                      [style.background-color]="n.outcome === 'APPROVED' ? '#dcfce7' : '#fee2e2'"
+                      [style.color]="n.outcome === 'APPROVED' ? '#16a34a' : '#dc2626'">{{ n.outcome }}</span>
+                  </p>
+                  <span *ngIf="!n.readByThisUser" class="w-2 h-2 rounded-full flex-shrink-0"
+                    style="background-color: var(--dark-blue)"></span>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-0.5 truncate">{{ n.message }}</p>
+                <p class="text-[10px] text-gray-400 mt-1">{{ n.notificationTime | date:'dd MMM yyyy, HH:mm' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail View -->
+        <div *ngIf="selectedNotification" class="absolute inset-0 bg-white z-10 flex flex-col rounded-xl"
+          style="animation: slideInFromRight 0.22s ease;" (click)="$event.stopPropagation()">
+          <div class="flex items-center gap-2 px-5 py-3 border-b border-gray-100">
+            <button (click)="closeDetail(); $event.stopPropagation()"
+              class="text-gray-400 hover:text-gray-600 transition-colors">
+              <app-feather-icons [icon]="'arrow-left'" class="!w-4 !h-4"></app-feather-icons>
+            </button>
+            <span class="text-sm font-semibold text-gray-800">Notification Detail</span>
+          </div>
+          <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                [style.background-color]="selectedNotification.notificationType === 'CHECKER' ? '#dbeafe' : '#dcfce7'">
+                <app-feather-icons
+                  [icon]="selectedNotification.notificationType === 'CHECKER' ? 'check-circle' : 'user-check'"
+                  class="!w-4 !h-4"
+                  [style.color]="selectedNotification.notificationType === 'CHECKER' ? 'var(--dark-blue)' : '#16a34a'"></app-feather-icons>
+              </div>
+              <p class="text-xs font-semibold text-gray-800">{{ selectedNotification.notificationType?.split('_').join('
+                ') }}</p>
+              <span *ngIf="selectedNotification.outcome" class="ml-2 px-2 py-0.5 text-[10px] font-bold rounded-full"
+                [style.background-color]="selectedNotification.outcome === 'APPROVED' ? '#dcfce7' : '#fee2e2'"
+                [style.color]="selectedNotification.outcome === 'APPROVED' ? '#16a34a' : '#dc2626'">{{
+                selectedNotification.outcome }}</span>
+            </div>
+
+            <div class="bg-gray-50 rounded-lg p-3 space-y-3 border border-gray-100">
+              <div>
+                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Time</p>
+                <p class="text-xs text-gray-500 mt-0.5">{{ selectedNotification.notificationTime | date:'dd MMM yyyy,
+                  HH:mm' }}</p>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Message</p>
+              <p class="text-xs text-gray-600 leading-relaxed bg-blue-50 rounded-lg p-3 border border-blue-100">{{
+                selectedNotification.message }}</p>
+            </div>
+
+            <button *ngIf="resolveRoute(selectedNotification)" (click)="navigateTo(resolveRoute(selectedNotification))"
+              class="w-full py-2 rounded-lg text-xs font-semibold text-white transition-colors"
+              style="background-color: var(--dark-blue)">
+              View
+            </button>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-5 py-2.5 border-t border-gray-100 flex items-center justify-between">
+          <span class="text-[10px] text-gray-400">{{ notificationService.totalElements }} total</span>
+          <div class="flex items-center gap-3">
+            <button *ngIf="notificationService.hasMore" (click)="notificationService.loadMore()"
+              [disabled]="notificationService.isLoading"
+              class="text-xs font-medium transition hover:underline disabled:opacity-50"
+              style="color: var(--dark-blue)">{{ notificationService.isLoading ? 'Loading...' : 'Load more' }}</button>
+            <button (click)="notificationService.markAllRead()" class="text-xs font-medium transition hover:underline"
+              style="color: var(--dark-blue)">Mark all as read</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Info trigger + dropdown -->
+      <div class="relative">
+        <button (click)="toggleProfileMenu(); $event.stopPropagation()"
+          class="flex items-center gap-2 mr-6 rounded-lg px-1 py-1 hover:bg-gray-100 transition-colors">
+          <img src="assets/images/avatar.png" alt="User" class="w-8 h-8 rounded-full ring-2 ring-white shadow" />
+          <div class="flex flex-col leading-tight text-left">
+            <span class="text-sm font-semibold text-gray-700">{{ firstName }} {{ lastName }}</span>
+            <span class="text-xs text-gray-500">{{ email }}</span>
+          </div>
+        </button>
+
+        <!-- Backdrop -->
+        <div *ngIf="isProfileMenuOpen" class="fixed inset-0 z-40" (click)="closeProfileMenu()"></div>
+
+        <!-- Dropdown -->
+        <div *ngIf="isProfileMenuOpen"
+          class="absolute right-0 top-[52px] z-50 w-56 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden"
+          style="font-family: 'Inter', system-ui, sans-serif; animation: dropdownReveal 0.25s cubic-bezier(0.18,0.89,0.32,1.1);"
+          (click)="$event.stopPropagation()">
+          <button (click)="viewProfile()"
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+            <app-feather-icons [icon]="'user'" class="!w-4 !h-4 text-gray-500"></app-feather-icons>
+            View Profile
+          </button>
+
+          <button (click)="downloadUserGuide()"
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-t border-gray-100">
+            <app-feather-icons [icon]="'download'" class="!w-4 !h-4 text-gray-500"></app-feather-icons>
+            User Guide
+          </button>
+
+          <button (click)="startConfigTour()"
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-t border-gray-100">
+            <app-feather-icons [icon]="'compass'" class="!w-4 !h-4 text-gray-500"></app-feather-icons>
+            Take a Guided Tour
+          </button>
+
+          <button (click)="logout()"
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors border-t border-gray-100">
+            <app-feather-icons [icon]="'log-out'" class="!w-4 !h-4 text-red-500"></app-feather-icons>
+            Logout
+          </button>
         </div>
       </div>
     </div>

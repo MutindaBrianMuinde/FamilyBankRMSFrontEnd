@@ -130,7 +130,7 @@ export class ViewEngineContextComponent {
         columns: [
           { label: 'Module Name', field: 'moduleName' },
           { label: 'Process Type', field: 'processType' },
-          { label: 'recon type', field: 'reconType' },
+          { label: 'Recon Type', field: 'reconType' },
           { label: 'Status', field: 'status', type: 'badge' },
         ],
           actions: [

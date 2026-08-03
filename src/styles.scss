@@ -317,6 +317,24 @@ section.content .content-block {
   }
 }
 
+// The custom realtime toast supplies its own card and slide animations.
+.mat-mdc-snack-bar-container.realtime-notification-alert {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none !important;
+
+  &.mat-snack-bar-container-animations-enabled {
+    animation: none !important;
+  }
+
+  .mdc-snackbar__surface {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 
 .truncate-cell {
   max-width: 140px;       
@@ -633,4 +651,3 @@ section.content .content-block {
     border-radius: 0.5em !important;
   }
 }
-

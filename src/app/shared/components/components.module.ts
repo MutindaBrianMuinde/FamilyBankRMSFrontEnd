@@ -30,6 +30,8 @@ import { ViewDetailsComponent } from './view-details/view-details.component';
 import { CardInputComponent } from './card-input/card-input.component';
 import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-search/dynamic-tables-inbuilt-search.component';
 import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
+import { GenerateExcelConfirmDialogComponent } from "./generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
+import { RealtimeNotificationToastComponent } from "./realtime-notification-toast/realtime-notification-toast.component";
 @NgModule({
   declarations: [
     IdleWarningComponent,
@@ -42,6 +44,7 @@ import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
     ExceptionsVerificationResponseComponent,
     VerifyHttumTransactionComponent,
     ConfirmDialogComponent,
+    GenerateExcelConfirmDialogComponent,
     DashboardFilterComponent,
     DashboardBannerComponent,
     BreakdownCardComponent,
@@ -53,6 +56,7 @@ import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
     ViewDetailsComponent,
     CardInputComponent,
     DynamicTablesInbuiltSearchComponent,
+    RealtimeNotificationToastComponent,
   ],
   imports: [
     CommonModule,
@@ -74,6 +78,7 @@ import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
     DynamicTablesComponent,
     ReconDashboardCardComponent,
     CardComponent,
+    GenerateExcelConfirmDialogComponent,
     DashboardBannerComponent,
     DashboardFilterComponent,
     BreakdownCardComponent,

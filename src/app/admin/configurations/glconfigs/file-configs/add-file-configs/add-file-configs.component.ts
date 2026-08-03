@@ -1,14 +1,15 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormControl, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { Subject } from "rxjs";
-import { takeUntil, finalize } from "rxjs/operators";
+import { of, Subject } from "rxjs";
+import { takeUntil, finalize, switchMap } from "rxjs/operators";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { MatDialog } from "@angular/material/dialog";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatSelectChange } from '@angular/material/select';
 
 export enum FileType {
   CORE = "CORE",
@@ -28,9 +29,8 @@ export enum SourceType {
   BRIDGE = "BRIDGE",
   COMMISSION = "COMMISSION",
   SUMMARY = "SUMMARY",
-
-  COMMISSIONS = "COMMISSIONS",
   SWEEPING_SUMMARY="SWEEPING_SUMMARY",
+  CUSTOM_REPORT="CUSTOM_REPORT",
   REVENUE_COLLECTION="REVENUE_COLLECTION",
   TAX_CODES="TAX_CODES",
   PRN_BREAKDOWN="PRN_BREAKDOWN"
@@ -53,6 +53,7 @@ interface FileConfigurationData {
   sourceType: SourceType;
   fileName: string;
   fileExtension: string;
+  multipleBalances: boolean;
   fileHasDate: boolean;
   fileDateFormat: string;
   status: boolean;
@@ -104,7 +105,14 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   currentUploadStep = 1;
   showBulkUpload = false;
 
-  glAccounts: LookupItem[] = [];
+  page: number = 0
+  size: number = 1000
+  sortBy: string = 'id'
+  direction: string = 'desc'
+
+  gls: any[] = [];
+  filteredGLs: any[] = []
+  selectedGLIds: Set<string> = new Set();
   loadingGLAccounts = false;
 
   sessions: SessionItem[] = [];
@@ -140,7 +148,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     }
 
     this.setupRouteParams();
-    this.loadGLAccounts();
+    this.searchGLs();
     this.listenToGLChanges();
     this.setupFileDateFormatValidation();
     this.setupDateFormatSearch();
@@ -302,38 +310,32 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadGLAccounts(): void {
+  searchGLs(searchTerm?: string) {
+    let params = {
+      page: this.page,
+      size: this.size,
+      sortBy: this.sortBy,
+      direction: this.direction,
+      searchValue: searchTerm ?? ''
+    };
+  
     this.loadingGLAccounts = true;
-    this.matchingService
-      .getAllGlMaintenances(0, 1000, "id", "desc")
-      .pipe(
-        finalize(() => (this.loadingGLAccounts = false)),
-        takeUntil(this.destroy$),
-      )
-      .subscribe({
-        next: (response) => {
-          const data = response || [];
-          this.glAccounts = Array.isArray(data)
-            ? data
-                .filter((item: any) => item.status === true)
-                .map((item: any) => ({
-                  id: item.id,
-                  name: item.glName,
-                  code: item.glNumber,
-                }))
-            : [];
-        },
-        error: (error) => {
-          console.error("Error loading GL accounts:", error);
-          this.snackbar.alertError("Failed to load GL accounts");
-        },
-      });
+    of(params).pipe(
+      switchMap(p => this.configservice.searchAllGlmaintenance(p)),
+      finalize(() => this.loadingGLAccounts = false)
+    ).subscribe({
+      next: (response: any) => {
+        console.log("Response", response)
+        this.gls = response?.data ?? [];
+        this.filteredGLs = this.gls.filter(gl => gl.approvalStatus === 'APPROVED' && gl.status === true);
+      }
+    });
   }
 
-  checkGlsOnClick() {
-    if (this.glAccounts.length === 0 && !this.loadingGLAccounts) {
-      this.snackbar.alertError('No GL accounts found');
-    }
+  onGLSelectionChange(event: MatSelectChange) {
+    const values: string[] = event.value;
+    this.selectedGLIds = new Set(values);
+    this.configForm.get('glMaintenanceId')?.setValue(values);
   }
 
   private createForm(): FormGroup {
@@ -344,6 +346,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       sourceType: ["", Validators.required],
       glMaintenanceId: [null, Validators.required],
       fileHasDate: [true],
+      multipleBalances: [true],
       fileDateFormat: ["", Validators.required],
       status: [true],
       sessionId: [null],
@@ -359,6 +362,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
         sourceType: fileConfig.sourceType,
         glMaintenanceId: fileConfig.glMaintenanceId,
         fileHasDate: fileConfig.fileHasDate ?? true,
+        multipleBalances: fileConfig.multipleBalances ?? true,
         fileDateFormat: fileConfig.fileDateFormat,
         status: fileConfig.status ?? true,
         sessionId: fileConfig.sessionId ?? null,
@@ -475,6 +479,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       fileName: this.configForm.value.fileName!,
       fileExtension: this.configForm.value.fileExtension!,
       fileHasDate: this.configForm.value.fileHasDate ?? true,
+      multipleBalances: this.configForm.value.multipleBalances ?? true,
       fileDateFormat: this.configForm.value.fileHasDate
         ? (this.configForm.value.fileDateFormat ?? "")
         : "",

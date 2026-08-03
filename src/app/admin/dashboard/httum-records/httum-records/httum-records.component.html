@@ -74,13 +74,13 @@
                                 />
                             </div>
 
+                            <mat-option *ngIf="loadingModules" disabled>
+                                Loading module types...
+                            </mat-option>
                             <mat-option *ngFor="let module of moduleTypes" [value]="module.name">
                                 {{ module.name }}
                             </mat-option>
                         </mat-select>
-                        <div *ngIf="loadingModules" class="absolute text-blue-600 text-xs mt-1" style="bottom: -18px; left: 0;">
-                            Loading modules...
-                        </div>
                     </div>
 
                     <!-- Status -->

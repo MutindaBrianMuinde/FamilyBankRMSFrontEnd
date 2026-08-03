@@ -20,7 +20,11 @@ export enum ReconType {
   BRANCH = 'BRANCH',
   FINANCE = 'FINANCE',
   UTILITIES = 'UTILITIES',
-  CLEARING = 'CLEARING'
+  CLEARING = 'CLEARING',
+  VISASETTLEMENTS="VISA SETTLEMENTS",
+  HR = 'HR',
+  CREDIT = 'CREDIT',
+  MPESA_FLOAT = 'MPESA_FLOAT',
 }
 
 interface LookupItem {
@@ -35,7 +39,9 @@ interface ModuleTypeData {
   isThirdPartyCombinedFiles: boolean;
   isCoreCombinedFiles: boolean;
   hasManyToManyMatching: boolean;
+  byPassNormalMatching: boolean;
   hasManyToManyManualMatching: boolean;
+  openManualMatching: boolean;
   glNumberMatchWithStatementAccount: boolean;
   varianceCheck: boolean;
   hasSourceBalance: boolean;
@@ -50,6 +56,7 @@ interface ModuleTypeData {
   subsidiaryId: number;
   autoBalanceMatching?: boolean;
   autoCleanDuplicates?: boolean;
+  creditAmortizationEnabled?: boolean;
 }
 
 @Component({
@@ -109,6 +116,12 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       this.moduleTypeId = +idParam!;
       this.fetchModuleType();
     }
+
+    this.moduleForm.get('hasManyToManyMatching')?.valueChanges.subscribe((checked: boolean) => {
+      if (!checked) {
+        this.moduleForm.get('byPassNormalMatching')?.setValue(false);
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -126,7 +139,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: [false],
       isCoreCombinedFiles: [false],
       hasManyToManyMatching: [false],
+      byPassNormalMatching: [false],
       hasManyToManyManualMatching: [false],
+      openManualMatching: [false],
       glNumberMatchWithStatementAccount: [false],
       hasVarianceCheck: [false],
       postVarianceCheck: [false],
@@ -138,6 +153,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSessions: [false],
       autoCleanDuplicates: [false],
       autoBalanceMatching: [false],
+      creditAmortizationEnabled: [false],
       sessions: this.fb.array([])
     });
 
@@ -146,6 +162,10 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
   get sessions(): FormArray {
     return this.moduleForm.get('sessions') as FormArray;
+  }
+
+  get showBypassNormalMatching(): boolean {
+    return this.moduleForm.get('hasManyToManyMatching')?.value;
   }
 
   trackByIndex(index: number): number {
@@ -295,7 +315,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: moduleType.isThirdPartyCombinedFiles || false,
       isCoreCombinedFiles: moduleType.isCoreCombinedFiles || false,
       hasManyToManyMatching: moduleType.hasManyToManyMatching || false,
+      byPassNormalMatching: moduleType.byPassNormalMatching || false,
       hasManyToManyManualMatching: moduleType.hasManyToManyManualMatching || false,
+      openManualMatching: moduleType.openManualMatching || false,
       glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
       hasVarianceCheck: moduleType.varianceCheck || false,
       postVarianceCheck: moduleType.postVarianceCheck || false,
@@ -306,7 +328,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasBridgeFile: moduleType.hasBridgeFile || false,
       hasSessions: moduleType.hasSessions || false,
       autoBalanceMatching: moduleType.autoBalanceMatching || false,
-      autoCleanDuplicates: moduleType.autoCleanDuplicates || false
+      autoCleanDuplicates: moduleType.autoCleanDuplicates || false,
+      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false
     });
 
     // CLEAR EXISTING
@@ -383,7 +406,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles ?? false,
       isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles ?? false,
       hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching ?? false,
+      byPassNormalMatching: this.moduleForm.value.byPassNormalMatching ?? false,
       hasManyToManyManualMatching: this.moduleForm.value.hasManyToManyManualMatching ?? false,
+      openManualMatching: this.moduleForm.value.openManualMatching ?? false,
       glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
       hasVarianceCheck: this.moduleForm.value.hasVarianceCheck ?? false,
       postVarianceCheck: this.moduleForm.value.postVarianceCheck ?? false,
@@ -398,7 +423,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       reconType: this.moduleForm.value.reconType,
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
       autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
-      autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false
+      autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false,
+      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false
     };
 
     const apiCall = this.mode === 'edit'

@@ -1,30 +1,21 @@
-.config-card 
-    background: white
-    border-radius: 12px
-    padding: 30px
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08)
-    border: 1px solid #e9ecef
-    margin-bottom: 20px
-
-
-::ng-deep .mat-dialog-container 
+::ng-deep .mat-dialog-container
   padding: 0 !important
   background: transparent !important
   box-shadow: none !important
   border-radius: 0 !important
 
-
-.gl-details-dialog
+.summary-preview-dialog
   background: #fff
   border-radius: 8px
   padding: 16px
   max-height: 80vh
+  width: 100%
   display: flex
   flex-direction: column
 
   .dialog-header
     display: flex
-    align-items: center
+    align-items: flex-start
     justify-content: space-between
     border-bottom: 1px solid #eef2f6
     padding-bottom: 8px
@@ -35,44 +26,57 @@
       font-size: 1.125rem
       color: #2a5caa
 
-  .gl-details-table-wrapper
+    .subtitle
+      margin: 2px 0 0
+      font-size: 0.8rem
+      color: #64748b
+
+  .gl-select-row
+    margin-bottom: 8px
+
+    .gl-select
+      width: 100%
+
+      ::ng-deep .mat-mdc-select-trigger
+        justify-content: center
+
+  .summary-preview-table-wrapper
     overflow: auto
     margin-bottom: 12px
 
-  .gl-details-table
+  .summary-preview-table
     width: 100%
     border-collapse: collapse
 
     thead
       background: #f7f9fb
+      position: sticky
+      top: 0
       th
         text-align: left
         padding: 8px 12px
         font-size: 0.875rem
         color: #475569
+        white-space: nowrap
 
     tbody
       tr
         border-bottom: 1px solid #f1f5f9
       td
-        padding: 10px 12px
-        font-size: 0.95rem
+        padding: 8px 12px
+        font-size: 0.9rem
         color: #0f172a
+        text-align: right
+        white-space: nowrap
 
-  .status-chip
-    display: inline-block
-    padding: 4px 8px
-    border-radius: 999px
-    font-size: 0.75rem
-    font-weight: 600
+      .label-cell
+        text-align: left
+        color: #334155
 
-  .status-success
-    background: #ecfdf5
-    color: #065f46
-
-  .status-failed
-    background: #fff7f5
-    color: #7f1d1d
+  .empty-state
+    padding: 24px 0
+    text-align: center
+    color: #64748b
 
   .dialog-actions
     display: flex

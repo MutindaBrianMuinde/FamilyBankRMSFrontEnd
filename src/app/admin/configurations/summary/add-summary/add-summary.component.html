@@ -40,15 +40,23 @@
                             <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
                                 [disabled]="mode === 'view' || moduleTypesLoading"
                                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                <mat-option value="">Select Module Type</mat-option>
+                                <!-- Search input -->
+                                <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                                    <input type="text" placeholder="Search modules..."
+                                        (input)="loadModuleTypes($event.target.value)"
+                                        (keydown)="$event.stopPropagation()"
+                                        class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                                        focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
+                                    />
+                                </div>
+                            
+                                <mat-option *ngIf="moduleTypesLoading" disabled>
+                                    Loading module types...
+                                </mat-option>
                                 <mat-option *ngFor="let type of moduleTypes" [value]="type.id">
-                                    {{ type.name }}
+                                    {{ type.moduleName }}
                                 </mat-option>
                             </mat-select>
-                            <div *ngIf="moduleTypesLoading" class="mt-2 flex items-center gap-2 text-xs text-gray-500">
-                                <mat-progress-spinner [diameter]="16" mode="indeterminate" color="primary"></mat-progress-spinner>
-                                Loading module types...
-                            </div>
                             <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Module Type is required
@@ -693,12 +701,12 @@
                                         <mat-select formControlName="statusId" placeholder="Select Status"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                             <mat-option value="" disabled>Select Status</mat-option>
-                                            <mat-option *ngFor="let s of availableStatuses" [value]="s.id">
+                                            <mat-option *ngFor="let s of statusOptions" [value]="s.id">
                                                 {{ s.statusName }}
                                             </mat-option>
                                         </mat-select>
                                     </div>
-                                    <div>
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE'">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Source Filter
                                             *</label>
                                         <mat-select formControlName="from" placeholder="Select Source"
@@ -708,11 +716,28 @@
                                             <mat-option value="DESTINATION">Destination</mat-option>
                                         </mat-select>
                                     </div>
-                                    <div class="flex flex-col justify-end gap-2 pb-2">
+                                    <div *ngIf="statusForm.value.statusId === 'CHARGE'">
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Charge Basis
+                                            *</label>
+                                        <mat-select formControlName="chargeBasisStatusId" placeholder="Select Charge Basis"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Charge Basis</mat-option>
+                                            <mat-option *ngFor="let s of chargeBasisOptions" [value]="s.id">
+                                                {{ s.statusName }}
+                                            </mat-option>
+                                        </mat-select>
+                                    </div>
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.value.statusId !== 'NO_MOVEMENT'" class="flex flex-col justify-end gap-2 pb-2">
                                         <label class="inline-flex items-center space-x-2 cursor-pointer">
                                             <input type="checkbox" formControlName="includePending"
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
                                             <span class="text-sm text-gray-700">Include Pending</span>
+                                        </label>
+                                        <label *ngIf="statusForm.get('includePending')?.value"
+                                            class="inline-flex items-center space-x-2 cursor-pointer pl-6">
+                                            <input type="checkbox" formControlName="outstandingOnly"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Outstanding Only (exclude today's new records)</span>
                                         </label>
                                         <label class="inline-flex items-center space-x-2 cursor-pointer">
                                             <input type="checkbox" formControlName="includeCharges"
@@ -724,8 +749,13 @@
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
                                             <span class="text-sm text-gray-700">Split Credits/Debits</span>
                                         </label>
+                                        <label class="inline-flex items-center space-x-2 cursor-pointer">
+                                            <input type="checkbox" formControlName="useOriginalAmount"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Sum Using Original Amount (pre-amortization)</span>
+                                        </label>
                                     </div>
-                                    <div *ngIf="statusForm.get('includeCharges')?.value">
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Charge Mode</label>
                                         <mat-select formControlName="chargeMode"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -733,7 +763,7 @@
                                             <mat-option value="INLINE_COLUMN">Inline Column</mat-option>
                                         </mat-select>
                                     </div>
-                                    <div *ngIf="statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Inline Charge Field</label>
                                         <mat-select formControlName="inlineChargeField"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -759,6 +789,26 @@
                         <div class="mt-4">
                             <app-dynamic-tables [columns]="statusColumns" [data]="statuses" [actions]="statusActions"
                                 [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+                        </div>
+
+                        <div *ngIf="supportsCreditAmortization" class="mt-6 border-t pt-4">
+                            <label class="inline-flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" [(ngModel)]="movementSectionEnabled" (change)="saveDraft()"
+                                    class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                <span class="text-sm font-medium text-gray-700">Include Movement Breakdown Sheet</span>
+                            </label>
+                            <p class="text-xs text-gray-500 mt-1 ml-6">
+                                Adds an extra sheet: for each debit amortized within the date range picked at
+                                download time, its in-range movements (credits) followed by its current
+                                remaining balance. Only available for credit amortization modules. Uses the
+                                Section Display Columns configured above.
+                            </p>
+                            <div *ngIf="movementSectionEnabled" class="mt-3 ml-6 max-w-xs">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Sheet Name</label>
+                                <input type="text" [(ngModel)]="movementSectionOutputName" (blur)="saveDraft()"
+                                    placeholder="Movement Breakdown"
+                                    class="w-full h-9 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
                         </div>
                     </div>
 

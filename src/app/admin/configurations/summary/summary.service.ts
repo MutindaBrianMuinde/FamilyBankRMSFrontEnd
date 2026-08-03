@@ -11,6 +11,7 @@ export interface SummaryConfig {
     summaryComputationTree?: any;
     balances?: any[];
     statuses?: any[];
+    movementSection?: { enabled: boolean; outputName?: string; displayColumns?: any[] };
     summaryScope?: string;
     branchMode?: string;
     glMaintenanceId?: number | null;

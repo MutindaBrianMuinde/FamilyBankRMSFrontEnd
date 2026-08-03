@@ -44,6 +44,8 @@ import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directi
 import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
 import { HasPermissionDirective } from '../directivies/has-permission-directive/has-permission.directive';
 import { AmountPipe } from './pipes/amount.pipe';
+import { NotifUnreadPipe } from './pipes/notif-unread.pipe';
+import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
 
 @NgModule({
   declarations: [
@@ -51,7 +53,9 @@ import { AmountPipe } from './pipes/amount.pipe';
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
     AmountPipe,
-    HasPermissionDirective
+    NotifUnreadPipe,
+    HasPermissionDirective,
+    TourOverlayComponent
   ],
   imports: [
     CommonModule,
@@ -95,6 +99,7 @@ import { AmountPipe } from './pipes/amount.pipe';
 
     // ------ Custom Pipes--------------------------------------------------
     AmountPipe,
+    NotifUnreadPipe,
     // ---- Angular core ----------------------------------------------------
     CommonModule,
     FormsModule,
@@ -112,6 +117,7 @@ import { AmountPipe } from './pipes/amount.pipe';
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
     HasPermissionDirective,
+    TourOverlayComponent, 
     // ---- MATERIAL (re-exported for convenience) -------------------------
     MatIconModule,
     MatCardModule,

@@ -1,20 +1,42 @@
-import { Injectable } from '@angular/core';
+import { Injectable ,signal} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { catchError, Observable, tap, throwError } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { BehaviorSubject } from 'rxjs';
 @Injectable({
   providedIn: 'root',
 })
 export class AccessPolicy {
     api_url = environment.apiUrl;
-  constructor(private http: HttpClient, private snackbar: SnackbarService) { }
+  // public rolePolicies = signal<any>(null);
+     private rolePolicies$ = new BehaviorSubject<any>(null);
+  public rolePoliciesChanges$ = this.rolePolicies$.asObservable();
 
+  constructor(
+    private http: HttpClient,
+    private snackbar: SnackbarService,
+    private tokenStorage: TokenStorageService
+  ) {
+    const existing = this.tokenStorage.getPolicies?.();
+    if (existing) {
+      this.rolePolicies$.next(existing);
+      // this.rolePolicies.set(existing);
+    }
+  }
   //Get Role Summary (Policies, Permisssions, Modules)
   getRolePolicies(params: any): Observable<any>{
     return this .http.get<any>(`${this.api_url}/api/v1/policies/get-role-details`, { params });
   }
 
+
+ storeRolePolicies(roleDetails: any): void {
+    const policies = roleDetails?.result ?? roleDetails;
+    this.tokenStorage.savePolicies(policies);
+      // this.rolePolicies.set(policies);
+    this.rolePolicies$.next(policies); // ← notify all subscribers, no reload needed
+  }
   //Policies Analytics
   getPoliciesAnalytics(): Observable<any> {
     return this.http.get<any>(`${this.api_url}/api/v1/policies/get-polies-status-count`);
@@ -58,11 +80,12 @@ export class AccessPolicy {
           if (showSuccess && response) {
             const successMsg = response.message ?? response?.result?.message ?? 'Success';
             this.snackbar.alertSuccess(successMsg);
+            console.log("Success", successMsg)
           }
         }),
         catchError((error) => {
           const errorMsg =  error?.error?.message || error?.message || 'Something went wrong';
-          console.log("Error:", error);
+          console.warn("Error:", error);
           this.snackbar.alertError(errorMsg);
           return throwError(() => error);
         })

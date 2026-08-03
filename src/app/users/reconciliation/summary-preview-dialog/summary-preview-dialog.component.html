@@ -1,0 +1,54 @@
+<section class="summary-preview-dialog">
+  <div class="dialog-header">
+    <div>
+      <h2>Summary Preview</h2>
+      <p class="subtitle" *ngIf="moduleName || reconDate">
+        {{ moduleName }}<span *ngIf="moduleName && reconDate"> &middot; </span>{{ reconDate }}
+      </p>
+    </div>
+    <button mat-icon-button aria-label="Close" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div *ngIf="rows?.length; else emptyState">
+    <div class="gl-select-row" *ngIf="glOptions.length > 1">
+      <mat-form-field appearance="fill" class="gl-select">
+        <mat-label>GL</mat-label>
+        <mat-select [value]="selectedGlId" (selectionChange)="onGlChange($event.value)">
+          <mat-option *ngFor="let option of glOptions" [value]="option.id">
+            {{ glLabel(option) }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="summary-preview-table-wrapper">
+      <table class="summary-preview-table">
+        <thead>
+          <tr>
+            <th>Calculation</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows">
+            <td class="label-cell">{{ row.label }}</td>
+            <td>{{ valueFor(row) | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <ng-template #emptyState>
+    <div class="empty-state">
+      <p>No configured calculations to preview for this date/module.</p>
+    </div>
+  </ng-template>
+
+  <div class="dialog-actions">
+    <button mat-button (click)="close()">Close</button>
+    <button mat-flat-button color="primary" (click)="download()">Download Excel</button>
+  </div>
+</section>

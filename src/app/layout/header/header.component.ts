@@ -18,6 +18,11 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
 import { SidebarComponent } from "../sidebar/sidebar.component";
+import { NotificationService } from "src/app/core/service/notification.service";
+import { Notification } from "src/app/core/models/notification.model";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
+import { TourService } from "src/app/core/service/tour.service";
+import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
 
 const document: any = window.document;
 
@@ -50,7 +55,17 @@ export class HeaderComponent
   email: string;
   isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
-  
+
+  isNotifOpen: boolean = false;
+  notifTab: 'all' | 'unread' = 'all';
+  notifications: Notification[] = [];
+  unreadCount: number = 0;
+  selectedNotification: Notification | null = null;
+
+  // Profile dropdown
+  isProfileMenuOpen: boolean = false;
+  currentUserId: number | null = null;
+
   listLang = [
     { lang: "en", text: "English", short: "EN" },
     { lang: "fr", text: "French", short: "FR" },
@@ -66,7 +81,10 @@ export class HeaderComponent
     private authService: AuthService,
     private router: Router,
     public languageService: LanguageService,
-    private tokenStorage: TokenStorageService
+    private tokenStorage: TokenStorageService,
+    public notificationService: NotificationService,
+    public notificationToast: NotificationToastService,
+    private tourService: TourService
   ) {
     super();
   }
@@ -90,14 +108,25 @@ export class HeaderComponent
     this.showLanguageSwitcher = this.subsidiary === "DRC";
 
     this.config = this.configService.configData;
-    const userRole = this.tokenStorage.getUser().roles[0];
-    this.firstName = this.tokenStorage.getUser().firstName;
-    this.lastName = this.tokenStorage.getUser().lastName;
-    this.email = this.tokenStorage.getUser().email;
+
+    // Single source of truth: whatever was saved via tokenStorage.saveUser() at OTP success
+    const currentUser = this.tokenStorage.getUser();
+    this.firstName = currentUser.firstName;
+    this.lastName = currentUser.lastName;
+    this.email = currentUser.email;
+    this.currentUserId = currentUser.id ?? null;
+
     this.userImg = "assets/images/user/profile_img.png";
 
     this.homePage = "admin/dashboard";
     this.dashboardPage = "home/dashboard-home";
+
+    this.notificationService.loadInitial();
+
+    this.subs.sink = this.notificationService.notifications.subscribe(list => {
+      this.notifications = list;
+      this.unreadCount = this.notificationService.unreadCount;
+    });
 
     this.langStoreValue = sessionStorage.getItem("lang");
     const val = this.listLang.find((x) => x.lang === this.langStoreValue);
@@ -156,14 +185,6 @@ export class HeaderComponent
     this.isHomePage = url === "/recon-dashboard/home" || url.endsWith("/home");
   }
 
-  downloadUserGuide(): void {
-    console.log("Downloading user guide...");
-  }
-
-  downloadTechnicalGuide(): void {
-    console.log("Downloading technical guide...");
-  }
-
   callFullscreen() {
     if (
       !document.fullscreenElement &&
@@ -212,7 +233,6 @@ export class HeaderComponent
     }
   }
 
-  // Updated method to toggle sidebar using the sidebar component's method
   callSidemenuCollapse() {
     if (this.sidebar) {
       this.sidebar.toggleSidebar();
@@ -224,6 +244,7 @@ export class HeaderComponent
   }
 
   logout(): void {
+    this.notificationService.disconnect();
     this.authService.logout();
     this.router.navigate(["/authentication/signin"]);
   }
@@ -239,6 +260,95 @@ export class HeaderComponent
 
   toProfile() {
     this.router.navigate(["/change-password"]);
+  }
+
+  openDetail(n: Notification): void {
+    this.notificationService.markRead(n.id);
+    this.notificationService.getById(n.id).subscribe({
+      next: detail => { this.selectedNotification = detail; },
+      error: () => { this.selectedNotification = n; }
+    });
+  }
+
+  closeDetail(): void {
+    this.selectedNotification = null;
+  }
+
+  enableNotificationSound(): void {
+    this.notificationToast.enableSound();
+  }
+
+  closePanel(): void {
+    this.isNotifOpen = false;
+    this.selectedNotification = null;
+  }
+
+  toggleNotifications(): void {
+    if (this.isNotifOpen) {
+      this.closePanel();
+    } else {
+      this.isNotifOpen = true;
+      this.isProfileMenuOpen = false;
+      this.notificationService.connect();
+    }
+  }
+
+  // ---- Profile dropdown ----
+
+  toggleProfileMenu(): void {
+    this.isProfileMenuOpen = !this.isProfileMenuOpen;
+    if (this.isProfileMenuOpen) {
+      this.isNotifOpen = false;
+    }
+  }
+
+  closeProfileMenu(): void {
+    this.isProfileMenuOpen = false;
+  }
+
+  viewProfile(): void {
+    this.closeProfileMenu();
+    if (this.currentUserId != null) {
+      this.router.navigate(['/admin/user-accounts/view-account', this.currentUserId]);
+    } else {
+      console.warn('No user id in session — cannot navigate to profile.');
+    }
+  }
+
+  downloadUserGuide(): void {
+    this.closeProfileMenu();
+    const link = document.createElement('a');
+    link.href = 'assets/docs/user-guide.pdf';
+    link.download = 'User-Guide.pdf';
+    link.click();
+  }
+
+startConfigTour(): void {
+  this.closeProfileMenu();
+  this.tourService.start(CONFIG_TOUR_STEPS);
+}
+
+
+  private attachDocClickListener(): void {}
+  private removeDocClickListener(): void {}
+
+  resolveRoute(n: Notification | null): string | null {
+    if (!n?.navigation) return null;
+    const nav = n.navigation.toUpperCase();
+    const id = n.entityId;
+    if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
+    if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
+    if (nav.includes('POLICY'))         return '/admin/access-policies/view';
+    if (nav.includes('ROLLBACK'))       return id ? `/users/rollback/view/${id}` : '/users/rollback';
+    if (nav.includes('MANUAL_MATCH'))   return '/users/manual-triggers';
+    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations';
+    if (nav.includes('STATUS_CLASS') || nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
+    return null;
+  }
+
+  navigateTo(route: string): void {
+    this.closePanel();
+    this.router.navigate([route]);
   }
 
   ngOnDestroy() {

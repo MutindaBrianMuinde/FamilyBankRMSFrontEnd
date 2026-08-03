@@ -41,6 +41,9 @@ export class TokenStorageService {
     const normalizedToken = {
       iat: normalizeDate(tokenDetails.iat),
       expat: normalizeDate(tokenDetails.expat),
+      // Recorded on the client clock so elapsed time can be computed without
+      // relying on the client clock being in sync with the server's absolute epoch.
+      clientSaveTime: Math.floor(Date.now() / 1000),
     };
 
     window.sessionStorage.removeItem(TOKEN_KEY);
