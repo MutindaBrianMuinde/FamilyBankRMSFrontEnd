@@ -33,7 +33,7 @@ export class ManageReconBranchComponent {
 
   //Pagination
   page: number = 0
-  size: number = 10
+  size: number = 1000
   searchValue: string = ''
   sortBy: string = 'id'
   direction: string = 'desc'

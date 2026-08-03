@@ -1,15 +1,23 @@
-import { Component, Input, ViewChild } from "@angular/core";
+import { Component, EventEmitter, Input, Output, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
+import { debounceTime, distinctUntilChanged } from "rxjs/operators";
 import { DateRangePickerComponent } from "../date-range-picker/date-range-picker.component";
 import { SnackbarService } from "../../services/snackbar.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatTableDataSource } from "@angular/material/table";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
-import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { MatchingConfigurationsService, GlMaintenance } from "src/app/admin/configurations/matching-configurations.service";
-import { Subject, finalize, takeUntil } from "rxjs";
+import { NotificationService } from "src/app/core/service/notification.service";
+
+export interface DashboardFilters {
+  subsidiaryId?: number;
+  moduleId?: number;
+  glAccountId?: number;
+  startDate?: string;
+  endDate?: string;
+}
 
 @Component({
   selector: "app-dashboard-filter",
@@ -25,6 +33,8 @@ export class DashboardFilterComponent {
     filterByDate: true,
   };
 
+  @Output() filtersChanged = new EventEmitter<DashboardFilters>();
+
   page = 0;
   size = 1000;
   sortBy = "id";
@@ -33,19 +43,15 @@ export class DashboardFilterComponent {
   subsidiaries: any[] = [];
   moduleTypes: any[] = [];
   allModules: any[] = [];
-  selectedModule: any | null = null;
   glAccounts: GlMaintenance[] = [];
   totalElements: number = 0;
   placeholdername: string = "Select Subsidiary";
   filterForm!: FormGroup;
   isLoading = false;
-  loadingModuleTypes = false;
 
   dataSource!: MatTableDataSource<any>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
-
-  private destroy$ = new Subject<void>();
 
   constructor(
     private formBuilder: FormBuilder,
@@ -80,6 +86,32 @@ export class DashboardFilterComponent {
       this.filterGLAccountsByModule(selectedModuleName);
       // Reset GL account selection when module changes
       this.filterForm.patchValue({ glAccount: '' }, { emitEvent: false });
+    });
+
+    // Emit whenever any filter changes, debounced so rapid selections
+    // (e.g. picking a date range) don't fire a burst of requests.
+    this.filterForm.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      )
+      .subscribe(() => this.emitFilters());
+  }
+
+  private emitFilters(): void {
+    const values = this.filterForm.value;
+
+    const subsidiaryId = this.subsidiaries.find((s) => s.name === values.subsidiary)?.id;
+    const moduleId = this.moduleTypes.find((m) => m.moduleName === values.moduleType)?.id;
+    // Assumes GlMaintenance has an `id` field — adjust if it's named differently.
+    const glAccountId = (this.glAccounts as any[]).find((g) => g.glName === values.glAccount)?.id;
+
+    this.filtersChanged.emit({
+      subsidiaryId,
+      moduleId,
+      glAccountId,
+      startDate: values.startDate || undefined,
+      endDate: values.endDate || undefined,
     });
   }
 
@@ -139,29 +171,13 @@ export class DashboardFilterComponent {
       });
   }
 
-  getModules(searchTerm?: string) {
-    this.loadingModuleTypes = true;
-
-    const params = {
-      page: 0,
-      size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
-      keyword: searchTerm ? searchTerm : ''
-    };
-
+  getModules(): void {
+    this.isLoading = true;
     this.configService
-      .searchAllModuleTypes(params)
-      .pipe(
-        finalize(() => {
-          this.loadingModuleTypes = false;
-        }),
-        takeUntil(this.destroy$))
+      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          // Store full module objects with their glMaintenances
-          this.allModules = res?.data || res || [];
-          // Create moduleTypes array with just the module names for display
+          this.allModules = res?.result?.data || res || [];
           this.moduleTypes = this.allModules.filter((module: any) => module.status === true).map((module: any) => ({
             moduleName: module.moduleName,
             id: module.id
@@ -173,10 +189,6 @@ export class DashboardFilterComponent {
           this.isLoading = false;
         },
       });
-  }
-
-  onModuleChange(moduleId: number): void {
-    this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
   }
 
   loadGLAccounts(): void {
@@ -205,30 +217,26 @@ export class DashboardFilterComponent {
         console.error("Error fetching GL accounts:", err);
         this.isLoading = false;
         const errorMsg = err.error?.message || err.message || "Failed to load GL accounts";
-        this.notificationService.alertError(errorMsg);
+        this.snackbar.alertError(errorMsg);
       },
     });
   }
 
   filterGLAccountsByModule(selectedModuleName: string): void {
     if (!selectedModuleName || selectedModuleName.trim() === '') {
-      // If no module is selected, show all GL accounts
       this.glAccounts = [];
       return;
     }
 
-    // Find the selected module in the allModules array
     const selectedModule = this.allModules.find(
       (module: any) => module.moduleName === selectedModuleName
     );
 
     if (selectedModule && selectedModule.glMaintenances) {
-      // Filter GL accounts to only show those associated with the selected module
       this.glAccounts = selectedModule.glMaintenances.filter(
         (gl: any) => gl.status === true
       );
     } else {
-      // If module not found or has no GL accounts, show empty
       this.glAccounts = [];
     }
   }
@@ -237,10 +245,5 @@ export class DashboardFilterComponent {
     if (this.glAccounts.length === 0) {
       this.snackbar.alertError('No GL accounts found for this module type');
     }
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 }

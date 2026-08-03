@@ -1,9 +1,6 @@
 import { Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { 
   MoveFilesDialogComponent, 
   MoveFilesDialogData, 
@@ -24,9 +21,7 @@ export class MoverService {
   private destroy$ = new Subject<void>();
 
   constructor(
-    private dialog: MatDialog,
-    private reconService: ReconService,
-    private snackbar: SnackbarService
+    private dialog: MatDialog
   ) {}
 
   openMoveFilesDialog(

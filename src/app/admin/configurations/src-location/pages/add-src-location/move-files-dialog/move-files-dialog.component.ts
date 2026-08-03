@@ -151,20 +151,21 @@ export class MoveFilesDialogComponent implements OnDestroy {
         dateFrom,
         dateToStr
       );
-    } else if (sourceType === 'DATABASE') {
-      if (moveType === 'folder') {
-        downloadObservable = this.reconService.downloadDatabaseFolder(
-          sourceLocationId!,
-          dateFrom,
-          false
-        );
-      } else {
-        downloadObservable = this.reconService.downloadDatabaseFile(
-          sourceLocationId!,
-          dateFrom
-        );
-      }
-    }
+    } 
+    // else if (sourceType === 'DATABASE') {
+    //   if (moveType === 'folder') {
+    //     downloadObservable = this.reconService.downloadDatabaseFolder(
+    //       sourceLocationId!,
+    //       dateFrom,
+    //       false
+    //     );
+    //   } else {
+    //     downloadObservable = this.reconService.downloadDatabaseFile(
+    //       sourceLocationId!,
+    //       dateFrom
+    //     );
+    //   }
+    // }
 
     if (!downloadObservable) {
       this.snackbar.alertError('Unsupported source type or missing parameters');

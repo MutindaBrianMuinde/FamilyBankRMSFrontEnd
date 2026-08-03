@@ -1,4 +1,3 @@
-// src/app/users/reconciliation/services/reconciliation-download.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -37,23 +36,23 @@ export class DownloadFiles {
   /**
    * Download Database folder by source location ID and date
    */
-  downloadDatabaseFolder(sourceLocationId: number, date: string, isFullLoad?: boolean): Observable<any> {
-    const params = new HttpParams()
-      .set('sourceLocationId', sourceLocationId.toString())
-      .set('date', date)
-      .set('isFullLoad', String(isFullLoad || false));
-    return this.http.post(`${this.baseUrl}/api/v1/database/download-folder`, null, { params });
-  }
+  // downloadDatabaseFolder(sourceLocationId: number, date: string, isFullLoad?: boolean): Observable<any> {
+  //   const params = new HttpParams()
+  //     .set('sourceLocationId', sourceLocationId.toString())
+  //     .set('date', date)
+  //     .set('isFullLoad', String(isFullLoad || false));
+  //   return this.http.post(`${this.baseUrl}/api/v1/database/download-folder`, null, { params });
+  // }
 
   /**
    * Download Database file by source location ID and date
    */
-  downloadDatabaseFile(sourceLocationId: number, date: string): Observable<any> {
-    const params = new HttpParams()
-      .set('sourceLocationId', sourceLocationId.toString())
-      .set('date', date);
-    return this.http.post(`${this.baseUrl}/api/v1/database/download-file`, null, { params });
-  }
+  // downloadDatabaseFile(sourceLocationId: number, date: string): Observable<any> {
+  //   const params = new HttpParams()
+  //     .set('sourceLocationId', sourceLocationId.toString())
+  //     .set('date', date);
+  //   return this.http.post(`${this.baseUrl}/api/v1/database/download-file`, null, { params });
+  // }
 
   /**
    * Download Email folder

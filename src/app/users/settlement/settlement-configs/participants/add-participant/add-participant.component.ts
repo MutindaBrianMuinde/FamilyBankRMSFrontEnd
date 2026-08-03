@@ -27,10 +27,12 @@ interface ModuleType {
   styleUrl: './add-participant.component.sass',
 })
 export class AddParticipantComponent implements OnInit, OnDestroy {
-participantForm!: FormGroup;
+  participantForm!: FormGroup;
 
   loading = false;
   loadingModuleTypes = false;
+  loadingCurrencies = false;
+  loadingSubsidiaries = false;
 
   mode: 'create' | 'edit' | 'view' = 'create';
   private participantId: number | null = null;
@@ -53,7 +55,6 @@ participantForm!: FormGroup;
     private snackbar: SnackbarService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
-    private reconService: ReconService,
   ) {}
 
   ngOnInit(): void {
@@ -108,23 +109,44 @@ participantForm!: FormGroup;
     this.loadSubsidiaries();
   }
 
-  private loadModuleTypes(): void {
+  loadModuleTypes(searchTerm?: string): void {
     this.loadingModuleTypes = true;
 
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc')
-      .pipe(finalize(() => this.loadingModuleTypes = false), takeUntil(this.destroy$))
+    const params = {
+      page: 0,
+      size: 1000,
+      direction: 'desc',
+      sortBy: 'id',
+      keyword: searchTerm ? searchTerm : ''
+    };
+
+    this.configService
+      .searchAllModuleTypes(params)
+      .pipe(
+        finalize(() => (this.loadingModuleTypes = false)),
+        takeUntil(this.destroy$),
+      )
       .subscribe({
-        next: data => this.moduleTypes = data,
-        error: () => this.showError('Failed to load module types'),
+        next: (res: any) => {
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+            id: m.id,
+            name: m.moduleName,
+          }));
+
+          this.loading = false;
+        },
+        error: () => this.showError("Failed to load module types"),
       });
   }
 
-private loadCurrencies(): void {
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: response => {
-        const data = response.result?.data || response;
+  private loadCurrencies(): void {
+  this.loadingCurrencies = true;
+  this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+    finalize(() => this.loadingCurrencies = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: response => {
+      const data = response.result?.data || response;
         this.currencies = Array.isArray(data)
           ? data.map((i: any) => ({ id: i.id, name: i.currencyName, code: i.currencyCode }))
           : [];
@@ -134,7 +156,9 @@ private loadCurrencies(): void {
   }
 
   private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true;
     this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+      finalize(() => this.loadingSubsidiaries = false),
       takeUntil(this.destroy$)
     ).subscribe({
       next: response => {

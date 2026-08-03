@@ -24,6 +24,9 @@
 
     <!-- File Source Configuration Form -->
     <div *ngIf="!showApiConfiguration" class="bg-white rounded-lg border border-blue-200 mb-2 p-4">
+      @if(loadingReconFileConfigs || loading){
+      <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+      }
       <div class="px-0.1 pt-1 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{
@@ -68,11 +71,8 @@
               <!-- Search input -->
               <div class="px-3 py-2 sticky top-0 bg-white z-10">
                 <input type="text" placeholder="Search file configs..."
-                  (input)="loadReconFileConfigs($event.target.value)"
-                  (keydown)="$event.stopPropagation()"
-                  class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
-                  focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" style="color: #1a1a1a !important;"
-                />
+                  (input)="loadReconFileConfigs($event.target.value)" (keydown)="$event.stopPropagation()" class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                  focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" style="color: #1a1a1a !important;" />
               </div>
               <mat-option *ngIf="loadingReconFileConfigs" disabled>
                 Loading file configs...
@@ -409,9 +409,9 @@
             <label class="block text-xs font-medium text-gray-600 mb-1">HTTP Method *</label>
 
             <mat-select formControlName="method" placeholder="Select HTTP Method">
-                  <mat-option *ngFor="let method of httpMethods" [value]="method">
-                    {{ method }}
-                  </mat-option>
+              <mat-option *ngFor="let method of httpMethods" [value]="method">
+                {{ method }}
+              </mat-option>
             </mat-select>
             <div class="error" *ngIf="
                 apiConfigForm.get('method')?.invalid &&
@@ -441,8 +441,7 @@
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1">Date Intervals</label>
             <input type="number" formControlName="dateOffsetDays" min="0"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
-            />
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500" />
             <div *ngIf="
                 apiConfigForm.get('dateOffsetDays')?.invalid &&
                 apiConfigForm.get('dateOffsetDays')?.touched
