@@ -9,7 +9,7 @@ import {
 } from "@angular/forms";
 import { takeUntil } from "rxjs";
 import { BaseComponent } from "../../../../shared/components/base/base.component";
-import { NotificationService } from "../../../../data/services/notification.service";
+import { NotificationToastService as NotificationService } from "../../../../data/services/notification-toast.service";
 import { SnackbarService } from "../../../../shared/services/snackbar.service";
 import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "../../../../core/service/auth.service";
@@ -102,7 +102,7 @@ onSubmit() {
     this.accessPolicyService.getRolePolicies(params).subscribe({
       next: (response: any) => {
         console.log("Fetched access policies:", response.result);
-        this.tokenStorage.savePolicies(response.result);
+        this.accessPolicyService.storeRolePolicies(response);
         this.router
             .navigate(["/recon-dashboard/home"], {
               state: {

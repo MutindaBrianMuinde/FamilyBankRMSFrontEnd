@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BranchMaintenanceService, BranchMaintenanceConfig } from '../branch-maintenance.service';
 import { MatDialog } from '@angular/material/dialog';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatchingConfigurationsService, ModuleType } from '../../matching-configurations.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';

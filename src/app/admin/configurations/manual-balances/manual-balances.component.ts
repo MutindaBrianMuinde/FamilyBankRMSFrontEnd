@@ -1,13 +1,16 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { Observable } from 'rxjs';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { HttpParams } from '@angular/common/http';
+import { Observable, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
-import { HeaderAction } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
+import { HeaderAction, ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { BulkRejectReasonDialogComponent } from './bulk-reject-reason-dialog/bulk-reject-reason-dialog.component';
+import { ServiceService } from '../../../users/services/service.service';
 import {
   ManualBalancePagedResult,
   ManualBalanceRecord,
@@ -20,7 +23,7 @@ import {
   templateUrl: './manual-balances.component.html',
   styleUrls: ['./manual-balances.component.sass'],
 })
-export class ManualBalancesComponent implements OnInit {
+export class ManualBalancesComponent implements OnInit, OnDestroy {
   protected readonly PermissionsReference = PermissionsReference;
 
   balances: ManualBalanceRecord[] = [];
@@ -39,6 +42,9 @@ export class ManualBalancesComponent implements OnInit {
   totalItems = 0;
   activeActions: any[] = [];
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+  selectedModuleTypeId: number | null = null;
+  searchTerm = '';
+  private searchSubject = new Subject<string>();
 
   selectedBalances: ManualBalanceRecord[] = [];
   tableHeaderActions: HeaderAction[] = [];
@@ -106,11 +112,7 @@ export class ManualBalancesComponent implements OnInit {
       icon: 'rejected.svg',
     },
   ];
-  approvalStatusOptions = [
-    { id: 'APPROVED', name: 'APPROVED' },
-    { id: 'PENDING', name: 'PENDING' },
-    { id: 'REJECTED', name: 'REJECTED' },
-  ];
+  moduleTypeOptions: ModuleTypeOption[] = [];
 
   constructor(
     private manualBalancesService: ManualBalancesService,
@@ -118,9 +120,59 @@ export class ManualBalancesComponent implements OnInit {
     private dialog: MatDialog,
     private router: Router,
     private route: ActivatedRoute,
+    private reconService: ServiceService,
   ) {}
 
   ngOnInit(): void {
+    this.loadModuleTypes();
+    this.loadBalances();
+
+    this.searchSubject.pipe(debounceTime(400), distinctUntilChanged()).subscribe((term) => {
+      this.searchTerm = term;
+      this.pageIndex = 0;
+      this.clearSelection();
+      this.loadBalances();
+    });
+  }
+
+  // Same policy-filtered mechanism used by initiate-recon/reconciliation-dashboard
+  // (reconService.fetchModules with returnAccessibleModulesOnly=true), so the module dropdown
+  // here only ever offers modules the current user has policy access to, instead of every module.
+  private loadModuleTypes(): void {
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 1000)
+      .set('sortBy', 'id')
+      .set('direction', 'desc');
+
+    this.reconService.fetchModules(params, true).subscribe({
+      next: (response: any) => {
+        const data = response?.result?.data || response?.data || response || [];
+        this.moduleTypeOptions = (Array.isArray(data) ? data : [])
+          .filter((item: any) => item.status === true)
+          .map((item: any) => ({
+            id: item.id,
+            name: item.moduleName || item.name,
+          }));
+      },
+      error: () => {
+        this.notificationService.alertError('Failed to load module types');
+      },
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
+
+  onSearch(searchTerm: string): void {
+    this.searchSubject.next(searchTerm);
+  }
+
+  onModuleTypeFilterChange(moduleTypeId: number | null): void {
+    this.selectedModuleTypeId = moduleTypeId;
+    this.pageIndex = 0;
+    this.clearSelection();
     this.loadBalances();
   }
 
@@ -133,6 +185,8 @@ export class ManualBalancesComponent implements OnInit {
         this.pageSize,
         this.sortBy,
         this.direction,
+        this.selectedModuleTypeId,
+        this.searchTerm,
       )
       .subscribe({
         next: (response: ManualBalancePagedResult) => {

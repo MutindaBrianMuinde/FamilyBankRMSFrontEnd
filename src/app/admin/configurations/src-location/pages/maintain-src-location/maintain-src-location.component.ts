@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, SourceLocationSearchResult } from "../../../glconfigs/services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -36,6 +36,7 @@ interface FileSource {
   authDatabase?: string;
   clientId?: string;
   clientSecret?: string;
+  jobId?: string;
   emailAccountType?: string;
 }
 
@@ -302,7 +303,8 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         this.isDownloading = false;
         this.refresh();
       },
-      row.id,             
+      row.id,
+      row.jobId,       
       row.username,
       row.reconFileConfig?.hasDateFormat
     );

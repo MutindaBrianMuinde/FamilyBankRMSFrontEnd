@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, forkJoin } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { BranchMaintenanceService, BranchMaintenanceConfig } from '../branch-maintenance.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';

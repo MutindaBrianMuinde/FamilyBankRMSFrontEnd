@@ -1,5 +1,5 @@
 import { NgModule } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { CommonModule, DatePipe } from "@angular/common";
 
 import { ReconMainDashboardRoutingModule } from "./recon-main-dashboard-routing.module";
 import { ReconMainDashboardComponent } from "./recon-main-dashboard/recon-main-dashboard.component";
@@ -23,10 +23,15 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { ComponentsModule } from "src/app/shared/components/components.module";
 import { SharedModule } from "src/app/shared/shared.module";
 import { IntermidiateDashboardComponent } from "./intermidiate-dashboard/intermidiate-dashboard.component";
-//import { ChartsModule } from 'ng2-charts';
-// import { NgChartsModule } from 'ng2-charts';
 import { NgChartsModule } from "ng2-charts";
-import { Activity, AlertCircle, Clock, Cpu, Database, Globe, HardDrive, LucideAngularModule, Mail, TrendingUp } from "lucide-angular";
+import { NgApexchartsModule } from "ng-apexcharts";
+import {
+  Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
+  CheckCircle, CircleCheck, Clock, Cpu, Database, Globe,
+  HardDrive, Landmark, Layers, LayoutDashboard, LucideAngularModule,
+  Mail, OctagonAlert, RefreshCw, ScrollText, Server,
+  ShieldCheck, Tags, TrendingUp, TriangleAlert
+} from "lucide-angular";
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 
 @NgModule({
@@ -57,18 +62,16 @@ import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
     MatCheckboxModule,
     MatRadioModule,
     NgChartsModule,
+    NgApexchartsModule,
     FeatherIconsModule,
     LucideAngularModule.pick({
-      Activity,
-      Database,
-      Mail,
-      HardDrive,
-      Cpu,
-      Clock,
-      TrendingUp,
-      Globe
+      Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
+      CheckCircle, CircleCheck, Clock, Cpu, Database, Globe,
+      HardDrive, Landmark, Layers, LayoutDashboard,
+      Mail, OctagonAlert, RefreshCw, ScrollText, Server,
+      ShieldCheck, Tags, TrendingUp, TriangleAlert
     }),
-    //ChartsModule,
   ],
+  providers: [DatePipe]
 })
-export class ReconMainDashboardModule {}
+export class ReconMainDashboardModule { }

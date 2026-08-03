@@ -1,18 +1,20 @@
 import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
-import { Router } from "@angular/router";
-import { Subject } from "rxjs";
-import { takeUntil, finalize } from "rxjs/operators";
+import { MatDialog } from '@angular/material/dialog';
+import { of, Subject } from "rxjs";
+import { takeUntil, finalize, debounceTime, distinctUntilChanged, switchMap, tap } from "rxjs/operators";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { SelectionModel } from "@angular/cdk/collections";
-import { NotificationService } from "src/app/data/services/notification.service";
+import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ReconService } from "../../recon-status/recon.service";
 import { MatchingConfigurationsService } from "../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { HttpParams } from "@angular/common/http";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface LookupItem {
   id: number;
@@ -22,13 +24,14 @@ interface LookupItem {
 
 interface ExceptionRecord {
   id?: number;
-  moduleTypeId: number;
-  moduleName?: string;
-  glMaintenanceId: number;
-  glName?: string;
+  moduleTypeName: string;
+  glMaintenanceName: string;
   fileName: string;
-  uploadDate?: string;
+  totalRecords: number;
+  totalDebit:number;
+  totalCredit: number;
   status?: string;
+  completedAt: string;
 }
 
 interface TransactionUploadSummary {
@@ -52,8 +55,9 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   testPassed = false;
   testResultMessage = "";
   selectedFile: File | null = null;
+  totalDataCount = 0;
   page = 0;
-  size = 1000;
+  size = 10;
   sortBy = "id";
   direction = "desc";
 
@@ -62,36 +66,29 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   glAccounts: LookupItem[] = [];
   loadingModuleTypes = false;
   loadingGLAccounts = false;
+  private searchSubject = new Subject<string>();
+  currentSearchTerm = '';
 
   summary: TransactionUploadSummary | null = null;
   showSummary = false;
 
-
   // Table properties
   columns = [
     { label: "#", field: "index" },
-    { label: "Module Type", field: "moduleName" },
-    { label: "GL Account", field: "glName" },
-    { label: "File Name", field: "fileName" },
-    { label: "Upload Date", field: "uploadDate" },
-    {
-      label: "Status",
-      field: "status",
-      type: "badge",
-    },
+    { label: "GL Account", field: "glMaintenanceName", width: "14ch" },
+    { label: "File Name", field: "fileName", width: "10ch" },
+    { label: "Start Date", field: "startedAt", type: "date" },
+    { label: "End Date", field: "completedAt", type: "date" },
+    { label: "Total Records", field: "totalRecords" },
+    { label: "Status", field: "status", type: "badge" },
   ];
 
   actions = [
     {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: ExceptionRecord) => this.viewException(row),
+      label: "Download",
+      icon: "drive_file_move",
+      onClick: (row: ExceptionRecord) => this.downloadExceptionsFile(row),
     },
-    // {
-    //   label: "Delete",
-    //   icon: "delete",
-    //   onClick: (row: ExceptionRecord) => this.deleteException(row),
-    // },
   ];
 
   dataSource: MatTableDataSource<ExceptionRecord>;
@@ -110,7 +107,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   constructor(
     private fb: FormBuilder,
-    private router: Router,
+    private dialog: MatDialog,
     private notificationService: NotificationService,
     private exceptionshandler: ReconService,
     private configservice: ConfigshandlerService,
@@ -135,7 +132,8 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
       }
     });
     this.loadGLAccounts();
-    // this.loadExceptions();
+    this.loadExceptions();
+    this.searchExceptions();
   }
 
   ngAfterViewInit(): void {
@@ -264,37 +262,125 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  // loadExceptions(): void {
-  //   this.isLoading = true;
+  loadExceptions(): void {
+    this.isLoading = true;
 
-  //   // Replace with actual service call to get exceptions
-  //   this.configservice.getAllExceptions().subscribe({
-  //     next: (res) => {
-  //       this.exceptions = res.result?.data || res;
-  //       this.dataSource.data = this.exceptions;
+    let params = new HttpParams()
+      .set('page', this.page.toString())
+      .set('size', this.size.toString())
+      .set('sortBy', 'startedAt')
+      .set('direction', this.direction);
 
-  //       setTimeout(() => {
-  //         if (this.paginator) {
-  //           this.dataSource.paginator = this.paginator;
-  //         }
-  //         if (this.sort) {
-  //           this.dataSource.sort = this.sort;
-  //         }
-  //       });
+    this.exceptionshandler.fetchOnboardedExceptionFiles(params).subscribe({
+      next: (res) => {
+        const rawData = res.result?.data || res;
+        this.totalDataCount = (res as any)?.result?.totalItems ?? (res as any)?.result?.totalElements;
+        this.exceptions = rawData.map((item: any, index: number) => ({
+          ...item,
+          index: this.page * this.size + index + 1,
+        }));
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error fetching exceptions:", err);
+        this.isLoading = false;
+        const errorMsg =
+          err.error?.message ||
+          err.message ||
+          "Failed to load exceptions";
+        this.notificationService.alertError(errorMsg);
+      },
+    });
+  }
 
-  //       this.isLoading = false;
-  //     },
-  //     error: (err) => {
-  //       console.error("Error fetching exceptions:", err);
-  //       this.isLoading = false;
-  //       const errorMsg =
-  //         err.error?.message ||
-  //         err.message ||
-  //         "Failed to load exceptions";
-  //       this.notificationService.alertError(errorMsg);
-  //     },
-  //   });
-  // }
+  searchExceptions(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.currentSearchTerm = searchTerm?.trim() ?? '';
+      this.searchSubject.next(this.currentSearchTerm);
+      return;
+    }
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.page = 0;
+        this.currentSearchTerm = term?.trim() ?? '';
+
+        if (!this.currentSearchTerm) {
+          return of(null).pipe(
+            tap(() => this.loadExceptions())
+          );
+        }
+
+        let params = new HttpParams()
+          .set('search', this.currentSearchTerm)
+          .set('page', this.page.toString())
+          .set('size', this.size.toString())
+          .set('sortBy', 'startedAt')
+          .set('direction', this.direction);
+
+        return this.exceptionshandler.onboardedExceptionFileSearch(params)
+      })
+    ).subscribe({
+      next: (res: any) => {
+        if (!res) return;
+        this.page = res.currentPage ?? this.page;
+        this.exceptions = (res.result.data || []).map((item: any, index: number) => ({
+          ...item,
+          index: this.page * this.size + index + 1,
+        }));
+        this.totalDataCount = res.totalItems ?? this.exceptions.length;
+        this.isLoading = false;
+        if (this.exceptions.length > 0) this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+      },
+      error: (err) => {
+        console.error("Error searching exceptions:", err);
+        this.isLoading = false;
+        const errorMsg =
+          err.error?.message ||
+          err.message ||
+          "Failed to search exceptions";
+        this.snackbar.alertError(errorMsg);
+      }
+    });
+  }
+
+  downloadExceptionsFile(row): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Download Onboarded Exception File",
+        message: `Are you sure you want to download this file "${row.fileName}"? This action cannot be undone.`,
+        confirmText: "Download",
+        cancelText: "Cancel",
+      },
+    });
+    
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (!confirmed) return;
+      this.exceptionshandler.downloadOnboardedExceptionFiles(row.id).pipe(
+        takeUntil(this.destroy$)
+      ).subscribe({
+        next: (blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${row.fileName}`;
+          link.click();
+          window.URL.revokeObjectURL(url);
+          this.loading = false;
+          this.snackbar.showNotification(`${row.fileName} downloaded successfully`, 'snackbar-success');
+        },
+        error: (error) => {
+          console.error('Failed to download file:', error);
+          this.loading = false;
+          this.snackbar.alertError(`Failed to download ${row.fileName}`);
+        }
+      });
+    });
+  }
 
   onFileSelected(event: any): void {
     const file = event.target.files[0];
@@ -437,6 +523,8 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.snackbar.showNotification(res.message, 'snackbar-success');
 
+          this.loadExceptions();
+
           this.onboardForm.reset();
           this.selectedFile = null;
           this.testPassed = true;
@@ -450,52 +538,6 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           this.snackbar.alertError(errorMessage);
         },
       });
-  }
-
-  viewException(row: ExceptionRecord): void {
-    // Implement view logic - could open a dialog or navigate
-    console.log("View exception:", row);
-    this.notificationService.alertInfo("View functionality to be implemented");
-  }
-
-  // deleteException(row: ExceptionRecord): void {
-  //   if (
-  //     confirm(
-  //       `Are you sure you want to delete this exception record?`
-  //     )
-  //   ) {
-  //     this.configservice.deleteException(row.id).subscribe({
-  //       next: (response) => {
-  //         this.notificationService.alertSuccess(
-  //           "Exception record deleted successfully"
-  //         );
-  //         this.loadExceptions();
-  //       },
-  //       error: (err) => {
-  //         const errorMsg =
-  //           err.error?.message || "Failed to delete exception record";
-  //         this.notificationService.alertError(errorMsg);
-  //       },
-  //     });
-  //   }
-  // }
-
-  onCancel(): void {
-    this.router.navigate(['/admin/configurations']);
-  }
-
-  applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-
-    if (!this.dataSource) {
-      return;
-    }
-
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
   }
 
   clearFile(fileInput: HTMLInputElement): void {

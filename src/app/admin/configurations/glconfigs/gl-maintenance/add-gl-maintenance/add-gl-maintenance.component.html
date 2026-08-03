@@ -93,6 +93,9 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
+      @if(loading || loadingCurrencies || loadingModuleTypes || loadingBranches){
+      <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+      }
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{ mode === 'view' ? 'View GL Details' : mode === 'edit' ? 'Edit GL Details' : 'Create New GL' }}
@@ -276,157 +279,125 @@
             </div>
 
             @if (selectedModuleType?.reconType === 'BRANCH') {
-              <!-- Row 1 -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Branches -->
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">
-                    Branches
-                  </label>
+            <!-- Row 1 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Branches -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Branches
+                </label>
 
-                  <mat-select formControlName="branchIds" multiple placeholder="Attach Branches..."
-                    (selectionChange)="onBranchSelectionChange($event)">
+                <mat-select formControlName="branchIds" multiple placeholder="Attach Branches..."
+                  (selectionChange)="onBranchSelectionChange($event)">
 
-                    <!-- Search input -->
-                    <div class="px-3 py-2 sticky top-0 bg-white z-10">
-                      <input type="text" placeholder="Search Branches..." (input)="loadBranches($event.target.value)"
-                        (keydown)="$event.stopPropagation()"
-                        class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
-                        focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
-                      />
-                    </div>
+                  <!-- Search input -->
+                  <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                    <input type="text" placeholder="Search Branches..." (input)="loadBranches($event.target.value)"
+                      (keydown)="$event.stopPropagation()" class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                        focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+                  </div>
 
-                    <!-- Attach All -->
-                    <div class="flex items-center px-3 py-2 cursor-pointer hover:bg-gray-100"
-                      (click)="toggleSelectAll(); $event.stopPropagation()">
-                      <span class="custom-checkbox mr-3" [class.checked]="isAllSelected"></span>
+                  <!-- Attach All -->
+                  <div class="flex items-center px-3 py-2 cursor-pointer hover:bg-gray-100"
+                    (click)="toggleSelectAll(); $event.stopPropagation()">
+                    <span class="custom-checkbox mr-3" [class.checked]="isAllSelected"></span>
 
-                      <span class="text-sm">
-                        {{ isAllSelected ? 'Deselect All' : 'Attach All' }}
-                      </span>
-                    </div>
+                    <span class="text-sm">
+                      {{ isAllSelected ? 'Deselect All' : 'Attach All' }}
+                    </span>
+                  </div>
 
-                    <mat-option *ngFor="let branch of branches" [value]="branch.id">
-                      {{ branch.name }}
-                    </mat-option>
-                  </mat-select>
-                </div>
+                  <mat-option *ngFor="let branch of branches" [value]="branch.id">
+                    {{ branch.name }}
+                  </mat-option>
+                </mat-select>
+              </div>
 
-                <!-- Access Fee -->
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">
-                    Access Fee *
-                  </label>
+              <!-- Access Fee -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Access Fee *
+                </label>
 
-                  <input
-                    type="number"
-                    formControlName="accessFee"
-                    [readonly]="mode === 'view'"
-                    placeholder="0" min="0"
-                    step="0.01"
-                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
-                  />
-                  <div *ngIf="
+                <input type="number" formControlName="accessFee" [readonly]="mode === 'view'" placeholder="0" min="0"
+                  step="0.01"
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <div *ngIf="
                     step1Form.get('accessFee')?.invalid &&
                     step1Form.get('accessFee')?.touched
                   " class="text-red-600 text-xs mt-1">
-                    Access Fee is required
-                  </div>
+                  Access Fee is required
                 </div>
               </div>
+            </div>
 
-              <!-- Row 2 -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="flex items-center h-10">
-                  <label class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
-                    <input
-                      type="checkbox"
-                      formControlName="allowFileMiss"
-                      [disabled]="mode === 'view'"
-                      class="w-4 h-4 accent-[#2A5CAA]"
-                    >
+            <!-- Row 2 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="flex items-center h-10">
+                <label class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                  <input type="checkbox" formControlName="allowFileMiss" [disabled]="mode === 'view'"
+                    class="w-4 h-4 accent-[#2A5CAA]">
 
-                    <span class="text-sm text-gray-700">
-                      Allow missing files
-                    </span>
-                  </label>
-                </div>
-
-                <div class="flex items-center h-10">
-                  <label class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
-                    <input
-                      type="checkbox"
-                      formControlName="flagVarianceAsCharge"
-                      [disabled]="mode === 'view'"
-                      class="w-4 h-4 accent-[#2A5CAA]"
-                    >
-
-                    <span class="text-sm text-gray-700">
-                      Flag variance as charge
-                    </span>
-                  </label>
-                </div>
+                  <span class="text-sm text-gray-700">
+                    Allow missing files
+                  </span>
+                </label>
               </div>
+
+              <div class="flex items-center h-10">
+                <label class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                  <input type="checkbox" formControlName="flagVarianceAsCharge" [disabled]="mode === 'view'"
+                    class="w-4 h-4 accent-[#2A5CAA]">
+
+                  <span class="text-sm text-gray-700">
+                    Flag variance as charge
+                  </span>
+                </label>
+              </div>
+            </div>
             } @else {
-              <!-- Row 1 -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Access Fee -->
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">
-                    Access Fee *
-                  </label>
+            <!-- Row 1 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Access Fee -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Access Fee *
+                </label>
 
-                  <input
-                    type="number"
-                    formControlName="accessFee"
-                    [readonly]="mode === 'view'"
-                    placeholder="0"
-                    min="0"
-                    step="0.01"
-                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md
+                <input type="number" formControlName="accessFee" [readonly]="mode === 'view'" placeholder="0" min="0"
+                  step="0.01" class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md
                     text-gray-900 placeholder-gray-400 focus:ring-1
-                    focus:ring-blue-500 focus:border-blue-500"
-                  >
+                    focus:ring-blue-500 focus:border-blue-500">
 
-                  <div
-                    *ngIf="
+                <div *ngIf="
                       step1Form.get('accessFee')?.invalid &&
                       step1Form.get('accessFee')?.touched
-                    "
-                    class="text-red-600 text-xs mt-1">
-                    Access Fee is required
-                  </div>
-                </div>
-
-                <!-- Checkboxes -->
-                <div class="flex items-center h-10 gap-8 mt-6">
-                  <label class="flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <input
-                      type="checkbox"
-                      formControlName="allowFileMiss"
-                      [disabled]="mode === 'view'"
-                      class="w-4 h-4 accent-[#2A5CAA]" 
-                    />
-
-                    <span class="text-sm text-gray-700">
-                      Allow missing files
-                    </span>
-                  </label>
-
-                  <label class="flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <input
-                      type="checkbox"
-                      formControlName="flagVarianceAsCharge"
-                      [disabled]="mode === 'view'"
-                      class="w-4 h-4 accent-[#2A5CAA]" 
-                    />
-
-                    <span class="text-sm text-gray-700">
-                      Flag variance as charge
-                    </span>
-                  </label>
+                    " class="text-red-600 text-xs mt-1">
+                  Access Fee is required
                 </div>
               </div>
+
+              <!-- Checkboxes -->
+              <div class="flex items-center h-10 gap-8 mt-6">
+                <label class="flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                  <input type="checkbox" formControlName="allowFileMiss" [disabled]="mode === 'view'"
+                    class="w-4 h-4 accent-[#2A5CAA]" />
+
+                  <span class="text-sm text-gray-700">
+                    Allow missing files
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                  <input type="checkbox" formControlName="flagVarianceAsCharge" [disabled]="mode === 'view'"
+                    class="w-4 h-4 accent-[#2A5CAA]" />
+
+                  <span class="text-sm text-gray-700">
+                    Flag variance as charge
+                  </span>
+                </label>
+              </div>
+            </div>
             }
 
             <div class="flex justify-end mt-6 gap-3">

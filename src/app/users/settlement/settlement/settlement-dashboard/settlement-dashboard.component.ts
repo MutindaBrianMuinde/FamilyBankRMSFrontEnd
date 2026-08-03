@@ -49,7 +49,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     reconType: new FormControl(''),
     moduleTypeId: new FormControl('', Validators.required),
     reconDate: new FormControl('', Validators.required),
-    sessionId: new FormControl('')
+    sessionId: new FormControl(''),
+    startDate: new FormControl(''),
   });
 
   isLoading: boolean = false;
@@ -58,6 +59,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   isDownloadingReport: boolean = false;
   isDownloadingParticipantFile: boolean = false;
   isViewOnlyMode: boolean = false;
+  useDateRange = false;
 
   // Preview state
   isPreviewing: boolean = false;
@@ -218,6 +220,7 @@ readonly kraTypes = Object.values(KraType);
 
   reconTypes: ReconType[] = Object.values(ReconType);
   onReconTypeChange(event: string) {
+    this.useDateRange = false;
     //Reset Displayed Modules, Selected Modules and Sessions
     this.moduleTypes = [];
     this.selectedModuleTypeId = 0;
@@ -342,13 +345,22 @@ readonly kraTypes = Object.values(KraType);
     this.runPostReconLoad();
   }
 
-  onDateChange(event: any): void {
+onDateChange(event: any): void {
     const rawDate = event.target?.value || event.value;
     if (!rawDate) return;
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetTable();
     this.resetPreview();
     this.runPostReconLoad();
+  }
+
+  onStartDateChange(event: any): void {
+    const rawDate = event.target?.value || event.value;
+    this.resetTable();
+    this.resetPreview();
+    if (rawDate && this.dateForm.get('reconDate')?.value) {
+      this.runPostReconLoad();
+    }
   }
 
   //Preview
@@ -481,6 +493,8 @@ readonly kraTypes = Object.values(KraType);
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
     const sessionId = this.dateForm.get('sessionId')?.value;
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+    const rawStartDate = this.dateForm.get('startDate')?.value;
+
 
     if (selectedModule?.hasSessions && !sessionId) {
       this.isLoading = false;
@@ -498,6 +512,10 @@ readonly kraTypes = Object.values(KraType);
     if (selectedModule?.hasSessions && sessionId) {
       payload.sessionId = Number(sessionId);
     }
+   
+if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDate) {
+  payload.startDate = this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')!;
+}
 
     this.settlementService.processSettlement(payload).subscribe({
       next: (response) => {
@@ -531,6 +549,7 @@ readonly kraTypes = Object.values(KraType);
 
   public runPostReconLoad(): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+    if (this.useDateRange && !this.dateForm.get('startDate')?.value) return;
 
     this.selectedModuleType = this.moduleTypes.find(m => m.id === this.selectedModuleTypeId) ?? null;
     this.buildColumns();
@@ -574,7 +593,98 @@ readonly kraTypes = Object.values(KraType);
   // }
 
 
-  async getSettlementTransactions(): Promise<void> {
+//   async getSettlementTransactions(): Promise<void> {
+//   if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+//   this.isLoading = true;
+
+//   try {
+
+//     // UTILS uses the KRA summary endpoint
+//     if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+
+//       const rawStartDate = this.dateForm.get('startDate')?.value;
+//       const response = await firstValueFrom(
+//   this.settlementService.getKraSummary({
+//     glMaintenanceId: this.selectedModuleTypeId,
+//     settlementDate: this.selectedProcessingDate,
+//     pageNumber: this.currentPage,
+//     pageSize: this.pageSize,
+//     kraType: this.selectedKraType,
+//     ...(this.useDateRange && rawStartDate
+//       ? { startDate: this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')! }
+//       : {}),
+//   }).pipe(takeUntil(this.subject))
+// );
+
+// const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+//   ...item,
+//   number: index + 1 + this.currentPage * this.pageSize
+// }));
+
+// if (contentWithNumbers.length > 0) {
+//   this.displayedColumns = [
+//     { field: 'number', label: '#', type: 'number' },
+//     ...Object.keys(contentWithNumbers[0])
+//       .filter(field => !['number', 'id', 'glId'].includes(field))
+//       .map(field => ({
+//         field,
+//         label: this.columnLabelMap[field] || this.toTitleCase(field),
+//         type: this.columnTypes[field] || 'text'
+//       }))
+//   ];
+// }
+
+// this.tableData = {
+//   ...response,
+//   content: contentWithNumbers
+// };
+
+// // this.isSettlementDisabled = !!this.tableData.content?.length;
+
+//     } else {
+
+//       // Existing logic remains exactly as it was
+//       const response = await firstValueFrom(
+//         this.settlementService.getSettlementTransactions({
+//           moduleTypeId: this.selectedModuleTypeId,
+//           settlementDate: this.selectedProcessingDate,
+//           page: this.currentPage,
+//           size: this.pageSize,
+//           ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
+//         }).pipe(takeUntil(this.subject))
+//       );
+
+//       const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+//         ...item,
+//         number: index + 1 + this.currentPage * this.pageSize,
+//       }));
+
+//       this.tableData = {
+//         ...response,
+//         content: contentWithNumbers
+//       };
+//            this.isSettlementDisabled = !!this.tableData.content?.length;
+
+//     }
+  
+
+ 
+//   } catch (error) {
+//     console.error('Error fetching settlement transactions:', error);
+//     this.tableData = {
+//       content: [],
+//       totalElements: 0,
+//       size: this.pageSize,
+//       number: 0
+//     };
+//     this.isSettlementDisabled = false;
+//   } finally {
+//     this.isLoading = false;
+//   }
+// }
+
+async getSettlementTransactions(): Promise<void> {
   if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
   this.isLoading = true;
@@ -584,40 +694,65 @@ readonly kraTypes = Object.values(KraType);
     // UTILS uses the KRA summary endpoint
     if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
 
-      const response = await firstValueFrom(
-  this.settlementService.getKraSummary({
-    glMaintenanceId: this.selectedModuleTypeId,
-    settlementDate: this.selectedProcessingDate,
-    pageNumber: this.currentPage,
-    pageSize: this.pageSize,
-    kraType: this.selectedKraType,
-  }).pipe(takeUntil(this.subject))
-);
+      const rawStartDate = this.dateForm.get('startDate')?.value;
+      const startDateParam = this.useDateRange && rawStartDate
+        ? { startDate: this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')! }
+        : {};
 
-const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
-  ...item,
-  number: index + 1 + this.currentPage * this.pageSize
-}));
+      // Combine one call per active glMaintenanceId belonging to the selected module
+      const activeGlMaintenances = (this.selectedModuleType?.glMaintenances || [])
+        .filter((gl: any) => gl.status === true);
 
-if (contentWithNumbers.length > 0) {
-  this.displayedColumns = [
-    { field: 'number', label: '#', type: 'number' },
-    ...Object.keys(contentWithNumbers[0])
-      .filter(field => !['number', 'id', 'glId'].includes(field))
-      .map(field => ({
-        field,
-        label: this.columnLabelMap[field] || this.toTitleCase(field),
-        type: this.columnTypes[field] || 'text'
-      }))
-  ];
-}
+      if (!activeGlMaintenances.length) {
+        this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
+        this.isSettlementDisabled = false;
+        return;
+      }
 
-this.tableData = {
-  ...response,
-  content: contentWithNumbers
-};
+      const responses = await Promise.all(
+        activeGlMaintenances.map((gl: any) =>
+          firstValueFrom(
+            this.settlementService.getKraSummary({
+              glMaintenanceId: gl.id,
+              settlementDate: this.selectedProcessingDate,
+              pageNumber: this.currentPage,
+              pageSize: this.pageSize,
+              kraType: this.selectedKraType,
+              ...startDateParam,
+            }).pipe(takeUntil(this.subject))
+          )
+        )
+      );
 
-// this.isSettlementDisabled = !!this.tableData.content?.length;
+      const combinedContent = responses.flatMap((r: any) => r.content || []);
+      const totalElements = responses.reduce((sum: number, r: any) => sum + (r.totalElements || 0), 0);
+
+      const contentWithNumbers = combinedContent.map((item: any, index: number) => ({
+        ...item,
+        number: index + 1 + this.currentPage * this.pageSize
+      }));
+
+      if (contentWithNumbers.length > 0) {
+        this.displayedColumns = [
+          { field: 'number', label: '#', type: 'number' },
+          ...Object.keys(contentWithNumbers[0])
+            .filter(field => !['number', 'id', 'glId'].includes(field))
+            .map(field => ({
+              field,
+              label: this.columnLabelMap[field] || this.toTitleCase(field),
+              type: this.columnTypes[field] || 'text'
+            }))
+        ];
+      }
+
+      this.tableData = {
+        content: contentWithNumbers,
+        totalElements,
+        size: this.pageSize,
+        number: this.currentPage
+      };
+
+      // this.isSettlementDisabled = !!this.tableData.content?.length;
 
     } else {
 
@@ -641,12 +776,10 @@ this.tableData = {
         ...response,
         content: contentWithNumbers
       };
-           this.isSettlementDisabled = !!this.tableData.content?.length;
+      this.isSettlementDisabled = !!this.tableData.content?.length;
 
     }
-  
 
- 
   } catch (error) {
     console.error('Error fetching settlement transactions:', error);
     this.tableData = {
@@ -925,5 +1058,23 @@ this.tableData = {
 
   getTableSubtitle(): string {
     return 'Settlement Transactions';
+  }
+
+
+  toggleDateMode(): void {
+    this.useDateRange = !this.useDateRange;
+    this.dateForm.patchValue({ reconDate: '', startDate: '' }, { emitEvent: false });
+
+    const startDate = this.dateForm.get('startDate');
+    if (this.useDateRange) {
+      startDate?.setValidators([Validators.required]);
+    } else {
+      startDate?.clearValidators();
+    }
+    startDate?.updateValueAndValidity({ emitEvent: false });
+
+    this.selectedProcessingDate = '';
+    this.resetTable();
+    this.resetPreview();
   }
 }

@@ -1,11 +1,11 @@
 <section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col ">
-  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
+    <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
         <div class="mb-4 flex items-start justify-between">
             <div>
                 <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">{{ isEditMode ? 'Edit File Upload Scheduler' :
                     'File Upload Scheduler' }}</h4>
-                <p class="text-sm text-gray-500">{{ isEditMode ? 'Update scheduler details' : 
-                'Add a new file upload scheduler' }}</p>
+                <p class="text-sm text-gray-500">{{ isEditMode ? 'Update scheduler details' :
+                    'Add a new file upload scheduler' }}</p>
             </div>
             <button type="button" (click)="onCancel()"
                 class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
@@ -14,6 +14,9 @@
         </div>
 
         <div class="bg-white rounded-lg border border-blue-200 p-4">
+            @if(isLoading || loadingFileSources){
+            <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+            }
             <form [formGroup]="mainForm" (ngSubmit)="onSubmit()" class="space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Source Type -->
@@ -36,14 +39,15 @@
 
                             <!-- Search input -->
                             <div class="px-3 py-2 sticky top-0 bg-white z-10">
-                                <input type="text" placeholder="Search file sources..."
-                                [value]="fileSourceSearchTerm"
-                                (input)="onFileSourceSearch($any($event.target).value)"
-                                (keydown)="$event.stopPropagation()"
-                                class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
-                                focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" style="color: #1a1a1a !important;"
-                                />
+                                <input type="text" placeholder="Search file sources..." [value]="fileSourceSearchTerm"
+                                    (input)="onFileSourceSearch($any($event.target).value)"
+                                    (keydown)="$event.stopPropagation()" class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                                focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
+                                    style="color: #1a1a1a !important;" />
                             </div>
+                            <mat-option *ngIf="loadingFileSources" disabled>
+                                Loading file sources...
+                            </mat-option>
                             <mat-option *ngFor="let src of filteredFileSources" [value]="src.id">
                                 {{ src.sourceType }} - {{ src.reconFileConfigName }}
                             </mat-option>
@@ -51,7 +55,6 @@
                                 No matching file sources found
                             </mat-option>
                         </mat-select>
-                        <div *ngIf="loadingFileSources" class="text-blue-600 text-xs mt-1">Loading file sources...</div>
                         <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
                             class="text-xs text-red-600 mt-1">
                             Source Location is required
@@ -94,9 +97,9 @@
                         Cancel
                     </button>
                     <button type="submit" [disabled]="isLoading || mainForm.invalid"
-    class="w-44 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
-    {{ isEditMode ? 'Update Scheduler' : 'Save Scheduler' }}
-</button>
+                        class="w-44 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
+                        {{ isEditMode ? 'Update Scheduler' : 'Save Scheduler' }}
+                    </button>
                 </div>
             </form>
         </div>

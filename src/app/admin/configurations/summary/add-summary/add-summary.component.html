@@ -1,5 +1,5 @@
 <section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col ">
-  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
+    <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
 
         <!-- Page Header -->
         <div class="mb-6 flex items-start justify-between">
@@ -19,13 +19,17 @@
 
         <!-- Main Card -->
         <div class="bg-white rounded-lg border border-blue-200">
+            @if(moduleTypesLoading || glsLoading || isLoading) {
+            <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+            }
             <div class="px-4 pt-3 pb-1">
                 <h3 class="text-base font-semibold !text-[#2A5CAA]">
                     {{ mode === 'edit' ? 'Edit Summary Configuration' : mode === 'view' ? 'View Summary Configuration' :
                     'Create Summary Configuration' }}
                 </h3>
                 <p class="text-xs text-gray-500 mt-1">
-                    {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 'View details of this configuration' : 'Fill in the details to create a new configuration' }}
+                    {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 'View details of
+                    this configuration' : 'Fill in the details to create a new configuration' }}
                 </p>
             </div>
 
@@ -44,20 +48,17 @@
                                 <div class="px-3 py-2 sticky top-0 bg-white z-10">
                                     <input type="text" placeholder="Search modules..."
                                         (input)="loadModuleTypes($event.target.value)"
-                                        (keydown)="$event.stopPropagation()"
-                                        class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
-                                        focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
-                                    />
+                                        (keydown)="$event.stopPropagation()" class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                                        focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                                 </div>
-                            
+
+                                <mat-option *ngIf="moduleTypesLoading" disabled>
+                                    Loading module types...
+                                </mat-option>
                                 <mat-option *ngFor="let type of moduleTypes" [value]="type.id">
                                     {{ type.moduleName }}
                                 </mat-option>
                             </mat-select>
-                            <div *ngIf="moduleTypesLoading" class="mt-2 flex items-center gap-2 text-xs text-gray-500">
-                                <mat-progress-spinner [diameter]="16" mode="indeterminate" color="primary"></mat-progress-spinner>
-                                Loading module types...
-                            </div>
                             <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Module Type is required
@@ -86,7 +87,8 @@
                             <mat-select formControlName="glMaintenanceIds" placeholder="Select GLs" multiple
                                 [disabled]="mode === 'view' || glsLoading"
                                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                <mat-option (click)="toggleSelectAllGl()" [value]="allModuleGlSelected ? '__clear_all__' : '__select_all__'">
+                                <mat-option (click)="toggleSelectAllGl()"
+                                    [value]="allModuleGlSelected ? '__clear_all__' : '__select_all__'">
                                     {{ allModuleGlSelected ? 'Clear All' : 'Select All' }}
                                 </mat-option>
                                 <mat-option *ngFor="let gl of moduleGlOptions" [value]="gl.id">
@@ -94,7 +96,8 @@
                                 </mat-option>
                             </mat-select>
                             <div *ngIf="glsLoading" class="mt-2 flex items-center gap-2 text-xs text-gray-500">
-                                <mat-progress-spinner [diameter]="16" mode="indeterminate" color="primary"></mat-progress-spinner>
+                                <mat-progress-spinner [diameter]="16" mode="indeterminate"
+                                    color="primary"></mat-progress-spinner>
                                 Loading GL accounts...
                             </div>
                         </div>
@@ -170,7 +173,8 @@
                                 <mat-select formControlName="field"
                                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                     <mat-option value="">Select field</mat-option>
-                                    <mat-option *ngFor="let option of headerRegularFieldOptions" [value]="option.value" [matTooltip]="option.label" matTooltipPosition="right">
+                                    <mat-option *ngFor="let option of headerRegularFieldOptions" [value]="option.value"
+                                        [matTooltip]="option.label" matTooltipPosition="right">
                                         <span class="header-field-option-label">{{ option.label }}</span>
                                     </mat-option>
                                 </mat-select>
@@ -180,14 +184,16 @@
                                 <mat-select formControlName="field"
                                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                     <mat-option value="">Select balance</mat-option>
-                                    <mat-option *ngFor="let option of headerBalanceOptions" [value]="option.value" [matTooltip]="option.label" matTooltipPosition="right">
+                                    <mat-option *ngFor="let option of headerBalanceOptions" [value]="option.value"
+                                        [matTooltip]="option.label" matTooltipPosition="right">
                                         <span class="header-field-option-label">{{ option.label }}</span>
                                     </mat-option>
                                 </mat-select>
                             </div>
                             <div *ngIf="headerForm.get('type')?.value === 'calculation'">
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Calculation</label>
-                                <div class="min-h-[64px] w-full rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900">
+                                <div
+                                    class="min-h-[64px] w-full rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900">
                                     <span *ngIf="!headerCalculationExpression" class="text-gray-400">
                                         Click balance/value chips and operators to build expression
                                     </span>
@@ -237,10 +243,14 @@
                                     class="flex items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2 text-sm">
                                     <div class="text-gray-700">
                                         <span class="font-semibold">{{ row.label }}</span>
-                                        <span class="ml-2 text-xs text-gray-500">({{ getHeaderTypeDisplayLabel(row) }})</span>
-                                        <span *ngIf="row.value" class="ml-2 text-xs text-gray-500">: {{ row.value }}</span>
-                                        <span *ngIf="row.field" class="ml-2 text-xs text-gray-500">: {{ getHeaderFieldLabel(row.field) }}</span>
-                                        <span *ngIf="row.template" class="ml-2 text-xs text-gray-500">: {{ row.template }}</span>
+                                        <span class="ml-2 text-xs text-gray-500">({{ getHeaderTypeDisplayLabel(row)
+                                            }})</span>
+                                        <span *ngIf="row.value" class="ml-2 text-xs text-gray-500">: {{ row.value
+                                            }}</span>
+                                        <span *ngIf="row.field" class="ml-2 text-xs text-gray-500">: {{
+                                            getHeaderFieldLabel(row.field) }}</span>
+                                        <span *ngIf="row.template" class="ml-2 text-xs text-gray-500">: {{ row.template
+                                            }}</span>
                                     </div>
                                     <button type="button" (click)="removeHeaderRow(i)"
                                         class="text-xs text-red-600 hover:underline">Remove</button>
@@ -305,7 +315,8 @@
                                         <mat-select formControlName="from" placeholder="Select Source"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                             <mat-option value="" disabled>Select Source</mat-option>
-                                            <ng-container *ngIf="balanceForm.get('type')?.value === 'CUSTOM_BALANCE'; else standardSourceOptions">
+                                            <ng-container
+                                                *ngIf="balanceForm.get('type')?.value === 'CUSTOM_BALANCE'; else standardSourceOptions">
                                                 <mat-option value="CALCULATION">Calculation</mat-option>
                                                 <mat-option value="FILE">File</mat-option>
                                             </ng-container>
@@ -320,11 +331,11 @@
                                     <div *ngIf="balanceForm.get('type')?.value === 'CUSTOM_BALANCE'">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Balance Name
                                             *</label>
-                                        <input formControlName="balanceName" type="text" placeholder="Enter Balance Name"
+                                        <input formControlName="balanceName" type="text"
+                                            placeholder="Enter Balance Name"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                     </div>
-                                    <div
-                                        *ngIf="balanceForm.get('type')?.value === 'CUSTOM_BALANCE' && balanceForm.get('from')?.value === 'CALCULATION'"
+                                    <div *ngIf="balanceForm.get('type')?.value === 'CUSTOM_BALANCE' && balanceForm.get('from')?.value === 'CALCULATION'"
                                         class="col-span-1 sm:col-span-2 lg:col-span-3">
                                         <label class="block text-xs font-medium text-gray-600 mb-2">Calculation
                                             *</label>
@@ -353,9 +364,11 @@
                                         </div>
 
                                         <div class="mt-3 rounded-md border border-gray-200 bg-white p-3">
-                                            <p class="mb-2 text-xs font-medium text-gray-600">Values (draggable or click):</p>
+                                            <p class="mb-2 text-xs font-medium text-gray-600">Values (draggable or
+                                                click):</p>
                                             <div class="mb-3 flex flex-wrap items-center gap-2">
-                                                <input type="text" [(ngModel)]="customNumericValue" [ngModelOptions]="{standalone: true}"
+                                                <input type="text" [(ngModel)]="customNumericValue"
+                                                    [ngModelOptions]="{standalone: true}"
                                                     (keydown.enter)="$event.preventDefault(); addCustomNumericValue()"
                                                     placeholder="Custom number (e.g. 0.92)"
                                                     class="h-8 w-44 rounded border border-gray-300 px-2 text-xs text-gray-900 focus:border-blue-500 focus:outline-none">
@@ -364,12 +377,13 @@
                                                     Add Number
                                                 </button>
                                             </div>
-                                            <p *ngIf="customCalculationValues.length === 0" class="text-xs text-gray-500">
+                                            <p *ngIf="customCalculationValues.length === 0"
+                                                class="text-xs text-gray-500">
                                                 Enter Balance Name to generate calculation values
                                             </p>
                                             <div class="flex flex-wrap gap-2">
-                                                <button *ngFor="let value of customCalculationValues" type="button" draggable="true"
-                                                    (dragstart)="onCalcValueDragStart($event, value)"
+                                                <button *ngFor="let value of customCalculationValues" type="button"
+                                                    draggable="true" (dragstart)="onCalcValueDragStart($event, value)"
                                                     (click)="appendCalculationValue(value)"
                                                     class="cursor-move rounded-md border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100">
                                                     {{ value }}
@@ -434,115 +448,140 @@
                         <div *ngIf="mode !== 'view'" class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
                             <div class="mb-3">
                                 <p class="text-sm font-semibold text-gray-900">
-                                    {{ statusForm.get('splitCreditsDebits')?.value ? 'Split Section Columns' : 'Section Display Columns' }}
+                                    {{ statusForm.get('splitCreditsDebits')?.value ? 'Split Section Columns' : 'Section
+                                    Display Columns' }}
                                 </p>
                                 <p class="text-xs text-gray-500 mt-1">
                                     {{ statusForm.get('splitCreditsDebits')?.value
-                                        ? 'Choose separate columns for the credit and debit sections. Both panels are shown side by side to save space.'
-                                        : 'Choose the columns for the status section currently being added or edited.' }}
+                                    ? 'Choose separate columns for the credit and debit sections. Both panels are shown
+                                    side by side to save space.'
+                                    : 'Choose the columns for the status section currently being added or edited.' }}
                                 </p>
                             </div>
 
                             <div *ngIf="!statusForm.get('splitCreditsDebits')?.value">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
-                                    <mat-select [(ngModel)]="summaryDisplayColumnType" [ngModelOptions]="{standalone: true}"
-                                        (selectionChange)="onSummaryDisplayColumnTypeChange($event.value)"
-                                        class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                        <mat-option value="field">Transaction Field</mat-option>
-                                        <mat-option value="template">Custom Combined Column</mat-option>
-                                    </mat-select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field *</label>
-                                    <div class="relative flex items-center" *ngIf="summaryDisplayColumnType === 'field'; else customTemplateField">
-                                        <input type="text" [ngModelOptions]="{standalone: true}" [(ngModel)]="summaryDisplayColumnSearch"
-                                            [matAutocomplete]="summaryDisplayAuto" placeholder="Select Transaction Field..."
-                                            class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
-                                        <img src="assets/images/down-arrow.png" alt="dropdown icon"
-                                            class="w-3 h-3 absolute right-3 pointer-events-none" />
-                                        <mat-autocomplete #summaryDisplayAuto="matAutocomplete"
-                                            [displayWith]="displaySummaryDisplayColumn.bind(this)"
-                                            (optionSelected)="onSummaryDisplayColumnSelected($event.option.value)"
-                                            [panelWidth]="'350px'">
-                                            <mat-option *ngFor="let option of filterSummaryDisplayColumnOptions()" [value]="option">
-                                                {{ option.label }} ({{ option.field }})
-                                            </mat-option>
-                                        </mat-autocomplete>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Column Type
+                                            *</label>
+                                        <mat-select [(ngModel)]="summaryDisplayColumnType"
+                                            [ngModelOptions]="{standalone: true}"
+                                            (selectionChange)="onSummaryDisplayColumnTypeChange($event.value)"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="field">Transaction Field</mat-option>
+                                            <mat-option value="template">Custom Combined Column</mat-option>
+                                        </mat-select>
                                     </div>
-                                    <ng-template #customTemplateField>
-                                        <input [(ngModel)]="selectedSummaryDisplayColumnTemplate" [ngModelOptions]="{standalone: true}" type="text"
-                                            [placeholder]="'Example: REV {{tranParticular}} {{tranAmount}}'"
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field
+                                            *</label>
+                                        <div class="relative flex items-center"
+                                            *ngIf="summaryDisplayColumnType === 'field'; else customTemplateField">
+                                            <input type="text" [ngModelOptions]="{standalone: true}"
+                                                [(ngModel)]="summaryDisplayColumnSearch"
+                                                [matAutocomplete]="summaryDisplayAuto"
+                                                placeholder="Select Transaction Field..."
+                                                class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                                            <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                                                class="w-3 h-3 absolute right-3 pointer-events-none" />
+                                            <mat-autocomplete #summaryDisplayAuto="matAutocomplete"
+                                                [displayWith]="displaySummaryDisplayColumn.bind(this)"
+                                                (optionSelected)="onSummaryDisplayColumnSelected($event.option.value)"
+                                                [panelWidth]="'350px'">
+                                                <mat-option *ngFor="let option of filterSummaryDisplayColumnOptions()"
+                                                    [value]="option">
+                                                    {{ option.label }} ({{ option.field }})
+                                                </mat-option>
+                                            </mat-autocomplete>
+                                        </div>
+                                        <ng-template #customTemplateField>
+                                            <input [(ngModel)]="selectedSummaryDisplayColumnTemplate"
+                                                [ngModelOptions]="{standalone: true}" type="text"
+                                                [placeholder]="'Example: REV {{tranParticular}} {{tranAmount}}'"
+                                                class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        </ng-template>
+                                        <p *ngIf="summaryDisplayColumnType === 'template'"
+                                            class="mt-1 text-[11px] text-gray-500">
+                                            Use placeholders like <code>&#123;&#123;tranParticular&#125;&#125;</code>,
+                                            <code>&#123;&#123;tranAmount&#125;&#125;</code>,
+                                            <code>&#123;&#123;rrn&#125;&#125;</code>,
+                                            <code>&#123;&#123;reconDate&#125;&#125;</code>, or
+                                            <code>BRIDGE&#123;&#123;phoneNumber&#125;&#125;</code> to pull a field from
+                                            the matching bridge record by RRN.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Header Label
+                                            *</label>
+                                        <input [(ngModel)]="selectedSummaryDisplayColumnLabel"
+                                            [ngModelOptions]="{standalone: true}" type="text"
+                                            placeholder="Enter Table Header"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                    </ng-template>
-                                    <p *ngIf="summaryDisplayColumnType === 'template'" class="mt-1 text-[11px] text-gray-500">
-                                        Use placeholders like <code>&#123;&#123;tranParticular&#125;&#125;</code>, <code>&#123;&#123;tranAmount&#125;&#125;</code>, <code>&#123;&#123;rrn&#125;&#125;</code>, <code>&#123;&#123;reconDate&#125;&#125;</code>, or <code>BRIDGE&#123;&#123;phoneNumber&#125;&#125;</code> to pull a field from the matching bridge record by RRN.
-                                    </p>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-600 mb-1">Header Label *</label>
-                                    <input [(ngModel)]="selectedSummaryDisplayColumnLabel" [ngModelOptions]="{standalone: true}" type="text"
-                                        placeholder="Enter Table Header"
-                                        class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                </div>
-                                <div class="flex items-end">
-                                    <button type="button" (click)="addSummaryDisplayColumn()"
-                                        class="h-10 px-4 bg-white border border-blue-300 !text-blue-700 rounded-md font-medium hover:bg-blue-50">
-                                        {{ editingSummaryDisplayColumnIndex !== null ? 'Update Column' : 'Add Column To Section' }}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="mt-4" *ngIf="summaryDisplayColumns.length > 0">
-                                <div class="flex flex-wrap gap-2"
-                                     cdkDropList
-                                     cdkDropListOrientation="mixed"
-                                     [cdkDropListData]="summaryDisplayColumns"
-                                     (cdkDropListDropped)="onSummaryDisplayColumnsDrop($event)">
-                                <div *ngFor="let column of summaryDisplayColumns; let i = index"
-                                    cdkDrag
-                                    (click)="startEditingSummaryDisplayColumn(i)"
-                                    [class.ring-2]="editingSummaryDisplayColumnIndex === i"
-                                    [class.ring-cyan-300]="editingSummaryDisplayColumnIndex === i"
-                                    class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
-                                    <span class="font-medium text-gray-900">{{ column.label }}</span>
-                                    <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                    <button type="button" (click)="moveSummaryDisplayColumnUp(i); $event.stopPropagation()"
-                                        [disabled]="i === 0"
-                                        class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
-                                        title="Move left">
-                                        ↑
-                                    </button>
-                                    <button type="button" (click)="moveSummaryDisplayColumnDown(i); $event.stopPropagation()"
-                                        [disabled]="i === summaryDisplayColumns.length - 1"
-                                        class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
-                                        title="Move right">
-                                        ↓
-                                    </button>
-                                    <button type="button" (click)="removeSummaryDisplayColumn(i); $event.stopPropagation()"
-                                        class="text-red-500 hover:text-red-700">
-                                        ×
+                                    </div>
+                                    <div class="flex items-end">
+                                        <button type="button" (click)="addSummaryDisplayColumn()"
+                                            class="h-10 px-4 bg-white border border-blue-300 !text-blue-700 rounded-md font-medium hover:bg-blue-50">
+                                            {{ editingSummaryDisplayColumnIndex !== null ? 'Update Column' : 'Add Column
+                                            To Section' }}
                                         </button>
                                     </div>
                                 </div>
-                                <p class="mt-2 text-[11px] text-gray-500">
-                                    These columns are saved on the individual status section when you click
-                                    <span class="font-semibold">{{ isEditingStatus ? 'Update Status' : 'Add Status' }}</span>.
-                                </p>
-                            </div>
+
+                                <div class="mt-4" *ngIf="summaryDisplayColumns.length > 0">
+                                    <div class="flex flex-wrap gap-2" cdkDropList cdkDropListOrientation="mixed"
+                                        [cdkDropListData]="summaryDisplayColumns"
+                                        (cdkDropListDropped)="onSummaryDisplayColumnsDrop($event)">
+                                        <div *ngFor="let column of summaryDisplayColumns; let i = index" cdkDrag
+                                            (click)="startEditingSummaryDisplayColumn(i)"
+                                            [class.ring-2]="editingSummaryDisplayColumnIndex === i"
+                                            [class.ring-cyan-300]="editingSummaryDisplayColumnIndex === i"
+                                            class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
+                                            <span class="font-medium text-gray-900">{{ column.label }}</span>
+                                            <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '('
+                                                + column.field + ')' }}</span>
+                                            <button type="button"
+                                                (click)="moveSummaryDisplayColumnUp(i); $event.stopPropagation()"
+                                                [disabled]="i === 0"
+                                                class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                title="Move left">
+                                                ↑
+                                            </button>
+                                            <button type="button"
+                                                (click)="moveSummaryDisplayColumnDown(i); $event.stopPropagation()"
+                                                [disabled]="i === summaryDisplayColumns.length - 1"
+                                                class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                title="Move right">
+                                                ↓
+                                            </button>
+                                            <button type="button"
+                                                (click)="removeSummaryDisplayColumn(i); $event.stopPropagation()"
+                                                class="text-red-500 hover:text-red-700">
+                                                ×
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p class="mt-2 text-[11px] text-gray-500">
+                                        These columns are saved on the individual status section when you click
+                                        <span class="font-semibold">{{ isEditingStatus ? 'Update Status' : 'Add Status'
+                                            }}</span>.
+                                    </p>
+                                </div>
                             </div>
 
-                            <div *ngIf="statusForm.get('splitCreditsDebits')?.value" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                            <div *ngIf="statusForm.get('splitCreditsDebits')?.value"
+                                class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                                 <div class="rounded-lg border border-emerald-200 bg-white p-4">
                                     <div class="mb-3">
                                         <p class="text-sm font-semibold text-emerald-800">Credit Columns</p>
-                                        <p class="text-[11px] text-gray-500 mt-1">These columns will be used for the credit section.</p>
+                                        <p class="text-[11px] text-gray-500 mt-1">These columns will be used for the
+                                            credit section.</p>
                                     </div>
                                     <div class="grid grid-cols-1 gap-4">
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
-                                            <mat-select [(ngModel)]="creditDisplayColumnEditor.type" [ngModelOptions]="{standalone: true}"
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Type
+                                                *</label>
+                                            <mat-select [(ngModel)]="creditDisplayColumnEditor.type"
+                                                [ngModelOptions]="{standalone: true}"
                                                 (selectionChange)="onSplitSummaryDisplayColumnTypeChange('credit', $event.value)"
                                                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                                 <mat-option value="field">Transaction Field</mat-option>
@@ -550,10 +589,14 @@
                                             </mat-select>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field *</label>
-                                            <div class="relative flex items-center" *ngIf="creditDisplayColumnEditor.type === 'field'; else creditCustomTemplateField">
-                                                <input type="text" [ngModelOptions]="{standalone: true}" [(ngModel)]="creditDisplayColumnEditor.search"
-                                                    [matAutocomplete]="creditDisplayAuto" placeholder="Select Transaction Field..."
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Transaction
+                                                Field *</label>
+                                            <div class="relative flex items-center"
+                                                *ngIf="creditDisplayColumnEditor.type === 'field'; else creditCustomTemplateField">
+                                                <input type="text" [ngModelOptions]="{standalone: true}"
+                                                    [(ngModel)]="creditDisplayColumnEditor.search"
+                                                    [matAutocomplete]="creditDisplayAuto"
+                                                    placeholder="Select Transaction Field..."
                                                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
                                                 <img src="assets/images/down-arrow.png" alt="dropdown icon"
                                                     class="w-3 h-3 absolute right-3 pointer-events-none" />
@@ -561,51 +604,58 @@
                                                     [displayWith]="displaySummaryDisplayColumn.bind(this)"
                                                     (optionSelected)="onSplitSummaryDisplayColumnSelected('credit', $event.option.value)"
                                                     [panelWidth]="'350px'">
-                                                    <mat-option *ngFor="let option of filterSplitSummaryDisplayColumnOptions('credit')" [value]="option">
+                                                    <mat-option
+                                                        *ngFor="let option of filterSplitSummaryDisplayColumnOptions('credit')"
+                                                        [value]="option">
                                                         {{ option.label }} ({{ option.field }})
                                                     </mat-option>
                                                 </mat-autocomplete>
                                             </div>
                                             <ng-template #creditCustomTemplateField>
-                                                <input [(ngModel)]="creditDisplayColumnEditor.template" [ngModelOptions]="{standalone: true}" type="text"
+                                                <input [(ngModel)]="creditDisplayColumnEditor.template"
+                                                    [ngModelOptions]="{standalone: true}" type="text"
                                                     [placeholder]="'Example: CR {{tranParticular}} {{tranAmount}}'"
                                                     class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                             </ng-template>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Header Label *</label>
-                                            <input [(ngModel)]="creditDisplayColumnEditor.label" [ngModelOptions]="{standalone: true}" type="text"
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Header Label
+                                                *</label>
+                                            <input [(ngModel)]="creditDisplayColumnEditor.label"
+                                                [ngModelOptions]="{standalone: true}" type="text"
                                                 placeholder="Enter Credit Header"
                                                 class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                         </div>
                                         <div class="flex items-end">
                                             <button type="button" (click)="addSplitSummaryDisplayColumn('credit')"
                                                 class="h-10 px-4 bg-white border border-emerald-300 !text-emerald-700 rounded-md font-medium hover:bg-emerald-50">
-                                                {{ editingSplitSummaryDisplayColumnIndex.credit !== null ? 'Update Credit Column' : 'Add Credit Column' }}
+                                                {{ editingSplitSummaryDisplayColumnIndex.credit !== null ? 'Update
+                                                Credit Column' : 'Add Credit Column' }}
                                             </button>
                                         </div>
                                     </div>
                                     <div class="mt-4" *ngIf="creditSummaryDisplayColumns.length > 0">
-                                        <div class="flex flex-wrap gap-2"
-                                             cdkDropList
-                                             cdkDropListOrientation="mixed"
-                                             [cdkDropListData]="creditSummaryDisplayColumns"
-                                             (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('credit', $event)">
+                                        <div class="flex flex-wrap gap-2" cdkDropList cdkDropListOrientation="mixed"
+                                            [cdkDropListData]="creditSummaryDisplayColumns"
+                                            (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('credit', $event)">
                                             <div *ngFor="let column of creditSummaryDisplayColumns; let i = index"
-                                                cdkDrag
-                                                (click)="startEditingSplitSummaryDisplayColumn('credit', i)"
+                                                cdkDrag (click)="startEditingSplitSummaryDisplayColumn('credit', i)"
                                                 [class.ring-2]="editingSplitSummaryDisplayColumnIndex.credit === i"
                                                 [class.ring-emerald-300]="editingSplitSummaryDisplayColumnIndex.credit === i"
                                                 class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                                 <span class="font-medium text-gray-900">{{ column.label }}</span>
-                                                <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('credit', i); $event.stopPropagation()"
+                                                <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' :
+                                                    '(' + column.field + ')' }}</span>
+                                                <button type="button"
+                                                    (click)="moveSplitSummaryDisplayColumnUp('credit', i); $event.stopPropagation()"
                                                     [disabled]="i === 0"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↑</button>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('credit', i); $event.stopPropagation()"
+                                                <button type="button"
+                                                    (click)="moveSplitSummaryDisplayColumnDown('credit', i); $event.stopPropagation()"
                                                     [disabled]="i === creditSummaryDisplayColumns.length - 1"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↓</button>
-                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('credit', i); $event.stopPropagation()"
+                                                <button type="button"
+                                                    (click)="removeSplitSummaryDisplayColumn('credit', i); $event.stopPropagation()"
                                                     class="text-red-500 hover:text-red-700">×</button>
                                             </div>
                                         </div>
@@ -615,12 +665,15 @@
                                 <div class="rounded-lg border border-amber-200 bg-white p-4">
                                     <div class="mb-3">
                                         <p class="text-sm font-semibold text-amber-800">Debit Columns</p>
-                                        <p class="text-[11px] text-gray-500 mt-1">These columns will be used for the debit section.</p>
+                                        <p class="text-[11px] text-gray-500 mt-1">These columns will be used for the
+                                            debit section.</p>
                                     </div>
                                     <div class="grid grid-cols-1 gap-4">
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
-                                            <mat-select [(ngModel)]="debitDisplayColumnEditor.type" [ngModelOptions]="{standalone: true}"
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Type
+                                                *</label>
+                                            <mat-select [(ngModel)]="debitDisplayColumnEditor.type"
+                                                [ngModelOptions]="{standalone: true}"
                                                 (selectionChange)="onSplitSummaryDisplayColumnTypeChange('debit', $event.value)"
                                                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                                 <mat-option value="field">Transaction Field</mat-option>
@@ -628,10 +681,14 @@
                                             </mat-select>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field *</label>
-                                            <div class="relative flex items-center" *ngIf="debitDisplayColumnEditor.type === 'field'; else debitCustomTemplateField">
-                                                <input type="text" [ngModelOptions]="{standalone: true}" [(ngModel)]="debitDisplayColumnEditor.search"
-                                                    [matAutocomplete]="debitDisplayAuto" placeholder="Select Transaction Field..."
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Transaction
+                                                Field *</label>
+                                            <div class="relative flex items-center"
+                                                *ngIf="debitDisplayColumnEditor.type === 'field'; else debitCustomTemplateField">
+                                                <input type="text" [ngModelOptions]="{standalone: true}"
+                                                    [(ngModel)]="debitDisplayColumnEditor.search"
+                                                    [matAutocomplete]="debitDisplayAuto"
+                                                    placeholder="Select Transaction Field..."
                                                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
                                                 <img src="assets/images/down-arrow.png" alt="dropdown icon"
                                                     class="w-3 h-3 absolute right-3 pointer-events-none" />
@@ -639,51 +696,58 @@
                                                     [displayWith]="displaySummaryDisplayColumn.bind(this)"
                                                     (optionSelected)="onSplitSummaryDisplayColumnSelected('debit', $event.option.value)"
                                                     [panelWidth]="'350px'">
-                                                    <mat-option *ngFor="let option of filterSplitSummaryDisplayColumnOptions('debit')" [value]="option">
+                                                    <mat-option
+                                                        *ngFor="let option of filterSplitSummaryDisplayColumnOptions('debit')"
+                                                        [value]="option">
                                                         {{ option.label }} ({{ option.field }})
                                                     </mat-option>
                                                 </mat-autocomplete>
                                             </div>
                                             <ng-template #debitCustomTemplateField>
-                                                <input [(ngModel)]="debitDisplayColumnEditor.template" [ngModelOptions]="{standalone: true}" type="text"
+                                                <input [(ngModel)]="debitDisplayColumnEditor.template"
+                                                    [ngModelOptions]="{standalone: true}" type="text"
                                                     [placeholder]="'Example: DR {{tranParticular}} {{tranAmount}}'"
                                                     class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                             </ng-template>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Header Label *</label>
-                                            <input [(ngModel)]="debitDisplayColumnEditor.label" [ngModelOptions]="{standalone: true}" type="text"
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Header Label
+                                                *</label>
+                                            <input [(ngModel)]="debitDisplayColumnEditor.label"
+                                                [ngModelOptions]="{standalone: true}" type="text"
                                                 placeholder="Enter Debit Header"
                                                 class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                         </div>
                                         <div class="flex items-end">
                                             <button type="button" (click)="addSplitSummaryDisplayColumn('debit')"
                                                 class="h-10 px-4 bg-white border border-amber-300 !text-amber-700 rounded-md font-medium hover:bg-amber-50">
-                                                {{ editingSplitSummaryDisplayColumnIndex.debit !== null ? 'Update Debit Column' : 'Add Debit Column' }}
+                                                {{ editingSplitSummaryDisplayColumnIndex.debit !== null ? 'Update Debit
+                                                Column' : 'Add Debit Column' }}
                                             </button>
                                         </div>
                                     </div>
                                     <div class="mt-4" *ngIf="debitSummaryDisplayColumns.length > 0">
-                                        <div class="flex flex-wrap gap-2"
-                                             cdkDropList
-                                             cdkDropListOrientation="mixed"
-                                             [cdkDropListData]="debitSummaryDisplayColumns"
-                                             (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('debit', $event)">
+                                        <div class="flex flex-wrap gap-2" cdkDropList cdkDropListOrientation="mixed"
+                                            [cdkDropListData]="debitSummaryDisplayColumns"
+                                            (cdkDropListDropped)="onSplitSummaryDisplayColumnsDrop('debit', $event)">
                                             <div *ngFor="let column of debitSummaryDisplayColumns; let i = index"
-                                                cdkDrag
-                                                (click)="startEditingSplitSummaryDisplayColumn('debit', i)"
+                                                cdkDrag (click)="startEditingSplitSummaryDisplayColumn('debit', i)"
                                                 [class.ring-2]="editingSplitSummaryDisplayColumnIndex.debit === i"
                                                 [class.ring-amber-300]="editingSplitSummaryDisplayColumnIndex.debit === i"
                                                 class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-gray-700 cursor-pointer">
                                                 <span class="font-medium text-gray-900">{{ column.label }}</span>
-                                                <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnUp('debit', i); $event.stopPropagation()"
+                                                <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' :
+                                                    '(' + column.field + ')' }}</span>
+                                                <button type="button"
+                                                    (click)="moveSplitSummaryDisplayColumnUp('debit', i); $event.stopPropagation()"
                                                     [disabled]="i === 0"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↑</button>
-                                                <button type="button" (click)="moveSplitSummaryDisplayColumnDown('debit', i); $event.stopPropagation()"
+                                                <button type="button"
+                                                    (click)="moveSplitSummaryDisplayColumnDown('debit', i); $event.stopPropagation()"
                                                     [disabled]="i === debitSummaryDisplayColumns.length - 1"
                                                     class="text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">↓</button>
-                                                <button type="button" (click)="removeSplitSummaryDisplayColumn('debit', i); $event.stopPropagation()"
+                                                <button type="button"
+                                                    (click)="removeSplitSummaryDisplayColumn('debit', i); $event.stopPropagation()"
                                                     class="text-red-500 hover:text-red-700">×</button>
                                             </div>
                                         </div>
@@ -720,7 +784,8 @@
                                     <div *ngIf="statusForm.value.statusId === 'CHARGE'">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Charge Basis
                                             *</label>
-                                        <mat-select formControlName="chargeBasisStatusId" placeholder="Select Charge Basis"
+                                        <mat-select formControlName="chargeBasisStatusId"
+                                            placeholder="Select Charge Basis"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                             <mat-option value="" disabled>Select Charge Basis</mat-option>
                                             <mat-option *ngFor="let s of chargeBasisOptions" [value]="s.id">
@@ -728,11 +793,19 @@
                                             </mat-option>
                                         </mat-select>
                                     </div>
-                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE'" class="flex flex-col justify-end gap-2 pb-2">
+                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.value.statusId !== 'NO_MOVEMENT'"
+                                        class="flex flex-col justify-end gap-2 pb-2">
                                         <label class="inline-flex items-center space-x-2 cursor-pointer">
                                             <input type="checkbox" formControlName="includePending"
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
                                             <span class="text-sm text-gray-700">Include Pending</span>
+                                        </label>
+                                        <label *ngIf="statusForm.get('includePending')?.value"
+                                            class="inline-flex items-center space-x-2 cursor-pointer pl-6">
+                                            <input type="checkbox" formControlName="outstandingOnly"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Outstanding Only (exclude today's new
+                                                records)</span>
                                         </label>
                                         <label class="inline-flex items-center space-x-2 cursor-pointer">
                                             <input type="checkbox" formControlName="includeCharges"
@@ -744,8 +817,15 @@
                                                 class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
                                             <span class="text-sm text-gray-700">Split Credits/Debits</span>
                                         </label>
+                                        <label class="inline-flex items-center space-x-2 cursor-pointer">
+                                            <input type="checkbox" formControlName="useOriginalAmount"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Sum Using Original Amount
+                                                (pre-amortization)</span>
+                                        </label>
                                     </div>
-                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value">
+                                    <div
+                                        *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value">
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Charge Mode</label>
                                         <mat-select formControlName="chargeMode"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -753,12 +833,15 @@
                                             <mat-option value="INLINE_COLUMN">Inline Column</mat-option>
                                         </mat-select>
                                     </div>
-                                    <div *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
-                                        <label class="block text-xs font-medium text-gray-600 mb-1">Inline Charge Field</label>
+                                    <div
+                                        *ngIf="statusForm.value.statusId !== 'CHARGE' && statusForm.get('includeCharges')?.value && statusForm.get('chargeMode')?.value === 'INLINE_COLUMN'">
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Inline Charge
+                                            Field</label>
                                         <mat-select formControlName="inlineChargeField"
                                             class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                                             <mat-option value="" disabled>Select Field</mat-option>
-                                            <mat-option *ngFor="let option of availableStatusColumnOptions" [value]="option.field">
+                                            <mat-option *ngFor="let option of availableStatusColumnOptions"
+                                                [value]="option.field">
                                                 {{ option.label }} ({{ option.field }})
                                             </mat-option>
                                         </mat-select>
@@ -779,6 +862,26 @@
                         <div class="mt-4">
                             <app-dynamic-tables [columns]="statusColumns" [data]="statuses" [actions]="statusActions"
                                 [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+                        </div>
+
+                        <div *ngIf="supportsCreditAmortization" class="mt-6 border-t pt-4">
+                            <label class="inline-flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" [(ngModel)]="movementSectionEnabled" (change)="saveDraft()"
+                                    class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                <span class="text-sm font-medium text-gray-700">Include Movement Breakdown Sheet</span>
+                            </label>
+                            <p class="text-xs text-gray-500 mt-1 ml-6">
+                                Adds an extra sheet: for each debit amortized within the date range picked at
+                                download time, its in-range movements (credits) followed by its current
+                                remaining balance. Only available for credit amortization modules. Uses the
+                                Section Display Columns configured above.
+                            </p>
+                            <div *ngIf="movementSectionEnabled" class="mt-3 ml-6 max-w-xs">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Sheet Name</label>
+                                <input type="text" [(ngModel)]="movementSectionOutputName" (blur)="saveDraft()"
+                                    placeholder="Movement Breakdown"
+                                    class="w-full h-9 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
                         </div>
                     </div>
 
@@ -811,7 +914,8 @@
                             statuses</p>
                     </div>
 
-                    <div *ngIf="mode !== 'view'" class="mb-4 inline-flex rounded-lg border border-gray-200 bg-white p-1">
+                    <div *ngIf="mode !== 'view'"
+                        class="mb-4 inline-flex rounded-lg border border-gray-200 bg-white p-1">
                         <button type="button" (click)="setCalculationBuilderMode('grouped')"
                             class="rounded-md px-4 py-2 text-sm font-medium transition"
                             [ngClass]="calculationBuilderMode === 'grouped' ? 'bg-[#2A5CAA] text-white' : 'text-gray-700 hover:bg-gray-100'">
@@ -826,7 +930,8 @@
 
                     <div *ngIf="mode !== 'view'">
                         <form [formGroup]="calculationForm" class="space-y-4">
-                            <div *ngIf="calculationBuilderMode === 'worksheet'" class="grid grid-cols-1 xl:grid-cols-[18rem,1fr] gap-4 items-start">
+                            <div *ngIf="calculationBuilderMode === 'worksheet'"
+                                class="grid grid-cols-1 xl:grid-cols-[18rem,1fr] gap-4 items-start">
                                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
                                     <div>
                                         <button type="button" (click)="showWorksheetTips = !showWorksheetTips"
@@ -834,15 +939,20 @@
                                             <span>Canvas Tips</span>
                                             <span class="text-[11px]">{{ showWorksheetTips ? 'Hide' : 'Show' }}</span>
                                         </button>
-                                        <p class="mt-1 text-xs text-gray-500">Click a cell, then use Configure to set Value, Section, or Calculation in a popup.</p>
+                                        <p class="mt-1 text-xs text-gray-500">Click a cell, then use Configure to set
+                                            Value, Section, or Calculation in a popup.</p>
                                     </div>
 
-                                    <div *ngIf="showWorksheetTips" class="rounded-lg border border-gray-200 bg-white p-3 text-xs !text-gray-700">
+                                    <div *ngIf="showWorksheetTips"
+                                        class="rounded-lg border border-gray-200 bg-white p-3 text-xs !text-gray-700">
                                         <p class="font-semibold !text-gray-900">How it works</p>
                                         <p class="mt-1 !text-gray-700">1. Select a cell.</p>
-                                        <p class="!text-gray-700">2. Click Configure to choose Value, Section, or Calculation.</p>
-                                        <p class="!text-gray-700">3. For calculations, type a formula like <span class="font-semibold !text-gray-900">=A1-(B1+C1)</span>.</p>
-                                        <p class="!text-gray-700">4. Give the cell an output name to include it in the summary.</p>
+                                        <p class="!text-gray-700">2. Click Configure to choose Value, Section, or
+                                            Calculation.</p>
+                                        <p class="!text-gray-700">3. For calculations, type a formula like <span
+                                                class="font-semibold !text-gray-900">=A1-(B1+C1)</span>.</p>
+                                        <p class="!text-gray-700">4. Give the cell an output name to include it in the
+                                            summary.</p>
                                     </div>
 
                                     <div class="border-t border-gray-200 pt-3"></div>
@@ -853,24 +963,29 @@
                                         <div class="flex items-center justify-between gap-4">
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-900">Formula Bar</p>
-                                                <p class="text-xs text-gray-500">Selected cell: {{ selectedCellAddress }}</p>
+                                                <p class="text-xs text-gray-500">Selected cell: {{ selectedCellAddress
+                                                    }}</p>
                                             </div>
-                                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                            <div
+                                                class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                                                 {{ getWorksheetCellCaption(selectedCellAddress) || 'Empty cell' }}
                                             </div>
                                         </div>
 
                                         <div class="flex flex-nowrap items-end gap-2">
                                             <div class="flex-1 min-w-[18rem]">
-                                                <label class="block text-xs font-medium text-gray-600 mb-1">Cell Formula</label>
+                                                <label class="block text-xs font-medium text-gray-600 mb-1">Cell
+                                                    Formula</label>
                                                 <div class="flex items-end gap-2">
-                                                    <input [(ngModel)]="selectedCellFormula" [ngModelOptions]="{standalone: true}"
+                                                    <input [(ngModel)]="selectedCellFormula"
+                                                        [ngModelOptions]="{standalone: true}"
                                                         [disabled]="selectedWorksheetCellKind !== 'formula'"
                                                         placeholder="=A1-(B1+C1)"
                                                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                                    <label class="sr-only" for="worksheet-output-name">Output Name</label>
-                                                    <input id="worksheet-output-name" type="text" formControlName="computed_name"
-                                                        placeholder="Output Name"
+                                                    <label class="sr-only" for="worksheet-output-name">Output
+                                                        Name</label>
+                                                    <input id="worksheet-output-name" type="text"
+                                                        formControlName="computed_name" placeholder="Output Name"
                                                         (input)="onNameInput()"
                                                         class="h-10 w-52 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                                     <button type="button" (click)="applySelectedWorksheetCell()"
@@ -887,10 +1002,12 @@
                                         <div class="mb-3 flex items-center justify-between gap-3">
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-900">Worksheet Canvas</p>
-                                                <p class="text-xs text-gray-500">Cells display sample values. Formula cells preview using the references you type.</p>
+                                                <p class="text-xs text-gray-500">Cells display sample values. Formula
+                                                    cells preview using the references you type.</p>
                                             </div>
                                             <div class="flex items-center gap-2">
-                                                <button *ngIf="mode !== 'view'" type="button" (click)="openWorksheetCellConfig()"
+                                                <button *ngIf="mode !== 'view'" type="button"
+                                                    (click)="openWorksheetCellConfig()"
                                                     [disabled]="!isWorksheetEditableCell(selectedCellAddress) || worksheetSelectionMode !== 'none'"
                                                     class="rounded-md border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-semibold text-cyan-700 hover:bg-cyan-100 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     Configure
@@ -901,28 +1018,35 @@
                                                 </button>
                                                 <button type="button" (click)="toggleWorksheetMultiClearMode()"
                                                     class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 hover:bg-amber-100">
-                                                    {{ worksheetSelectionMode === 'clear' ? 'Cancel Multi Select' : 'Multi Select Clear' }}
+                                                    {{ worksheetSelectionMode === 'clear' ? 'Cancel Multi Select' :
+                                                    'Multi Select Clear' }}
                                                 </button>
-                                                <button *ngIf="isSelectedBranchModule() && !isPerBranchSummaryMode()" type="button" (click)="toggleWorksheetBranchSplitMode()"
+                                                <button *ngIf="isSelectedBranchModule() && !isPerBranchSummaryMode()"
+                                                    type="button" (click)="toggleWorksheetBranchSplitMode()"
                                                     class="rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-xs font-medium text-fuchsia-700 hover:bg-fuchsia-100">
-                                                    {{ worksheetSelectionMode === 'branchSplit' ? 'Cancel Split Select' : 'Multi Select Split' }}
+                                                    {{ worksheetSelectionMode === 'branchSplit' ? 'Cancel Split Select'
+                                                    : 'Multi Select Split' }}
                                                 </button>
-                                                <button *ngIf="worksheetSelectionMode === 'clear'" type="button" (click)="clearMultipleWorksheetCells()"
+                                                <button *ngIf="worksheetSelectionMode === 'clear'" type="button"
+                                                    (click)="clearMultipleWorksheetCells()"
                                                     [disabled]="selectedWorksheetCells.length === 0"
                                                     class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     Clear Selected ({{ selectedWorksheetCells.length }})
                                                 </button>
-                                                <button *ngIf="worksheetSelectionMode === 'branchSplit'" type="button" (click)="applyBranchSplitToSelectedCells()"
+                                                <button *ngIf="worksheetSelectionMode === 'branchSplit'" type="button"
+                                                    (click)="applyBranchSplitToSelectedCells()"
                                                     [disabled]="selectedWorksheetCells.length === 0"
                                                     class="rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-xs font-medium text-fuchsia-700 hover:bg-fuchsia-100 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     Split Per Branch ({{ selectedWorksheetCells.length }})
                                                 </button>
-                                                <button *ngIf="worksheetSelectionMode === 'branchSplit'" type="button" (click)="removeBranchSplitFromSelectedCells()"
+                                                <button *ngIf="worksheetSelectionMode === 'branchSplit'" type="button"
+                                                    (click)="removeBranchSplitFromSelectedCells()"
                                                     [disabled]="selectedWorksheetCells.length === 0"
                                                     class="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium !text-blue-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
                                                     Remove Split
                                                 </button>
-                                                <button *ngIf="worksheetSelectionMode === 'none'" type="button" (click)="clearSelectedWorksheetCell()"
+                                                <button *ngIf="worksheetSelectionMode === 'none'" type="button"
+                                                    (click)="clearSelectedWorksheetCell()"
                                                     class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-100">
                                                     Clear Cell
                                                 </button>
@@ -932,9 +1056,7 @@
                                         <div class="mb-3 flex flex-col gap-3">
                                             <div class="flex items-center gap-2 flex-wrap">
                                                 <ng-container *ngFor="let sheet of worksheetSheets">
-                                                    <button
-                                                        *ngIf="!isWorksheetSheetBeingEdited(sheet.id)"
-                                                        type="button"
+                                                    <button *ngIf="!isWorksheetSheetBeingEdited(sheet.id)" type="button"
                                                         (click)="selectWorksheetSheet(sheet.id)"
                                                         (dblclick)="$event.stopPropagation(); selectWorksheetSheet(sheet.id); beginWorksheetSheetRename(sheet.id)"
                                                         class="h-8 px-3 rounded-md border text-xs font-medium"
@@ -944,10 +1066,8 @@
                                                         {{ sheet.name }}
                                                     </button>
 
-                                                    <input
-                                                        *ngIf="isWorksheetSheetBeingEdited(sheet.id)"
-                                                        #sheetTabRenameInput
-                                                        type="text"
+                                                    <input *ngIf="isWorksheetSheetBeingEdited(sheet.id)"
+                                                        #sheetTabRenameInput type="text"
                                                         [value]="worksheetSheetNameDraft"
                                                         (input)="worksheetSheetNameDraft = sheetTabRenameInput.value"
                                                         (blur)="commitWorksheetSheetRename(sheet.id, sheetTabRenameInput.value)"
@@ -956,21 +1076,17 @@
                                                         class="h-8 w-36 rounded-md border border-blue-400 bg-white px-3 text-xs font-medium text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                                                         autofocus>
                                                 </ng-container>
-                                                <button
-                                                    *ngIf="mode !== 'view'"
-                                                    type="button"
+                                                <button *ngIf="mode !== 'view'" type="button"
                                                     (click)="addWorksheetSheet()"
                                                     class="h-8 px-3 rounded-md border border-green-300 bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100">
                                                     + Sheet
                                                 </button>
                                             </div>
 
-                                            <div *ngIf="mode !== 'view'" class="flex items-center gap-3 flex-wrap" hidden>
+                                            <div *ngIf="mode !== 'view'" class="flex items-center gap-3 flex-wrap"
+                                                hidden>
                                                 <label class="text-xs font-medium text-gray-600">Sheet Name</label>
-                                                <input
-                                                    #sheetNameInput
-                                                    type="text"
-                                                    [value]="activeWorksheetSheetName"
+                                                <input #sheetNameInput type="text" [value]="activeWorksheetSheetName"
                                                     (blur)="updateActiveWorksheetSheetName(sheetNameInput.value); sheetNameInput.value = activeWorksheetSheetName"
                                                     (keydown.enter)="updateActiveWorksheetSheetName(sheetNameInput.value); sheetNameInput.value = activeWorksheetSheetName; $event.preventDefault()"
                                                     class="h-9 w-full max-w-xs rounded-md border border-gray-300 px-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -979,7 +1095,8 @@
                                         </div>
 
                                         <div class="max-h-[34rem] overflow-auto">
-                                            <div class="inline-grid min-w-full" [style.gridTemplateColumns]="'56px repeat(' + worksheetColumns.length + ', minmax(120px, 1fr))'">
+                                            <div class="inline-grid min-w-full"
+                                                [style.gridTemplateColumns]="'56px repeat(' + worksheetColumns.length + ', minmax(120px, 1fr))'">
                                                 <div class="h-10 border border-gray-200 bg-gray-50"></div>
                                                 <div *ngFor="let col of worksheetColumns"
                                                     class="flex h-10 items-center justify-center border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-600">
@@ -987,7 +1104,8 @@
                                                 </div>
 
                                                 <ng-container *ngFor="let row of worksheetRows">
-                                                    <div class="flex h-14 items-center justify-center border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-600">
+                                                    <div
+                                                        class="flex h-14 items-center justify-center border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-600">
                                                         {{ row }}
                                                     </div>
 
@@ -996,24 +1114,32 @@
                                                         [ngClass]="getWorksheetCellClasses(col + row)"
                                                         (click)="onWorksheetCellClick(col + row)">
                                                         <div class="flex h-full flex-col justify-between">
-                                                            <div class="text-[10px] font-semibold text-gray-500" *ngIf="!getWorksheetCellDisplay(col + row)">
+                                                            <div class="text-[10px] font-semibold text-gray-500"
+                                                                *ngIf="!getWorksheetCellDisplay(col + row)">
                                                                 {{ col + row }}
                                                             </div>
-                                                            <div *ngIf="selectedCellAddress !== (col + row)" class="text-[13px] font-semibold text-gray-900 truncate">
-                                                                {{ getWorksheetCellDisplay(col + row) || (col === 'A' || col === 'D' ? '--' : '') }}
+                                                            <div *ngIf="selectedCellAddress !== (col + row)"
+                                                                class="text-[13px] font-semibold text-gray-900 truncate">
+                                                                {{ getWorksheetCellDisplay(col + row) || (col === 'A' ||
+                                                                col === 'D' ? '--' : '') }}
                                                             </div>
-                                                            <div *ngIf="selectedCellAddress === (col + row) && worksheetSelectionMode === 'none'" class="space-y-1">
-                                                                <div class="text-[13px] font-semibold text-gray-900 truncate">
-                                                                    {{ getWorksheetCellDisplay(col + row) || (col === 'A' || col === 'D' ? '--' : '') }}
+                                                            <div *ngIf="selectedCellAddress === (col + row) && worksheetSelectionMode === 'none'"
+                                                                class="space-y-1">
+                                                                <div
+                                                                    class="text-[13px] font-semibold text-gray-900 truncate">
+                                                                    {{ getWorksheetCellDisplay(col + row) || (col ===
+                                                                    'A' || col === 'D' ? '--' : '') }}
                                                                 </div>
-                                                                <button *ngIf="mode !== 'view' && isWorksheetEditableCell(col + row)"
+                                                                <button
+                                                                    *ngIf="mode !== 'view' && isWorksheetEditableCell(col + row)"
                                                                     type="button"
                                                                     (click)="$event.stopPropagation(); openWorksheetCellConfig(col + row)"
                                                                     class="w-full h-7 rounded-md border border-cyan-200 bg-cyan-50 text-[11px] font-semibold text-cyan-700 hover:bg-cyan-100">
                                                                     Configure
                                                                 </button>
                                                             </div>
-                                                            <div class="text-[10px] text-gray-500 truncate" *ngIf="getWorksheetCellCaption(col + row)">
+                                                            <div class="text-[10px] text-gray-500 truncate"
+                                                                *ngIf="getWorksheetCellCaption(col + row)">
                                                                 {{ getWorksheetCellCaption(col + row) }}
                                                             </div>
                                                         </div>
@@ -1025,28 +1151,29 @@
                                 </div>
                             </div>
 
-                            <div *ngIf="calculationBuilderMode === 'grouped'" class="grid grid-cols-1 lg:grid-cols-[18rem,1fr] gap-4 items-start">
+                            <div *ngIf="calculationBuilderMode === 'grouped'"
+                                class="grid grid-cols-1 lg:grid-cols-[18rem,1fr] gap-4 items-start">
                                 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
                                     <div>
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Available Values</p>
-                                        <p class="mt-1 text-xs text-gray-500">Drag or click items into the selected group.</p>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Available
+                                            Values</p>
+                                        <p class="mt-1 text-xs text-gray-500">Drag or click items into the selected
+                                            group.</p>
                                     </div>
 
                                     <div class="space-y-2">
-                                        <input
-                                            [(ngModel)]="availableSourceSearch"
-                                            [ngModelOptions]="{standalone: true}"
-                                            type="text"
-                                            placeholder="Search available values"
-                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                        >
+                                        <input [(ngModel)]="availableSourceSearch" [ngModelOptions]="{standalone: true}"
+                                            type="text" placeholder="Search available values"
+                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                         <p *ngIf="availableSourcesOverflowCount > 0" class="text-[11px] text-gray-500">
-                                            Showing first {{ filteredAvailableSources.length }} of {{ availableSources.length }} values. Search to narrow the list.
+                                            Showing first {{ filteredAvailableSources.length }} of {{
+                                            availableSources.length }} values. Search to narrow the list.
                                         </p>
                                     </div>
 
                                     <div class="flex flex-wrap gap-2">
-                                        <button *ngFor="let src of filteredAvailableSources" type="button" draggable="true"
+                                        <button *ngFor="let src of filteredAvailableSources" type="button"
+                                            draggable="true"
                                             (dragstart)="onExpressionTokenDragStart($event, { type: 'source', value: src })"
                                             (click)="addSourceToSelectedGroup(src)"
                                             class="cursor-move rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-medium text-cyan-800 hover:bg-cyan-100">
@@ -1055,7 +1182,8 @@
                                     </div>
 
                                     <div>
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Operators</p>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Operators
+                                        </p>
                                         <div class="mt-2 flex flex-wrap gap-2">
                                             <button *ngFor="let op of operators" type="button" draggable="true"
                                                 (dragstart)="onExpressionTokenDragStart($event, { type: 'operator', value: op.value })"
@@ -1081,13 +1209,16 @@
                                 <div class="space-y-4">
                                     <div class="grid grid-cols-1 md:grid-cols-[1fr,14rem] gap-4 items-end">
                                         <div>
-                                            <label class="block text-xs font-medium text-gray-600 mb-1">Result Name *</label>
-                                            <input type="text" formControlName="computed_name" placeholder="e.g. Loading Balance"
-                                                (input)="onNameInput()"
+                                            <label class="block text-xs font-medium text-gray-600 mb-1">Result Name
+                                                *</label>
+                                            <input type="text" formControlName="computed_name"
+                                                placeholder="e.g. Loading Balance" (input)="onNameInput()"
                                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                                         </div>
-                                        <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                            Selected group: {{ isGroupSelected(draftExpression.id) ? 'Root group' : 'Nested group' }}
+                                        <div
+                                            class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                            Selected group: {{ isGroupSelected(draftExpression.id) ? 'Root group' :
+                                            'Nested group' }}
                                         </div>
                                     </div>
 
@@ -1095,24 +1226,26 @@
                                         <div class="mb-3 flex items-center justify-between gap-3">
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-900">Expression Canvas</p>
-                                                <p class="text-xs text-gray-500">Click a group to target it, then drop values, operators, or nested brackets.</p>
+                                                <p class="text-xs text-gray-500">Click a group to target it, then drop
+                                                    values, operators, or nested brackets.</p>
                                             </div>
                                         </div>
 
-                                        <ng-container *ngTemplateOutlet="expressionGroupTemplate; context: { $implicit: draftExpression, level: 0 }"></ng-container>
+                                        <ng-container
+                                            *ngTemplateOutlet="expressionGroupTemplate; context: { $implicit: draftExpression, level: 0 }"></ng-container>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="flex justify-end items-center mt-4">
-                                <button type="button" (click)="addCalculation()"
-                                    [disabled]="!isCalculationDraftValid()"
+                                <button type="button" (click)="addCalculation()" [disabled]="!isCalculationDraftValid()"
                                     class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2 disabled:bg-gray-300 disabled:cursor-not-allowed">
-                                    <mat-icon class="text-white text-sm h-4 w-4">{{ isEditingCalculation ? 'done' : 'add' }}</mat-icon>
+                                    <mat-icon class="text-white text-sm h-4 w-4">{{ isEditingCalculation ? 'done' :
+                                        'add' }}</mat-icon>
                                     <span>
                                         {{ calculationBuilderMode === 'grouped'
-                                            ? (isEditingCalculation ? 'Update Calculation' : 'Add Calculation')
-                                            : 'Refresh Outputs' }}
+                                        ? (isEditingCalculation ? 'Update Calculation' : 'Add Calculation')
+                                        : 'Refresh Outputs' }}
                                     </span>
                                 </button>
                             </div>
@@ -1120,7 +1253,8 @@
                     </div>
 
                     <div class="mt-4 space-y-3">
-                        <h4 *ngIf="calculations.length > 0" class="text-base font-bold text-gray-900 mb-4">Named Outputs</h4>
+                        <h4 *ngIf="calculations.length > 0" class="text-base font-bold text-gray-900 mb-4">Named Outputs
+                        </h4>
                         <div *ngFor="let c of calculations; let i = index"
                             class="p-4 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between group">
                             <div class="flex flex-col">
@@ -1128,7 +1262,8 @@
                                     <span
                                         class="text-[10px] font-bold text-[#2A5CAA] bg-blue-100 px-1 py-0.5 rounded">STEP
                                         {{ i + 1 }}</span>
-                                    <span class="text-xs font-semibold text-gray-700">{{ formatCalculationExpression(c) }}</span>
+                                    <span class="text-xs font-semibold text-gray-700">{{ formatCalculationExpression(c)
+                                        }}</span>
                                 </div>
                                 <div class="text-[11px] font-bold text-gray-900 mt-1 ml-6">
                                     = {{ c.computed_name }}
@@ -1164,8 +1299,7 @@
                                 class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
                                 Close
                             </button>
-                            <button *ngIf="mode !== 'view'" (click)="onSubmit()"
-                                [disabled]="isSubmitDisabled()"
+                            <button *ngIf="mode !== 'view'" (click)="onSubmit()" [disabled]="isSubmitDisabled()"
                                 class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] disabled:opacity-50">
                                 {{ mode === 'edit' ? 'Update' : 'Submit' }}
                             </button>
@@ -1176,13 +1310,13 @@
                         <div class="rounded-xl border-2 p-3 transition"
                             [ngClass]="isGroupSelected(group.id) ? 'border-[#00A5E4] bg-cyan-50/50' : 'border-gray-200 bg-gray-50'"
                             (click)="selectExpressionGroup(group.id); $event.stopPropagation()"
-                            (dragover)="allowExpressionDrop($event)"
-                            (drop)="onExpressionDrop($event, group.id)">
+                            (dragover)="allowExpressionDrop($event)" (drop)="onExpressionDrop($event, group.id)">
                             <div class="mb-2 flex items-center justify-between gap-2">
                                 <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                                     {{ level === 0 ? 'Root Group' : 'Bracket Group' }}
                                 </span>
-                                <button *ngIf="level > 0" type="button" (click)="removeExpressionNode(group.id); $event.stopPropagation()"
+                                <button *ngIf="level > 0" type="button"
+                                    (click)="removeExpressionNode(group.id); $event.stopPropagation()"
                                     class="rounded-full border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50">
                                     Remove Group
                                 </button>
@@ -1192,27 +1326,33 @@
                                 <ng-container *ngIf="group.items.length > 0; else emptyGroupState">
                                     <ng-container *ngFor="let item of group.items">
                                         <ng-container *ngIf="item.type === 'source'">
-                                            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+                                            <span
+                                                class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
                                                 {{ formatSource(item.source) }}
-                                                <button type="button" (click)="removeExpressionNode(item.id); $event.stopPropagation()"
+                                                <button type="button"
+                                                    (click)="removeExpressionNode(item.id); $event.stopPropagation()"
                                                     class="text-emerald-700 hover:text-red-600">×</button>
                                             </span>
                                         </ng-container>
 
                                         <ng-container *ngIf="item.type === 'operator'">
-                                            <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm font-bold text-blue-800">
-                                                {{ item.operator === 'plus' ? '+' : item.operator === 'minus' ? '-' : item.operator === 'multiple' ? '×' : '÷' }}
+                                            <span
+                                                class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm font-bold text-blue-800">
+                                                {{ item.operator === 'plus' ? '+' : item.operator === 'minus' ? '-' :
+                                                item.operator === 'multiple' ? '×' : '÷' }}
                                             </span>
                                         </ng-container>
 
                                         <ng-container *ngIf="item.type === 'group'">
-                                            <ng-container *ngTemplateOutlet="expressionGroupTemplate; context: { $implicit: item, level: level + 1 }"></ng-container>
+                                            <ng-container
+                                                *ngTemplateOutlet="expressionGroupTemplate; context: { $implicit: item, level: level + 1 }"></ng-container>
                                         </ng-container>
                                     </ng-container>
                                 </ng-container>
 
                                 <ng-template #emptyGroupState>
-                                    <span class="text-xs text-gray-400">Drop a value here, add an operator after it, or create another bracket group.</span>
+                                    <span class="text-xs text-gray-400">Drop a value here, add an operator after it, or
+                                        create another bracket group.</span>
                                 </ng-template>
                             </div>
                         </div>

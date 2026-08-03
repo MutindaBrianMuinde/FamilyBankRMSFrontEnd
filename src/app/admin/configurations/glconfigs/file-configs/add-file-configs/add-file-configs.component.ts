@@ -29,10 +29,11 @@ export enum SourceType {
   BRIDGE = "BRIDGE",
   COMMISSION = "COMMISSION",
   SUMMARY = "SUMMARY",
-  SWEEPING_SUMMARY="SWEEPING SUMMARY",
-  REVENUE_COLLECTION="REVENUE COLLECTION",
-  TAX_CODES="TAX CODES",
-  PRN_BREAKDOWN="PRN BREAKDOWN"
+  SWEEPING_SUMMARY="SWEEPING_SUMMARY",
+  CUSTOM_REPORT="CUSTOM_REPORT",
+  REVENUE_COLLECTION="REVENUE_COLLECTION",
+  TAX_CODES="TAX_CODES",
+  PRN_BREAKDOWN="PRN_BREAKDOWN"
 }
 
 interface LookupItem {
@@ -105,7 +106,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   showBulkUpload = false;
 
   page: number = 0
-  size: number = 10
+  size: number = 1000
   sortBy: string = 'id'
   direction: string = 'desc'
 

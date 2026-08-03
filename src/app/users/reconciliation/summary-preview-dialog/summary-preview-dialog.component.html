@@ -11,21 +11,34 @@
     </button>
   </div>
 
-  <div *ngIf="rows?.length; else emptyState" class="summary-preview-table-wrapper">
-    <table class="summary-preview-table">
-      <thead>
-        <tr>
-          <th>Calculation</th>
-          <th *ngFor="let glNumber of glNumbers">{{ glNumber }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let row of rows">
-          <td class="label-cell">{{ row.label }}</td>
-          <td *ngFor="let glNumber of glNumbers">{{ (row.valuesByGl[glNumber] ?? 0) | number:'1.2-2' }}</td>
-        </tr>
-      </tbody>
-    </table>
+  <div *ngIf="rows?.length; else emptyState">
+    <div class="gl-select-row" *ngIf="glOptions.length > 1">
+      <mat-form-field appearance="fill" class="gl-select">
+        <mat-label>GL</mat-label>
+        <mat-select [value]="selectedGlId" (selectionChange)="onGlChange($event.value)">
+          <mat-option *ngFor="let option of glOptions" [value]="option.id">
+            {{ glLabel(option) }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="summary-preview-table-wrapper">
+      <table class="summary-preview-table">
+        <thead>
+          <tr>
+            <th>Calculation</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows">
+            <td class="label-cell">{{ row.label }}</td>
+            <td>{{ valueFor(row) | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <ng-template #emptyState>

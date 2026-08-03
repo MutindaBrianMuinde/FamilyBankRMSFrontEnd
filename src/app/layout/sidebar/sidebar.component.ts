@@ -9,6 +9,7 @@ import {
   HostListener,
   OnDestroy,
 } from "@angular/core";
+import { Subscription } from "rxjs";
 import { ROUTES } from "./sidebar-items";
 import { AuthService } from "src/app/core/service/auth.service";
 import { SharedModule } from "../../shared/shared.module";
@@ -19,6 +20,8 @@ import { TransferPointService } from "src/app/shared/services/transfer-point.ser
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
+import { TourService } from "src/app/core/service/tour.service";
+
 @Component({
   selector: "app-sidebar",
   templateUrl: "./sidebar.component.html",
@@ -51,6 +54,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   received_Subsidiary: string;
   dashboardPage: string;
 
+  private tourExpandSub: Subscription;
+
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
@@ -61,7 +66,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private accessControlService: AccessControlService,
     private inactivityService: Inactivity,
     private snackbar: SnackbarService,
-    private transferPointManService: TransferPointService
+    private transferPointManService: TransferPointService,
+    private tourService: TourService
   ) {
     const body = this.elementRef.nativeElement.closest("body");
     this.routerObj = this.router.events.subscribe((event) => {
@@ -78,7 +84,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
           this.level2Menu = event.url.split("/")[2];
         }
 
-        // Close sidebar on mobile after navigation
         if (window.innerWidth < 1024) {
           this.isSidebarCollapsed = true;
         }
@@ -117,7 +122,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   @HostListener("document:mousedown", ["$event"])
   onGlobalClick(event): void {
-    // Close sidebar when clicking outside on mobile/tablet
     if (
       !this.isSidebarCollapsed &&
       window.innerWidth < 1024 &&
@@ -192,23 +196,23 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     this.bodyTag = this.document.body;
     this.initLeftSidebar();
-
-    // Initialize sidebar state based on screen size and localStorage
     this.initializeSidebarState();
+
+    // Tour integration: expand the requested level1/level2 menu on request
+    this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
+      if (level1 !== undefined) this.level1Menu = level1;
+      if (level2 !== undefined) this.level2Menu = level2;
+    });
   }
 
-  //Filters the ROUTES based on User's Access Policies & Permissions
   filterSidebarMenus(menus: any[]): any[] {
      const filterItems = (items: any[]): any[] => {
       return items.reduce((acc: any[], item: any) => {
-        // Normalize child list (support both "submenu" and legacy "subMenus")
         const children = item.submenu ?? item.subMenus;
 
         if (Array.isArray(children) && children.length > 0) {
           const filteredChildren = filterItems(children);
-          // Only include parent if it has at least one accessible child
           if (filteredChildren.length > 0) {
-            // Preserve original child key shape
             const newItem = { ...item };
             if (item.hasOwnProperty('submenu')) {
               newItem.submenu = filteredChildren;
@@ -222,7 +226,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
           return acc;
         }
 
-        // Leaf item — check permissions
         const hasAccess =
           !item.permissions?.length || this.accessControlService.canTakeAction(item.permissions);
 
@@ -325,16 +328,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // handleResponsiveToggle() {
-  //   const isDesktop = window.innerWidth >= 1024;
-  //   const sidebarStatus = localStorage.getItem('sidebar_status');
-  //   if (isDesktop) {
-  //     this.isSidebarCollapsed = sidebarStatus === 'close' ? true : false;
-  //   } else {
-  //     this.isSidebarCollapsed = true;
-  //   }
-  // }
-
   toggleSidebar() {
     this.isSidebarCollapsed = !this.isSidebarCollapsed;
     localStorage.setItem('sidebar_status', this.isSidebarCollapsed ? 'close' : 'open');
@@ -342,6 +335,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.routerObj.unsubscribe();
+    this.tourExpandSub?.unsubscribe();
   }
 
   initLeftSidebar() {
@@ -400,4 +394,4 @@ export class SidebarComponent implements OnInit, OnDestroy {
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);
   }
-} 
+}

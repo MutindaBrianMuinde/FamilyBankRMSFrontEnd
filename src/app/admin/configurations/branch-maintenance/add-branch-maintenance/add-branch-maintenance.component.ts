@@ -2,10 +2,10 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BranchMaintenanceService } from '../branch-maintenance.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { BehaviorSubject, Subject, Observable, combineLatest } from 'rxjs';
-import { takeUntil, startWith, map } from 'rxjs/operators';
+import { takeUntil, startWith, map, finalize } from 'rxjs/operators';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -87,8 +87,11 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
     }
 
     loadModuleTypes(): void {
+        this.loading = true
         this.matchingService.getAllModuleTypes()
-            .pipe(takeUntil(this.destroy$))
+            .pipe(takeUntil(this.destroy$), 
+            finalize(() => this.loading = false)
+        )
             .subscribe({
                 next: (types) => {
                     this.moduleTypes = types || [];
@@ -118,7 +121,8 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
     loadBranch(id: number): void {
         this.loading = true;
         this.branchService.getById(id)
-            .pipe(takeUntil(this.destroy$))
+            .pipe(takeUntil(this.destroy$),
+            finalize(() => this.loading = false))
             .subscribe({
                 next: (data) => {
                     const mt = this.moduleTypes.find(m => m.id === data.moduleTypeId);

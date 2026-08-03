@@ -19,6 +19,9 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
+        @if(loading || loadingModuleTypes || loadingColumns){
+            <mat-progress-bar  mode="indeterminate" class="h-1"></mat-progress-bar>
+            } 
       <div class="px-4 pt-3 pb-1">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-semibold !text-[#2A5CAA]">
@@ -46,7 +49,7 @@
         <form [formGroup]="step1Form" *ngIf="currentStep === 1" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Config Name -->
-            <div>
+            <!-- <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Config Name *</label>
               <input type="text" formControlName="matchingConfigName" [disabled]="mode === 'view'"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -57,7 +60,7 @@
                 <span *ngIf="step1Form.get('matchingConfigName')?.hasError('maxlength')">Maximum 100 characters
                   allowed</span>
               </div>
-            </div>
+            </div> -->
 
             <!-- Module Type -->
             <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
@@ -75,11 +78,13 @@
                     focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
                   />
                 </div>
+                <mat-option *ngIf="loadingModuleTypes" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.moduleName }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Module Type is required
@@ -177,7 +182,7 @@
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
                   <mat-select formControlName="operator" placeholder="Select Operator"
                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <mat-option *ngFor="let op of operators" [value]="op">
+                    <mat-option *ngFor="let op of getPairIdentifierOperators()" [value]="op">
                       {{ op }}
                     </mat-option>
                   </mat-select>
@@ -695,6 +700,9 @@
                           (input)="searchGLs($event.target.value)" (keydown)="$event.stopPropagation()"
                           class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                       </div>
+                      <mat-option *ngIf="loadingGlMaintenances" disabled>
+                        Loading GL accounts...
+                      </mat-option>
                       <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
                         {{ gl.glName }}<span *ngIf="gl.glNumber"> ({{ gl.glNumber }})</span>
                       </mat-option>
@@ -703,8 +711,6 @@
                       *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched"
                       class="text-red-600 text-xs mt-1">
                       GL Maintenance is required
-                    </div>
-                    <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GL maintenances...
                     </div>
                   </div>
 

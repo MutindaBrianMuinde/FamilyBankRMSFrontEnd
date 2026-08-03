@@ -3,7 +3,7 @@ import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms'
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
-import { filter, firstValueFrom, takeUntil, } from 'rxjs';
+import { filter, finalize, firstValueFrom, takeUntil, } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSelectChange } from '@angular/material/select';
 import { access } from 'fs';
@@ -134,7 +134,7 @@ export class ManageAccessPolicyComponent {
 
   //Search Modules
   searchModuleTypes(searchTerm?: string) {
-    this.loading = true
+    this.loadingModuleTypes = true
     const params = {
       page: 0,
       size: 1000,
@@ -145,7 +145,9 @@ export class ManageAccessPolicyComponent {
 
     this.configService
       .searchAllModuleTypes(params)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => (this.loadingModuleTypes = false)),
+        takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (res: any) => {
@@ -175,14 +177,14 @@ export class ManageAccessPolicyComponent {
 
       next: (response) => {
         this.loading = false
-        console.log("Access Policy Response", response);
         this.accessPolicy = response?.result
+        console.log("Access Policy",this.accessPolicy)
         if (this.accessPolicy) {
           this.accessPolicyForm.get('id')?.setValue(this.accessPolicy?.policyDetails?.id);
           this.accessPolicyForm.get('accessPolicyName')?.setValue(this.accessPolicy?.policyDetails?.policyName);
           this.accessPolicyForm.get('accessPolicyDescription')?.setValue(this.accessPolicy?.policyDetails?.policyDescription);
-          this.accessPolicyForm.get('permissionIds')?.setValue(this.selectedPermissions);
           this.selectedPermissions = (this.accessPolicy?.permissions || []).map((permisssion: any) => permisssion.id).map(String)
+          this.accessPolicyForm.get('permissionIds')?.setValue(this.selectedPermissions);
           console.log("Selected Permissions", this.selectedPermissions);
           this.initializeModuleSelection()
         }

@@ -28,6 +28,9 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
+       @if(loading || loadingModules || loadingGlMaintenances || loadingCurrencies || loadingColumns){
+          <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+          }
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{ mode === 'edit' ? 'Update Upload File Config' : 'Create Upload File Config' }}
@@ -128,11 +131,13 @@
                   />
                 </div>
 
+                <mat-option *ngIf="loadingModules" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.name }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
               <div *ngIf="httumForm.get('moduleTypeId')?.invalid && httumForm.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Module Type is required

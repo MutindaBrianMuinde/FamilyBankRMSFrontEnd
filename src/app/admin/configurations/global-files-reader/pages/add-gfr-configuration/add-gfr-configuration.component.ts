@@ -995,6 +995,75 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   pipeline: Rule[] = [];
   // previewResults removed - RRN is now embedded in row data from backend
 
+  // Amount Computation: additional columns to ADD/SUBTRACT from the base amount
+  amountComputationEnabled = false;
+  amountAdjustments: AmountAdjustment[] = [];
+
+  addAmountAdjustment(): void {
+    this.amountAdjustments.push({
+      columnIndex: 0,
+      operation: 'ADD',
+      label: '',
+      enabled: true,
+      priority: this.amountAdjustments.length + 1,
+    });
+  }
+
+  removeAmountAdjustment(index: number): void {
+    this.amountAdjustments.splice(index, 1);
+    this.amountAdjustments.forEach((a, i) => a.priority = i + 1);
+  }
+
+  recomputeAmounts(): void {
+    // Use the same pattern as RRN preview — re-reads the file with current config
+    // (including amount adjustments) and updates the cache.
+    // The amount computation is applied during file extraction in the backend.
+    if (!this.previewDate && !this.previewConfig.previewDate) {
+      this.snackBar.showErrorNotification("Please select a preview date first");
+      return;
+    }
+    if (!this.previewId) {
+      this.snackBar.showErrorNotification("Please run the initial preview first (Step 4)");
+      return;
+    }
+
+    const configData = this.buildConfigData();
+    let params = new HttpParams()
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", this.previewDate || this.previewConfig.previewDate)
+      .set("page", String(Math.max(0, this.currentPage - 1)))
+      .set("size", String(this.pageSize))
+      .set("searchValue", this.filterText)
+      .set("previewId", this.previewId);
+
+    this.loading = true;
+    this.previewLoaded = false;
+    this.runningPreview = true;
+    this.service.previewRRNPipeline(configData, params).subscribe({
+      next: (res: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+        this.runningPreview = false;
+        if (res.previewId) this.previewId = res.previewId;
+        this.headers = Array.isArray(res.headers) ? res.headers : [];
+        this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.totalElements = res.totalElements || 0;
+        this.totalPages = res.totalPages || 1;
+        this.currentPage = (res.page || 0) + 1;
+        this.applyHeaderLabels();
+        this.snackBar.showNotification("Amounts recomputed successfully", "snackbar-success");
+      },
+      error: (err: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+        this.runningPreview = false;
+        this.snackBar.showErrorNotification("Failed to recompute: " + (err?.message ?? err));
+      },
+    });
+  }
+
   referencePipeline: ReferencePipeline;
 
   // ─── File-Level Value Bindings ────────────────────────────────────────────
@@ -1121,6 +1190,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Balance Extraction
   balanceConfig: BalanceConfig = {
     enabled: false,
+    useTransactionFilters: false,
     multiBalanceMode: false,
     multiBalanceIdentifierCol: null,
     multiBalanceOpeningCol: null,
@@ -1147,7 +1217,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Database Query defaults
       queryType: "opening_balance_today",
       databaseQuery: "",
-      queryParameters: { glAccount: "", reconDateOffset: 0 },
+      queryParameters: { sourceType: "SOURCE", reconDateOffset: 0 },
     },
     closingBalanceRule: {
       balanceType: "CLOSING",
@@ -1170,7 +1240,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Database Query defaults
       queryType: "closing_balance_yesterday",
       databaseQuery: "",
-      queryParameters: { glAccount: "", reconDateOffset: -1 },
+      queryParameters: { sourceType: "SOURCE", reconDateOffset: -1 },
       // Calculation defaults
       calculationConfig: {
         useOpeningBalance: true,
@@ -1196,6 +1266,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     status: "FAILED",
     errors: [],
   };
+
+  // Verification amount mode for UI toggle (derived from which columns are set)
+  verificationAmountMode: 'split' | 'signed' = 'split';
 
   showBalanceRegexModal = false;
   balanceRegexInput = "";
@@ -2536,6 +2609,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Clear all method-specific fields first
     // RUNNING_BALANCE fields
     if (rule.extractionMethod !== "RUNNING_BALANCE") {
+      rule.balanceColumnIndex = undefined;
       rule.useConditionalFiltering = false;
       rule.conditions = [];
     }
@@ -2587,6 +2661,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Clear all method-specific fields first
     // RUNNING_BALANCE fields
     if (rule.extractionMethod !== "RUNNING_BALANCE") {
+      rule.balanceColumnIndex = undefined;
       rule.useConditionalFiltering = false;
       rule.conditions = [];
     }
@@ -2643,6 +2718,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         status: "FAILED",
         errors: [],
       };
+    }
+  }
+
+  /**
+   * Handle verification amount mode toggle.
+   * Clears the fields of the non-selected mode.
+   */
+  onVerificationAmountModeChange(mode: 'split' | 'signed'): void {
+    if (!this.balanceConfig.closingBalanceRule) return;
+    if (mode === 'split') {
+      // Clear signed fields
+      this.balanceConfig.closingBalanceRule.verificationAmountColIndex = null;
+      this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex = null;
+    } else {
+      // Clear split fields
+      this.balanceConfig.closingBalanceRule.verificationDebitColIndex = null;
+      this.balanceConfig.closingBalanceRule.verificationCreditColIndex = null;
     }
   }
 
@@ -2757,7 +2849,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.sourceType === "DATABASE_QUERY") {
       rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "closing_balance_yesterday";
-      rule.queryParameters = { glAccount: "", reconDateOffset: -1 };
+      rule.queryParameters = { sourceType: "SOURCE", reconDateOffset: -1 };
       rule.databaseQuery = this.buildAutoQuery("closing_balance_yesterday");
     } else if (rule.sourceType === "FILE_EXTRACTION") {
       rule.extractionMethod = "RUNNING_BALANCE";
@@ -2831,7 +2923,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.sourceType === "DATABASE_QUERY") {
       rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "opening_balance_today";
-      rule.queryParameters = { glAccount: "", reconDateOffset: 0 };
+      rule.queryParameters = { sourceType: "SOURCE", reconDateOffset: 0 };
       rule.databaseQuery = this.buildAutoQuery("opening_balance_today");
     } else if (rule.sourceType === "FILE_EXTRACTION") {
       rule.extractionMethod = "RUNNING_BALANCE";
@@ -2866,7 +2958,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   /**
    * Returns the auto-generated SQL for a preset queryType.
-   * Uses the gl_balance table with :glAccount and :reconDate named params.
+   * Uses the gl_balance table with :glMaintenanceId, :sourceType and :reconDate named params.
    */
   buildAutoQuery(
     queryType:
@@ -2877,9 +2969,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   ): string {
     switch (queryType) {
       case "opening_balance_today":
-        return "SELECT opening_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate";
+        return "SELECT opening_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate";
       case "closing_balance_yesterday":
-        return "SELECT closing_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate";
+        return "SELECT closing_balance FROM gl_balance WHERE gl_maintenance_id = :glMaintenanceId AND source_type = :sourceType AND DATE(recon_date) = :reconDate";
       default:
         return "";
     }
@@ -2894,9 +2986,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     offset: number | string,
   ): string {
     if (!dateStr) return "(pick a test date)";
-    const d = new Date(dateStr + "T00:00:00");
+    // Parse date components to avoid timezone issues
+    const [year, month, day] = dateStr.split("-").map(Number);
+    const d = new Date(year, month - 1, day); // month is 0-indexed in JS
     d.setDate(d.getDate() + Number(offset ?? 0));
-    return d.toISOString().split("T")[0];
+    // Format manually to avoid toISOString() UTC conversion
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
   }
 
   /**
@@ -4013,6 +4111,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               }) as Rule,
           );
 
+          // Load amount adjustments
+          this.amountComputationEnabled = fileTypeObj?.amountComputationEnabled ?? false;
+          this.amountAdjustments = (fileTypeObj?.amountAdjustments || []).map((a: any) => ({
+            id: a.id ?? null,
+            columnIndex: a.columnIndex,
+            operation: a.operation ?? 'ADD',
+            label: a.label ?? '',
+            enabled: a.enabled ?? true,
+            priority: a.priority ?? 0,
+          }));
+
           // Always re-run preview so RRN column shows correct values
           // Sometimes preview rows may not yet be populated when navigating into edit mode
           // (they may be loaded asynchronously). Attempt an immediate run, then poll a few
@@ -4050,6 +4159,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             id: balanceConfigObj.id ?? null,
             enabled: balanceConfigObj.enabled ?? false,
             balanceSheetIndex: balanceConfigObj.balanceSheetIndex ?? null,
+            useTransactionFilters: balanceConfigObj.useTransactionFilters ?? false,
             // Multi-balance mode fields
             multiBalanceMode: balanceConfigObj.multiBalanceMode ?? false,
             multiBalanceIdentifierCol: balanceConfigObj.multiBalanceIdentifierCol ?? null,
@@ -4120,7 +4230,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                           ...qp,
                           reconDateOffset: Number(qp.reconDateOffset ?? 0),
                         }
-                      : { glAccount: "", reconDateOffset: 0 })(),
+                      : { sourceType: "SOURCE", reconDateOffset: 0 })(),
                   fallbackValue:
                     balanceConfigObj.openingBalanceRule.fallbackValue,
                   description: balanceConfigObj.openingBalanceRule.description,
@@ -4226,7 +4336,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                           ...qp,
                           reconDateOffset: Number(qp.reconDateOffset ?? -1),
                         }
-                      : { glAccount: "", reconDateOffset: -1 })(),
+                      : { sourceType: "SOURCE", reconDateOffset: -1 })(),
                   calculationConfig: balanceConfigObj.closingBalanceRule
                     .calculationConfig
                     ? {
@@ -4249,11 +4359,42 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                         tranTypeSource:
                           balanceConfigObj.closingBalanceRule.calculationConfig
                             .tranTypeSource ?? "use_step2_config",
+                        debitOperation:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .debitOperation ?? "SUBTRACT",
+                        creditOperation:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .creditOperation ?? "ADD",
+                        useOpeningBalance:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .useOpeningBalance ?? true,
+                        applyTransactionFiltering:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .applyTransactionFiltering ?? false,
+                        filterLogic:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .filterLogic ?? "AND",
+                        includeAllTransactions:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .includeAllTransactions ?? true,
                       }
                     : undefined,
                   fallbackValue:
                     balanceConfigObj.closingBalanceRule.fallbackValue,
                   description: balanceConfigObj.closingBalanceRule.description,
+                  // Balance Verification fields
+                  verifyClosingBalance:
+                    balanceConfigObj.closingBalanceRule.verifyClosingBalance ?? false,
+                  verificationWindowSize:
+                    balanceConfigObj.closingBalanceRule.verificationWindowSize ?? 10,
+                  verificationDebitColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationDebitColIndex ?? null,
+                  verificationCreditColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationCreditColIndex ?? null,
+                  verificationTranTypeColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationTranTypeColIndex ?? null,
+                  verificationAmountColIndex:
+                    balanceConfigObj.closingBalanceRule.verificationAmountColIndex ?? null,
                   useConditionalFiltering:
                     balanceConfigObj.closingBalanceRule.useConditionalFiltering ?? false,
                   searchDirection:
@@ -4294,6 +4435,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
+
+        // Derive verificationAmountMode from loaded data
+        if (this.balanceConfig.closingBalanceRule?.verificationAmountColIndex != null) {
+          this.verificationAmountMode = 'signed';
+        } else {
+          this.verificationAmountMode = 'split';
+        }
         } else {
           this.initializeColumnMappings();
         }
@@ -4664,6 +4812,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           id: this.balanceConfig.id ?? null,
           enabled: this.balanceConfig.enabled,
           balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
+          useTransactionFilters: this.balanceConfig.useTransactionFilters || false,
           multiBalanceMode: this.balanceConfig.multiBalanceMode || false,
           multiBalanceIdentifierCol: this.balanceConfig.multiBalanceMode
             ? (this.balanceConfig.multiBalanceIdentifierCol ?? null)
@@ -4719,10 +4868,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   "FILE_EXTRACTION"
                     ? (this.balanceConfig.openingBalanceRule.extractionMethod ??
                       null)
-                    : this.balanceConfig.openingBalanceRule.sourceType ===
-                        "DATABASE_QUERY"
-                      ? "DATABASE_QUERY_BALANCE"
-                      : null,
+                    : null,
                 balanceColumnIndex:
                   this.balanceConfig.openingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
@@ -4980,13 +5126,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   "FILE_EXTRACTION"
                     ? (this.balanceConfig.closingBalanceRule.extractionMethod ??
                       null)
-                    : this.balanceConfig.closingBalanceRule.sourceType ===
-                        "CALCULATED"
-                      ? "CALCULATE_FROM_TRANSACTIONS"
-                      : this.balanceConfig.closingBalanceRule.sourceType ===
-                          "DATABASE_QUERY"
-                        ? "DATABASE_QUERY_BALANCE"
-                        : null,
+                    : null,
                 balanceColumnIndex:
                   this.balanceConfig.closingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
@@ -5129,6 +5269,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.closingBalanceRule.fallbackValue ?? null,
                 description:
                   this.balanceConfig.closingBalanceRule.description ?? null,
+                // Balance Verification fields
+                verifyClosingBalance:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance ?? false,
+                verificationWindowSize:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationWindowSize ?? 10)
+                    : null,
+                verificationDebitColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationDebitColIndex ?? null)
+                    : null,
+                verificationCreditColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationCreditColIndex ?? null)
+                    : null,
+                verificationTranTypeColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex ?? null)
+                    : null,
+                verificationAmountColIndex:
+                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                    ? (this.balanceConfig.closingBalanceRule.verificationAmountColIndex ?? null)
+                    : null,
               }
             : null,
         }
@@ -5147,6 +5310,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       columns: columnsData,
       referencePipeline: rrnPipeline,
       balanceConfig: balanceConfiguration,
+      amountComputationEnabled: this.amountComputationEnabled || false,
+      amountAdjustments: this.amountComputationEnabled
+        ? this.amountAdjustments.filter(a => a.enabled).map((a, i) => ({
+            id: a.id ?? null,
+            columnIndex: a.columnIndex,
+            operation: a.operation,
+            label: a.label || null,
+            enabled: a.enabled,
+            priority: i + 1,
+          }))
+        : [],
       fileValueBindings: (this.fileValueBindings || [])
         .filter((b) => b.enabled !== false)
         .map((b) => ({
@@ -6934,7 +7108,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const qp = this.balanceConfig.closingBalanceRule.queryParameters;
           this.balanceConfig.closingBalanceRule.queryParameters = qp
             ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? -1) }
-            : { glAccount: "", reconDateOffset: -1 };
+            : { sourceType: "SOURCE", reconDateOffset: -1 };
         }
         if (
           this.balanceConfig.openingBalanceRule?.sourceType === "DATABASE_QUERY"
@@ -6942,7 +7116,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const qp = this.balanceConfig.openingBalanceRule.queryParameters;
           this.balanceConfig.openingBalanceRule.queryParameters = qp
             ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? 0) }
-            : { glAccount: "", reconDateOffset: 0 };
+            : { sourceType: "SOURCE", reconDateOffset: 0 };
         }
         // Ensure transactionFilters is never null after restoring draft
         if (
@@ -7165,7 +7339,7 @@ interface BalanceRule {
   databaseQuery?: string;
   queryType?: "closing_balance_yesterday" | "opening_balance_today" | "custom";
   queryParameters?: {
-    glAccount?: string;
+    sourceType?: "SOURCE" | "DESTINATION";
     reconDateOffset?: number;
     [key: string]: any;
   };
@@ -7220,6 +7394,14 @@ interface BalanceRule {
   // Common
   fallbackValue?: number;
   description?: string;
+
+  // Balance Verification (for RUNNING_BALANCE closing balance)
+  verifyClosingBalance?: boolean;
+  verificationWindowSize?: number;
+  verificationDebitColIndex?: number | null;
+  verificationCreditColIndex?: number | null;
+  verificationTranTypeColIndex?: number | null;
+  verificationAmountColIndex?: number | null;
 }
 
 interface BalanceCalculationConfig {
@@ -7314,6 +7496,9 @@ interface BalanceConfig {
   enabled: boolean;
   balanceSheetIndex?: number | null;
 
+  // Use full transaction filters for balance extraction (default: false)
+  useTransactionFilters?: boolean;
+
   // Multi-balance mode fields
   multiBalanceMode?: boolean;
   multiBalanceIdentifierCol?: number | null;
@@ -7324,6 +7509,15 @@ interface BalanceConfig {
   // Single-balance mode fields
   openingBalanceRule?: BalanceRule;
   closingBalanceRule?: BalanceRule;
+}
+
+interface AmountAdjustment {
+  id?: number;
+  columnIndex: number;
+  operation: 'ADD' | 'SUBTRACT';
+  label?: string;
+  enabled: boolean;
+  priority: number;
 }
 
 interface BalancePreview {

@@ -2,7 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
+import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 
 export interface MakerCheckerData {
   title: string;
@@ -22,6 +22,7 @@ interface BatchTransaction {
   tranAmount: string | number;
   tranParticular: string;
   status: string;
+  moduleTypeId?: number;
 }
 
 @Component({
@@ -143,9 +144,10 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
     }
 
     this.isLoading = true;
+    const moduleTypeId = Number(this.transactions[0]?.moduleTypeId);
 
     if (this.decision === 'APPROVED') {
-      this.reconService.approveManualRequests(selectedIds).subscribe({
+      this.reconService.approveManualRequests(selectedIds, moduleTypeId).subscribe({
         next: (res) => {
           this.isLoading = false;
           this.notificationService.alertSuccess('Request approved successfully');
@@ -166,7 +168,7 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
 
       const reason = this.form.value.reason;
 
-      this.reconService.rejectManualRequests(selectedIds, reason).subscribe({
+      this.reconService.rejectManualRequests(selectedIds, reason, moduleTypeId).subscribe({
         next: (res) => {
           this.isLoading = false;
           this.notificationService.alertSuccess('Request rejected successfully');

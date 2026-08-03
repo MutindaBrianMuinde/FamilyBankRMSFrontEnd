@@ -23,6 +23,7 @@ import { VarianceProfileComponent } from '../variance-profile/variance-profile.c
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
 import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
+import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -39,6 +40,21 @@ interface CurrencyOption {
   currencyName: string;
 }
 
+interface FileSourceMatch {
+  id: number;
+  sourceType: string;
+  localPath: string;
+  remotePath: string;
+  fileName: string;
+  glMaintenanceId: number;
+  glNumber: string;
+  glName: string;
+  reconFileConfigId: number;
+  username?: string;
+  hasDateFormat?: boolean;
+  configSourceType: string;
+}
+
 export enum ReconType {
   MOBILE = 'Mobile',
   NOSTROS = 'Nostros',
@@ -50,10 +66,12 @@ export enum ReconType {
   FLOAT = 'Float',
   BRANCH = 'Branch',
   FINANCE = 'Finance',
+  MPESA_FLOAT = 'Mpesa Float',
   UTILITIES = 'Utilities',
   CLEARING = 'Clearing',
   VISASETTLEMENTS="Visa Settlement",
-  HR = 'HR'
+  HR = 'HR',
+  CREDIT = 'Credit'
 }
 
 interface Session {
@@ -74,6 +92,7 @@ interface ModuleType {
   postVarianceCheck: boolean;
   hasSessions: boolean;
   sessions: Session[];
+  creditAmortizationEnabled?: boolean;
 }
 
 interface BranchOption {
@@ -135,29 +154,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   loadingRecon = false;
   initiatingRecon = false;
   initiationProgress: { stage: string; percentage: number; message: string; status: string; updatedAt?: string | null } | null = null;
-  /** Ramps toward initiationProgress.percentage instead of jumping straight to it on each checkpoint. */
   displayedProgressPercentage = 0;
   private progressClient?: Client;
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
-  /**
-   * True while the currently-tracked run was started by clicking Initiate in THIS tab — in
-   * that case initReconDate()'s own POST response is the sole authority for closing out
-   * initiatingRecon/loadingRecon, so the WS-driven completion handler and checkReconInProgress()
-   * both back off instead of racing it (which previously caused a "Processing → dots → Done"
-   * flash instead of going straight to Done).
-   */
   private trackingOwnedLocally = false;
-  /**
-   * True right after a NEW run is initiated, until the first non-terminal progress snapshot for
-   * it arrives. Guards against a race where the one-off GET (or even the WS subscribe) in
-   * startProgressTracking() lands on the backend just before the /init POST's own start() call
-   * resets ReconProgressTracker's cached entry for this moduleTypeId — without this, that read
-   * returns the PREVIOUS run's leftover COMPLETED/100% snapshot and the button flashes "done"
-   * before the new run has even begun.
-   */
   private awaitingFreshProgress = false;
   loadingModules = false;
   loadingCurrencies = false;
+  matchingSources: any[] = []
+  glAccount: any[] = []
+  allowMissingFile: any;
   currencies: CurrencyOption[] = [];
   filteredCurrencyOptions: CurrencyOption[] = [];
 
@@ -181,6 +187,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   actions: any[] = [];
+  fileSources: any[] = [];
   transactionActions = [
     {
       label: "View",
@@ -486,6 +493,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
+  private readonly rangeReconSupportedTypes = ['HR', 'FINANCE'];
+
+  get supportsDateRange(): boolean {
+    const reconType = (this.selectedModuleType?.reconType || '').toUpperCase();
+    return this.rangeReconSupportedTypes.includes(reconType);
+  }
+
   toggleDateMode(): void {
     this.useDateRange = !this.useDateRange;
 
@@ -589,6 +603,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
+  // In range mode selectedProcessingDate holds the range END date (see initReconDate),
+  // so the analytics 'date' param must be overridden to the range START date here,
+  // with 'endDate' set alongside it for the backend's date..endDate query.
+  private appendDateRangeParam(params: HttpParams): HttpParams {
+    if (this.useDateRange && this.supportsDateRange) {
+      const startDate = this._datePipe.transform(this.dateForm.get('startDate')?.value, 'yyyy-MM-dd');
+      const endDate = this._datePipe.transform(this.dateForm.get('endDate')?.value, 'yyyy-MM-dd');
+      if (startDate && endDate) {
+        return params.set('date', startDate).set('endDate', endDate);
+      }
+    }
+    return params;
+  }
+
   private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
     return entry ? entry[0] : null;
@@ -679,10 +707,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.loadingRecon = true;
     await this.checkReconInProgress();
     const canContinue = await this.getCheckedExists();
+
     if (!canContinue) {
       this.loadingRecon = false;
-      // return;
+
+      const isNostros =
+        this.normalizeReconTypeValue(this.selectedReconType) === ReconType.NOSTROS;
+
+      if (!isNostros) {
+        return;
+      }
     }
+
     await this.getTransactionAnalytics();
 
     // Reset column tracking for fresh data
@@ -831,6 +867,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: async (response: any) => {
         this.stopProgressTracking();
 
+        if (this.shouldPromptForFileDownload(response)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(response);
+          return;
+        }
+
         // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.initiatingRecon = false;
@@ -857,6 +900,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
+        if (this.shouldPromptForFileDownload(errBody)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(errBody);
+          return;
+        }
+
         if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.openFileMissingDialog(errBody);
           return;
@@ -886,9 +936,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.stopProgressTracking();
     this.startProgressAnimation();
 
-    // One-off snapshot fetch for the "resumed tracking" case (checkReconInProgress()), where
-    // the run may already be partway through — WS only delivers events from the moment we
-    // subscribe onward, so without this the bar would sit blank until the next checkpoint.
     this.reconService.getReconProgress(moduleTypeId)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -1008,18 +1055,190 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
+
+  // Add this property to the component class
+  private fileSourcesData: any[] = [];
+
+  // Modify the shouldPromptForFileDownload method
+  private shouldPromptForFileDownload(responseBody: any): boolean {
+    const message = (responseBody?.message || '')
+      .toString()
+      .toLowerCase()
+      .trim();
+
+    if (!message) {
+      return false;
+    }
+
+    const containsFileMissing =
+      message.includes('file missing') ||
+      message.includes('files missing') ||
+      message.includes('missing file') ||
+      message.includes('missing files');
+
+    const containsReconDate =
+      message.includes('recon date') ||
+      message.includes('reconciliation date');
+
+    const containsNotFound =
+      message.includes('not found for date') ||
+      message.includes('not found') ||
+      message.includes('no file found');
+
+    // Also check for specific source type messages
+    const containsSourceType = Object.values(SourceCategory).some(type => 
+      message.includes(type.toLowerCase())
+    );
+
+    return containsFileMissing || (containsReconDate && containsNotFound) || containsSourceType;
+  }
+
+  // Modify the openMissingFilesDownloadDialog method
+  private openMissingFilesDownloadDialog(responseBody: any): void {
+    const sourceType = this.resolveMoveFilesSourceType(responseBody);
+    const sourceLocationId = responseBody?.sourceLocationId || responseBody?.sourceLocation || responseBody?.sourceId;
+      
+    // Show loading state
+    this.isLoading = true;
+      
+    // Load file sources first, then open dialog
+    this.loadFileSourcesBeforeDialog(responseBody, sourceType, sourceLocationId);
+  }
+
+  private loadFileSourcesBeforeDialog(responseBody: any, sourceType: string, sourceLocationId: number): void {
+    this.reconService.getAllFileSources(0, 1000, 'id', 'desc')
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res: any) => {
+          this.isLoading = false;
+          const rawData = res.result?.data || res.result?.content || [];
+          
+          this.fileSourcesData = rawData.map((item: any) => ({
+            ...item,
+            reconFileConfig: item.reconFileConfig,
+            reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+            reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+            sourceType: item.sourceType ?? "N/A",
+            configSourceType: item.reconFileConfig?.sourceType ?? "N/A",
+            glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
+            status: item.status === true || item.status === false ? item.status : false,
+          }));
+          
+          this.fileSources = this.fileSourcesData;
+          
+          // Get matching sources for the current module, filtered by source types from error
+          const errorSourceTypes = this.extractSourceTypesFromError(responseBody);
+          const matchingSources = this.getMatchingFileSources(errorSourceTypes);
+          
+          // Open dialog with matching sources
+          this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, matchingSources);
+        },
+        error: (err) => {
+          this.isLoading = false;
+          console.error('Error loading file sources:', err);
+          this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, []);
+        }
+      });
+  }
+
+  // Helper method to extract multiple source types from error response
+  private extractSourceTypesFromError(responseBody: any): string[] {
+    const message = responseBody?.message || '';
+    if (!message) return [];
+
+    const foundTypes = new Set<string>();
+    const validTypes = Object.values(SourceCategory).map(t => t.toUpperCase());
+
+    // Check each source type with patterns
+    for (const type of validTypes) {
+      const patterns = [
+        `${type} FILE MISSING`,
+        `${type} FILES MISSING`,
+        `${type}: FILE MISSING`,
+        `${type}: FILES MISSING`,
+        `${type} FILE NOT FOUND`,
+        `${type} FILES NOT FOUND`
+      ];
+      
+      if (patterns.some(pattern => message.toUpperCase().includes(pattern))) {
+        foundTypes.add(type);
+      }
+    }
+
+    // If nothing found, try word boundary matching
+    if (foundTypes.size === 0) {
+      const regex = new RegExp(`\\b(${validTypes.join('|')})\\b`, 'gi');
+      const matches = message.match(regex);
+      if (matches) {
+        matches.forEach(m => foundTypes.add(m.toUpperCase()));
+      }
+    }
+
+    return Array.from(foundTypes);
+  }
+
+  private resolveMoveFilesSourceType(responseBody: any): string {
+    // First, try to get the source type from the error message
+    const errorSourceTypes = this.extractSourceTypesFromError(responseBody);
+    if (errorSourceTypes && errorSourceTypes.length > 0) {
+      return errorSourceTypes[0]; // Return the first found type
+    }
+    
+    // Then try the regular fields
+    const rawSourceType = responseBody?.sourceType || 
+                          responseBody?.sourceTypeName || 
+                          responseBody?.fileSourceType || 
+                          responseBody?.source || '';
+    
+    if (typeof rawSourceType === 'string' && rawSourceType.trim()) {
+      return rawSourceType.trim().toUpperCase();
+    }
+
+    return 'SFTP';
+  }
+
+  private openMissingFilesDialogWithSources(responseBody: any, sourceType: string, sourceLocationId: number, matchingSources: any[]): void {
+    // Extract the source type to filter by
+    const filterSourceType = this.extractSourceTypesFromError(responseBody);
+    
+    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
+      disableClose: true,
+      width: '700px',
+      maxWidth: '90vw',
+      panelClass: 'missing-files-dialog',
+      data: {
+        title: 'Reconciliation Failed',
+        message: responseBody?.message || 'No data found in files',
+        defaultDate: this.selectedProcessingDate,
+        sourceType: sourceType,
+        sourceLocationId: sourceLocationId,
+        matchingSources: matchingSources,
+        moduleName: this.selectedModuleType?.name,
+        canInitiate: false,
+        filterSourceType: filterSourceType // Pass the filter
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if(result.confirmed === true) {
+        this.initReconDate();
+      } 
+    });
+  }
+
   private openFileMissingDialog(responseBody: any): void {
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
     const filesListHtml = missingFiles
-      .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
+      .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
       .join('');
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       disableClose: true,
-      width: '520px',
-      maxWidth: '90vw',
+      width: 'clamp(500px, 70vw, 700px)',
+      maxWidth: '95vw',
+      maxHeight: '85vh',
       panelClass: 'app-confirm-dialog',
       data: {
         title: 'Missing Reconciliation File',
@@ -1033,13 +1252,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
               Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
             </p>
-            <ul style="margin: 0; padding-left: 1rem; list-style: disc;">
+            <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
               ${filesListHtml}
             </ul>
           </div>
         </div>
       `,
-        confirmText: 'Proceed Anyway',
+        confirmText: 'Proceed',
         cancelText: 'Investigate',
         isWarning: false,
       }
@@ -1079,7 +1298,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.selectedModuleFields = [];
         this.displayedColumns = [];
         this.buildCards();
-        // this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
+        this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
         return false;
       }
 
@@ -1150,6 +1369,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
     params = this.appendCurrencyCodeParam(params);
+    params = this.appendDateRangeParam(params);
 
     try {
       const res = await firstValueFrom(
@@ -1312,6 +1532,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId)
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
+    params = this.appendDateRangeParam(params);
     try {
       const response = await firstValueFrom(
         (this.isBranchFilterApplied()
@@ -1643,7 +1864,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set("reconDate", this.selectedProcessingDate)
       .set("moduleTypeId", this.selectedModuleTypeId)
     params = this.appendSessionParam(params);
-    params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
 
     this.reconService.getSummaryPreviewValues(params).subscribe({
@@ -1656,6 +1876,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             rows: rows || [],
             moduleName: this.getSelectedModuleName(),
             reconDate: this.selectedProcessingDate,
+            glMaintenances: this.selectedModuleType?.glMaintenances || [],
           }
         });
 
@@ -1787,6 +2008,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
+
+    // Only meaningful for a module's configured "Movement Breakdown" sheet (credit
+    // amortization) — reuses whatever start date is already picked via the date-range
+    // toggle. Every other section of the report still resolves off reconDate alone.
+    if (this.selectedModuleType?.creditAmortizationEnabled && this.useDateRange) {
+      const startDate = this.dateForm.get('startDate')?.value;
+      if (startDate) {
+        params = params.set('startDate', this._datePipe.transform(startDate, 'yyyy-MM-dd')!);
+      }
+    }
 
     console.log("Parameters for Excel report generation:", params);
     this.reconService.generateSummaryExcelReport(params).subscribe({
@@ -2018,6 +2249,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleType = selectedModule;
     console.log("Selected Module Type:", this.selectedModuleType);
     this.moduleTypeName = selectedModule?.name || '';
+
+    // Range mode is only offered for a subset of recon types — fall back to single-date
+    // if the newly selected module doesn't support it, so the toggle's disappearance
+    // doesn't leave the date-range panel stranded with no way back.
+    if (this.useDateRange && !this.supportsDateRange) {
+      this.toggleDateMode();
+    }
 
     // Set the default GL maintenance ID if available
     if (selectedModule?.glMaintenances && selectedModule.glMaintenances.length > 0) {
@@ -2331,7 +2569,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
                 id: s.id,
                 sessionName: s.sessionName,
                 sessionOrder: s.sessionOrder
-              })) || []
+              })) || [],
+              creditAmortizationEnabled: !!item.creditAmortizationEnabled
             }));
 
           this.applyViewOnlyState();
@@ -2422,6 +2661,87 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     } else {
       this.getTransactionsBySource(this.activeTab);
     }
+  }
+
+  private getMatchingFileSources(errorResponseSourceTypes?: string[]): FileSourceMatch[] {
+    if (!this.selectedModuleType || !this.selectedModuleType.glMaintenances) {
+      return [];
+    }
+
+    const moduleGlIds = this.selectedModuleType.glMaintenances.map((gl: any) => gl.id);
+    
+    this.loadFileSourcesSync();
+    
+    const matches: FileSourceMatch[] = [];
+    
+    this.fileSourcesData.forEach((source: any) => {
+      if (source.reconFileConfig?.glMaintenance?.id) {
+        const glId = source.reconFileConfig.glMaintenance.id;
+        
+        if (moduleGlIds.includes(glId)) {
+          // If error response has source types, filter by them
+          if (errorResponseSourceTypes && errorResponseSourceTypes.length > 0) {
+            const fileSourceType = source.reconFileConfig?.sourceType?.toUpperCase() || '';
+            const sourceSourceType = source.sourceType?.toUpperCase() || '';
+            const filterTypes = errorResponseSourceTypes.map(t => t.toUpperCase());
+            
+            // Check if either sourceType matches any filter type
+            const matchesFilter = filterTypes.some(filterType => 
+              fileSourceType === filterType || sourceSourceType === filterType
+            );
+            
+            if (!matchesFilter) {
+              return; // Skip this source
+            }
+          }
+          
+          matches.push({
+            id: source.id,
+            sourceType: source.sourceType || 'SFTP',
+            localPath: source.localPath || '',
+            remotePath: source.remotePath || '',
+            fileName: source.reconFileConfig.fileName || '',
+            glMaintenanceId: glId,
+            glNumber: source.reconFileConfig.glMaintenance.glNumber || '',
+            glName: source.reconFileConfig.glMaintenance.glName || '',
+            reconFileConfigId: source.reconFileConfig.id,
+            hasDateFormat: source.reconFileConfig?.hasDateFormat === true,
+            username: source.username || '',
+            configSourceType: source.reconFileConfig?.sourceType || ''
+          });
+        }
+      }
+    });
+    
+    return matches;
+  }
+
+  // Add synchronous method to load file sources
+  private loadFileSourcesSync(): void {
+    // If we already have the data, don't reload
+    if (this.fileSourcesData.length > 0) {
+      return;
+    }
+    
+    // Make a synchronous-like call using firstValueFrom
+    firstValueFrom(
+      this.reconService.getAllFileSources(0, 1000, 'id', 'desc')
+        .pipe(takeUntil(this.subject))
+    ).then((res: any) => {
+      const rawData = res.result?.data || res.result?.content || [];
+      this.fileSourcesData = rawData.map((item: any) => ({
+        ...item,
+        reconFileConfig: item.reconFileConfig,
+        reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+        reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+        sourceType: item.sourceType ?? "N/A",
+        glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
+        status: item.status === true || item.status === false ? item.status : false,
+      }));
+      console.log('Loaded file sources synchronously:', this.fileSourcesData);
+    }).catch((err) => {
+      console.error('Error loading file sources:', err);
+    });
   }
 
   //MODULE WITH MULTIPLE GLs

@@ -21,6 +21,7 @@ import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 import { MatOptionSelectionChange } from '@angular/material/core';
 
 export interface ModuleTypeOption {
@@ -176,6 +177,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   constructor(
     private cdr: ChangeDetectorRef,
     private tokenStorage: TokenStorageService,
+     private accessPolicy: AccessPolicy,
   ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
@@ -185,8 +187,20 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
     
-    this.userPermissions = this.tokenStorage.getPolicies();
+    // this.userPermissions = this.tokenStorage.getPolicies();
+    // this.updateFilteredModuleTypes();
+      if (!this.userPermissions || this.userPermissions.length === 0) {
+    this.accessPolicy.rolePoliciesChanges$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(policies => {
+        if (policies) {
+          this.userPermissions = policies;
+          this.updateFilteredModuleTypes();  // re-run anything derived from permissions
+        }
+      });
+  } else {
     this.updateFilteredModuleTypes();
+  }
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),
@@ -550,6 +564,25 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     return this.pagedData.some(row => row.showMoreActions);
   }
 
+  formatBackendDate(value: any): Date | null {
+    if (!value) return null;
+
+    // LocalDate → [yyyy, mm, dd]
+    if (Array.isArray(value) && value.length === 3) {
+      const [year, month, day] = value;
+      return new Date(year, month - 1, day);
+    }
+
+    // LocalDateTime → [yyyy, mm, dd, hh, mm, ss, nanos]
+    if (Array.isArray(value) && value.length >= 6) {
+      const [year, month, day, hour, minute, second] = value;
+      return new Date(year, month - 1, day, hour, minute, second);
+    }
+
+    // Already a valid date/string
+    return new Date(value);
+  }
+
   getStatusBadgeClass(status: any): { text: string; class: string } {
     const value = String(status)?.toLowerCase();
     if (status === true || status === 1 || value === 'active') {
@@ -591,6 +624,24 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (value === 'rejected') {
       return {
         text: 'Rejected',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
+    if (value === 'completed') {
+      return {
+        text: 'Completed',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (value === 'in_progress') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'failed') {
+      return {
+        text: 'Failed',
         class: 'text-red-400 bg-[#2A5CAA]/10'
       };
     }
