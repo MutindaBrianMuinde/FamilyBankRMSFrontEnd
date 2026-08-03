@@ -7,6 +7,7 @@ export enum AuditCategory {
   SETTLEMENT     = 'SETTLEMENT',
   SECURITY       = 'SECURITY',
   REPORTING      = 'REPORTING',
+  CONFIGURATION  = 'CONFIGURATION',
 }
 
 export enum AuditSeverity {
