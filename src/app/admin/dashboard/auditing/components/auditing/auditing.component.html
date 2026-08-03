@@ -251,7 +251,7 @@
           </tr>
 
           <!-- Empty -->
-          <tr *ngIf="!loading() && pagedLogs().length === 0">
+          <tr *ngIf="!loading() && logs().length === 0">
             <td colspan="8" class="px-4 py-8 text-center">
               <p class="text-sm text-gray-400">
                 No events match your current filters.
@@ -269,7 +269,7 @@
           <!-- Data rows -->
           <ng-container *ngIf="!loading()">
             <ng-container
-              *ngFor="let log of pagedLogs(); let i = index; trackBy: trackRow"
+              *ngFor="let log of logs(); let i = index; trackBy: trackRow"
             >
               <!-- Main row — zebra + hover matching dynamic-tables exactly -->
               <tr
