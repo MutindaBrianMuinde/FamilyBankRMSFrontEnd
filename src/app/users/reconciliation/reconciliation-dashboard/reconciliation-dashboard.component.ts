@@ -936,9 +936,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.stopProgressTracking();
     this.startProgressAnimation();
 
-    // One-off snapshot fetch for the "resumed tracking" case (checkReconInProgress()), where
-    // the run may already be partway through — WS only delivers events from the moment we
-    // subscribe onward, so without this the bar would sit blank until the next checkpoint.
     this.reconService.getReconProgress(moduleTypeId)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -1867,7 +1864,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set("reconDate", this.selectedProcessingDate)
       .set("moduleTypeId", this.selectedModuleTypeId)
     params = this.appendSessionParam(params);
-    params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
 
     this.reconService.getSummaryPreviewValues(params).subscribe({
@@ -1880,6 +1876,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             rows: rows || [],
             moduleName: this.getSelectedModuleName(),
             reconDate: this.selectedProcessingDate,
+            glMaintenances: this.selectedModuleType?.glMaintenances || [],
           }
         });
 
