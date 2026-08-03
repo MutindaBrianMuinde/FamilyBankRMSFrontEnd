@@ -39,11 +39,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -143,11 +145,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -230,11 +234,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -319,11 +325,13 @@
                         class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
                         focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
                     </div>
+                    <mat-option *ngIf="loadingModules" disabled>
+                      Loading module types...
+                    </mat-option>
                     <mat-option *ngFor="let module of modules" [value]="module.id">
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
-                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -383,80 +391,184 @@
             </div>
           </div>
 
-          <!-- APPROVE/REJECT Section -->
-          <div *ngIf="actionType === 'APPROVE' || actionType === 'REJECT'" class="md:col-span-2">
-            <div *ngIf="selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">
-                    Module Type*
-                  </label>
-                  <input type="hidden" formControlName="moduleTypeId">
-                  <input type="text" [value]="selectedModuleName" readonly
-                    class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-                </div>
-              </ng-container>
+          <!-- APPROVE/REJECT Section  -->
+          <div *ngIf="actionType === 'APPROVE' || actionType === 'REJECT'" class="space-y-4">
+            
+            <!-- WITH SESSIONS & DATE RANGE -->
+            <div *ngIf="selectedModule?.hasSessions && useDateRange" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Module Type*
+                </label>
+                <input type="text" [value]="selectedModuleName" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="moduleTypeId">
+              </div>
 
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   Session*
                 </label>
-                <input type="hidden" formControlName="sessionId">
                 <input type="text" [value]="selectedSessionName" readonly
                   class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="sessionId">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Start Date*
+                </label>
+                <input type="text" [value]="rollbackForm.get('startDate')?.value | date:'yyyy-MM-dd'" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="startDate">
+              </div>
+            </div>
+
+            <!-- WITH SESSIONS & DATE RANGE - Row 2 (End Date + Reason) -->
+            <div *ngIf="selectedModule?.hasSessions && useDateRange" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date (End Date)*
+                </label>
+                <input type="text" [value]="rollbackForm.get('reconDate')?.value" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="reconDate">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Reason*
+                </label>
+                <textarea [value]="rollbackForm.get('reason')?.value" readonly rows="2" 
+                  class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50 resize-y"></textarea>
+                <input type="hidden" formControlName="reason">
+              </div>
+            </div>
+
+            <!-- NO SESSIONS & DATE RANGE -->
+            <div *ngIf="!selectedModule?.hasSessions && useDateRange" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Module Type*
+                </label>
+                <input type="text" [value]="selectedModuleName" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="moduleTypeId">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Start Date*
+                </label>
+                <input type="text" [value]="rollbackForm.get('startDate')?.value | date:'yyyy-MM-dd'" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="startDate">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date (End Date)*
+                </label>
+                <input type="text" [value]="rollbackForm.get('reconDate')?.value" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="reconDate">
+              </div>
+            </div>
+
+            <!-- NO SESSIONS & DATE RANGE - Row 2 (Reason) -->
+            <div *ngIf="!selectedModule?.hasSessions && useDateRange" class="grid grid-cols-1 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Reason*
+                </label>
+                <textarea [value]="rollbackForm.get('reason')?.value" readonly rows="2" 
+                  class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50 resize-y"></textarea>
+                <input type="hidden" formControlName="reason">
+              </div>
+            </div>
+
+            <!-- WITH SESSIONS & SINGLE DATE -->
+            <div *ngIf="selectedModule?.hasSessions && !useDateRange" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Module Type*
+                </label>
+                <input type="text" [value]="selectedModuleName" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="moduleTypeId">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Session*
+                </label>
+                <input type="text" [value]="selectedSessionName" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="sessionId">
               </div>
 
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
                 </label>
-                <input type="text" formControlName="reconDate" readonly
+                <input type="text" [value]="rollbackForm.get('reconDate')?.value" readonly
                   class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-              </div>
-
-              <div class="md:col-span-3">
-                <label class="block text-xs font-medium text-gray-600 mb-1">
-                  Reason*
-                </label>
-                <input type="text" formControlName="reason" placeholder="Enter Reason" readonly 
-                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="reconDate">
               </div>
             </div>
 
-            <div *ngIf="!selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">
-                    Module Type*
-                  </label>
-                  <input type="hidden" formControlName="moduleTypeId">
-                  <input type="text" [value]="selectedModuleName" readonly
-                    class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-                </div>
-              </ng-container>
+            <!-- WITH SESSIONS & SINGLE DATE - Row 2 (Reason) -->
+            <div *ngIf="selectedModule?.hasSessions && !useDateRange" class="grid grid-cols-1 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Reason*
+                </label>
+                <textarea [value]="rollbackForm.get('reason')?.value" readonly rows="2" 
+                  class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50 resize-y"></textarea>
+                <input type="hidden" formControlName="reason">
+              </div>
+            </div>
+
+            <!-- NO SESSIONS & SINGLE DATE -->
+            <div *ngIf="!selectedModule?.hasSessions && !useDateRange" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Module Type*
+                </label>
+                <input type="text" [value]="selectedModuleName" readonly
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="moduleTypeId">
+              </div>
 
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
                 </label>
-                <input type="text" formControlName="reconDate" readonly
+                <input type="text" [value]="rollbackForm.get('reconDate')?.value" readonly
                   class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <input type="hidden" formControlName="reconDate">
               </div>
+            </div>
 
-              <div class="md:col-span-2">
+            <!-- NO SESSIONS & SINGLE DATE - Row 2 (Reason) -->
+            <div *ngIf="!selectedModule?.hasSessions && !useDateRange" class="grid grid-cols-1 gap-4">
+              <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   Reason*
                 </label>
-                <input type="text" formControlName="reason" placeholder="Enter Reason" readonly 
-                  class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+                <textarea [value]="rollbackForm.get('reason')?.value" readonly rows="2" 
+                  class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50 resize-y"></textarea>
+                <input type="hidden" formControlName="reason">
               </div>
             </div>
-            <br>
+
+            <!-- Remarks Field -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">
                 {{ actionTypeText }} Remarks*
               </label>
-              <textarea formControlName="remarks" placeholder="Enter remarks for {{ actionTypeText }}" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
+              <textarea formControlName="remarks" placeholder="Enter remarks for {{ actionTypeText }}" rows="3" 
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
                 text-gray-900 placeholder-gray-400 
                 focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                 resize-y">

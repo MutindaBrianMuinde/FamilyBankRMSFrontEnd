@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { PermissionsReference, Permission } from 'src/app/data/types/permissions-reference';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 
 export interface ViewColumn {
   label: string;
@@ -83,6 +84,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
 
   constructor(
     private tokenStorage: TokenStorageService,
+     private accessPolicy: AccessPolicy, 
   ) {
   }
 

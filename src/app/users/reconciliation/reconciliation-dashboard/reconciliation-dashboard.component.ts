@@ -51,7 +51,8 @@ interface FileSourceMatch {
   glName: string;
   reconFileConfigId: number;
   username?: string;
-  hasDateFormat?: boolean; // Add this field
+  hasDateFormat?: boolean;
+  configSourceType: string;
 }
 
 export enum ReconType {
@@ -65,11 +66,12 @@ export enum ReconType {
   FLOAT = 'Float',
   BRANCH = 'Branch',
   FINANCE = 'Finance',
+  MPESA_FLOAT = 'Mpesa Float',
   UTILITIES = 'Utilities',
   CLEARING = 'Clearing',
   VISASETTLEMENTS="Visa Settlement",
   HR = 'HR',
-  CREDIT = 'CREDIT'
+  CREDIT = 'Credit'
 }
 
 interface Session {
@@ -160,6 +162,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   loadingModules = false;
   loadingCurrencies = false;
   matchingSources: any[] = []
+  glAccount: any[] = []
+  allowMissingFile: any;
   currencies: CurrencyOption[] = [];
   filteredCurrencyOptions: CurrencyOption[] = [];
 
@@ -1060,9 +1064,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   // Modify the shouldPromptForFileDownload method
   private shouldPromptForFileDownload(responseBody: any): boolean {
-    // Get matching file sources for the current module
-    this.matchingSources = this.getMatchingFileSources();
-
     const message = (responseBody?.message || '')
       .toString()
       .toLowerCase()
@@ -1087,7 +1088,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       message.includes('not found') ||
       message.includes('no file found');
 
-    return containsFileMissing || (containsReconDate && containsNotFound);
+    // Also check for specific source type messages
+    const containsSourceType = Object.values(SourceCategory).some(type => 
+      message.includes(type.toLowerCase())
+    );
+
+    return containsFileMissing || (containsReconDate && containsNotFound) || containsSourceType;
   }
 
   // Modify the openMissingFilesDownloadDialog method
@@ -1116,14 +1122,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
             reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
             sourceType: item.sourceType ?? "N/A",
+            configSourceType: item.reconFileConfig?.sourceType ?? "N/A",
             glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
             status: item.status === true || item.status === false ? item.status : false,
           }));
           
           this.fileSources = this.fileSourcesData;
           
-          // Get matching sources for the current module
-          const matchingSources = this.getMatchingFileSources();
+          // Get matching sources for the current module, filtered by source types from error
+          const errorSourceTypes = this.extractSourceTypesFromError(responseBody);
+          const matchingSources = this.getMatchingFileSources(errorSourceTypes);
           
           // Open dialog with matching sources
           this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, matchingSources);
@@ -1131,14 +1139,60 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         error: (err) => {
           this.isLoading = false;
           console.error('Error loading file sources:', err);
-          // Still open dialog but with empty sources
           this.openMissingFilesDialogWithSources(responseBody, sourceType, sourceLocationId, []);
         }
       });
   }
 
+  // Helper method to extract multiple source types from error response
+  private extractSourceTypesFromError(responseBody: any): string[] {
+    const message = responseBody?.message || '';
+    if (!message) return [];
+
+    const foundTypes = new Set<string>();
+    const validTypes = Object.values(SourceCategory).map(t => t.toUpperCase());
+
+    // Check each source type with patterns
+    for (const type of validTypes) {
+      const patterns = [
+        `${type} FILE MISSING`,
+        `${type} FILES MISSING`,
+        `${type}: FILE MISSING`,
+        `${type}: FILES MISSING`,
+        `${type} FILE NOT FOUND`,
+        `${type} FILES NOT FOUND`
+      ];
+      
+      if (patterns.some(pattern => message.toUpperCase().includes(pattern))) {
+        foundTypes.add(type);
+      }
+    }
+
+    // If nothing found, try word boundary matching
+    if (foundTypes.size === 0) {
+      const regex = new RegExp(`\\b(${validTypes.join('|')})\\b`, 'gi');
+      const matches = message.match(regex);
+      if (matches) {
+        matches.forEach(m => foundTypes.add(m.toUpperCase()));
+      }
+    }
+
+    return Array.from(foundTypes);
+  }
+
   private resolveMoveFilesSourceType(responseBody: any): string {
-    const rawSourceType = responseBody?.sourceType || responseBody?.sourceTypeName || responseBody?.fileSourceType || responseBody?.source || '';
+    // First, try to get the source type from the error message
+    const errorSourceTypes = this.extractSourceTypesFromError(responseBody);
+    if (errorSourceTypes && errorSourceTypes.length > 0) {
+      return errorSourceTypes[0]; // Return the first found type
+    }
+    
+    // Then try the regular fields
+    const rawSourceType = responseBody?.sourceType || 
+                          responseBody?.sourceTypeName || 
+                          responseBody?.fileSourceType || 
+                          responseBody?.source || '';
+    
     if (typeof rawSourceType === 'string' && rawSourceType.trim()) {
       return rawSourceType.trim().toUpperCase();
     }
@@ -1147,6 +1201,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private openMissingFilesDialogWithSources(responseBody: any, sourceType: string, sourceLocationId: number, matchingSources: any[]): void {
+    // Extract the source type to filter by
+    const filterSourceType = this.extractSourceTypesFromError(responseBody);
+    
     const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
       disableClose: true,
       width: '700px',
@@ -1160,7 +1217,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         sourceLocationId: sourceLocationId,
         matchingSources: matchingSources,
         moduleName: this.selectedModuleType?.name,
-        canInitiate: false
+        canInitiate: false,
+        filterSourceType: filterSourceType // Pass the filter
       }
     });
 
@@ -1175,48 +1233,48 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
-  const filesListHtml = missingFiles
-    .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
-    .join('');
+    const filesListHtml = missingFiles
+      .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
+      .join('');
 
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    disableClose: true,
-    width: 'clamp(500px, 70vw, 700px)',
-    maxWidth: '95vw',
-    maxHeight: '85vh',
-    panelClass: 'app-confirm-dialog',
-    data: {
-      title: 'Missing Reconciliation File',
-      message: `
-      <div class="space-y-3 mt-2">
-        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
-          ${(responseBody.status as string).replace(/_/g, ' ')}
-        </span>
-        <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
-        <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
-            Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
-          </p>
-          <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
-            ${filesListHtml}
-          </ul>
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: 'clamp(500px, 70vw, 700px)',
+      maxWidth: '95vw',
+      maxHeight: '85vh',
+      panelClass: 'app-confirm-dialog',
+      data: {
+        title: 'Missing Reconciliation File',
+        message: `
+        <div class="space-y-3 mt-2">
+          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+            ${(responseBody.status as string).replace(/_/g, ' ')}
+          </span>
+          <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
+          <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
+              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
+            </p>
+            <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
+              ${filesListHtml}
+            </ul>
+          </div>
         </div>
-      </div>
-    `,
-      confirmText: 'Proceed',
-      cancelText: 'Investigate',
-      isWarning: false,
-    }
-  });
+      `,
+        confirmText: 'Proceed',
+        cancelText: 'Investigate',
+        isWarning: false,
+      }
+    });
 
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (confirmed) {
-      this.initReconDate(true);
-    } else {
-      this.router.navigate(['/users/reconciliation-dashboard']);
-    }
-  });
-}
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.initReconDate(true);
+      } else {
+        this.router.navigate(['/users/reconciliation-dashboard']);
+      }
+    });
+  }
 
   async getCheckedExists(): Promise<boolean> {
     this.checkedExists = false;
@@ -2611,23 +2669,38 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  private getMatchingFileSources(): FileSourceMatch[] {
+  private getMatchingFileSources(errorResponseSourceTypes?: string[]): FileSourceMatch[] {
     if (!this.selectedModuleType || !this.selectedModuleType.glMaintenances) {
       return [];
     }
 
     const moduleGlIds = this.selectedModuleType.glMaintenances.map((gl: any) => gl.id);
     
-    // Get all file sources
     this.loadFileSourcesSync();
     
-    // Filter file sources that match module's GL maintenance IDs
     const matches: FileSourceMatch[] = [];
     
     this.fileSourcesData.forEach((source: any) => {
       if (source.reconFileConfig?.glMaintenance?.id) {
         const glId = source.reconFileConfig.glMaintenance.id;
+        
         if (moduleGlIds.includes(glId)) {
+          // If error response has source types, filter by them
+          if (errorResponseSourceTypes && errorResponseSourceTypes.length > 0) {
+            const fileSourceType = source.reconFileConfig?.sourceType?.toUpperCase() || '';
+            const sourceSourceType = source.sourceType?.toUpperCase() || '';
+            const filterTypes = errorResponseSourceTypes.map(t => t.toUpperCase());
+            
+            // Check if either sourceType matches any filter type
+            const matchesFilter = filterTypes.some(filterType => 
+              fileSourceType === filterType || sourceSourceType === filterType
+            );
+            
+            if (!matchesFilter) {
+              return; // Skip this source
+            }
+          }
+          
           matches.push({
             id: source.id,
             sourceType: source.sourceType || 'SFTP',
@@ -2639,7 +2712,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             glName: source.reconFileConfig.glMaintenance.glName || '',
             reconFileConfigId: source.reconFileConfig.id,
             hasDateFormat: source.reconFileConfig?.hasDateFormat === true,
-            username: source.username || ''
+            username: source.username || '',
+            configSourceType: source.reconFileConfig?.sourceType || ''
           });
         }
       }

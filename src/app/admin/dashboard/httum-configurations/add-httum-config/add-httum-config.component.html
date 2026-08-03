@@ -128,11 +128,13 @@
                   />
                 </div>
 
+                <mat-option *ngIf="loadingModules" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.name }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
               <div *ngIf="httumForm.get('moduleTypeId')?.invalid && httumForm.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Module Type is required

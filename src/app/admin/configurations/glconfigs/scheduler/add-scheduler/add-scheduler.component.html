@@ -44,6 +44,9 @@
                                 focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" style="color: #1a1a1a !important;"
                                 />
                             </div>
+                            <mat-option *ngIf="loadingFileSources" disabled>
+                                Loading file sources...
+                            </mat-option>
                             <mat-option *ngFor="let src of filteredFileSources" [value]="src.id">
                                 {{ src.sourceType }} - {{ src.reconFileConfigName }}
                             </mat-option>
@@ -51,7 +54,6 @@
                                 No matching file sources found
                             </mat-option>
                         </mat-select>
-                        <div *ngIf="loadingFileSources" class="text-blue-600 text-xs mt-1">Loading file sources...</div>
                         <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
                             class="text-xs text-red-600 mt-1">
                             Source Location is required

@@ -1,4 +1,3 @@
-<!-- missing-files-dialog.component.html -->
 <div class="dialog-container">
   <div class="flex items-center justify-between pt-6 pb-4 border-b border-gray-200">
     <div>
@@ -14,15 +13,28 @@
   <div class="dialog-content max-h-[60vh] overflow-y-auto pr-2 mt-4">
     <p class="dialog-message text-gray-700">{{ data.message }}</p>
 
+    <!-- Display filter info if source types are applied -->
+    <div *ngIf="data.filterSourceTypes && data.filterSourceTypes.length > 0 && filteredSources && filteredSources.length > 0" class="mt-3">
+      <div class="flex items-center gap-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+        <mat-icon class="text-sm text-blue-600">filter_list</mat-icon>
+        <span class="text-sm text-blue-700 font-medium">
+          Showing sources for: {{ data.filterSourceTypes.join(', ') }}
+        </span>
+        <span class="text-xs text-blue-600 ml-auto">
+          {{ filteredSources.length }} source(s)
+        </span>
+      </div>
+    </div>
+
     <!-- Display matching file sources with download buttons -->
-    <div *ngIf="matchingSources && matchingSources.length > 0" class="mt-4">
+    <div *ngIf="filteredSources && filteredSources.length > 0" class="mt-4">
       <div class="flex items-center justify-between mb-2">
         <label class="block text-sm font-medium text-gray-700">Available File Sources</label>
         <span class="text-xs text-gray-500">{{ getDownloadProgressText() }}</span>
       </div>
       
       <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
-        <div *ngFor="let source of matchingSources" class="flex items-center justify-between p-3 rounded-lg border transition"
+        <div *ngFor="let source of filteredSources" class="flex items-center justify-between p-3 rounded-lg border transition"
           [class.bg-gray-50]="!source.downloadFailed" [class.border-gray-200]="!source.downloadFailed"
           [class.bg-red-50]="source.downloadFailed" [class.border-red-300]="source.downloadFailed">
           <div class="flex-1 min-w-0">
@@ -52,50 +64,48 @@
               </span>
               <span class="truncate">{{ source.fileName }}</span>
               <span *ngIf="source.hasDateFormat" 
-                    class="inline-block px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full text-[10px] font-medium">
+                class="inline-block px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full text-[10px] font-medium">
                 File
               </span>
               <span *ngIf="!source.hasDateFormat && source.sourceType !== 'EMAIL'" 
-                    class="inline-block px-2 py-0.5 bg-orange-50 text-orange-600 rounded-full text-[10px] font-medium">
+                class="inline-block px-2 py-0.5 bg-orange-50 text-orange-600 rounded-full text-[10px] font-medium">
                 Folder
+              </span>
+              <!-- Show config source type if different from sourceType -->
+              <span *ngIf="source.configSourceType && source.configSourceType !== source.sourceType" 
+                class="inline-block px-2 py-0.5 bg-green-50 text-green-600 rounded-full text-[10px] font-medium">
+                {{ source.configSourceType }}
               </span>
             </div>
           </div>
           
-          <!-- Download button - shown when not downloaded, not downloading, and not failed -->
-          <button *ngIf="!source.isDownloaded && !source.isDownloading && !source.downloadFailed" 
-            (click)="downloadFileSource(source)" class="ml-2 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 
-            hover:bg-blue-700 rounded-lg transition flex items-center gap-1 flex-shrink-0" title="Download file">
-            <!-- <mat-icon class="text-base">download</mat-icon> -->
-            Download
+          <!-- Download button with progress animation -->
+          <button 
+            (click)="downloadFileSource(source)" 
+            class="ml-2 px-3 py-1.5 text-sm font-medium text-white rounded-lg transition-all duration-500 flex items-center gap-1 flex-shrink-0 min-w-[100px] justify-center"
+            [style.background]="getDownloadButtonBackground(source)"
+            [disabled]="isDownloadButtonDisabled(source)"
+            [class.opacity-50]="isDownloadButtonDisabled(source)">
+            <mat-spinner *ngIf="source.isDownloading" diameter="16" class="inline-block mr-1"></mat-spinner>
+            <span>{{ getDownloadButtonText(source) }}</span>
           </button>
-          
-          <!-- Retry button - shown when download failed -->
-          <button *ngIf="source.downloadFailed && !source.isDownloading" (click)="downloadFileSource(source)" 
-            class="ml-2 px-3 py-1.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition flex items-center gap-1 flex-shrink-0"
-            title="Retry download">
-            <mat-icon class="text-base">refresh</mat-icon>
-            Retry
-          </button>
-          
-          <!-- Downloaded badge - shown when downloaded -->
-          <div *ngIf="source.isDownloaded" class="ml-2 text-green-600 flex-shrink-0">
-            <mat-icon class="text-xl">check_circle</mat-icon>
-          </div>
         </div>
       </div>
     </div>
 
     <!-- Show no sources message -->
-    <div *ngIf="matchingSources && matchingSources.length === 0" class="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+    <div *ngIf="filteredSources && filteredSources.length === 0" class="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
       <div class="flex items-center gap-2 text-yellow-700">
         <mat-icon class="text-sm">warning</mat-icon>
         <span class="text-sm">No matching file sources found for this module</span>
       </div>
+      <div *ngIf="data.filterSourceTypes && data.filterSourceTypes.length > 0" class="mt-2 text-xs text-yellow-600">
+        Filtered by: {{ data.filterSourceTypes.join(', ') }}
+      </div>
     </div>
 
     <!-- Show download progress bar -->
-    <div *ngIf="matchingSources && matchingSources.length > 0 && !allFilesDownloaded" class="mt-3">
+    <div *ngIf="filteredSources && filteredSources.length > 0 && !allFilesDownloaded" class="mt-3">
       <div class="w-full bg-gray-200 rounded-full h-2">
         <div class="h-2 rounded-full transition-all duration-300" [style.width.%]="downloadProgress"
           [class.bg-blue-600]="!hasAnyFailed()" [class.bg-red-500]="hasAnyFailed()">
@@ -123,6 +133,10 @@
         <span class="text-sm font-medium">
           {{ failedFilesCount }} file(s) failed to download. 
         </span>
+        <button *ngIf="!isAnyFileDownloading()" (click)="retryFailedDownloads()" 
+          class="ml-auto text-sm text-red-600 hover:text-red-800 font-medium underline">
+          Retry Failed
+        </button>
       </div>
     </div>
   </div>

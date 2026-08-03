@@ -155,6 +155,9 @@
                                     </span>
                                 </div>
 
+                                <mat-option *ngIf="isLoading" disabled>
+                                    Loading GL maintenances... 
+                                </mat-option>
                                 <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
                                     {{ gl.glName }} <span>(</span> {{gl.glNumber}} <span>)</span>
                                 </mat-option>
