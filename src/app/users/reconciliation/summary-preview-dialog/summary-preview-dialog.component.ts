@@ -3,8 +3,6 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 export interface SummaryPreviewRow {
   label: string;
-  // Keyed by GL id (as a string) — GL number alone isn't unique, a module can have several GL
-  // rows sharing the same number (e.g. one per currency).
   valuesByGl: { [glId: string]: number };
 }
 
