@@ -17,6 +17,9 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
+       @if(loading) {
+            <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+            }
       <div class="px-4 pt-4 pb-2 border-b border-gray-100">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{ mode === 'view' ? 'View Branch Details' : mode === 'edit' ? 'Edit Branch Details' : 'Create New Branch' }}

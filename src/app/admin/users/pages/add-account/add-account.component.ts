@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, OnInit } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute, Route, Router } from "@angular/router";
-import { debounceTime, distinctUntilChanged, Subject, switchMap, takeUntil } from "rxjs";
+import { debounceTime, distinctUntilChanged, finalize, Subject, switchMap, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -67,7 +67,8 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
 
     this.searchTerm$.pipe(
       debounceTime(300),                          // wait 300ms after user stops typing
-      distinctUntilChanged(),                     // ignore if same value as before
+      distinctUntilChanged(),
+      finalize(() => this.loading = false),
       switchMap(searchTerm => {                   // cancel previous, run new
         this.loading = true;
         const params: any = {

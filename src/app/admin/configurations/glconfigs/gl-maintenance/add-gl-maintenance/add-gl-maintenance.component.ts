@@ -66,6 +66,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Loading states for lookups
   loadingCurrencies = false;
   loadingModuleTypes = false;
+  loadingBranches: boolean = false
   // ADD THESE
   selectedCurrencies: LookupItem[] = [];
   filteredCurrencyOptions: LookupItem[] = [];
@@ -431,6 +432,8 @@ private toggleStatementField(moduleTypeId: number) {
     if (searchTerm !== undefined) params = { ...params, search: searchTerm }
     of(params).pipe(
       switchMap(p => this.reconBranchService.searchReconBranches(p)),
+      finalize(() => this.loadingBranches = false),
+      takeUntil(this.destroy$)
     ).subscribe({
       next: (response: any) => {
         this.branches = response?.content ?? []
