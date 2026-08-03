@@ -16,12 +16,48 @@ interface ReconciliationOverviewResponse {
   };
 }
 
+export interface DashboardAnalyticsParams {
+  subsidiaryId?: number;
+  moduleId?: number;
+  glAccountId?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface DashboardAnalyticsResponse {
+  message: string;
+  entity: {
+    userEmail: string;
+    reconDate: string;
+    startDate: string | null;
+    endDate: string | null;
+    summary: {
+      matched: { count: number; amount: number; percentage: string };
+      exception: { count: number; amount: number; percentage: string };
+      autoReversal: { count: number; amount: number; percentage: string };
+      totalCount: number;
+      totalAmount: number;
+    };
+    availableSubsidiaries: { id: number; name: string; code: string; parentId: number | null }[];
+    availableModules: { id: number; name: string; code: string; parentId: number | null }[];
+    availableGlAccounts: { id: number; name: string; code: string; parentId: number | null }[];
+    availableReconDates: string[];
+    subsidiaryId: number | null;
+    moduleId: number | null;
+    glAccountId: number | null;
+  };
+  statusCode: number;
+  reconStatus: string | null;
+  reconDate: string | null;
+}
+
 @Injectable({
   providedIn: "root",
 })
 export class ReconMainDashboardService {
   constructor(private http: HttpClient) { }
 
+  // Kept for backward compatibility — no longer called from the dashboard component.
   getReconciliationOverview(period: string = 'month'): Observable<ReconciliationOverviewResponse> {
     const params = new HttpParams().set('period', period);
 
@@ -31,6 +67,24 @@ export class ReconMainDashboardService {
         map(response => response.result || response),
         catchError(error => {
           console.error('Error fetching reconciliation overview:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  getDashboardAnalytics(params: DashboardAnalyticsParams = {}): Observable<DashboardAnalyticsResponse> {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+
+    return this.http
+      .get<DashboardAnalyticsResponse>(`${environment.apiUrl}/api/v1/dashboard/analytics`, { params: httpParams })
+      .pipe(
+        catchError(error => {
+          console.error('Error fetching dashboard analytics:', error);
           return throwError(() => error);
         })
       );
