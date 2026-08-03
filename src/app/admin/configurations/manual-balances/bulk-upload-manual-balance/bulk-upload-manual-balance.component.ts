@@ -9,6 +9,7 @@ import {
   ManualBalancesService,
   ManualBalanceUploadSummary,
 } from '../../manual-balances.service';
+import { MatchingConfigurationsService } from '../../matching-configurations.service';
 
 interface LookupItem {
   id: number;
@@ -48,6 +49,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
     private manualBalancesService: ManualBalancesService,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
+    private matchingService: MatchingConfigurationsService,
     private router: Router,
     private route: ActivatedRoute,
   ) {
@@ -68,6 +70,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
         this.loadGlAccountsByModuleType(moduleTypeId);
       }
     });
+    this.loadGLAccounts();
   }
 
   ngOnDestroy(): void {
@@ -133,6 +136,33 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
         error: () => {
           this.glAccounts = [];
           this.notificationService.alertError('Failed to load GL accounts for selected module type');
+        },
+      });
+  }
+
+  private loadGLAccounts(): void {
+    this.loadingGlAccounts = true;
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
+      .pipe(
+        finalize(() => (this.loadingGlAccounts = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response || [];
+          this.glAccounts = Array.isArray(data)
+            ? data
+            .filter((item: any) => item.status === true) 
+            .map((item: any) => ({
+              id: item.id,
+              name: item.glName,
+              code: item.glNumber,
+            }))
+            : [];
+        },
+        error: (error) => {
+          console.error("Error loading GL accounts:", error);
+          this.notificationService.alertError("Failed to load GL accounts");
         },
       });
   }
