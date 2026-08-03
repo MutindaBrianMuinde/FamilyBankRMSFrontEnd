@@ -22,6 +22,7 @@ interface BatchTransaction {
   tranAmount: string | number;
   tranParticular: string;
   status: string;
+  moduleTypeId?: number;
 }
 
 @Component({
@@ -143,9 +144,10 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
     }
 
     this.isLoading = true;
+    const moduleTypeId = Number(this.transactions[0]?.moduleTypeId);
 
     if (this.decision === 'APPROVED') {
-      this.reconService.approveManualRequests(selectedIds).subscribe({
+      this.reconService.approveManualRequests(selectedIds, moduleTypeId).subscribe({
         next: (res) => {
           this.isLoading = false;
           this.notificationService.alertSuccess('Request approved successfully');
@@ -166,7 +168,7 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
 
       const reason = this.form.value.reason;
 
-      this.reconService.rejectManualRequests(selectedIds, reason).subscribe({
+      this.reconService.rejectManualRequests(selectedIds, reason, moduleTypeId).subscribe({
         next: (res) => {
           this.isLoading = false;
           this.notificationService.alertSuccess('Request rejected successfully');

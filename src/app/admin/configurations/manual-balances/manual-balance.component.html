@@ -53,16 +53,29 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                <mat-option [value]="null">Select Module Type</mat-option>
+              <mat-select
+                formControlName="moduleTypeId"
+                placeholder="Select Module Type"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 
+                focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                
+                <!-- Search input -->
+                <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                  <input type="text" placeholder="Search modules..."
+                    (input)="loadModuleTypes($event.target.value)"
+                    (keydown)="$event.stopPropagation()"
+                    class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                    focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
+                  />
+                </div>
+                <mat-option *ngIf="loadingModuleTypes" disabled>
+                  Loading module types...
+                </mat-option>
                 <mat-option *ngFor="let moduleType of moduleTypes; trackBy: trackById" [value]="moduleType.id">
                   {{ moduleType.name }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
-              <div *ngIf="form.get('moduleTypeId')?.invalid && form.get('moduleTypeId')?.touched"
-                class="text-red-600 text-xs mt-1">
+              <div *ngIf="form.get('moduleTypeId')?.invalid && form.get('moduleTypeId')?.touched" class="text-red-600 text-xs mt-1">
                 Module Type is required
               </div>
             </div>

@@ -654,8 +654,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.showSummaryScopeSelector = activeGlOptions.length > 1
             || (this.mode !== 'add' && currentScope === 'PER_GL');
         this.syncSelectAllState();
-
-        if (!isBranchModule) {
+        
+        if (moduleType && !isBranchModule) {
             this.step1Form.patchValue({ branchMode: 'ACCUMULATED' }, { emitEvent: false });
         }
 

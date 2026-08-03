@@ -106,7 +106,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   showBulkUpload = false;
 
   page: number = 0
-  size: number = 10
+  size: number = 1000
   sortBy: string = 'id'
   direction: string = 'desc'
 
