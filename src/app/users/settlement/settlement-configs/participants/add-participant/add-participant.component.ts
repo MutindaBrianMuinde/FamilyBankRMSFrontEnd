@@ -31,6 +31,8 @@ participantForm!: FormGroup;
 
   loading = false;
   loadingModuleTypes = false;
+  loadingCurrencies = false;
+  loadingSubsidiaries = false;
 
   mode: 'create' | 'edit' | 'view' = 'create';
   private participantId: number | null = null;
@@ -120,11 +122,13 @@ participantForm!: FormGroup;
   }
 
 private loadCurrencies(): void {
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: response => {
-        const data = response.result?.data || response;
+  this.loadingCurrencies = true;
+  this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+    finalize(() => this.loadingCurrencies = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: response => {
+      const data = response.result?.data || response;
         this.currencies = Array.isArray(data)
           ? data.map((i: any) => ({ id: i.id, name: i.currencyName, code: i.currencyCode }))
           : [];
@@ -134,7 +138,9 @@ private loadCurrencies(): void {
   }
 
   private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true;
     this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+      finalize(() => this.loadingSubsidiaries = false),
       takeUntil(this.destroy$)
     ).subscribe({
       next: response => {

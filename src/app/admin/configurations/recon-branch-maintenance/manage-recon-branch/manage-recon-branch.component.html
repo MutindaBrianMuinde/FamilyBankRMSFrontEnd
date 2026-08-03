@@ -15,6 +15,9 @@
 
         <!-- Bulk Upload Card -->
         <div class="bg-white rounded-lg border border-blue-200 mb-6">
+            @if( isLoading || loading ) {
+            <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+            }
             <div class="flex items-center justify-between px-4 pt-4 pb-2">
                 <div>
                     <h3 class="text-base font-semibold !text-[#2A5CAA]">Bulk Upload</h3>
@@ -156,7 +159,7 @@
                                 </div>
 
                                 <mat-option *ngIf="isLoading" disabled>
-                                    Loading GL maintenances... 
+                                    Loading GL maintenances...
                                 </mat-option>
                                 <mat-option *ngFor="let gl of filteredGLs" [value]="gl.id">
                                     {{ gl.glName }} <span>(</span> {{gl.glNumber}} <span>)</span>

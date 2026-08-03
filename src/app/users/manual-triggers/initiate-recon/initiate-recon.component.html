@@ -17,6 +17,9 @@
     </div>
 
     <div class="bg-white rounded-lg border border-blue-200 mb-6">
+      @if( loading || loadingModuleTypes || isLoadingLatestReconDate) {
+      <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+      }
       <div class="flex items-center justify-between px-4 pt-4 pb-2">
         <div>
           <h3 class="text-base font-semibold !text-[#2A5CAA]">
@@ -35,10 +38,10 @@
               Module Type *
             </label>
 
-            <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+            <div class="relative flex items-center"
+              *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <input type="text" formControlName="moduleTypeSearch" [matAutocomplete]="autoModuleType"
-                (input)="onModuleTypeSearchInput($event)"
-                placeholder="Select module type..."
+                (input)="onModuleTypeSearchInput($event)" placeholder="Select module type..."
                 class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 cursor-pointer placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
               <img src="assets/images/down-arrow.png" alt="dropdown icon"
                 class="w-3 h-3 absolute right-3 pointer-events-none" />
@@ -62,10 +65,8 @@
             <label class="block text-xs font-medium text-gray-600 mb-1">
               Action*
             </label>
-            <select [(ngModel)]="model.action" name="action"
-              [ngModelOptions]="{ standalone: true }"
-              [disabled]="!step1Form.value.moduleTypeId"
-              (ngModelChange)="onActionChange()"
+            <select [(ngModel)]="model.action" name="action" [ngModelOptions]="{ standalone: true }"
+              [disabled]="!step1Form.value.moduleTypeId" (ngModelChange)="onActionChange()"
               class="w-full h-10 px-3 !text-[11px] border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
               <option value="MATCH">MATCH</option>
               <option value="UNMATCH">UNMATCH</option>
@@ -75,8 +76,7 @@
             <label class="block text-xs font-medium text-gray-600 mb-1">
               Recon Date *
             </label>
-            <input type="date" [max]="maxDate"
-              [disabled]="model.action !== 'UNMATCH'"
+            <input type="date" [max]="maxDate" [disabled]="model.action !== 'UNMATCH'"
               [readonly]="model.action !== 'UNMATCH'"
               (change)="step1Form.patchValue({ transactionDate: $event.target.value }); onLookupContextChanged()"
               formControlName="transactionDate" placeholder="YYYY-MM-DD"
@@ -100,13 +100,10 @@
             Loading GL tabs...
           </div>
 
-          <div *ngIf="model.action === 'MATCH' && !isLoadingGlTabs && glTabs.length > 1" class="mb-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              *ngFor="let glTab of glTabs"
-              (click)="onGlTabSelected(glTab.id)"
-              class="px-3 py-1.5 rounded-md border text-xs font-medium transition min-w-[160px] text-left"
-              [ngClass]="selectedGlTabId === glTab.id
+          <div *ngIf="model.action === 'MATCH' && !isLoadingGlTabs && glTabs.length > 1"
+            class="mb-3 flex flex-wrap gap-2">
+            <button type="button" *ngFor="let glTab of glTabs" (click)="onGlTabSelected(glTab.id)"
+              class="px-3 py-1.5 rounded-md border text-xs font-medium transition min-w-[160px] text-left" [ngClass]="selectedGlTabId === glTab.id
                 ? 'bg-[#2A5CAA] text-white border-[#2A5CAA]'
                 : 'bg-white !text-[#2A5CAA] border-blue-200 hover:bg-blue-50'">
               {{ glTab.label || glTab.glNumber || glTab.glName || ('GL ' + glTab.id) }}
@@ -129,39 +126,27 @@
                 <label class="block text-xs font-medium text-gray-600">Display Columns</label>
                 <p *ngIf="loadingTransactionColumns" class="text-[11px] text-blue-600">Loading columns...</p>
               </div>
-              <mat-select
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
-                [ngModel]="selectedTransactionColumnFields"
-                (ngModelChange)="onSelectedTransactionColumnsChange($event)"
-                [ngModelOptions]="{ standalone: true }"
-                multiple
-                placeholder="Select columns to display">
+              <mat-select class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
+                [ngModel]="selectedTransactionColumnFields" (ngModelChange)="onSelectedTransactionColumnsChange($event)"
+                [ngModelOptions]="{ standalone: true }" multiple placeholder="Select columns to display">
                 <mat-select-trigger>
                   {{ selectedColumnsTriggerLabel }}
                 </mat-select-trigger>
                 <mat-option>
-                  <ngx-mat-select-search
-                    [formControl]="columnFilterCtrl"
-                    placeholderLabel="Search columns..."
+                  <ngx-mat-select-search [formControl]="columnFilterCtrl" placeholderLabel="Search columns..."
                     noEntriesFoundLabel="No matching columns">
                   </ngx-mat-select-search>
                 </mat-option>
-                <mat-option
-                  *ngFor="let column of filteredAvailableTransactionColumns"
-                  [value]="column.field">
+                <mat-option *ngFor="let column of filteredAvailableTransactionColumns" [value]="column.field">
                   {{ column.label }}
                 </mat-option>
               </mat-select>
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Sort By</label>
-              <mat-select
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
-                [ngModel]="selectedSortFields"
-                (ngModelChange)="onSortColumnsChange($event)"
-                [ngModelOptions]="{ standalone: true }"
-                multiple
-                placeholder="Choose sort column">
+              <mat-select class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
+                [ngModel]="selectedSortFields" (ngModelChange)="onSortColumnsChange($event)"
+                [ngModelOptions]="{ standalone: true }" multiple placeholder="Choose sort column">
                 <mat-select-trigger>
                   {{ selectedSortTriggerLabel }}
                 </mat-select-trigger>
@@ -170,9 +155,7 @@
                 </mat-option>
               </mat-select>
             </div>
-            <button
-              type="button"
-              (click)="toggleSortDirection()"
+            <button type="button" (click)="toggleSortDirection()"
               class="h-10 min-w-[80px] px-3 text-sm font-medium border border-gray-300 rounded-md bg-white !text-gray-700 hover:bg-gray-50">
               {{ sortDirection === 'asc' ? 'Asc' : 'Desc' }}
             </button>
@@ -184,8 +167,7 @@
 
           <div *ngIf="model.action === 'MATCH' && isManyToManyManualEnabled()"
             class="sticky top-17 z-20 mb-2 flex justify-end">
-            <span
-              class="rounded-full border bg-white px-4 py-4 text-sm font-bold shadow-lg"
+            <span class="rounded-full border bg-white px-4 py-4 text-sm font-bold shadow-lg"
               [ngClass]="manualManyToManyWithinTolerance === null
                 ? '!text-[#2A5CAA] border-blue-200'
                 : (manualManyToManyWithinTolerance ? '!text-green-600 border-green-200' : '!text-red-600 border-red-200')">
@@ -193,35 +175,22 @@
             </span>
           </div>
 
-          <app-dynamic-tables
-            #transactionsTable
-            [pageTitle]="''"
+          <app-dynamic-tables #transactionsTable [pageTitle]="''"
             [pageSubtitle]="model.action === 'UNMATCH' ? 'Select transaction pairs to unmatch' : 'Select matching source and destination records below'"
             [TableSubtitle]="model.action === 'UNMATCH' ? 'List of paired transactions available for unmatching' : (isManyToManyManualEnabled() ? '' : 'List of transactions available for matching')"
-            [showAddButton]="false"
-            [showExcel]="false"
-            [showPdf]="false"
-            [columns]="singleTableColumns"
-            [data]="transactions"
-            [actions]="singleTableActions"
-            [isLoading]="isLoadingTransactions"
-            [pageSize]="transactionsPageSize"
-            [pageSizeOptions]="manualMatchingPageSizeOptions"
-            [pageIndex]="transactionsPageIndex"
-            [totalDataCount]="transactionsTotalItems"
-            [serverSideSearch]="model.action === 'MATCH'"
-            [maxVisibleActions]="1"
-            [noRecordsMessage]="'No transactions found.'"
-            [checkboxDisabled]="isSingleTableCheckboxDisabled"
-            (search)="onTransactionsSearch($event)"
-            (paginationChange)="onTransactionsPaginationChange($event)"
+            [showAddButton]="false" [showExcel]="false" [showPdf]="false" [columns]="singleTableColumns"
+            [data]="transactions" [actions]="singleTableActions" [isLoading]="isLoadingTransactions"
+            [pageSize]="transactionsPageSize" [pageSizeOptions]="manualMatchingPageSizeOptions"
+            [pageIndex]="transactionsPageIndex" [totalDataCount]="transactionsTotalItems"
+            [serverSideSearch]="model.action === 'MATCH'" [maxVisibleActions]="1"
+            [noRecordsMessage]="'No transactions found.'" [checkboxDisabled]="isSingleTableCheckboxDisabled"
+            (search)="onTransactionsSearch($event)" (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"
             (selectionToggle)="onSingleTableSelectionToggle($event)">
           </app-dynamic-tables>
         </div>
 
-        <div *ngIf="viewedTransaction"
-          class="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-4">
+        <div *ngIf="viewedTransaction" class="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-4">
           <div class="w-full max-w-3xl rounded-xl bg-white shadow-xl">
             <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
               <div>
