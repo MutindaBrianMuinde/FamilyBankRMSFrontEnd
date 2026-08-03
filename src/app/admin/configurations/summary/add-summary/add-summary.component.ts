@@ -655,7 +655,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             || (this.mode !== 'add' && currentScope === 'PER_GL');
         this.syncSelectAllState();
 
-        if (!isBranchModule) {
+        // Only force ACCUMULATED once the module type is actually resolved and confirmed
+        // non-branch. moduleTypes loads asynchronously and independently of the saved config
+        // (loadSummary), so on first call here it can still be empty — treating "not found yet"
+        // the same as "confirmed non-branch" was clobbering a correctly-loaded PER_BRANCH value
+        // before moduleTypes had a chance to populate.
+        if (moduleType && !isBranchModule) {
             this.step1Form.patchValue({ branchMode: 'ACCUMULATED' }, { emitEvent: false });
         }
 
