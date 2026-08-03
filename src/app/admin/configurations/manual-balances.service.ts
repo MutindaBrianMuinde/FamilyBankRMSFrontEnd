@@ -129,13 +129,22 @@ export class ManualBalancesService {
     page: number = 0,
     size: number = 10,
     sortBy: string = 'id',
-    direction: string = 'desc'
+    direction: string = 'desc',
+    moduleTypeId?: number | null,
+    search?: string | null,
   ): Observable<ManualBalancePagedResult> {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sortBy', sortBy)
       .set('direction', direction);
+
+    if (moduleTypeId != null) {
+      params = params.set('moduleTypeId', moduleTypeId.toString());
+    }
+    if (search && search.trim()) {
+      params = params.set('search', search.trim());
+    }
 
     return this.http.get<any>(`${this.baseUrl}/gl-balances/approval-status/${approvalStatus}`, { params }).pipe(
       map((response) => {
