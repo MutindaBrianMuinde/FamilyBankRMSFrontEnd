@@ -38,6 +38,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   branchForm!: FormGroup;
   loading             = false;
   loadingModuleTypes  = false;
+  loadingCurrencies   = false;
+  loadingSubsidiaries = false;
   uploadingFile       = false;
   downloadingTemplate = false;
   templateDownloaded  = false;
@@ -211,8 +213,9 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private loadCurrencies(): void {
+    this.loadingCurrencies = true;
     this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
-      takeUntil(this.destroy$)
+      takeUntil(this.destroy$), finalize(() => this.loadingCurrencies = false)
     ).subscribe({
       next: response => {
         const data = response.result?.data || response;
@@ -225,8 +228,9 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true;
     this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
-      takeUntil(this.destroy$)
+      takeUntil(this.destroy$), finalize(() => this.loadingSubsidiaries = false)  
     ).subscribe({
       next: response => {
         const data = response.result?.data || response;

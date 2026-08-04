@@ -913,9 +913,13 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     };
 
     if (this.reconFileConfigs.length === 0) {
+      this.loading = true;
       this.configService
         .getAllFileConfigurations()
-        .pipe(takeUntil(this.destroy$))
+        .pipe(
+          takeUntil(this.destroy$),
+          finalize(() => (this.loading = false))
+        )
         .subscribe({
           next: (res: any) => {
             const configs = res.result?.data || [];

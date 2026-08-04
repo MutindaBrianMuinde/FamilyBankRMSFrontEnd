@@ -593,7 +593,98 @@ if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDat
   // }
 
 
-  async getSettlementTransactions(): Promise<void> {
+//   async getSettlementTransactions(): Promise<void> {
+//   if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+//   this.isLoading = true;
+
+//   try {
+
+//     // UTILS uses the KRA summary endpoint
+//     if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
+
+//       const rawStartDate = this.dateForm.get('startDate')?.value;
+//       const response = await firstValueFrom(
+//   this.settlementService.getKraSummary({
+//     glMaintenanceId: this.selectedModuleTypeId,
+//     settlementDate: this.selectedProcessingDate,
+//     pageNumber: this.currentPage,
+//     pageSize: this.pageSize,
+//     kraType: this.selectedKraType,
+//     ...(this.useDateRange && rawStartDate
+//       ? { startDate: this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')! }
+//       : {}),
+//   }).pipe(takeUntil(this.subject))
+// );
+
+// const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+//   ...item,
+//   number: index + 1 + this.currentPage * this.pageSize
+// }));
+
+// if (contentWithNumbers.length > 0) {
+//   this.displayedColumns = [
+//     { field: 'number', label: '#', type: 'number' },
+//     ...Object.keys(contentWithNumbers[0])
+//       .filter(field => !['number', 'id', 'glId'].includes(field))
+//       .map(field => ({
+//         field,
+//         label: this.columnLabelMap[field] || this.toTitleCase(field),
+//         type: this.columnTypes[field] || 'text'
+//       }))
+//   ];
+// }
+
+// this.tableData = {
+//   ...response,
+//   content: contentWithNumbers
+// };
+
+// // this.isSettlementDisabled = !!this.tableData.content?.length;
+
+//     } else {
+
+//       // Existing logic remains exactly as it was
+//       const response = await firstValueFrom(
+//         this.settlementService.getSettlementTransactions({
+//           moduleTypeId: this.selectedModuleTypeId,
+//           settlementDate: this.selectedProcessingDate,
+//           page: this.currentPage,
+//           size: this.pageSize,
+//           ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
+//         }).pipe(takeUntil(this.subject))
+//       );
+
+//       const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+//         ...item,
+//         number: index + 1 + this.currentPage * this.pageSize,
+//       }));
+
+//       this.tableData = {
+//         ...response,
+//         content: contentWithNumbers
+//       };
+//            this.isSettlementDisabled = !!this.tableData.content?.length;
+
+//     }
+  
+
+ 
+//   } catch (error) {
+//     console.error('Error fetching settlement transactions:', error);
+//     this.tableData = {
+//       content: [],
+//       totalElements: 0,
+//       size: this.pageSize,
+//       number: 0
+//     };
+//     this.isSettlementDisabled = false;
+//   } finally {
+//     this.isLoading = false;
+//   }
+// }
+
+async getSettlementTransactions(): Promise<void> {
   if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
   this.isLoading = true;
@@ -604,43 +695,64 @@ if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES && rawStartDat
     if (this.dateForm.get('reconType')?.value === ReconType.UTILITIES) {
 
       const rawStartDate = this.dateForm.get('startDate')?.value;
-      const response = await firstValueFrom(
-  this.settlementService.getKraSummary({
-    glMaintenanceId: this.selectedModuleTypeId,
-    settlementDate: this.selectedProcessingDate,
-    pageNumber: this.currentPage,
-    pageSize: this.pageSize,
-    kraType: this.selectedKraType,
-    ...(this.useDateRange && rawStartDate
-      ? { startDate: this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')! }
-      : {}),
-  }).pipe(takeUntil(this.subject))
-);
+      const startDateParam = this.useDateRange && rawStartDate
+        ? { startDate: this._datePipe.transform(rawStartDate, 'yyyy-MM-dd')! }
+        : {};
 
-const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
-  ...item,
-  number: index + 1 + this.currentPage * this.pageSize
-}));
+      // Combine one call per active glMaintenanceId belonging to the selected module
+      const activeGlMaintenances = (this.selectedModuleType?.glMaintenances || [])
+        .filter((gl: any) => gl.status === true);
 
-if (contentWithNumbers.length > 0) {
-  this.displayedColumns = [
-    { field: 'number', label: '#', type: 'number' },
-    ...Object.keys(contentWithNumbers[0])
-      .filter(field => !['number', 'id', 'glId'].includes(field))
-      .map(field => ({
-        field,
-        label: this.columnLabelMap[field] || this.toTitleCase(field),
-        type: this.columnTypes[field] || 'text'
-      }))
-  ];
-}
+      if (!activeGlMaintenances.length) {
+        this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
+        this.isSettlementDisabled = false;
+        return;
+      }
 
-this.tableData = {
-  ...response,
-  content: contentWithNumbers
-};
+      const responses = await Promise.all(
+        activeGlMaintenances.map((gl: any) =>
+          firstValueFrom(
+            this.settlementService.getKraSummary({
+              glMaintenanceId: gl.id,
+              settlementDate: this.selectedProcessingDate,
+              pageNumber: this.currentPage,
+              pageSize: this.pageSize,
+              kraType: this.selectedKraType,
+              ...startDateParam,
+            }).pipe(takeUntil(this.subject))
+          )
+        )
+      );
 
-// this.isSettlementDisabled = !!this.tableData.content?.length;
+      const combinedContent = responses.flatMap((r: any) => r.content || []);
+      const totalElements = responses.reduce((sum: number, r: any) => sum + (r.totalElements || 0), 0);
+
+      const contentWithNumbers = combinedContent.map((item: any, index: number) => ({
+        ...item,
+        number: index + 1 + this.currentPage * this.pageSize
+      }));
+
+      if (contentWithNumbers.length > 0) {
+        this.displayedColumns = [
+          { field: 'number', label: '#', type: 'number' },
+          ...Object.keys(contentWithNumbers[0])
+            .filter(field => !['number', 'id', 'glId'].includes(field))
+            .map(field => ({
+              field,
+              label: this.columnLabelMap[field] || this.toTitleCase(field),
+              type: this.columnTypes[field] || 'text'
+            }))
+        ];
+      }
+
+      this.tableData = {
+        content: contentWithNumbers,
+        totalElements,
+        size: this.pageSize,
+        number: this.currentPage
+      };
+
+      // this.isSettlementDisabled = !!this.tableData.content?.length;
 
     } else {
 
@@ -664,12 +776,10 @@ this.tableData = {
         ...response,
         content: contentWithNumbers
       };
-           this.isSettlementDisabled = !!this.tableData.content?.length;
+      this.isSettlementDisabled = !!this.tableData.content?.length;
 
     }
-  
 
- 
   } catch (error) {
     console.error('Error fetching settlement transactions:', error);
     this.tableData = {

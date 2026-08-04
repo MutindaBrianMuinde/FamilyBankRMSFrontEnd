@@ -22,6 +22,7 @@ import { MatSelectChange } from "@angular/material/select";
 interface ModuleType {
   id: number;
   name: string;
+  hasManyToManyMatching: boolean;
 }
 interface Column {
   id: number;
@@ -99,18 +100,18 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     'LENGTH_LESS_THAN',
     'LENGTH_EQUALS'
   ];
-  
+
   conditionColumns = [
     { label: 'Seq', field: 'sequenceOrder' },
     { label: 'Applied To', field: 'appliedTo' },
-    { 
-      label: 'Column', 
+    {
+      label: 'Column',
       field: 'columnName',
       formatter: (row: MatchCondition) => row.applyToSpecificColumn ? (row.columnName || '-') : 'N/A'
     },
     { label: 'Operator', field: 'operator' },
-    { 
-      label: 'Value', 
+    {
+      label: 'Value',
       field: 'conditionValue',
       formatter: (row: MatchCondition) => row.conditionValue || '-'
     },
@@ -704,7 +705,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         destinationColumnDisplay:
           destCol?.headerName || ruleValue.destinationColumn,
         operatorDisplay: ruleValue.operator,
-        matchConditions: matchConditions 
+        matchConditions: matchConditions
       };
       if (this.isEditingRule) {
         this.rulesPreview = this.rulesPreview.filter(
@@ -718,7 +719,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         "success",
       );
       this.resetRuleForm();
-      this.ruleConditions = []; 
+      this.ruleConditions = [];
       this.saveDraft();
     } else {
       this.ruleForm.markAllAsTouched();
@@ -778,10 +779,10 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
 
   openConditionForm(): void {
     // Calculate next sequence order
-    const nextSeq = this.ruleConditions.length > 0 
-      ? Math.max(...this.ruleConditions.map(c => c.sequenceOrder || 0)) + 1 
+    const nextSeq = this.ruleConditions.length > 0
+      ? Math.max(...this.ruleConditions.map(c => c.sequenceOrder || 0)) + 1
       : 0;
-    
+
     this.conditionForm.patchValue({
       sequenceOrder: nextSeq,
       appliedTo: '',
@@ -794,7 +795,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     });
     // Update validators based on sequence order
     this.updateLogicalOperatorValidators(nextSeq);
-    
+
     this.showConditionForm = true;
     this.isEditingCondition = false;
     this.editedConditionTemp = null;
@@ -802,7 +803,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
 
   private updateLogicalOperatorValidators(sequenceOrder: number): void {
     const logicalOperatorControl = this.conditionForm.get('logicalOperator');
-    
+
     if (sequenceOrder === 0) {
       // For sequence 0, logicalOperator is not required and should be empty
       logicalOperatorControl?.clearValidators();
@@ -829,7 +830,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   addConditionToRule(): void {
     // For sequence 0, we don't need to validate logicalOperator
     const sequenceOrder = this.conditionForm.get('sequenceOrder')?.value || 0;
-    
+
     // Temporarily disable logicalOperator validation for sequence 0 if needed
     if (sequenceOrder === 0) {
       const logicalOperatorControl = this.conditionForm.get('logicalOperator');
@@ -839,7 +840,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
 
     if (this.conditionForm.valid) {
       const conditionValue = this.conditionForm.getRawValue(); // Use getRawValue to get disabled fields
-      
+
       const condition: MatchCondition = {
         appliedTo: conditionValue.appliedTo,
         applyToSpecificColumn: conditionValue.applyToSpecificColumn,
@@ -847,7 +848,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         operator: conditionValue.operator,
         conditionValue: conditionValue.conditionValue || undefined,
         logicalOperator: conditionValue.logicalOperator,
-        sequenceOrder: sequenceOrder === 0 ? undefined : conditionValue.logicalOperator, 
+        sequenceOrder: sequenceOrder === 0 ? undefined : conditionValue.logicalOperator,
         status: true
       };
 
@@ -875,7 +876,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         `Condition ${this.isEditingCondition ? 'updated' : 'added'} successfully`,
         'success'
       );
-      
+
       this.cancelConditionForm();
     } else {
       this.conditionForm.markAllAsTouched();
@@ -906,7 +907,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     });
     // Update validators based on sequence order
     this.updateLogicalOperatorValidators(condition.sequenceOrder);
-    
+
     this.showConditionForm = true;
     this.isEditingCondition = true;
     this.cdr.detectChanges();
@@ -926,13 +927,13 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     dialogRef.afterClosed().subscribe((confirmed: boolean) => {
       if (confirmed) {
         this.ruleConditions = this.ruleConditions.filter(c => c !== condition);
-        
+
         // Re-sequence remaining conditions
         this.ruleConditions = this.ruleConditions.map((c, idx) => ({
           ...c,
           sequenceOrder: idx
         }));
-        
+
         this.cdr.detectChanges();
         this.showAlert('Condition deleted successfully', 'success');
         this.saveDraft();
@@ -1166,7 +1167,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         `Charge Identifier ${this.isEditingCharge ? "updated" : "added"} successfully`,
         "success"
       );
-      this.resetChargeForm(); 
+      this.resetChargeForm();
       this.saveDraft();
       this.markAsInput = '';
     } else {
@@ -1194,7 +1195,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       columnSearch: columnObj || parsed.column || '',
       operator: this.reverseOperatorMap[parsed.operator || ''] || '',
       value: parsed.value,
-      status: row.conditions?.status 
+      status: row.conditions?.status
     });
     this.removeChargeFromPreview(row);
     this.isEditingCharge = true;
@@ -1316,6 +1317,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
           this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
             id: m.id,
             moduleName: m.moduleName,
+            hasManyToManyMatching: m.hasManyToManyMatching,
           }));
 
           this.loading = false;
@@ -1326,6 +1328,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
 
   onModuleChange(moduleId: number): void {
     this.selectedModule = this.moduleTypes.find(m => m.id === moduleId) || null;
+    this.step1Form.get('matchingConfigName')?.setValue(`${this.selectedModule.name} Rule`)
   }
 
   private loadColumns(): void {
@@ -1352,7 +1355,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       direction: 'asc',
       searchValue: searchTerm ?? ''
     };
-    
+
     this.loadingGlMaintenances = true;
     of(params).pipe(
       switchMap(p => this.configService.searchAllGlmaintenance(p)),
@@ -1365,7 +1368,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       }
     });
   }
-  
+
   onGLSelectionChange(event: MatSelectChange) {
     const values: string[] = event.value;
     this.selectedGLIds = new Set(values);
@@ -1497,33 +1500,33 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
     this.draftSaved = true;
   }
-private loadDraft(): void {
-  const draft = localStorage.getItem(this.DRAFT_KEY);
-  if (draft && this.mode === 'create') {
-    const parsed = JSON.parse(draft);
-    this.step1Form.patchValue(parsed.step1);
-    this.rulesPreview = parsed.rulesPreview || [];
-    this.pairIdentifiersPreview = parsed.pairIdentifiersPreview || [];
-    this.duplicateKeysPreview = parsed.duplicateKeysPreview || null;
-    this.chargeIdentifiersPreview = parsed.chargeIdentifiersPreview || [];
-    this.hasCharges = parsed.hasCharges || false;
-    this.draftSaved = true;
-    this.draftRestored = true; 
-    this.showAlert('Draft restored', 'success');
+  private loadDraft(): void {
+    const draft = localStorage.getItem(this.DRAFT_KEY);
+    if (draft && this.mode === 'create') {
+      const parsed = JSON.parse(draft);
+      this.step1Form.patchValue(parsed.step1);
+      this.rulesPreview = parsed.rulesPreview || [];
+      this.pairIdentifiersPreview = parsed.pairIdentifiersPreview || [];
+      this.duplicateKeysPreview = parsed.duplicateKeysPreview || null;
+      this.chargeIdentifiersPreview = parsed.chargeIdentifiersPreview || [];
+      this.hasCharges = parsed.hasCharges || false;
+      this.draftSaved = true;
+      this.draftRestored = true;
+      this.showAlert('Draft restored', 'success');
+    }
   }
-}
-clearDraft(): void {
-  localStorage.removeItem(this.DRAFT_KEY);
-  this.draftSaved = false;
-  this.draftRestored = false; 
-  this.step1Form.reset();
-  this.rulesPreview = [];
-  this.pairIdentifiersPreview = [];
-  this.duplicateKeysPreview = null;
-  this.chargeIdentifiersPreview = [];
-  this.hasCharges = false;
-  this.showAlert('Draft cleared', 'success');
-}
+  clearDraft(): void {
+    localStorage.removeItem(this.DRAFT_KEY);
+    this.draftSaved = false;
+    this.draftRestored = false;
+    this.step1Form.reset();
+    this.rulesPreview = [];
+    this.pairIdentifiersPreview = [];
+    this.duplicateKeysPreview = null;
+    this.chargeIdentifiersPreview = [];
+    this.hasCharges = false;
+    this.showAlert('Draft cleared', 'success');
+  }
   private loadMatchingConfig(id: number): void {
     this.loading = true;
     this.matchingService
@@ -1873,5 +1876,13 @@ clearDraft(): void {
   }
   trackByIndex(i: number): number {
     return i;
+  }
+
+  getPairIdentifierOperators(): string[]{
+    if(this.selectedModule && this.selectedModule?.hasManyToManyMatching) {
+      return ['Equals', 'Contains', 'Matches Regex' ]
+    } else {
+      return this.operators;      
+    }
   }
 }

@@ -67,7 +67,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   // Loading states for lookups
   loadingCurrencies = false;
   loadingModuleTypes = false;
-
+  loadingSubsidiaries: boolean  = false;
   // Filtered Lookup Data (for autocomplete)
   filteredCurrencies!: Observable<LookupItem[]>;
   filteredModuleTypes!: Observable<LookupItem[]>;
@@ -309,9 +309,12 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   }
 
   private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true;
     this.configService
       .getAllSubsidiaries(0, 100, "subsidiaryName", "asc")
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(this.destroy$), 
+    
+        finalize(() => (this.loadingSubsidiaries = false)))
       .subscribe({
         next: (subs: any) => {
           const data = subs?.result?.data || subs;
