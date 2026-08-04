@@ -1,5 +1,13 @@
 // @use '@angular/material' as mat;
 /* You can add global styles to this file, and also import other style files */
+
+// Inter self-hosted via @fontsource — eliminates the Google Fonts external request.
+// Only import the weights actually used in the app (400/500/600/700).
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
 @import "material-icons-font/sass/variables";
 @import "material-icons-font/sass/mixins";
 $MaterialIcons_FontPath: "material-icons-font/fonts";
