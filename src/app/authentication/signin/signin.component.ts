@@ -84,7 +84,6 @@ export class SigninComponent
                         }
                         this.tokenStorage.saveUser(user);
                         this.tokenStorage.saveTokenDetails({iat: res?.iat, expat: res?.expat});
-                        this.inactivityService.start();
                         this.router.navigate(["/authentication/otp"], {
                             state: {
                                 data: [""]

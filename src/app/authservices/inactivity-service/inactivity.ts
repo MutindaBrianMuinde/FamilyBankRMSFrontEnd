@@ -27,6 +27,7 @@ export class Inactivity implements OnDestroy {
   private countdownInterval: any;
   private decisionTimer: any;
   private refreshSub: Subscription | null = null;
+  private manualInterruptListener: (() => void) | null = null;
   private isServiceStarted = false;
   private isActive = false;
   private isLoggingOut = false;
@@ -50,6 +51,13 @@ export class Inactivity implements OnDestroy {
       new DocumentInterruptSource('keydown mousedown touchstart touchmove MSPointerDown MSPointerMove'),
     ]);
 
+    // Keep tokenDetails in sync whenever the token is saved (login or silent refresh)
+    this.tokenStorageService.tokenDetails$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(details => {
+        this.tokenDetails = details;
+      });
+
     // Only show warning if user was never active this token period
     this.idle.onIdleStart
       .pipe(takeUntil(this.destroy$))
@@ -72,7 +80,8 @@ export class Inactivity implements OnDestroy {
         this.isActive = true;
 
         if (!wasActive) {
-          console.log(`${LOG_TAG} [${ts()}] onInterrupt: first activity detected this token period`);
+          console.log(`${LOG_TAG} [${ts()}] onInterrupt: first activity detected this token period — persisting to sessionStorage`);
+          this.tokenStorageService.saveUserActivity(true);
         }
 
         if (this.isWarning$.value) {
@@ -81,8 +90,7 @@ export class Inactivity implements OnDestroy {
           this.stopCountdown();
           this.timeUntilLogout$.next(60000);
         }
-        this.tokenDetails = this.tokenStorageService.getTokenDetails();
-        
+
         // Catch Token Expiry During Activity
         if (this.tokenDetails) {
           const tokenLifetime = this.tokenDetails.expat - this.tokenDetails.iat;
@@ -127,6 +135,7 @@ export class Inactivity implements OnDestroy {
     this.decisionTimer = null;
     this.refreshSub?.unsubscribe();
     this.refreshSub = null;
+    this.removeManualInterruptListener();
 
     this.isWarning$.next(false);
     this.timeUntilLogout$.next(60000);
@@ -139,7 +148,6 @@ export class Inactivity implements OnDestroy {
     console.group(`${LOG_TAG} [${ts()}] scheduleTokenLifecycle()`);
     clearTimeout(this.decisionTimer);
     this.isActive = false;
-    console.log(`${LOG_TAG} [${ts()}] isActive reset to FALSE — new activity tracking period starts now`);
 
     this.tokenDetails = this.tokenStorageService.getTokenDetails();
     if (!this.tokenDetails) {
@@ -147,6 +155,18 @@ export class Inactivity implements OnDestroy {
       console.groupEnd();
       this.performLogout('invalid_jwt');
       return;
+    }
+
+    // Restore activity across hard refreshes within the same token period.
+    // saveTokenDetails() clears this flag whenever a new token is issued, so
+    // getUserActivity() only returns true when the user was active before a hard
+    // refresh but the token hasn't changed.
+    const restoredActivity = this.tokenStorageService.getUserActivity();
+    if (restoredActivity) {
+      this.isActive = true;
+      console.log(`${LOG_TAG} [${ts()}] isActive restored from sessionStorage — user was active before hard refresh`);
+    } else {
+      console.log(`${LOG_TAG} [${ts()}] isActive reset to FALSE — new activity tracking period starts now`);
     }
 
     // Use duration math so a client clock that is wrong by hours still
@@ -182,21 +202,36 @@ export class Inactivity implements OnDestroy {
       return;
     }
 
-    this.idle.setIdle(warningDelay);
-    this.idle.setTimeout(60);
-    this.idle.watch();
-    console.log(`${LOG_TAG} [${ts()}] idle.watch() started — idle window=${warningDelay}s, timeout=60s`);
+    if (warningDelay > 0) {
+      this.idle.setIdle(warningDelay);
+      this.idle.setTimeout(60);
+      this.idle.watch();
+      console.log(`${LOG_TAG} [${ts()}] idle.watch() started — idle window=${warningDelay}s, timeout=60s`);
+    } else {
+      // Token is already inside the 120s warning window. idle.setIdle(0) would cause ng-idle
+      // to fire onIdleStart before registering interrupt listeners, so onInterrupt never fires.
+      // Skip ng-idle entirely and handle this window manually.
+      if (!this.isActive && decisionDelay > 0) {
+        // User was not active — this happens either on first load when little token time
+        // remains, or after a hard reload mid-countdown. Show the warning immediately and
+        // register raw document listeners so the user can still cancel the logout by clicking.
+        console.log(`${LOG_TAG} [${ts()}] In warning window, user inactive — showing warning now and registering manual interrupts (${decisionDelay}s until logout decision)`);
+        this.isWarning$.next(true);
+        this.startCountdown(decisionDelay * 1000);
+        this.registerManualInterruptListener();
+      } else {
+        // Either already active (no warning needed) or decision fires immediately (decisionDelay=0).
+        console.log(`${LOG_TAG} [${ts()}] Token already within warning window (${timeUntilExpiry}s left)${this.isActive ? ' — user was active' : ' — decision imminent'} — skipping idle watch; decisionTimer at T-${decisionDelay}s will handle refresh/logout`);
+      }
+    }
 
     this.decisionTimer = setTimeout(() => {
-      console.group(`${LOG_TAG} [${ts()}] decisionTimer fired`);
-      console.log(`${LOG_TAG} isActive=${this.isActive} at decision time`);
+      console.log(`${LOG_TAG} [${ts()}] decisionTimer fired — isActive=${this.isActive}`);
       if (this.isActive) {
         console.log(`${LOG_TAG} [${ts()}] User was active — attempting silent token refresh`);
-        console.groupEnd();
         this.refreshTokenSilently();
       } else {
         console.warn(`${LOG_TAG} [${ts()}] User was NOT active — logging out (reason: inactive_before_expiry)`);
-        console.groupEnd();
         this.performLogout('inactive_before_expiry');
       }
     }, decisionDelay * 1000);
@@ -243,16 +278,16 @@ export class Inactivity implements OnDestroy {
         // Server returns date strings (e.g. 'Fri Jul 24 11:13:15 EAT 2026'), not epoch numbers.
         // Log them as-is; saveTokenDetails.normalizeDate converts them to epoch seconds.
         console.log(`${LOG_TAG} [${ts()}] Raw server token fields — iat="${newIat}", expAt="${newExpat}"`);
+        // saveTokenDetails pushes to tokenDetails$ — our subscription updates this.tokenDetails automatically
         this.tokenStorageService.saveTokenDetails({ iat: newIat, expat: newExpat });
 
-        // Read back the normalized epoch values to confirm the save worked
-        const saved = this.tokenStorageService.getTokenDetails();
-        if (!saved || isNaN(saved.expat)) {
-          console.error(`${LOG_TAG} [${ts()}] Normalized expat invalid after save (saved=${JSON.stringify(saved)}) — saveTokenDetails.normalizeDate likely failed to parse: "${newExpat}"`);
+        // Validate that normalization produced a usable expat
+        if (!this.tokenDetails || isNaN(this.tokenDetails.expat)) {
+          console.error(`${LOG_TAG} [${ts()}] Normalized expat invalid after save (tokenDetails=${JSON.stringify(this.tokenDetails)}) — saveTokenDetails.normalizeDate likely failed to parse: "${newExpat}"`);
           this.performLogout('refresh_normalization_failed');
           return;
         }
-        console.log(`${LOG_TAG} [${ts()}] Token saved — normalized: iat=${saved.iat}, expat=${saved.expat}, expiresAt=${new Date(saved.expat * 1000).toISOString()}`);
+        console.log(`${LOG_TAG} [${ts()}] Token saved — normalized: iat=${this.tokenDetails.iat}, expat=${this.tokenDetails.expat}, expiresAt=${new Date(this.tokenDetails.expat * 1000).toISOString()}`);
         this.scheduleTokenLifecycle();
       },
       error: (_err: any) => {
@@ -271,11 +306,11 @@ export class Inactivity implements OnDestroy {
     console.log(`${LOG_TAG} [${ts()}] refreshToken() subscription created`);
   }
 
-  private startCountdown(): void {
+  private startCountdown(startMs = 60000): void {
     this.stopCountdown();
-    let remaining = 60000;
+    let remaining = startMs;
     this.timeUntilLogout$.next(remaining);
-    console.log(`${LOG_TAG} [${ts()}] Countdown started — 60s until logout`);
+    console.log(`${LOG_TAG} [${ts()}] Countdown started — ${Math.round(startMs / 1000)}s until logout`);
     this.countdownInterval = setInterval(() => {
       remaining -= 1000;
       this.timeUntilLogout$.next(Math.max(0, remaining));
@@ -294,7 +329,37 @@ export class Inactivity implements OnDestroy {
     }
   }
 
+  private registerManualInterruptListener(): void {
+    this.removeManualInterruptListener();
+    this.manualInterruptListener = () => {
+      console.log(`${LOG_TAG} [${ts()}] Manual interrupt: user active during warning window (hard-reload path) — marking active`);
+      this.isActive = true;
+      this.tokenStorageService.saveUserActivity(true);
+      if (this.isWarning$.value) {
+        this.isWarning$.next(false);
+        this.stopCountdown();
+        this.timeUntilLogout$.next(60000);
+      }
+      this.removeManualInterruptListener();
+    };
+    document.addEventListener('keydown', this.manualInterruptListener);
+    document.addEventListener('mousedown', this.manualInterruptListener);
+    document.addEventListener('touchstart', this.manualInterruptListener);
+    console.log(`${LOG_TAG} [${ts()}] Manual interrupt listeners registered (keydown/mousedown/touchstart)`);
+  }
+
+  private removeManualInterruptListener(): void {
+    if (this.manualInterruptListener) {
+      document.removeEventListener('keydown', this.manualInterruptListener);
+      document.removeEventListener('mousedown', this.manualInterruptListener);
+      document.removeEventListener('touchstart', this.manualInterruptListener);
+      this.manualInterruptListener = null;
+      console.log(`${LOG_TAG} [${ts()}] Manual interrupt listeners removed`);
+    }
+  }
+
   public performLogout(reason = 'timeout'): void {
+    
     if (this.isLoggingOut) {
       console.warn(`${LOG_TAG} [${ts()}] performLogout() called again with reason="${reason}" — already logging out, ignoring to prevent double-logout`);
       return;
