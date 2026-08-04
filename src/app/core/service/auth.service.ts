@@ -6,7 +6,7 @@ import { environment } from "src/environments/environment";
 import { TokenStorageService } from "./token-storage.service";
 import { switchMap } from "rxjs/operators";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
-
+import { Router } from "@angular/router";
 
 const PASSWORD_RESET_API = `${environment.apiUrl}/api/v1/reset/`;
 const USERS_API = `${environment.apiUrl}/api/v1/users/`;
@@ -33,6 +33,7 @@ export class AuthService {
         private http: HttpClient,
         private _tokenStorage: TokenStorageService,
         private accessPolicyService: AccessPolicy,
+        private router: Router
     ) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
         this.currentUser = this.currentUserSubject.asObservable();
@@ -85,7 +86,10 @@ export class AuthService {
         this.isAuthenticated$.next(false);
         sessionStorage.clear();
         localStorage.clear();
-        window.location.href = '/authentication/signin';
+        //Revert back to hard reloading once bug is fixed
+        this.router.navigate(['/authentication/signin']);   
+        // window.location.href = '/authentication/signin';
+
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
