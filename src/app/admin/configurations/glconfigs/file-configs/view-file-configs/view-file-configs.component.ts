@@ -126,7 +126,7 @@ export class ViewFileConfigsComponent implements OnInit {
       { label: 'File Name', value: data.fileName },
       { label: 'GL Account', value: data.glMaintenanceName },
       { label: 'File Type', value: data.fileType },
-      { label: 'File Contains Multiple Balances', value: data.multipleBalances }
+      { label: 'File Contains Multiple Balances', value: data.multipleBalances ? 'Yes' : 'No' },
     ];
 
     this.rightColumnFields = [
