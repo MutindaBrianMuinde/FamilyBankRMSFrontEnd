@@ -142,8 +142,8 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     const params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
-      .set('sortBy', 'id')
-      .set('direction', 'desc');
+      .set('sortBy', 'moduleName')
+      .set('direction', 'asc');
 
     this.reconService.fetchModules(params, true).subscribe({
       next: (response: any) => {
