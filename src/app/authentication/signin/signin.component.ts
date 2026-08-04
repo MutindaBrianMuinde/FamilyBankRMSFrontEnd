@@ -36,6 +36,11 @@ export class SigninComponent
     }
   
     ngOnInit() {
+        // Safety guard: hard reload resets all service state, but force-clear warning
+        // flags here in case a future code path reaches signin without a full reload.
+        this.inactivityService.isWarning$.next(false);
+        this.inactivityService.timeUntilLogout$.next(60000);
+
         history.pushState(null, '', window.location.href);
         window.onpopstate = () => {
             history.pushState(null, '', window.location.href);
