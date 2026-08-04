@@ -45,11 +45,7 @@
             (click)="hide = !hide"
             class="absolute right-3 top-1/2 text-gray-500"
           >
-            <i
-              class="bi"
-              [class.bi-eye]="hide"
-              [class.bi-eye-slash]="!hide"
-            ></i>
+            <span class="material-icons" style="font-size:18px">{{ hide ? 'visibility' : 'visibility_off' }}</span>
           </button>
         </div>
         <div *ngIf="error" class="text-red-600 text-sm text-center">
@@ -86,6 +82,7 @@
     <div class="relative w-full max-w-[920px] aspect-[940/878]">
       <img
         src="assets/images/signin.webp"
+        loading="lazy"
         alt="Signin Illustration"
         class="absolute inset-0 w-full h-full object-cover rounded-[20px] shadow-lg"
       />
