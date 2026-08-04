@@ -40,6 +40,7 @@ export class Inactivity implements OnDestroy {
 
   public start(): void {
     console.log(`${LOG_TAG} [${ts()}] start() called — stopping any existing session first`);
+    this.isLoggingOut = false;
     this.stop();
 
     // Exclude scroll/mousemove — Angular routing and DOM rendering trigger those
@@ -80,14 +81,15 @@ export class Inactivity implements OnDestroy {
           this.stopCountdown();
           this.timeUntilLogout$.next(60000);
         }
-
-        // Catch Token Expiry During Activity
+        this.tokenDetails = this.tokenStorageService.getTokenDetails();
+        
+        //Catch Token Expiry During Activity
         if (this.tokenDetails) {
           const tokenLifetime = this.tokenDetails.expat - this.tokenDetails.iat;
           const elapsed = Math.floor(Date.now() / 1000) - this.tokenDetails.clientSaveTime;
           const secondsLeft = tokenLifetime - elapsed;
           if (secondsLeft <= 0) {
-            console.warn(`${LOG_TAG} [${ts()}] onInterrupt: token already expired (expat=${this.tokenDetails.expat}, now=${Math.floor(Date.now() / 1000)}) — logging out`);
+            console.warn(`${LOG_TAG} [${ts()}] onInterrupt: token already expired (expat=${this.tokenDetails.expat}, now=${Math.floor(Date.now() / 1000)}, clientSaveTime=${this.tokenDetails.clientSaveTime}, clientExpiryDue=${new Date((this.tokenDetails.clientSaveTime + tokenLifetime) * 1000).toISOString()}) — logging out`);
             this.performLogout('token_expired_during_activity');
           }
         }
