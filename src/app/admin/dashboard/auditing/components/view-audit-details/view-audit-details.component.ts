@@ -42,12 +42,12 @@ export class ViewAuditDetailsComponent implements OnInit {
 
   getEventIcon(event: string): string {
     const map: Record<string, string> = {
-      'UPDATE': 'activity',
+      'UPDATE': 'timeline',
       'LOGIN': 'person',
-      'LOGOUT': 'box-arrow-right',
-      'READ': 'eye'
+      'LOGOUT': 'logout',
+      'READ': 'visibility'
     };
-    return map[event] || 'activity';
+    return map[event] || 'timeline';
   }
 
   objectEntries(obj: any): [string, any][] {
