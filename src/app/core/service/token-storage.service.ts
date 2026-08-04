@@ -1,16 +1,22 @@
 import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { User } from "../models/user";
-import { json } from 'stream/consumers';
 
 const TOKEN_KEY = 'auth-token';
 const REFRESH_TOKEN_KEY = 'refresh-token';
 const USER_KEY = 'auth-user';
 const USER_ACCESS_POLICIES = 'user-access-policies';
+const ACTIVITY_KEY = 'user-active';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TokenStorageService {
+
+  private readonly tokenDetailsSubject = new BehaviorSubject<{ iat: number; expat: number; clientSaveTime: number } | null>(
+    JSON.parse(window.sessionStorage.getItem(TOKEN_KEY))
+  );
+  public readonly tokenDetails$ = this.tokenDetailsSubject.asObservable();
 
   constructor() { }
 
@@ -48,6 +54,30 @@ export class TokenStorageService {
 
     window.sessionStorage.removeItem(TOKEN_KEY);
     window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(normalizedToken));
+    this.tokenDetailsSubject.next(normalizedToken);
+    // New token = new activity tracking period; any pre-refresh activity is irrelevant.
+    window.sessionStorage.removeItem(ACTIVITY_KEY);
+  }
+
+  public saveUserActivity(isActive: boolean): void {
+    if (isActive) {
+      window.sessionStorage.setItem(ACTIVITY_KEY, 'true');
+    } else {
+      window.sessionStorage.removeItem(ACTIVITY_KEY);
+    }
+  }
+
+  public getUserActivity(): boolean {
+    return window.sessionStorage.getItem(ACTIVITY_KEY) === 'true';
+  }
+
+  public clearSession(): void {
+    window.sessionStorage.removeItem(TOKEN_KEY);
+    window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+    window.sessionStorage.removeItem(USER_KEY);
+    window.sessionStorage.removeItem(USER_ACCESS_POLICIES);
+    window.sessionStorage.removeItem(ACTIVITY_KEY);
+    this.tokenDetailsSubject.next(null);
   }
 
   public getTokenDetails(): any | null {

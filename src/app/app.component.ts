@@ -66,16 +66,21 @@ export class AppComponent implements OnInit, OnDestroy {
         //         console.error('Token validation error:', err);
         //     }
         // });
+        console.log(`[AppComponent] ngOnInit — isAuthenticated$ current value: ${this.authService.isAuthenticated$.value}`);
+
         this.authService.isAuthenticated$
             .pipe(
-                filter((isAuthenticated): isAuthenticated is boolean => isAuthenticated !== null), // 🚀 skip null
+                filter((isAuthenticated): isAuthenticated is boolean => isAuthenticated !== null), //skip null
                 distinctUntilChanged(), // avoid duplicate triggers
                 takeUntil(this.destroy$)
             )
             .subscribe((isAuthenticated) => {
+                console.log(`[AppComponent] isAuthenticated$ emitted: ${isAuthenticated}`);
                 if (isAuthenticated) {
+                    console.log(`[AppComponent] → calling inactivityService.start()`);
                     this.inactivityService.start();
                 } else {
+                    console.log(`[AppComponent] → calling inactivityService.stop()`);
                     this.inactivityService.stop();
                 }
             });

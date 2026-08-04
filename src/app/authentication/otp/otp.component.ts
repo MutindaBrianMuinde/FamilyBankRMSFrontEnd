@@ -1,11 +1,11 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { AuthService } from "../../core/service/auth.service";
 import { Router } from "@angular/router";
 import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
-import { first, firstValueFrom } from "rxjs";
+import { first, firstValueFrom, Subscription } from "rxjs";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 
@@ -15,7 +15,7 @@ import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
   styleUrls: ["./otp.component.css"],
   standalone: false
 })
-export class OtpComponent implements OnInit {
+export class OtpComponent implements OnInit, OnDestroy {
   otpForm: UntypedFormGroup = new UntypedFormGroup({
     otp: new UntypedFormControl("", [Validators.required, Validators.minLength(6)]),
   });
@@ -24,6 +24,8 @@ export class OtpComponent implements OnInit {
   resendingOtp: boolean = false;
   firstTimeLogin: any;
   hasAcceptedTerms: any;
+  private validateSub: Subscription | null = null;
+  private resendSub: Subscription | null = null;
 
   constructor(
     private _auth: AuthService,
@@ -41,10 +43,16 @@ export class OtpComponent implements OnInit {
     this.startResendTimer();
   }
 
+  ngOnDestroy(): void {
+    clearInterval(this.resendInterval);
+    this.validateSub?.unsubscribe();
+    this.resendSub?.unsubscribe();
+  }
+
   async validateOtp() {
     this.loading = true;
     const user = this._tokenStorage.getUser();
-    this._auth.verifyOtp({ otp: this.otpForm.value.otp, email: user.email }).subscribe({
+    this.validateSub = this._auth.verifyOtp({ otp: this.otpForm.value.otp, email: user.email }).subscribe({
       next: async (res) => {
         if (!!res && res.status == 200) {
           this._tokenStorage.saveUser(res.user);
@@ -106,7 +114,8 @@ export class OtpComponent implements OnInit {
     if(this.resendTimer > 0) return; // Prevent resending if timer is still active
     this.resendingOtp = true;
     const user = this._tokenStorage.getUser()
-    this._auth.resendOtp({ email: user.email }).subscribe({
+    this.resendSub?.unsubscribe();
+    this.resendSub = this._auth.resendOtp({ email: user.email }).subscribe({
       next: (res) => {
         this.loading = false;
         this.resendingOtp = false;
