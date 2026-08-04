@@ -138,8 +138,8 @@ export class DashboardFilterComponent {
   loadSubsidiaries(
     page: number = 0,
     size: number = 50,
-    sortBy: string = "",
-    direction: string = "desc",
+    sortBy: string = "subsidiaryName",
+    direction: string = "asc",
   ) {
     this.isLoading = true;
 
@@ -174,7 +174,7 @@ export class DashboardFilterComponent {
   getModules(): void {
     this.isLoading = true;
     this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .getAllModuleTypes(this.page, this.size, 'moduleName', 'asc')
       .subscribe({
         next: (res: any) => {
           this.allModules = res?.result?.data || res || [];
@@ -194,7 +194,7 @@ export class DashboardFilterComponent {
   loadGLAccounts(): void {
     this.isLoading = true;
 
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc').subscribe({
+    this.matchingService.getAllGlMaintenances(0, 1000, 'glName', 'asc').subscribe({
       next: (res) => {
         const allGLAccounts = res || [];
         this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);

@@ -188,8 +188,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -214,7 +214,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
       takeUntil(this.destroy$), finalize(() => this.loadingCurrencies = false)
     ).subscribe({
       next: response => {
@@ -228,8 +228,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private loadSubsidiaries(): void {
-    this.loadingSubsidiaries = true
-    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+    this.loadingSubsidiaries = true;
+    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       takeUntil(this.destroy$), finalize(() => this.loadingSubsidiaries = false)  
     ).subscribe({
       next: response => {

@@ -292,10 +292,10 @@ private percentageSumValidator(): ValidatorFn {
     this.loadingModuleTypes = true;
 
     const subsidiaries$ = this.configservice
-      .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc');
+      .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc');
 
     const moduleTypes$ = this.configservice
-      .getAllModuleTypes(0, 1000, 'id', 'desc');
+      .getAllModuleTypes(0, 1000, 'moduleName', 'asc');
 
     forkJoin({ subsidiaries: subsidiaries$, moduleTypes: moduleTypes$ })
       .pipe(
