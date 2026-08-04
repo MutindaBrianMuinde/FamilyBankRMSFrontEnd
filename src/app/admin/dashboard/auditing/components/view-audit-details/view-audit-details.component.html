@@ -3,7 +3,7 @@
         style="background: linear-gradient(90deg, #1e293b, #334155);">
         <div class="d-flex align-items-center gap-3">
             <div class="p-2 bg-gradient bg-opacity-10 rounded-3">
-                <i class="bi bi-{{ getEventIcon(auditInfo.eventType) }} fs-4"></i>
+                <span class="material-icons fs-4">{{ getEventIcon(auditInfo.eventType) }}</span>
             </div>
             <div>
                 <h5 class="mb-0">Audit Event Details</h5>
@@ -35,7 +35,7 @@
                     Type</label>
                 <div class="d-flex align-items-center gap-2">
                     <div class="p-2 bg-light rounded">
-                        <i class="bi bi-{{ getEventIcon(auditInfo.eventType)}}"></i>
+                        <span class="material-icons">{{ getEventIcon(auditInfo.eventType) }}</span>
                     </div>
                     <span>{{ auditInfo.eventType }}</span>
                 </div>
@@ -46,7 +46,7 @@
                 <span
                     class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 align-items-center gap-1"
                     style="width: fit-content;">
-                    <i class="bi bi-check-circle"></i> {{ auditInfo.status }}
+                    <span class="material-icons" style="font-size:16px;vertical-align:middle">check_circle</span> {{ auditInfo.status }}
                 </span>
             </div>
 
@@ -70,7 +70,7 @@
         <!-- Changes -->
         <div *ngIf="hasMetadata">
             <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-activity fs-6"></i>
+                <span class="material-icons fs-6">timeline</span>
                 <h6 class="mb-0">Changes Made</h6>
             </div>
 
@@ -123,7 +123,7 @@
             <div class="text-center py-2">
                 <div
                     class="d-inline-flex align-items-center justify-content-center w-16 h-16 rounded-circle bg-light mb-3">
-                    <i class="bi bi-activity fs-3 text-muted"></i>
+                    <span class="material-icons fs-3 text-muted">timeline</span>
                 </div>
                 <p class="text-muted">No changes recorded for this event</p>
             </div>
