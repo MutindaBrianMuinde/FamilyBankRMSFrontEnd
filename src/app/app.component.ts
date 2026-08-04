@@ -69,7 +69,7 @@ export class AppComponent implements OnInit, OnDestroy {
         this.authService.isAuthenticated$
             .pipe(
                 filter((isAuthenticated): isAuthenticated is boolean => isAuthenticated !== null), // 🚀 skip null
-                distinctUntilChanged(), // 🚀 avoid duplicate triggers
+                distinctUntilChanged(), // avoid duplicate triggers
                 takeUntil(this.destroy$)
             )
             .subscribe((isAuthenticated) => {
