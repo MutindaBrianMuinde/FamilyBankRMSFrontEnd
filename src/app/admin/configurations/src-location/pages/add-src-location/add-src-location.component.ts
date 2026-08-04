@@ -590,8 +590,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'fileName',
       searchValue: searchTerm ? searchTerm : ''    
     };
         

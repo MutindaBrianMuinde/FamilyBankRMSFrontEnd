@@ -2538,8 +2538,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
-      .set('sortBy', "id")
-      .set('direction', "desc");
+      .set('sortBy', "moduleName")
+      .set('direction', "asc");
 
     if (reconType) {
       params = params.set('reconType', reconType);
