@@ -598,8 +598,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const params = {
             page: 0,
             size: 1000,
-            direction: 'desc',
-            sortBy: 'id',
+            direction: 'asc',
+            sortBy: 'moduleName',
             keyword: searchTerm ? searchTerm : ''    
         };
 
@@ -621,7 +621,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     loadGlMaintenances(): void {
         this.glsLoading = true;
-        this.matchingService.getAllGlMaintenances(0, 2000, "id", "desc").subscribe({
+        this.matchingService.getAllGlMaintenances(0, 2000, "glName", "asc").subscribe({
             next: (gls) => {
                 this.allGlMaintenances = gls || [];
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;

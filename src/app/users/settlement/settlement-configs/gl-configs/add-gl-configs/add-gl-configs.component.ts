@@ -265,7 +265,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
     this.configService
-      .getAllCurrencies(0, 100, "currencyName", "desc")
+      .getAllCurrencies(0, 100, "currencyName", "asc")
       .pipe(
         finalize(() => (this.loadingCurrencies = false)),
         takeUntil(this.destroy$),
@@ -290,7 +290,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
     this.reconService
-      .getAllModuleTypes(0, 1000, "id", "desc")
+      .getAllModuleTypes(0, 1000, "moduleName", "asc")
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
@@ -310,7 +310,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.configService
-      .getAllSubsidiaries(0, 100, "subsidiaryName", "desc")
+      .getAllSubsidiaries(0, 100, "subsidiaryName", "asc")
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (subs: any) => {

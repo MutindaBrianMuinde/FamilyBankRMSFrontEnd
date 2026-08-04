@@ -364,7 +364,7 @@ private toggleStatementField(moduleTypeId: number) {
     console.log('🔵 configservice.getAllCurrencies exists?', typeof this.configservice.getAllCurrencies);
 
     this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
       finalize(() => this.loadingCurrencies = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -397,7 +397,7 @@ private toggleStatementField(moduleTypeId: number) {
 
     this.loadingModuleTypes = true;
     // Using configservice consistently as requested
-    this.configservice.getAllModuleTypes(0, 1000, 'id', 'desc')
+    this.configservice.getAllModuleTypes(0, 1000, 'moduleName', 'asc')
       .pipe(
         finalize(() => this.loadingModuleTypes = false),
         takeUntil(this.destroy$)
@@ -425,7 +425,7 @@ private toggleStatementField(moduleTypeId: number) {
     let params: any = {
       page: 0,
       size: 1000,
-      sort: 'name,desc'
+      sort: 'name,asc'
     }
 
     if (searchTerm !== undefined) params = { ...params, search: searchTerm }

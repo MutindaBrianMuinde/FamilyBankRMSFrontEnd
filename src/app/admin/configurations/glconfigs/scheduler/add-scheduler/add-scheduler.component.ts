@@ -131,7 +131,7 @@ export class AddSchedulerComponent {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
+      direction: 'asc',
       sortBy: 'id',
       searchValue: this.fileSourceSearchTerm
     };

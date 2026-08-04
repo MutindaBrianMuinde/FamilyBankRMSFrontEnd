@@ -50,9 +50,6 @@
                             <mat-option *ngFor="let src of filteredFileSources" [value]="src.id">
                                 {{ src.sourceType }} - {{ src.reconFileConfigName }}
                             </mat-option>
-                            <mat-option *ngIf="!filteredFileSources.length" disabled>
-                                No matching file sources found
-                            </mat-option>
                         </mat-select>
                         <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
                             class="text-xs text-red-600 mt-1">

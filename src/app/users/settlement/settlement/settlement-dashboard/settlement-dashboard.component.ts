@@ -248,8 +248,8 @@ readonly kraTypes = Object.values(KraType);
     let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
-      .set('sortBy', 'id')
-      .set('direction', 'desc');
+      .set('sortBy', 'moduleName')
+      .set('direction', 'asc');
 
     if (this.dateForm.get('reconType')?.value) {
       console.log("dateForm.reconType", this.dateForm.get("reconType")?.value)

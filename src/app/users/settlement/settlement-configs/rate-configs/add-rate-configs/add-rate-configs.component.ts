@@ -123,8 +123,8 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -181,7 +181,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loading = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({

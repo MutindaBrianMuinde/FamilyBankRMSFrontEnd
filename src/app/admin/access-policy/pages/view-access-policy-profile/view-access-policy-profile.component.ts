@@ -51,8 +51,8 @@ export class ViewAccessPolicyProfileComponent {
 
   page: number = 0;
   size: number = 1000;
-  direction: string = 'desc';
-  sortBy: string = 'id';
+  direction: string = 'asc';
+  sortBy: string = 'moduleName';
 
   // Track search text for each tab
   modulesSearchText: string = '';

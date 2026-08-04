@@ -35,8 +35,8 @@ export class ManageAccessPolicyComponent {
   //Pagination & Sorting
   page: number = 0;
   size: number = 10;
-  direction: string = 'desc';
-  sortBy: string = 'id';
+  direction: string = 'asc';
+  sortBy: string = 'moduleName';
 
   permissionTableColumns: any[] = [
     { label: 'Select', field: 'select', type: 'checkbox' },
