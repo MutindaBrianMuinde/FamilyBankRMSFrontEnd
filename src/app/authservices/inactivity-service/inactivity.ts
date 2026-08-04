@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { DocumentInterruptSource, Idle } from '@ng-idle/core';
 import { BehaviorSubject, Subject, Subscription, timer } from 'rxjs';
-import { retry, takeUntil, timeout } from 'rxjs/operators';
+import { finalize, retry, takeUntil, timeout } from 'rxjs/operators';
 import { AuthService } from 'src/app/core/service/auth.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 
@@ -83,14 +83,24 @@ export class Inactivity implements OnDestroy {
         }
         this.tokenDetails = this.tokenStorageService.getTokenDetails();
         
-        //Catch Token Expiry During Activity
+        // Catch Token Expiry During Activity
         if (this.tokenDetails) {
           const tokenLifetime = this.tokenDetails.expat - this.tokenDetails.iat;
           const elapsed = Math.floor(Date.now() / 1000) - this.tokenDetails.clientSaveTime;
           const secondsLeft = tokenLifetime - elapsed;
+
+          console.log(`${LOG_TAG} [${ts()}] onInterrupt: token check — secondsLeft=${secondsLeft}s, clientExpiryDue=${new Date((this.tokenDetails.clientSaveTime + tokenLifetime) * 1000).toISOString()}, refreshInFlight=${!!this.refreshSub}`);
+
           if (secondsLeft <= 0) {
             console.warn(`${LOG_TAG} [${ts()}] onInterrupt: token already expired (expat=${this.tokenDetails.expat}, now=${Math.floor(Date.now() / 1000)}, clientSaveTime=${this.tokenDetails.clientSaveTime}, clientExpiryDue=${new Date((this.tokenDetails.clientSaveTime + tokenLifetime) * 1000).toISOString()}) — logging out`);
             this.performLogout('token_expired_during_activity');
+          } else if (secondsLeft <= 10) {
+            if (this.refreshSub) {
+              console.log(`${LOG_TAG} [${ts()}] onInterrupt: token critically low (${secondsLeft}s) but refresh already in flight — skipping duplicate refresh`);
+            } else {
+              console.warn(`${LOG_TAG} [${ts()}] onInterrupt: token critically low (${secondsLeft}s remaining, clientExpiryDue=${new Date((this.tokenDetails.clientSaveTime + tokenLifetime) * 1000).toISOString()}) — triggering emergency silent refresh`);
+              this.refreshTokenSilently();
+            }
           }
         }
       });
@@ -212,6 +222,10 @@ export class Inactivity implements OnDestroy {
           });
           return timer(3000);
         },
+      }),
+      finalize(() => {
+        this.refreshSub = null;
+        console.log(`${LOG_TAG} [${ts()}] refreshSub finalized — refreshInFlight cleared`);
       }),
     ).subscribe({
       next: (res: any) => {
