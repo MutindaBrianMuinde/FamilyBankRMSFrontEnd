@@ -135,9 +135,7 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Same policy-filtered mechanism used by initiate-recon/reconciliation-dashboard
-  // (reconService.fetchModules with returnAccessibleModulesOnly=true), so the module dropdown
-  // here only ever offers modules the current user has policy access to, instead of every module.
+
   private loadModuleTypes(): void {
     const params = new HttpParams()
       .set('page', 0)

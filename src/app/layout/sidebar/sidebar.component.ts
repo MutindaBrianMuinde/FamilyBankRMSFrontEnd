@@ -379,7 +379,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
+  isLoggingOut = false;
+
   logout(): void {
+    if (this.isLoggingOut) return;
+    this.isLoggingOut = true;
     this.inactivityService.performLogout('Manual_Logout');
   }
 
