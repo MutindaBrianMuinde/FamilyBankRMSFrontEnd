@@ -1,4 +1,4 @@
-import { ErrorHandler, NgModule, LOCALE_ID } from '@angular/core';
+import { ErrorHandler, NgModule, LOCALE_ID, isDevMode } from '@angular/core';
 import { CommonModule } from '@angular/common';  // ← ADDED for ngClass/ngStyle
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
@@ -67,6 +67,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgIdleModule } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ComponentsModule } from "./shared/components/components.module";
+import { ServiceWorkerModule } from '@angular/service-worker';
 
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
@@ -117,7 +118,13 @@ export function createTranslateLoader(http: HttpClient) {
     SharedModule,
     NgIdleModule.forRoot(),
     NgIdleKeepaliveModule.forRoot(),
-    ComponentsModule
+    ComponentsModule,
+    ServiceWorkerModule.register('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      // Register the ServiceWorker as soon as the application is stable
+      // or after 30 seconds (whichever comes first).
+      registrationStrategy: 'registerWhenStable:30000'
+    })
 ],
   providers: [
     { provide: LocationStrategy, useClass: HashLocationStrategy },
