@@ -341,8 +341,8 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
   
@@ -377,7 +377,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   loadGlMaintenances(): void {
     this.loadingGlMaintenances = true;
     this.matchingService
-      .getAllGlMaintenances(0, 1000, 'id', 'desc')
+      .getAllGlMaintenances(0, 1000, 'glName', 'asc')
       .pipe(finalize(() => (this.loadingGlMaintenances = false)))
       .subscribe({
         next: (data) => {
@@ -442,7 +442,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   loadCurrencies(): void {
     this.loadingCurrencies = true;
 
-    this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
+    this.configService.getAllCurrencies(this.page, this.size, 'currencyName', 'asc')
     .pipe(
       finalize(() => {
         this.loadingCurrencies = false;

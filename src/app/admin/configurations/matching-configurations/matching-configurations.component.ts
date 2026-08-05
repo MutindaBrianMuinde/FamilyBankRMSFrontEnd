@@ -39,13 +39,20 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   sortDirection = "desc";
   columns = [
     { label: "#", field: "index", width: "5ch" },
-    { label: "Rule Name", field: "matchingConfigName" },
+    // { label: "Rule Name", field: "matchingConfigName" },
     {
       label: "Module Type",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A"
     },
-  
+    {
+      label: 'Pair Identifiers',
+      field: 'pairIdentifiersCount'
+    },
+    {
+      label: 'Rules',
+      field: 'rulesCount'
+    },
     {
       label: "Status",
       field: "status",

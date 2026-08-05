@@ -20,7 +20,7 @@ export class ModuleTypeHandlerService {
   constructor(private reconService: ReconService) {}
 
   loadModuleTypes(onSuccess?: () => void, onError?: (err: any) => void): void {
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc').subscribe({
+    this.reconService.getAllModuleTypes(0, 1000, 'moduleName', 'asc').subscribe({
       next: (moduleTypes) => {
         this.moduleTypes = moduleTypes;
         this.prepareModuleTypeOptions();

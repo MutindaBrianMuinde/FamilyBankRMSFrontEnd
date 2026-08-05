@@ -35,8 +35,8 @@ export class ManageReconBranchComponent {
   page: number = 0
   size: number = 1000
   searchValue: string = ''
-  sortBy: string = 'id'
-  direction: string = 'desc'
+  sortBy: string = 'glName'
+  direction: string = 'asc'
 
   uploadingFile = false;
   downloadingTemplate = false;

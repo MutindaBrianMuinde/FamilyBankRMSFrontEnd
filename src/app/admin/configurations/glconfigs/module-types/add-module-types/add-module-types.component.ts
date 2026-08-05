@@ -252,7 +252,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       finalize(() => this.loadingSubsidiaries = false),
       takeUntil(this.destroy$)
     ).subscribe({
