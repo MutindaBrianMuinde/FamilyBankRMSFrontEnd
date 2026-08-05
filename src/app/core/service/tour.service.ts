@@ -1,3 +1,4 @@
+// tour.service.ts
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, Subject } from "rxjs";
 import { TourStep } from "../models/tour-step";
@@ -34,6 +35,12 @@ export class TourService {
 
   requestExpand(level1?: string, level2?: string): void {
     this.expandRequest$.next({ level1, level2 });
+  }
+
+  // Helper method to determine placement dynamically (optional)
+  getAdjustedPlacement(step: TourStep, index: number): string {
+    // Example: Alternate between 'right-start' and 'right-end' for better spacing
+    return index % 2 === 0 ? 'right-start' : 'right-end';
   }
 
   get isRunning(): boolean {
