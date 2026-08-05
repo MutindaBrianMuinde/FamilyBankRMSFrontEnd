@@ -1,0 +1,33 @@
+# Dependencies — installed fresh inside the builder stage
+node_modules
+
+# Angular build cache — irrelevant inside Docker, can cause stale-cache issues
+.angular
+
+# Previous build output — the builder stage generates a clean one
+dist
+
+# Version control
+.git
+.gitignore
+
+# Local environment files — never bake secrets into the image
+.env
+.env.*
+
+# IDE and OS noise
+.vscode
+.idea
+*.DS_Store
+Thumbs.db
+
+# Test & coverage output
+coverage
+*.spec.ts.snap
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local SSL certs (mounted at runtime via docker-compose volumes)
+certs
