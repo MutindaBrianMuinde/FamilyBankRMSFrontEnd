@@ -1,0 +1,21 @@
+{
+  "name": "ReconMaster",
+  "short_name": "Recon",
+  "icons": [
+    {
+      "src": "/public/icons/web-app-manifest-192x192.png?v=20260805",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/public/icons/web-app-manifest-512x512.png?v=20260805",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}
