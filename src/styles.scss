@@ -568,6 +568,33 @@ section.content .content-block {
     margin-bottom: 4px;
   }
 
+
+/* Tooltip Container (Adjust based on your tour library) */
+.shepherd-tooltip {
+  max-width: 300px !important;
+  margin-left: 10px !important;
+  margin-right: 10px !important;
+  z-index: 10000 !important; /* Ensure it appears above sidebar */
+}
+
+/* Right-placed tooltips */
+.shepherd-tooltip.shepherd-tooltip-right {
+  margin-left: 20px !important;
+}
+
+/* Left-placed tooltips */
+.shepherd-tooltip.shepherd-tooltip-left {
+  margin-right: 20px !important;
+}
+
+/* Prevent sidebar overflow */
+.sidebar {
+  overflow: visible !important; /* Allow tooltips to extend beyond sidebar */
+  position: relative;
+  z-index: 1000; /* Ensure sidebar is below tooltips */
+}
+
+
   input.mat-mdc-input-element {
     border: 1px solid #d1d5db;
     border-radius: 6px;

@@ -318,8 +318,8 @@ export class HeaderComponent
   downloadUserGuide(): void {
     this.closeProfileMenu();
     const link = document.createElement('a');
-    link.href = 'assets/docs/user-guide.pdf';
-    link.download = 'User-Guide.pdf';
+    link.href = 'src/assets/docs/user-Manual.pdf';
+    link.download = 'user-Manual.pdf';
     link.click();
   }
 

@@ -119,16 +119,11 @@
     </div>
   </nav>
   <div class="h-14 border-t border-gray-100 mt-auto">
-<<<<<<< HEAD
-    <button (click)="logout()"
-      class="flex items-center justify-center gap-3 w-full h-full text-sm font-medium text-red-600 hover:bg-red-50 transition">
-=======
     <button
       (click)="logout()"
       [disabled]="isLoggingOut"
       class="flex items-center justify-center gap-3 w-full h-full text-sm font-medium text-red-600 hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
     >
->>>>>>> 4b23270ef0ef184aa834b3497f1049171fa2aa81
       <i-feather name="log-out" class="w-4 h-4"></i-feather>
       <span>{{ isLoggingOut ? 'Logging out...' : 'Log Out' }}</span>
     </button>
