@@ -72,6 +72,19 @@ export class ReconMainDashboardService {
       );
   }
 
+  getModulesWithPermission(permission: string): Observable<any> {
+    const params = new HttpParams().set('permission', permission);
+
+    return this.http
+      .get<any>(`${environment.apiUrl}/api/v1/module-type/with-permission`, { params })
+      .pipe(
+        catchError(error => {
+          console.error('Error fetching modules with permission:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
   getDashboardAnalytics(params: DashboardAnalyticsParams = {}): Observable<DashboardAnalyticsResponse> {
     let httpParams = new HttpParams();
     Object.entries(params).forEach(([key, value]) => {
