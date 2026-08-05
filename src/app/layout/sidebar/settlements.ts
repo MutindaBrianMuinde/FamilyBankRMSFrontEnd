@@ -22,7 +22,7 @@ const settlements = [
   {
     path: "/admin/configurations",
     title: "Configurations",
-    moduleName: "ConfigurationsModule",
+    moduleName: "SettlementConfigurationsModule",
     iconType: "feather",
     icon: "settings",
     class: "menu-toggle",
@@ -56,7 +56,7 @@ const settlements = [
       {
         path: "/admin/configurations/settlement/rate-configs",
         title: "Rates Configurations",
-        moduleName: "subsidiary",
+        moduleName: "settlement-rate-configsConfigurations",
         iconType: "",
         icon: "",
         class: "ml-menu",
@@ -99,7 +99,7 @@ const settlements = [
   {
     path: "",
     title: "Settlement Entities",
-    moduleName: "branches",
+    moduleName: "settlement-branches",
     iconType: "feather",
     icon: "share-2",
     class: "menu-toggle",
