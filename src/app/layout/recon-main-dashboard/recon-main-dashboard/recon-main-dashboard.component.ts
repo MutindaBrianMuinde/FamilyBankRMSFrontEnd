@@ -182,11 +182,6 @@ export class ReconMainDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.isLoading = true;
-
-    // Both the reference date (needed to resolve period date ranges) and the prefill module must
-    // resolve before the first analytics load, so loadDashboard() runs with the right scope from
-    // the start instead of firing once unfiltered (via loadReferenceDate) and again once the
-    // filter form's own emission catches up.
     forkJoin({
       referenceDate: this.loadReferenceDate().pipe(
         catchError((err) => {
@@ -206,8 +201,6 @@ export class ReconMainDashboardComponent implements OnInit {
 
       const first = modules[0];
       if (first) {
-        // GL account defaults to "all GLs" for the module (left unset) — unless the module only
-        // has exactly one GL, in which case there's no ambiguity and it's prefilled directly.
         const gls = first.gls || [];
         this.dashboardPrefillFilters = {
           subsidiaryId: first.subsidiaryId ?? undefined,
@@ -216,7 +209,7 @@ export class ReconMainDashboardComponent implements OnInit {
           startDate: first.latestSuccessfulReconDate ?? undefined,
         };
 
-        // Same defaults drive the actual analytics load, not just the UI fields.
+        // Send defaults to endpoint
         this.filters = {
           subsidiaryId: this.dashboardPrefillFilters.subsidiaryId,
           moduleId: this.dashboardPrefillFilters.moduleId,
