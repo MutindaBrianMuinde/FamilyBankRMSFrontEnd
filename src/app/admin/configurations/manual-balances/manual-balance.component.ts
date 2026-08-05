@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, map, Observable, startWith, Subject, takeUntil } from 'rxjs';
+import { finalize, map, merge, Observable, startWith, Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from '../glconfigs/services/configshandler.service';
 import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import {
@@ -65,6 +65,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   loadingFileTags = false;
 
   filteredGlOptions!: Observable<GlLookupItem[]>;
+  private glOptionsRefresh$ = new Subject<void>();
 
   private destroy$ = new Subject<void>();
 
@@ -257,9 +258,12 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   }
 
   private setupGlFilter(): void {
-    this.filteredGlOptions = this.form.get('glMaintenanceSearch')!.valueChanges.pipe(
+    this.filteredGlOptions = merge(
+      this.form.get('glMaintenanceSearch')!.valueChanges,
+      this.glOptionsRefresh$,
+    ).pipe(
       startWith(''),
-      map((value) => this.filterGlAccounts(value)),
+      map(() => this.filterGlAccounts(this.form.get('glMaintenanceSearch')?.value ?? '')),
     );
   }
 
@@ -599,6 +603,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   private applyGlAccountFilter(): void {
     const currentValue = this.form.get('glMaintenanceSearch')?.value;
     this.filterGlAccounts(currentValue ?? '');
+    this.glOptionsRefresh$.next();
   }
 
   private filterGlAccounts(value: string | GlLookupItem): GlLookupItem[] {

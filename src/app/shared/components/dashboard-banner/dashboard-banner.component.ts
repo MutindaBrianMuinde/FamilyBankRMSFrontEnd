@@ -17,6 +17,8 @@ export class DashboardBannerComponent {
     filter: '7 Days',
     displayRefreshButton: true,
     displayExportButton: true,
+    displayGoToReconButton: true,
+    goToReconRoute: '/users/reconciliation-dashboard',
   };
 
   
@@ -37,6 +39,10 @@ export class DashboardBannerComponent {
       .subscribe(() => {
         this.updateUserName();
       });
+  }
+
+  goToRecon(): void {
+    this.router.navigate([this.bannerConfig?.goToReconRoute || '/users/reconciliation-dashboard']);
   }
 
   private updateUserName() {
