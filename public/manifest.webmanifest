@@ -1,7 +1,7 @@
 {
   "name": "ReconMaster",
   "short_name": "Recon",
-  "description": "Reconcile Finacle File Against ATM Journal Report",
+  "description": "Automated Bank Reconciliation and Settlement Management",
   "display": "standalone",
   "scope": "/",
   "start_url": "/",
