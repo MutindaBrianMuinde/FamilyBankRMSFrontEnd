@@ -164,8 +164,8 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -231,7 +231,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
+    this.matchingService.getAllGlMaintenances(0, 1000, 'glName', 'asc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)

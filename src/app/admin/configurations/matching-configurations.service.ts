@@ -178,8 +178,8 @@ export class MatchingConfigurationsService {
   getAllModuleTypes(
     page: number = 0,
     size: number = 1000,
-    sortBy: string = 'id',
-    direction: string = 'desc'
+    sortBy: string = 'moduleName',
+    direction: string = 'asc'
   ): Observable<ModuleType[]> {
     const params = new HttpParams()
       .set('page', page.toString())
