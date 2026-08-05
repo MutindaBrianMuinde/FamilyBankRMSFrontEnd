@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from "@angular/core";
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
@@ -25,13 +25,28 @@ export interface DashboardFilters {
   styleUrl: "./dashboard-filter.component.scss",
   standalone: false,
 })
-export class DashboardFilterComponent {
+export class DashboardFilterComponent implements OnInit, OnChanges {
   @Input() filterConfig: any = {
     filterBySubsidiary: true,
     filterByModuleType: true,
     filterByGlAccount: true,
     filterByDate: true,
   };
+
+  // Optional initial selection (by id) applied once the corresponding lookup list has loaded —
+  // e.g. prefilling from "the module with the latest recon date" without the caller needing to
+  // know the name-string values this form's controls are actually keyed by.
+  @Input() prefill: DashboardFilters | null = null;
+
+  // When provided, the module dropdown is restricted to exactly this list instead of fetching
+  // every module the config API knows about — e.g. only modules the current user has a specific
+  // permission on. Shape matches the backend's ModuleNameIdDTO: { id, name, gls: [{id, name, account}] }.
+  @Input() allowedModules: any[] | null = null;
+
+  // Explicit opt-in so ngOnInit can tell "allowedModules hasn't arrived yet, but it's coming"
+  // apart from "this caller never uses allowedModules at all" — allowedModules itself is always
+  // null at ngOnInit time for the former case too, since it's populated from an async parent call.
+  @Input() restrictToAllowedModules = false;
 
   @Output() filtersChanged = new EventEmitter<DashboardFilters>();
 
@@ -75,7 +90,13 @@ export class DashboardFilterComponent {
       this.loadSubsidiaries();
     }
     if (this.filterConfig.filterByModuleType) {
-      this.getModules();
+      if (this.allowedModules) {
+        this.applyAllowedModules();
+      } else if (!this.restrictToAllowedModules) {
+        this.getModules();
+      }
+      // else: restrictToAllowedModules is set but allowedModules hasn't arrived yet — wait for
+      // ngOnChanges instead of fetching every module and flashing the wrong list first.
     }
     if (this.filterConfig.filterByGlAccount) {
       this.loadGLAccounts();
@@ -96,6 +117,45 @@ export class DashboardFilterComponent {
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
       )
       .subscribe(() => this.emitFilters());
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['allowedModules'] && this.allowedModules && this.filterConfig?.filterByModuleType) {
+      this.applyAllowedModules();
+    }
+  }
+
+  // Maps the backend's ModuleNameIdDTO shape ({ id, name, gls: [{id, name, account}] }) into the
+  // { moduleName, glMaintenances: [{glName, glNumber}] } shape this form/template already expects
+  // from getModules()'s own fetch, then populates the dropdown from it instead of calling
+  // getAllModuleTypes() — the module list here is scoped to exactly whatever list the caller
+  // passed in (e.g. modules the current user has a specific permission on), not every module.
+  private applyAllowedModules(searchTerm?: string): void {
+    const modules = this.allowedModules || [];
+    // allModules always holds the FULL restricted list — filterGLAccountsByModule looks a
+    // selected module up in here, and it must still be found after the user clears a search.
+    this.allModules = modules.map((m: any) => ({
+      id: m.id,
+      moduleName: m.name,
+      status: true,
+      glMaintenances: (m.gls || []).map((gl: any) => ({
+        id: gl.id,
+        glName: gl.name,
+        glNumber: gl.account,
+        status: true,
+      })),
+    }));
+
+    let visibleModules = this.allModules;
+    if (searchTerm && searchTerm.trim()) {
+      const term = searchTerm.trim().toLowerCase();
+      visibleModules = visibleModules.filter((m: any) => (m.moduleName || '').toLowerCase().includes(term));
+    }
+    this.moduleTypes = visibleModules.map((m: any) => ({ moduleName: m.moduleName, id: m.id }));
+
+    if (!searchTerm) {
+      this.applyPrefill();
+    }
   }
 
   private emitFilters(): void {
@@ -160,6 +220,7 @@ export class DashboardFilterComponent {
           }
 
           this.isLoading = false;
+          this.applyPrefill();
         },
         error: (err: any) => {
           console.error("Error fetching subsidiaries:", err);
@@ -171,18 +232,72 @@ export class DashboardFilterComponent {
       });
   }
 
-  getModules(): void {
+  // Resolves the id-based `prefill` input into the name-string values this form's controls are
+  // actually keyed by, then patches them in. Safe to call more than once (e.g. once per lookup
+  // list finishing its own load, in whatever order they resolve) — each section only patches
+  // once its own list is populated, and re-patching the same value is a no-op.
+  private applyPrefill(): void {
+    if (!this.prefill) {
+      return;
+    }
+
+    if (this.subsidiaries.length && this.prefill.subsidiaryId != null) {
+      const subsidiaryName = this.subsidiaries.find((s) => s.id === this.prefill!.subsidiaryId)?.name;
+      if (subsidiaryName) {
+        this.filterForm.patchValue({ subsidiary: subsidiaryName }, { emitEvent: false });
+      }
+    }
+
+    if (this.moduleTypes.length && this.prefill.moduleId != null) {
+      const moduleName = this.moduleTypes.find((m) => m.id === this.prefill!.moduleId)?.moduleName;
+      if (moduleName) {
+        // Not emitEvent:false — this needs to fire the moduleType valueChanges listener so
+        // glAccounts gets recomputed for the selected module before we resolve glAccount below.
+        this.filterForm.patchValue({ moduleType: moduleName });
+
+        if (this.prefill.glAccountId != null) {
+          const glName = (this.glAccounts as any[]).find((g) => g.id === this.prefill!.glAccountId)?.glName;
+          if (glName) {
+            this.filterForm.patchValue({ glAccount: glName }, { emitEvent: false });
+          }
+        }
+      }
+    }
+
+    if (this.prefill.startDate) {
+      this.filterForm.patchValue(
+        { startDate: this.prefill.startDate, endDate: this.prefill.endDate || "" },
+        { emitEvent: false },
+      );
+    }
+  }
+
+  getModules(searchTerm?: string): void {
+    // The search box calls this on every keystroke — when the module list is restricted, filter
+    // the already-loaded restricted list locally instead of hitting the unfiltered fetch below,
+    // which would otherwise bypass allowedModules entirely and show every module while typing.
+    if (this.restrictToAllowedModules) {
+      this.applyAllowedModules(searchTerm);
+      return;
+    }
+
     this.isLoading = true;
     this.configService
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
           this.allModules = res?.result?.data || res || [];
-          this.moduleTypes = this.allModules.filter((module: any) => module.status === true).map((module: any) => ({
+          let activeModules = this.allModules.filter((module: any) => module.status === true);
+          if (searchTerm && searchTerm.trim()) {
+            const term = searchTerm.trim().toLowerCase();
+            activeModules = activeModules.filter((module: any) => (module.moduleName || '').toLowerCase().includes(term));
+          }
+          this.moduleTypes = activeModules.map((module: any) => ({
             moduleName: module.moduleName,
             id: module.id
           }));
           this.isLoading = false;
+          this.applyPrefill();
         },
         error: (err) => {
           this.snackbar.alertError("Failed to load Module Types" + err.message);
@@ -197,7 +312,18 @@ export class DashboardFilterComponent {
     this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc').subscribe({
       next: (res) => {
         const allGLAccounts = res || [];
-        this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
+        const activeGlAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
+
+        // This fetch runs independently of module selection/prefill, and can resolve after a
+        // module has already been picked (narrowing glAccounts via filterGLAccountsByModule) —
+        // don't clobber that back to every GL account in the system just because this happened
+        // to finish last. Re-derive the module-filtered list instead when a module is selected.
+        const selectedModuleName = this.filterForm.get('moduleType')?.value;
+        if (selectedModuleName) {
+          this.filterGLAccountsByModule(selectedModuleName);
+        } else {
+          this.glAccounts = activeGlAccounts;
+        }
         this.totalElements = this.glAccounts.length;
 
         this.dataSource.data = this.glAccounts;
