@@ -2,7 +2,8 @@ import { Component, OnInit, ViewChild } from "@angular/core";
 import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { BaseChartDirective } from "ng2-charts";
-import { forkJoin, Observable, tap } from "rxjs";
+import { forkJoin, Observable, of, tap } from "rxjs";
+import { catchError } from "rxjs/operators";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
 import {
   ApexChart, ApexAxisChartSeries, ApexXAxis, ApexYAxis,
@@ -113,6 +114,8 @@ export class ReconMainDashboardComponent implements OnInit {
   private readonly moduleBreakdownLookbackDays = 30;
   filters: DashboardFilters = {};
   moduleChartConfig = { maxSlices: 8 };
+  dashboardPrefillFilters: DashboardFilters | null = null;
+  allowedModules: any[] | null = null;
 
   kpiCards: KpiCard[] = [
     {
@@ -179,13 +182,42 @@ export class ReconMainDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.isLoading = true;
+    forkJoin({
+      referenceDate: this.loadReferenceDate().pipe(
+        catchError((err) => {
+          console.error("Failed to load last recon date, falling back to today", err);
+          return of(null);
+        }),
+      ),
+      modulesWithPermission: this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
+        catchError((err) => {
+          console.error('Failed to load modules with permission for dashboard prefill:', err);
+          return of(null);
+        }),
+      ),
+    }).subscribe(({ modulesWithPermission }) => {
+      const modules = modulesWithPermission?.result || [];
+      this.allowedModules = modules;
 
-    this.loadReferenceDate().subscribe({
-      next: () => this.loadDashboard(),
-      error: (err) => {
-        console.error("Failed to load last recon date, falling back to today", err);
-        this.loadDashboard();
-      },
+      const first = modules[0];
+      if (first) {
+        const gls = first.gls || [];
+        this.dashboardPrefillFilters = {
+          subsidiaryId: first.subsidiaryId ?? undefined,
+          moduleId: first.id ?? undefined,
+          glAccountId: gls.length === 1 ? gls[0].id : undefined,
+          startDate: first.latestSuccessfulReconDate ?? undefined,
+        };
+
+        // Send defaults to endpoint
+        this.filters = {
+          subsidiaryId: this.dashboardPrefillFilters.subsidiaryId,
+          moduleId: this.dashboardPrefillFilters.moduleId,
+          glAccountId: this.dashboardPrefillFilters.glAccountId,
+        };
+      }
+
+      this.loadDashboard();
     });
 
     this.selectedPeriod.valueChanges.subscribe(() => {
