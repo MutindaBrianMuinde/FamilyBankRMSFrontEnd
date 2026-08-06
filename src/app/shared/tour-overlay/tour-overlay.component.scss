@@ -17,6 +17,18 @@
   animation: tourPulse 1.6s ease-out infinite;
 }
 
+
+.tour-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tour-spotlight,
+.tour-pulse-ring,
+.tour-tooltip {
+  transition: opacity 0.18s ease, top 0.35s ease, left 0.35s ease, width 0.35s ease, height 0.35s ease;
+}
+
 @keyframes tourPulse {
   0%   { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.5); }
   70%  { box-shadow: 0 0 0 10px rgba(29, 78, 216, 0); }

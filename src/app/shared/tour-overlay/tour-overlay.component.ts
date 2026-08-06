@@ -25,24 +25,32 @@ tooltipStyle: any = {};
 
   constructor(public tourService: TourService) {}
 
-  ngOnInit(): void {
-    this.indexSub = this.tourService.currentIndex$.subscribe((idx) => {
-      this.stepIndex = idx;
-      this.totalSteps = this.tourService.steps.length;
-      this.step = idx >= 0 ? this.tourService.steps[idx] : null;
-      this.targetFound = false; // hide immediately — don't show the old spotlight while the new one resolves
-    });
+ngOnInit(): void {
+  this.indexSub = this.tourService.currentIndex$.subscribe((idx) => {
+    this.stepIndex = idx;
+    this.totalSteps = this.tourService.steps.length;
+    this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+    if (this.step) {
+      this.resolving = true; // fade out old spotlight, keep it mounted
+    } else {
+      this.targetFound = false;
+      this.resolving = false;
+    }
+  });
 
-    this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
-      this.lastEl = el;
-      if (el && this.step) {
-        this.targetFound = true;
-        this.positionOverlay(el);
-      } else {
-        this.targetFound = false;
-      }
-    });
-  }
+  this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
+    this.lastEl = el;
+    if (el && this.step) {
+      this.positionOverlay(el);
+      this.targetFound = true;
+      this.resolving = false; // fade back in, now at the correct position
+    } else {
+      this.targetFound = false;
+      this.resolving = false;
+      console.warn(`Tour: could not resolve target for "${this.step?.title}" — selector "${this.step?.selector}" not found.`);
+    }
+  });
+}
 
   ngOnDestroy(): void {
     this.indexSub?.unsubscribe();

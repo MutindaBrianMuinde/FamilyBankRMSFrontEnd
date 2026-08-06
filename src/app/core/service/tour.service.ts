@@ -8,9 +8,9 @@ export class TourService {
   steps: TourStep[] = [];
   currentIndex$ = new BehaviorSubject<number>(-1);
   expandRequest$ = new Subject<{ level1?: string; level2?: string }>();
-  // Fires ONCE per step, only when the real element is confirmed visible and settled.
-  // The overlay should only ever position itself in response to this.
   activeTarget$ = new Subject<HTMLElement | null>();
+
+  private generation = 0; // bumped on every navigation; stale chains check this before publishing
 
   constructor(private zone: NgZone) {}
 
@@ -42,45 +42,53 @@ export class TourService {
     const step = this.steps[index];
     if (!step) return;
 
-    // Always resolve expand state explicitly, even to "undefined" — this clears
-    // a previously-open accordion instead of leaving it open when the new step
-    // doesn't need it, which was part of what made "back to step 1" feel stuck.
+    const myGeneration = ++this.generation; // this navigation "owns" this token
+
     this.requestExpand(step.expandLevel1, step.expandLevel2);
 
     this.zone.onStable.pipe(take(1)).subscribe(() => {
-      this.resolveTarget(step.selector);
+      if (myGeneration !== this.generation) return; // a newer step started — abandon this chain
+      this.resolveTarget(step.selector, myGeneration);
     });
   }
 
-  private resolveTarget(selector: string, attempt = 0): void {
+  private resolveTarget(selector: string, myGeneration: number, attempt = 0): void {
+    if (myGeneration !== this.generation) return; // superseded — stop immediately, don't even query
+
     const maxAttempts = 20;
     const el = document.querySelector(selector) as HTMLElement | null;
 
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-      // Don't measure position until the scroll has actually stopped moving —
-      // this is the piece that was missing before.
-      this.waitForScrollSettle(() => this.activeTarget$.next(el));
+      this.waitForScrollSettle(el, myGeneration, () => {
+        if (myGeneration !== this.generation) return; // check again — scroll settle takes real time
+        this.activeTarget$.next(el);
+      });
       return;
     }
 
     if (attempt < maxAttempts) {
-      setTimeout(() => this.resolveTarget(selector, attempt + 1), 50);
+      setTimeout(() => this.resolveTarget(selector, myGeneration, attempt + 1), 50);
     } else {
       console.warn(`Tour: target not found after retries: ${selector}`);
+      if (myGeneration !== this.generation) return;
       this.activeTarget$.next(null);
+      this.next();
     }
   }
 
-  private waitForScrollSettle(callback: () => void): void {
-    let lastY = -1;
+  private waitForScrollSettle(el: HTMLElement, myGeneration: number, callback: () => void): void {
+    const scrollParent = this.getScrollParent(el);
+    let lastPos = -1;
     let stableFrames = 0;
+
     const check = () => {
-      const y = window.scrollY;
-      const stable = Math.abs(y - lastY) < 1;
+      if (myGeneration !== this.generation) return; // abandon mid-check if superseded
+      const pos = scrollParent ? scrollParent.scrollTop : window.scrollY;
+      const stable = Math.abs(pos - lastPos) < 1;
       stableFrames = stable ? stableFrames + 1 : 0;
-      lastY = y;
-      if (stableFrames >= 3) {
+      lastPos = pos;
+      if (stableFrames >= 5) {
         callback();
       } else {
         requestAnimationFrame(check);
@@ -89,7 +97,20 @@ export class TourService {
     requestAnimationFrame(check);
   }
 
+  private getScrollParent(el: HTMLElement): HTMLElement | null {
+    let node = el.parentElement;
+    while (node) {
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) {
+        return node;
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
   end(): void {
+    this.generation++; // invalidate any chain still in flight
     this.currentIndex$.next(-1);
     this.steps = [];
   }

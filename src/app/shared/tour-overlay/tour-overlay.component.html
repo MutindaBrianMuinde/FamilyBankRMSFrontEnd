@@ -1,7 +1,8 @@
 <!-- tour-overlay.component.html -->
-<ng-container *ngIf="step && targetFound">
+<<ng-container *ngIf="step">
   <div
     class="tour-spotlight"
+    [class.tour-hidden]="!targetFound || resolving"
     [style.top.px]="spotlight.top"
     [style.left.px]="spotlight.left"
     [style.width.px]="spotlight.width"
@@ -10,13 +11,14 @@
 
   <div
     class="tour-pulse-ring"
+    [class.tour-hidden]="!targetFound || resolving"
     [style.top.px]="spotlight.top"
     [style.left.px]="spotlight.left"
     [style.width.px]="spotlight.width"
     [style.height.px]="spotlight.height"
   ></div>
 
-  <div class="tour-tooltip" [ngStyle]="tooltipStyle">
+  <div class="tour-tooltip" [class.tour-hidden]="!targetFound || resolving" [ngStyle]="tooltipStyle">
     <div class="flex items-center justify-between mb-2">
       <span class="text-[10px] font-semibold text-blue-600 uppercase tracking-wide">
         Step {{ stepIndex + 1 }} of {{ totalSteps }}
