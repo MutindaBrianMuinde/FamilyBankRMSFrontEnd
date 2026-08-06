@@ -353,7 +353,7 @@ export class ReconMainDashboardComponent implements OnInit {
         label: "Auto Reversals",
         value: 0,
         change: "—",
-        icon: "RefreshCcw",
+        icon: "RefreshCw",
         bgColor: "bg-purple-50",
         iconColor: "text-purple-500",
         badgeClass: "bg-purple-50 text-purple-600",
@@ -407,6 +407,26 @@ export class ReconMainDashboardComponent implements OnInit {
         ...theme,
       };
     });
+
+    // Fewer than 3 real, non-zero statuses this time round: pad with zeroed default cards so
+    // the layout always shows the same 4 cards, skipping any default whose concept a real
+    // status card already covers (e.g. don't add a placeholder "Exceptions" card next to a real
+    // "Exception" one).
+    const placeholdersNeeded = 3 - statusCards.length;
+    if (placeholdersNeeded > 0) {
+      const conceptPatterns: RegExp[] = [/match/i, /except/i, /revers/i];
+      const isConceptCovered = (label: string): boolean => {
+        const pattern = conceptPatterns.find((p) => p.test(label));
+        return !!pattern && statusCards.some((card) => pattern.test(card.label));
+      };
+
+      const placeholders = this.getDefaultKpiCards()
+        .slice(1) // drop "Total Transactions" - totalCard above already covers that slot
+        .filter((card) => !isConceptCovered(card.label))
+        .slice(0, placeholdersNeeded);
+
+      statusCards.push(...placeholders);
+    }
 
     this.animateKpiCardValues([totalCard, ...statusCards]);
   }
