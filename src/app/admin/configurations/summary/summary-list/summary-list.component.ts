@@ -96,7 +96,9 @@ export class SummaryListComponent implements OnInit {
 
                 // Store module types (getAllModuleTypes returns ModuleType[] directly)
                 this.moduleTypes = moduleTypes;
-                this.moduleTypeOptions = (this.moduleTypes || []).map((moduleType: any) => ({
+                this.moduleTypeOptions = (this.moduleTypes || [])
+                .filter((moduleType: any) => moduleType.status === true && moduleType.processType === 'RECONCILIATION')
+                .map((moduleType: any) => ({
                     id: moduleType.id,
                     name: moduleType.moduleName || moduleType.name || `Module ${moduleType.id}`
                 }));
