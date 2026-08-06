@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Subscription } from "rxjs";
 import { TourService } from "src/app/core/service/tour.service";
 import { TourStep } from "src/app/core/models/tour-step";
@@ -9,92 +9,70 @@ import { TourStep } from "src/app/core/models/tour-step";
   styleUrls: ["./tour-overlay.component.scss"],
   standalone: false,
 })
-// export class TourOverlayComponent implements OnInit, OnDestroy {
 export class TourOverlayComponent implements OnInit, OnDestroy {
   step: TourStep | null = null;
   stepIndex = -1;
   totalSteps = 0;
+  targetFound = false; // gates rendering — no spotlight until the real element resolves
 
   spotlight = { top: 0, left: 0, width: 0, height: 0 };
   tooltipStyle: any = {};
 
-  private sub: Subscription;
+  private indexSub: Subscription;
+  private targetSub: Subscription;
+  private lastEl: HTMLElement | null = null;
 
-  constructor(public tourService: TourService) { }
-
-  // ngOnInit(): void {
-  //   this.sub = this.tourService.currentIndex$.subscribe((idx) => {
-  //     this.stepIndex = idx;
-  //     this.totalSteps = this.tourService.steps.length;
-  //     this.step = idx >= 0 ? this.tourService.steps[idx] : null;
-  //     if (this.step) {
-  //       // wait a tick so any collapsed menus/routes referenced by the step have rendered
-  //       setTimeout(() => this.positionOverlay(), 50);
-  //     }
-  //   });
-  // }
-
-
+  constructor(public tourService: TourService) {}
 
   ngOnInit(): void {
-  this.sub = this.tourService.currentIndex$.subscribe((idx) => {
-    this.stepIndex = idx;
-    this.totalSteps = this.tourService.steps.length;
-    this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+    this.indexSub = this.tourService.currentIndex$.subscribe((idx) => {
+      this.stepIndex = idx;
+      this.totalSteps = this.tourService.steps.length;
+      this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+      this.targetFound = false; // hide immediately — don't show the old spotlight while the new one resolves
+    });
 
-    if (this.step) {
-      if (this.step.expandLevel1 || this.step.expandLevel2) {
-        this.tourService.requestExpand(this.step.expandLevel1, this.step.expandLevel2);
-        setTimeout(() => this.positionOverlay(), 150);
+    this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
+      this.lastEl = el;
+      if (el && this.step) {
+        this.targetFound = true;
+        this.positionOverlay(el);
       } else {
-        setTimeout(() => this.positionOverlay(), 50);
+        this.targetFound = false;
       }
-    }
-  });
-}
+    });
+  }
 
   ngOnDestroy(): void {
-    this.sub?.unsubscribe();
+    this.indexSub?.unsubscribe();
+    this.targetSub?.unsubscribe();
   }
 
-  @HostListener("window:resize")
-  onResize(): void {
-    if (this.step) this.positionOverlay();
+  onWindowResize(): void {
+    if (this.lastEl) this.positionOverlay(this.lastEl);
   }
 
-  private positionOverlay(): void {
-    if (!this.step) return;
-    const el = document.querySelector(this.step.selector) as HTMLElement;
-    if (!el) {
-      console.warn(`Tour target not found: ${this.step.selector}`);
-      this.tourService.next(); // skip missing steps instead of stalling the tour
-      return;
+  private positionOverlay(el: HTMLElement): void {
+    const rect = el.getBoundingClientRect();
+    const pad = 8;
+    this.spotlight = {
+      top: rect.top - pad,
+      left: rect.left - pad,
+      width: rect.width + pad * 2,
+      height: rect.height + pad * 2,
+    };
+
+    const placement = this.step?.placement ?? "right";
+    const gap = 16;
+    if (placement === "bottom") {
+      this.tooltipStyle = { top: `${this.spotlight.top + this.spotlight.height + gap}px`, left: `${this.spotlight.left}px` };
+    } else if (placement === "top") {
+      this.tooltipStyle = { top: `${this.spotlight.top - gap}px`, left: `${this.spotlight.left}px`, transform: "translateY(-100%)" };
+    } else if (placement === "left") {
+      this.tooltipStyle = { top: `${this.spotlight.top}px`, left: `${this.spotlight.left - gap}px`, transform: "translateX(-100%)" };
+    } else {
+      this.tooltipStyle = { top: `${this.spotlight.top}px`, left: `${this.spotlight.left + this.spotlight.width + gap}px` };
     }
-
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-
-    setTimeout(() => {
-      const rect = el.getBoundingClientRect();
-      const pad = 8;
-      this.spotlight = {
-        top: rect.top - pad,
-        left: rect.left - pad,
-        width: rect.width + pad * 2,
-        height: rect.height + pad * 2,
-      };
-
-      const placement = this.step.placement ?? "bottom";
-      const gap = 16;
-      if (placement === "bottom") {
-        this.tooltipStyle = { top: `${this.spotlight.top + this.spotlight.height + gap}px`, left: `${this.spotlight.left}px` };
-      } else if (placement === "top") {
-        this.tooltipStyle = { top: `${this.spotlight.top - gap}px`, left: `${this.spotlight.left}px`, transform: "translateY(-100%)" };
-      } else if (placement === "right") {
-        this.tooltipStyle = { top: `${this.spotlight.top}px`, left: `${this.spotlight.left + this.spotlight.width + gap}px` };
-      } else {
-        this.tooltipStyle = { top: `${this.spotlight.top}px`, left: `${this.spotlight.left - gap}px`, transform: "translateX(-100%)" };
-      }
-    }, 260); // matches scrollIntoView smooth duration roughly
   }
 
   next(): void { this.tourService.next(); }
