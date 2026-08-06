@@ -338,7 +338,7 @@ const admin = [
   {
     path: "/admin/configurations/recon-branch-maintenance",
     title: "Branches",
-    moduleName: "recon-branches",
+    moduleName: "branch-maintenance",
     iconType: "feather",
     icon: "git-branch",
     class: "",
@@ -361,7 +361,7 @@ const admin = [
       {
         path: "/admin/configurations/recon-branch-maintenance",
         title: "Recon Branches",
-        moduleName: "float-branches",
+        moduleName: "recon-branches ",
         iconType: "feather",
         icon: "",
         class: "",
@@ -382,7 +382,7 @@ const admin = [
       {
         path: "/admin/configurations/branch-maintenance",
         title: "Float Branches",
-        moduleName: "branch-maintenance",
+        moduleName: "float-branches",
         iconType: "feather",
         icon: "",
         class: "",
