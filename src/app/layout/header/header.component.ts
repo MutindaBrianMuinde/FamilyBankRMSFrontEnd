@@ -316,12 +316,12 @@ export class HeaderComponent
   }
 
   downloadUserGuide(): void {
-    this.closeProfileMenu();
-    const link = document.createElement('a');
-    link.href = 'src/assets/docs/user-Manual.pdf';
-    link.download = 'user-Manual.pdf';
-    link.click();
-  }
+  this.closeProfileMenu();
+  const link = document.createElement('a');
+  link.href = 'assets/docs/user-Manual.pdf'; 
+  link.download = 'user-Manual.pdf';
+  link.click();
+}
 
 startConfigTour(): void {
   this.closeProfileMenu();

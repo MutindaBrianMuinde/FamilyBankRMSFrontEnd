@@ -261,8 +261,8 @@ const admin = [
 
   {
     path: "/admin/configurations/global-files-reader/view",
-    title: "global-file-reader-management",
-    moduleName: "gfr-management",
+    title: "Global File Reader",
+    moduleName: "global-file-reader-management",
     iconType: "feather",
     icon: "database",
     class: "",

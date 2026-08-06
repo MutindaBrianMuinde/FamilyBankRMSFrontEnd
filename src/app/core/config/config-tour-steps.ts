@@ -34,15 +34,20 @@ export const CONFIG_TOUR_STEPS: TourStep[] = [
   { selector: '[data-tour-target="httum-records"]', title: 'Upload File Records', content: 'View and manage uploaded file records.', placement: 'right' },
   { selector: '[data-tour-target="rollback"]', title: 'Rollback', content: 'Roll back reconciliation changes if needed.', placement: 'right' },
 
-  // ===== SETTLEMENTS =====
-  { selector: '[data-tour-target="SettlementConfigurationsModule"]', title: 'Settlement Configurations', content: 'GL configs, rate configs, and rate maintenance for settlements.', placement: 'right' }, // requires the rename above
+
+
+// ===== SETTLEMENTS =====
+  { selector: '[data-tour-target="SettlementConfigurationsModule"]', title: 'Settlement Configurations', content: 'GL configs, rate configs, and rate maintenance for settlements.', placement: 'right' },
   { selector: '[data-tour-target="glconfigs"]', title: 'GL Configurations', content: 'Configure settlement GL entries.', placement: 'right', expandLevel1: 'SettlementConfigurationsModule' },
-  { selector: '[data-tour-target="settlement-rate-configs"]', title: 'Rates Configurations', content: 'Configure settlement rates.', placement: 'right', expandLevel1: 'SettlementConfigurationsModule' }, // requires the rename above
+  { selector: '[data-tour-target="settlement-rate-configs"]', title: 'Rates Configurations', content: 'Configure settlement rates.', placement: 'right', expandLevel1: 'SettlementConfigurationsModule' },
   { selector: '[data-tour-target="tarriffs"]', title: 'Rate Maintenance', content: 'Maintain tariff rates for settlement.', placement: 'right', expandLevel1: 'SettlementConfigurationsModule' },
+  
   { selector: '[data-tour-target="branches"]', title: 'Settlement Entities', content: 'Configure branches and participants for settlement.', placement: 'right' },
-  { selector: '[data-tour-target="settlement-branches"]', title: 'Branches', content: 'Manage settlement branches.', placement: 'right', expandLevel1: 'branches' }, // requires the rename above
+  { selector: '[data-tour-target="settlement-branches"]', title: 'Branches', content: 'Manage settlement branches.', placement: 'right', expandLevel1: 'branches' },
   { selector: '[data-tour-target="participant-configs"]', title: 'Participants', content: 'Manage settlement participants.', placement: 'right', expandLevel1: 'branches' },
+
   { selector: '[data-tour-target="Settlements"]', title: 'Settlement', content: 'Manage settlement transactions and workflows.', placement: 'right' },
+
 
   // ===== USERS, AUDITS & HEALTH =====
   { selector: '[data-tour-target="AccessPolicyModule"]', title: 'Policies', content: 'Define and manage system policies.', placement: 'right' },
