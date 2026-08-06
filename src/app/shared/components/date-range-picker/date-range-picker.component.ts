@@ -68,11 +68,45 @@ export class DateRangePickerComponent {
   filterDurations() {
     if (this.data && this.data.mode && this.data.mode === 'single-date') {
       this.filteredDurations = this.durations.slice(0, 2);
-      this.setTodayDuration()
     } else {
       this.filteredDurations = [...this.durations];
-      this.setTodayDuration()
     }
+
+    if (this.data && this.data.initialDate) {
+      this.applyInitialDate(this.data.initialDate, this.data.initialEndDate);
+    } else {
+      this.setTodayDuration();
+    }
+  }
+
+  private parseDate(rawDate: string | Date): Date | null {
+    const parsed = typeof rawDate === 'string' ? new Date(rawDate) : rawDate;
+    return isNaN(parsed.getTime()) ? null : this.normalize(parsed);
+  }
+
+  // anchor date in the field to picker
+  private applyInitialDate(rawStart: string | Date, rawEnd?: string | Date) {
+    const start = this.parseDate(rawStart);
+    if (!start) {
+      this.setTodayDuration();
+      return;
+    }
+
+    const isSingleDate = this.data && this.data.mode === 'single-date';
+    const end = rawEnd ? this.parseDate(rawEnd) : null;
+    const isRealRange = !!end && end.getTime() !== start.getTime();
+
+    this.selectedStartDate = start;
+    this.selectedEndDate = isRealRange ? end : (isSingleDate ? start : null);
+    this.activeDuration = 'Custom Range';
+
+    this.currentMonthLeft = new Date(start.getFullYear(), start.getMonth(), 1);
+
+    const rightAnchor = isRealRange
+      && (end!.getFullYear() !== start.getFullYear() || end!.getMonth() !== start.getMonth())
+      ? end!
+      : new Date(start.getFullYear(), start.getMonth() + 1, 1);
+    this.currentMonthRight = new Date(rightAnchor.getFullYear(), rightAnchor.getMonth(), 1);
   }
   // setLastMonthDuration
   setLastMonthDuration() {

@@ -24,6 +24,14 @@ export interface DashboardAnalyticsParams {
   endDate?: string;
 }
 
+export interface AnalyticsSummaryParams {
+  date: string;
+  endDate?: string;
+  moduleId: number;
+  glMaintenanceId?: number;
+  sessionId?: number;
+}
+
 export interface DashboardAnalyticsResponse {
   message: string;
   entity: {
@@ -98,6 +106,40 @@ export class ReconMainDashboardService {
       .pipe(
         catchError(error => {
           console.error('Error fetching dashboard analytics:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  getAnalyticsSummary(params: AnalyticsSummaryParams): Observable<any> {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+
+    return this.http
+      .get<any>(`${environment.apiUrl}/api/v1/analytics/summary`, { params: httpParams })
+      .pipe(
+        catchError(error => {
+          console.error('Error fetching analytics summary:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  getModuleAnalyticsTrend(moduleId: number, days: number, date?: string): Observable<any> {
+    let params = new HttpParams().set('moduleId', String(moduleId)).set('days', String(days));
+    if (date) {
+      params = params.set('date', date);
+    }
+
+    return this.http
+      .get<any>(`${environment.apiUrl}/api/v1/analytics/module-trend`, { params })
+      .pipe(
+        catchError(error => {
+          console.error('Error fetching module analytics trend:', error);
           return throwError(() => error);
         })
       );

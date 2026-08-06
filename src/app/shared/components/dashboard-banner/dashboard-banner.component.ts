@@ -1,5 +1,5 @@
 // import { CommonModule } from '@angular/common';
-import { Component, computed, Input, OnInit, signal, Signal, WritableSignal } from '@angular/core';
+import { Component, computed, EventEmitter, Input, OnInit, Output, signal, Signal, WritableSignal } from '@angular/core';
 import { filter, Subscription } from 'rxjs'; 
 import { NavigationEnd, Router } from '@angular/router';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
@@ -21,8 +21,11 @@ export class DashboardBannerComponent {
     goToReconRoute: '/users/reconciliation-dashboard',
   };
 
-  
-   private routerSubscription: Subscription;
+  @Input() isRefreshing = false;
+
+   @Output() refreshClicked = new EventEmitter<void>();
+
+  private routerSubscription: Subscription;
 
   constructor(
     private tokenStorage: TokenStorageService,
