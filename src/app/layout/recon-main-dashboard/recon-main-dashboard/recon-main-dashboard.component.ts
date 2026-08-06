@@ -408,10 +408,7 @@ export class ReconMainDashboardComponent implements OnInit {
       };
     });
 
-    // Fewer than 3 real, non-zero statuses this time round: pad with zeroed default cards so
-    // the layout always shows the same 4 cards, skipping any default whose concept a real
-    // status card already covers (e.g. don't add a placeholder "Exceptions" card next to a real
-    // "Exception" one).
+    // Fewer than 3 real
     const placeholdersNeeded = 3 - statusCards.length;
     if (placeholdersNeeded > 0) {
       const conceptPatterns: RegExp[] = [/match/i, /except/i, /revers/i];
