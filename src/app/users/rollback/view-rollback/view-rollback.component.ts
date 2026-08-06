@@ -82,6 +82,7 @@ export class ViewRollbackComponent {
             leftColumn: [
               { label: 'Maker Reason', value: rollbackData.reason },
               { label: 'Requested By', value: rollbackData.requestedBy },
+              { label: 'Created On', value: this.formatReconDateTime(rollbackData.createdAt) },
             ],
             rightColumn: [
               { label: 'Checker Reason', value: rollbackData.verifierRemarks },
@@ -164,13 +165,17 @@ export class ViewRollbackComponent {
   buildView(data: any) {
     this.leftColumnFields = [
       { label: 'Module Name', value: data.moduleTypeName },
-      { label: 'Recon Date', value: data.reconDate },
-    ];
-  
-    this.rightColumnFields = [
       { label: 'Status', value: data.requestStatus },
-      { label: 'Created On', value: this.formatReconDateTime(data.createdAt) },
     ];
+
+    this.rightColumnFields = [];
+
+    if (data.startDate) {
+      this.rightColumnFields.push({ label: 'Start Date', value: data.startDate });
+      this.rightColumnFields.push({ label: 'End Date', value: data.reconDate });
+    } else {
+      this.rightColumnFields.push({ label: 'Recon Date', value: data.reconDate });
+    }
   
     this.entityActions = [
       {

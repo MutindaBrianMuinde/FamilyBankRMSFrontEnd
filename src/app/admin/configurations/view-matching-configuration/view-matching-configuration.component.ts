@@ -34,6 +34,7 @@ export class ViewMatchingConfigurationComponent {
 
   glAccounts: any[] = [];
   moduleTypes: any[] = [];
+  moduleName: any = '';
   loadingGLAccounts = false;
   private destroy$ = new Subject<void>();
 
@@ -184,11 +185,11 @@ export class ViewMatchingConfigurationComponent {
   }
 
   buildView(data: any): void {
-    const moduleName = this.moduleTypesMap[data.moduleTypeId] || `ID: ${data.moduleTypeId}`;
+    this.moduleName = this.moduleTypesMap[data.moduleTypeId] || `ID: ${data.moduleTypeId}`;
 
     this.leftColumnFields = [
-      { label: 'Config Name', value: data.matchingConfigName },
-      { label: 'Module Type', value: moduleName } 
+      { label: 'Module Type', value: this.moduleName },
+      { label: 'Status', value: data.status ? 'Active' : 'Inactive' }
     ];
 
     this.rightColumnFields = [

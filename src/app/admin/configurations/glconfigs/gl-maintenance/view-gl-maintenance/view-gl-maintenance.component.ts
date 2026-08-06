@@ -117,7 +117,8 @@ export class ViewGlMaintenanceComponent implements OnInit {
             .filter((rollback: any) => rollback.glMaintenanceId.includes(glId))
             .map((rollback: any) => ({
               ...rollback,
-              reconDate: rollback.reconDate, 
+              reconDate: rollback.reconDate,
+              startDate: rollback.startDate || null,
               rollbackDateFormatted: this.formatReconDateTime(rollback.createdAt),
               requestedBy: rollback.requestedBy,
               requestStatus: rollback.requestStatus,
@@ -133,6 +134,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           const rollbackTab = this.tabs.find(tab => tab.label === 'Rollbacks');
           if (rollbackTab) {
             rollbackTab.data = this.rollbacks;
+            rollbackTab.columns = this.getRollbackTabColumns(this.rollbacks);
           }
 
           this.loading = false;
@@ -172,6 +174,29 @@ export class ViewGlMaintenanceComponent implements OnInit {
     } catch (e) {
       return dateTimeString;
     }
+  }
+
+  getRollbackTabColumns(rollbacks: any[]): any[] {
+    const hasStartDate = rollbacks.some((rollback: any) => Boolean(rollback?.startDate));
+
+    if (hasStartDate) {
+      return [
+        { label: 'Start Date', field: 'startDate' },
+        { label: 'End Date', field: 'reconDate' },
+        { label: 'Rollback Date', field: 'rollbackDateFormatted' },
+        { label: 'Requested By', field: 'requestedBy' },
+        { label: 'Reason', field: 'reason' },
+        { label: 'Status', field: 'requestStatus', type: 'badge' },
+      ];
+    }
+
+    return [
+      { label: 'Recon Date', field: 'reconDate' },
+      { label: 'Rollback Date', field: 'rollbackDateFormatted' },
+      { label: 'Requested By', field: 'requestedBy' },
+      { label: 'Reason', field: 'reason' },
+      { label: 'Status', field: 'requestStatus', type: 'badge' },
+    ];
   }
 
   buildView(data: any, files: any[] = [], recons: any, glId: number): void {
@@ -300,13 +325,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
         label: 'Rollbacks',
         icon: 'rollback_icon.svg',
         data: [], // will be updated by getRollbacks()
-        columns: [
-          { label: 'Recon Date', field: 'reconDate' },
-          { label: 'Rollback Date', field: 'rollbackDateFormatted' },
-          { label: 'Requested By', field: 'requestedBy' },
-          { label: 'Reason', field: 'reason' },
-          { label: 'Status', field: 'requestStatus', type: 'badge' },
-        ],
+        columns: this.getRollbackTabColumns([]),
         actions: [
           {
             label: 'View',
