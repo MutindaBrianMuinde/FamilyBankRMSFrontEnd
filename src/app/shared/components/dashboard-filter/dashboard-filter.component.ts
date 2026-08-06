@@ -96,6 +96,7 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
     this.filterForm.get('moduleType')?.valueChanges.subscribe((selectedModuleName: string) => {
       this.filterGLAccountsByModule(selectedModuleName);
       this.filterForm.patchValue({ glAccount: '' }, { emitEvent: false });
+      this.syncDateToSelectedModule(selectedModuleName);
     });
 
 
@@ -175,6 +176,18 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
       startDate: values.startDate || undefined,
       endDate: values.endDate || undefined,
     });
+  }
+
+  // Each module has its own latest successful recon date
+  private syncDateToSelectedModule(selectedModuleName: string): void {
+    if (!selectedModuleName) {
+      return;
+    }
+
+    const moduleId = this.moduleTypes.find((m) => m.moduleName === selectedModuleName)?.id;
+    const latestReconDate = this.allowedModules?.find((m: any) => m.id === moduleId)?.latestSuccessfulReconDate;
+
+    this.filterForm.patchValue({ startDate: latestReconDate || '', endDate: '' });
   }
 
   openDatePicker() {
