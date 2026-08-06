@@ -84,9 +84,7 @@ export class DateRangePickerComponent {
     return isNaN(parsed.getTime()) ? null : this.normalize(parsed);
   }
 
-  // Opens the picker anchored on whatever date (or range) is already selected in the field it
-  // belongs to, instead of always jumping to today. When there's a real range, both ends get
-  // highlighted with the same in-between sweep as while actively picking, not just the start.
+  // anchor date in the field to picker
   private applyInitialDate(rawStart: string | Date, rawEnd?: string | Date) {
     const start = this.parseDate(rawStart);
     if (!start) {
