@@ -3,7 +3,7 @@ import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { BaseChartDirective } from "ng2-charts";
 import { forkJoin, Observable, of, tap } from "rxjs";
-import { catchError } from "rxjs/operators";
+import { catchError, finalize } from "rxjs/operators";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
 import {
   ApexChart, ApexAxisChartSeries, ApexXAxis, ApexYAxis,
@@ -28,26 +28,6 @@ interface AnalyticsSummary {
   totalAmount: number;
 }
 
-interface DailyAnalyticsEntry {
-  date: string;
-  matchedCount: number;
-  matchedAmount: number;
-  exceptionCount: number;
-  exceptionAmount: number;
-  autoReversalCount: number;
-  autoReversalAmount: number;
-  totalCount: number;
-  totalAmount: number;
-}
-
-interface ModuleSummary {
-  moduleId: number;
-  moduleName: string;
-  moduleCode: string;
-  subsidiaryId: number;
-  summary: AnalyticsSummary;
-}
-
 interface KpiCard {
   label: string; value: number; change: string; icon: string;
   bgColor: string; iconColor: string; badgeClass: string; barColor: string; percent: number;
@@ -55,11 +35,16 @@ interface KpiCard {
 
 interface ModuleBreakdown { name: string; count: number; }
 
+interface GlAnalyticsValue { count: number; amount: number; countPercentage: number; }
+type ModuleAnalyticsSummary = Record<string, GlAnalyticsValue>;
+
+interface KpiTheme {
+  icon: string; bgColor: string; iconColor: string; badgeClass: string; barColor: string;
+}
+
 interface TrendData {
   labels: string[];
-  matched: number[];
-  exceptions: number[];
-  autoReversals: number[];
+  seriesByStatus: Record<string, number[]>;
 }
 
 export type TrendChartOptions = {
@@ -111,59 +96,30 @@ export class ReconMainDashboardComponent implements OnInit {
   matchRate = 90;
   pendingHttum = 1_998;
   referenceDate: Date = new Date();
-  private readonly moduleBreakdownLookbackDays = 30;
   filters: DashboardFilters = {};
   moduleChartConfig = { maxSlices: 8 };
   dashboardPrefillFilters: DashboardFilters | null = null;
   allowedModules: any[] | null = null;
 
-  kpiCards: KpiCard[] = [
-    {
-      label: "Total Transactions",
-      value: 0,
-      change: "today",
-      icon: "BarChart2",
-      bgColor: "bg-[#2A5CAA]/10",
-      iconColor: "text-[#2A5CAA]",
-      badgeClass: "bg-blue-50 text-[#2A5CAA]",
-      barColor: "bg-[#2A5CAA]",
-      percent: 0,
-    },
-    {
-      label: "Matched",
-      value: 0,
-      change: "—",
-      icon: "CircleCheck",
-      bgColor: "bg-green-50",
-      iconColor: "text-green-500",
-      badgeClass: "bg-green-50 text-green-600",
-      barColor: "bg-green-500",
-      percent: 0,
-    },
-    {
-      label: "Exceptions",
-      value: 0,
-      change: "—",
-      icon: "TriangleAlert",
-      bgColor: "bg-red-50",
-      iconColor: "text-red-400",
-      badgeClass: "bg-red-50 text-red-500",
-      barColor: "bg-red-400",
-      percent: 0,
-    },
-    {
-      label: "Auto Reversals",
-      value: 0,
-      change: "—",
-      icon: "RefreshCcw",
-      bgColor: "bg-purple-50",
-      iconColor: "text-purple-500",
-      badgeClass: "bg-purple-50 text-purple-600",
-      barColor: "bg-purple-500",
-      percent: 0,
-    },
-  ];
+  kpiCards: KpiCard[] = this.getDefaultKpiCards();
   moduleBreakdown: ModuleBreakdown[] = [];
+  private readonly matchedKpiTheme: KpiTheme = {
+    icon: "CircleCheck", bgColor: "bg-green-50", iconColor: "text-green-500",
+    badgeClass: "bg-green-50 text-green-600", barColor: "bg-green-500",
+  };
+  private readonly resolvedKpiTheme: KpiTheme = {
+    icon: "CheckCircle", bgColor: "bg-green-50", iconColor: "text-green-500",
+    badgeClass: "bg-green-50 text-green-600", barColor: "bg-green-500",
+  };
+  private readonly exceptionKpiTheme: KpiTheme = {
+    icon: "TriangleAlert", bgColor: "bg-red-50", iconColor: "text-red-400",
+    badgeClass: "bg-red-50 text-red-500", barColor: "bg-red-400",
+  };
+  private readonly genericKpiThemes: KpiTheme[] = [
+    { icon: "RefreshCw", bgColor: "bg-purple-50", iconColor: "text-purple-500", badgeClass: "bg-purple-50 text-purple-600", barColor: "bg-purple-500" },
+    { icon: "Layers", bgColor: "bg-amber-50", iconColor: "text-amber-500", badgeClass: "bg-amber-50 text-amber-600", barColor: "bg-amber-500" },
+    { icon: "Activity", bgColor: "bg-teal-50", iconColor: "text-teal-500", badgeClass: "bg-teal-50 text-teal-600", barColor: "bg-teal-500" },
+  ];
   private readonly donutColorPalette = [
     "#2A5CAA", "#00a5e4", "#34d399", "#f59e0b", "#a78bfa",
     "#f43f5e", "#14b8a6", "#eab308", "#6366f1", "#84cc16",
@@ -182,22 +138,15 @@ export class ReconMainDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.isLoading = true;
-    forkJoin({
-      referenceDate: this.loadReferenceDate().pipe(
-        catchError((err) => {
-          console.error("Failed to load last recon date, falling back to today", err);
-          return of(null);
-        }),
-      ),
-      modulesWithPermission: this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
-        catchError((err) => {
-          console.error('Failed to load modules with permission for dashboard prefill:', err);
-          return of(null);
-        }),
-      ),
-    }).subscribe(({ modulesWithPermission }) => {
+    this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
+      catchError((err) => {
+        console.error('Failed to load modules with permission for dashboard prefill:', err);
+        return of(null);
+      }),
+    ).subscribe((modulesWithPermission) => {
       const modules = modulesWithPermission?.result || [];
       this.allowedModules = modules;
+      this.applyModuleBreakdownFromAllowedModules(modules);
 
       const first = modules[0];
       if (first) {
@@ -214,18 +163,51 @@ export class ReconMainDashboardComponent implements OnInit {
           subsidiaryId: this.dashboardPrefillFilters.subsidiaryId,
           moduleId: this.dashboardPrefillFilters.moduleId,
           glAccountId: this.dashboardPrefillFilters.glAccountId,
+          startDate: this.dashboardPrefillFilters.startDate,
         };
+
+        this.buildKpiCardsFromModuleAnalytics(first.analyticsSummary);
       }
 
-      this.loadDashboard();
+      // First load only: KPI cards  
+      this.loadDashboard(!!first);
     });
 
     this.selectedPeriod.valueChanges.subscribe(() => {
       this.loadDashboard();
     });
   }
+
+  get selectedModuleName(): string | null {
+    return this.allowedModules?.find((m: any) => m.id === this.filters.moduleId)?.name ?? null;
+  }
+
   onFiltersChanged(filters: DashboardFilters): void {
+    const isEchoOfCurrentFilters = filters.subsidiaryId === this.filters.subsidiaryId
+      && filters.moduleId === this.filters.moduleId
+      && filters.glAccountId === this.filters.glAccountId
+      && filters.startDate === this.filters.startDate
+      && filters.endDate === this.filters.endDate;
+
+    const moduleChanged = filters.moduleId !== this.filters.moduleId;
     this.filters = filters;
+
+    if (isEchoOfCurrentFilters) {
+      return;
+    }
+
+    if (moduleChanged) {
+      const selectedModule = this.allowedModules?.find((m: any) => m.id === filters.moduleId);
+      if (selectedModule) {
+        this.buildKpiCardsFromModuleAnalytics(selectedModule.analyticsSummary);
+        this.refreshTrendChartForFilters();
+        return;
+      }
+    } else if (filters.moduleId) {
+      this.refreshKpiCardValuesForFilters(filters);
+      return;
+    }
+
     this.isLoading = true;
 
     this.loadKpiSummary(this.activePeriod).subscribe({
@@ -236,39 +218,55 @@ export class ReconMainDashboardComponent implements OnInit {
       },
     });
   }
-  loadReferenceDate(): Observable<any> {
-    return this.reconService.getDashboardAnalytics({}).pipe(
-      tap((res: any) => {
-        const reconDateStr: string | undefined =
-          res.entity?.availableReconDates?.[0] ?? res.entity?.reconDate;
 
-        this.referenceDate = reconDateStr ? new Date(reconDateStr) : new Date();
-      }),
-    );
+  private refreshKpiCardValuesForFilters(filters: DashboardFilters): void {
+    if (!filters.moduleId || !filters.startDate) {
+      return;
+    }
+
+    this.reconService.getAnalyticsSummary({
+      date: filters.startDate,
+      endDate: filters.endDate,
+      moduleId: filters.moduleId,
+      glMaintenanceId: filters.glAccountId,
+    }).subscribe({
+      next: (res: any) => {
+        const entity = res?.entity;
+        const summary = entity?.mode === "per_gl" ? entity?.glBreakdown?.[0] : entity?.aggregate;
+        const statusBreakdown = summary?.statusBreakdown || {};
+        const totalCount = summary?.totalCount ?? 0;
+
+        const updatedCards: KpiCard[] = this.kpiCards.map((card) => {
+          const isTotal = card.label === "Total Transactions";
+          const count = isTotal ? totalCount : (statusBreakdown[card.label]?.count ?? 0);
+          const percent = totalCount ? Math.round((count / totalCount) * 100) : 0;
+          return { ...card, value: count, percent, change: isTotal ? "" : `${percent}%` };
+        });
+
+        this.animateKpiCardValues(updatedCards);
+      },
+      error: (err) => console.error("Failed to refresh KPI card values for date change", err),
+    });
+  }
+
+  private refreshTrendChartForFilters(): void {
+    this.loadTrendData(this.activePeriod).subscribe({
+      error: (err) => console.error("Failed to refresh trend chart for filter change", err),
+    });
   }
 
   setPeriod(p: string): void {
     this.activePeriod = p;
-    this.isLoading = true;
-
-    forkJoin({
-      trend: this.loadTrendData(p),
-      kpi: this.loadKpiSummary(p),
-    }).subscribe({
-      next: () => (this.isLoading = false),
-      error: (err) => {
-        console.error("Failed to load data for new period", err);
-        this.isLoading = false;
-      },
+    this.loadTrendData(p).subscribe({
+      error: (err) => console.error("Failed to load trend data for new period", err),
     });
   }
 
-  loadDashboard() {
+  loadDashboard(skipKpi = false) {
     this.isLoading = true;
     forkJoin({
       trend: this.loadTrendData(this.activePeriod),
-      moduleBreakdown: this.loadModuleBreakdown(),
-      kpi: this.loadKpiSummary(this.activePeriod),
+      kpi: skipKpi ? of(null) : this.loadKpiSummary(this.activePeriod),
     }).subscribe({
       next: () => {
         this.isLoading = false;
@@ -280,7 +278,27 @@ export class ReconMainDashboardComponent implements OnInit {
     });
   }
 
-  refresh(): void { this.isRefreshing = true; setTimeout(() => (this.isRefreshing = false), 800); }
+  refresh(): void {
+    this.isRefreshing = true;
+    this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
+      catchError((err) => {
+        console.error('Failed to refresh modules with permission:', err);
+        return of(null);
+      }),
+      finalize(() => (this.isRefreshing = false)),
+    ).subscribe((modulesWithPermission) => {
+      const modules = modulesWithPermission?.result;
+      if (modules) {
+        this.allowedModules = modules;
+        this.applyModuleBreakdownFromAllowedModules(modules);
+      }
+
+      if (this.filters.moduleId) {
+        this.refreshKpiCardValuesForFilters(this.filters);
+        this.refreshTrendChartForFilters();
+      }
+    });
+  }
   exportReport(): void { console.log("Exporting report..."); }
 
   formatCurrency(value: number): string {
@@ -294,6 +312,131 @@ export class ReconMainDashboardComponent implements OnInit {
       matched: "#10b981", unmatched: "#f59e0b", exceptions: "#ef4444", reversals: "#8b5cf6", spillovers: "#3b82f6",
     };
     return colors[type] || "#6b7280";
+  }
+
+  private getDefaultKpiCards(): KpiCard[] {
+    return [
+      {
+        label: "Total Transactions",
+        value: 0,
+        change: "",
+        icon: "BarChart2",
+        bgColor: "bg-[#2A5CAA]/10",
+        iconColor: "text-[#2A5CAA]",
+        badgeClass: "bg-blue-50 text-[#2A5CAA]",
+        barColor: "bg-[#2A5CAA]",
+        percent: 0,
+      },
+      {
+        label: "Matched",
+        value: 0,
+        change: "—",
+        icon: "CircleCheck",
+        bgColor: "bg-green-50",
+        iconColor: "text-green-500",
+        badgeClass: "bg-green-50 text-green-600",
+        barColor: "bg-green-500",
+        percent: 0,
+      },
+      {
+        label: "Exceptions",
+        value: 0,
+        change: "—",
+        icon: "TriangleAlert",
+        bgColor: "bg-red-50",
+        iconColor: "text-red-400",
+        badgeClass: "bg-red-50 text-red-500",
+        barColor: "bg-red-400",
+        percent: 0,
+      },
+      {
+        label: "Auto Reversals",
+        value: 0,
+        change: "—",
+        icon: "RefreshCcw",
+        bgColor: "bg-purple-50",
+        iconColor: "text-purple-500",
+        badgeClass: "bg-purple-50 text-purple-600",
+        barColor: "bg-purple-500",
+        percent: 0,
+      },
+    ];
+  }
+
+  private buildKpiCardsFromModuleAnalytics(analyticsSummary: ModuleAnalyticsSummary | null | undefined): void {
+    if (!analyticsSummary || Object.keys(analyticsSummary).length === 0) {
+      this.kpiCards = this.getDefaultKpiCards();
+      return;
+    }
+
+    const total = analyticsSummary["All"]?.count ?? 0;
+
+    const totalCard: KpiCard = {
+      label: "Total Transactions",
+      value: total,
+      change: "",
+      icon: "BarChart2",
+      bgColor: "bg-[#2A5CAA]/10",
+      iconColor: "text-[#2A5CAA]",
+      badgeClass: "bg-blue-50 text-[#2A5CAA]",
+      barColor: "bg-[#2A5CAA]",
+      percent: 100,
+    };
+
+    const statusEntries = Object.entries(analyticsSummary)
+      .filter(([status, value]) => status !== "All" && (value?.count ?? 0) > 0)
+      .sort(([a], [b]) => this.kpiStatusPriority(a) - this.kpiStatusPriority(b));
+
+    let genericThemeIndex = 0;
+    const statusCards: KpiCard[] = statusEntries.slice(0, 3).map(([status, value]) => {
+      const theme = /match/i.test(status)
+        ? this.matchedKpiTheme
+        : /resolved/i.test(status)
+          ? this.resolvedKpiTheme
+          : /except/i.test(status)
+            ? this.exceptionKpiTheme
+            : this.genericKpiThemes[genericThemeIndex++ % this.genericKpiThemes.length];
+
+      const percent = value?.countPercentage ?? (total ? Math.round((value.count / total) * 100) : 0);
+
+      return {
+        label: status,
+        value: value?.count ?? 0,
+        change: `${percent}%`,
+        percent,
+        ...theme,
+      };
+    });
+
+    this.animateKpiCardValues([totalCard, ...statusCards]);
+  }
+
+  private animateKpiCardValues(cards: KpiCard[]): void {
+    const targets = cards.map((card) => card.value);
+    cards.forEach((card) => (card.value = 0));
+    this.kpiCards = cards;
+    const durationMs = 1400;
+    const start = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min((now - start) / durationMs, 1);
+
+      this.kpiCards.forEach((card, i) => {
+        card.value = Math.round(targets[i] * progress);
+      });
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      }
+    };
+
+    requestAnimationFrame(step);
+  }
+
+  private kpiStatusPriority(status: string): number {
+    if (/match/i.test(status)) return 0;
+    if (/except/i.test(status)) return 1;
+    return 2;
   }
 
   loadKpiSummary(period: string): Observable<any> {
@@ -341,37 +484,43 @@ export class ReconMainDashboardComponent implements OnInit {
   }
 
   loadTrendData(period: string): Observable<any> {
-    const { startDate, endDate } = this.resolvePeriodDateRange(period);
+    const moduleId = this.filters.moduleId;
+    if (!moduleId) {
+      this.trendData[period] = { labels: [], seriesByStatus: {} };
+      this.buildTrendChart(period);
+      return of(null);
+    }
 
-    return this.reconService.getDashboardAnalytics({ startDate, endDate }).pipe(
+    const days = this.getPeriodDays(period);
+
+    return this.reconService.getModuleAnalyticsTrend(moduleId, days).pipe(
       tap((res: any) => {
-        const dailyAnalytics: DailyAnalyticsEntry[] = res.entity?.dailyAnalytics ?? [];
+        const trendPoints: Array<{ date: string; analyticsSummary: ModuleAnalyticsSummary }> = res?.entity?.trend ?? [];
 
-        this.trendData[period] = {
-          labels: dailyAnalytics.map((d) => this.formatLabel(new Date(d.date))),
-          matched: dailyAnalytics.map((d) => d.matchedCount),
-          exceptions: dailyAnalytics.map((d) => d.exceptionCount),
-          autoReversals: dailyAnalytics.map((d) => d.autoReversalCount),
-        };
+        const labels = trendPoints.map((p) => this.formatLabel(new Date(p.date)));
+        const seriesByStatus: Record<string, number[]> = {};
+
+        trendPoints.forEach((point, dayIndex) => {
+          Object.entries(point.analyticsSummary || {}).forEach(([status, value]) => {
+            if (status === "All") {
+              return;
+            }
+            if (!seriesByStatus[status]) {
+              seriesByStatus[status] = new Array(trendPoints.length).fill(0);
+            }
+            seriesByStatus[status][dayIndex] = value?.count ?? 0;
+          });
+        });
+
+        this.trendData[period] = { labels, seriesByStatus };
         this.buildTrendChart(period);
       }),
     );
   }
-
-  loadModuleBreakdown(): Observable<any> {
-    const dateRange = this.buildDateRange(this.moduleBreakdownLookbackDays);
-    const startDate = this.formatApiDate(dateRange[0]);
-    const endDate = this.formatApiDate(dateRange[dateRange.length - 1]);
-
-    return this.reconService.getDashboardAnalytics({ startDate, endDate }).pipe(
-      tap((res: any) => {
-        const moduleSummaries: ModuleSummary[] = res.entity?.moduleSummaries ?? [];
-
-        this.moduleBreakdown = this.buildModuleBreakdownList(moduleSummaries);
-        this.donutColors = this.getDonutColors(this.moduleBreakdown.length);
-        this.buildDonutChart();
-      }),
-    );
+  private applyModuleBreakdownFromAllowedModules(modules: any[]): void {
+    this.moduleBreakdown = this.buildModuleBreakdownFromAllowedModules(modules);
+    this.donutColors = this.getDonutColors(this.moduleBreakdown.length);
+    this.buildDonutChart();
   }
 
   private resolvePeriodDateRange(period: string): { startDate: string; endDate: string } {
@@ -406,26 +555,22 @@ export class ReconMainDashboardComponent implements OnInit {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }
 
-  private buildModuleBreakdownList(moduleSummaries: ModuleSummary[]): ModuleBreakdown[] {
-    const sorted = [...moduleSummaries].sort(
-      (a, b) => (b.summary?.totalCount ?? 0) - (a.summary?.totalCount ?? 0),
-    );
+  private buildModuleBreakdownFromAllowedModules(modules: any[]): ModuleBreakdown[] {
+    const countOf = (m: any): number => m.analyticsSummary?.All?.count ?? 0;
+    const sorted = [...modules].sort((a, b) => countOf(b) - countOf(a));
 
     const max = this.moduleChartConfig.maxSlices;
 
     if (sorted.length <= max) {
-      return sorted.map((m) => ({
-        name: m.moduleName.trim(),
-        count: m.summary?.totalCount ?? 0,
-      }));
+      return sorted.map((m) => ({ name: (m.name || "").trim(), count: countOf(m) }));
     }
 
     const top = sorted.slice(0, max - 1);
     const rest = sorted.slice(max - 1);
-    const otherCount = rest.reduce((sum, m) => sum + (m.summary?.totalCount ?? 0), 0);
+    const otherCount = rest.reduce((sum, m) => sum + countOf(m), 0);
 
     return [
-      ...top.map((m) => ({ name: m.moduleName.trim(), count: m.summary?.totalCount ?? 0 })),
+      ...top.map((m) => ({ name: (m.name || "").trim(), count: countOf(m) })),
       { name: "Other", count: otherCount },
     ];
   }
@@ -444,19 +589,28 @@ export class ReconMainDashboardComponent implements OnInit {
   }
 
   private buildTrendChart(period: string): void {
-    const d = this.trendData[period] ?? { labels: [], matched: [], exceptions: [], autoReversals: [] };
+    const d = this.trendData[period] ?? { labels: [], seriesByStatus: {} };
+
+    const statuses = Object.keys(d.seriesByStatus).sort(
+      (a, b) => this.kpiStatusPriority(a) - this.kpiStatusPriority(b),
+    );
+
+    let genericColorIndex = 0;
+    const seriesColor = (status: string): string => {
+      if (/match/i.test(status)) return "#10b981";
+      if (/resolved/i.test(status)) return "#22c55e";
+      if (/except/i.test(status)) return "#ef4444";
+      return this.donutColorPalette[genericColorIndex++ % this.donutColorPalette.length];
+    };
+
     this.trendChart = {
-      series: [
-        { name: "Matched", data: d.matched },
-        { name: "Exceptions", data: d.exceptions },
-        { name: "Auto Reversals", data: d.autoReversals },
-      ],
+      series: statuses.map((status) => ({ name: status, data: d.seriesByStatus[status] })),
       chart: {
         type: "bar", height: 220,
         toolbar: { show: false }, stacked: false,
         fontFamily: "Inter, sans-serif",
       },
-      colors: ["#10b981", "#f59e0b", "#8b5cf6"],
+      colors: statuses.map(seriesColor),
       stroke: { show: true, width: 2, colors: ["transparent"] },
       fill: { opacity: 1 },
       dataLabels: { enabled: false },

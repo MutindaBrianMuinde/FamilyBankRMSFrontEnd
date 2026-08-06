@@ -10,8 +10,9 @@
             </div>
         </div>
         <div class="banner-buttons">
-            <button class="button secondary refresh-button" *ngIf="bannerConfig.displayRefreshButton">
-                <img src="assets/images/icons/refresh_icon.svg" alt=".">
+            <button class="button secondary refresh-button" *ngIf="bannerConfig.displayRefreshButton"
+                [disabled]="isRefreshing" (click)="refreshClicked.emit()">
+                <img src="assets/images/icons/refresh_icon.svg" alt="." [class.spinning]="isRefreshing">
                 <span>Refresh</span>
             </button>
             <button class="button  primary export-button" *ngIf="bannerConfig.displayExportButton">

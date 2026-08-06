@@ -76,7 +76,11 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
 
   ngOnInit() {
     if (this.filterConfig.filterBySubsidiary) {
-      this.loadSubsidiaries();
+      if (this.allowedModules) {
+        this.applySubsidiariesFromAllowedModules();
+      } else if (!this.restrictToAllowedModules) {
+        this.loadSubsidiaries();
+      }
     }
     if (this.filterConfig.filterByModuleType) {
       if (this.allowedModules) {
@@ -104,9 +108,31 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['allowedModules'] && this.allowedModules && this.filterConfig?.filterByModuleType) {
-      this.applyAllowedModules();
+    if (changes['allowedModules'] && this.allowedModules) {
+      if (this.filterConfig?.filterByModuleType) {
+        this.applyAllowedModules();
+      }
+      if (this.filterConfig?.filterBySubsidiary) {
+        this.applySubsidiariesFromAllowedModules();
+      }
     }
+  }
+
+  private applySubsidiariesFromAllowedModules(): void {
+    const modules = this.allowedModules || [];
+    const subsidiariesById = new Map<number, string>();
+    modules.forEach((m: any) => {
+      if (m.subsidiaryId != null && !subsidiariesById.has(m.subsidiaryId)) {
+        subsidiariesById.set(m.subsidiaryId, m.subsidiaryName);
+      }
+    });
+    this.subsidiaries = Array.from(subsidiariesById, ([id, name]) => ({ id, name }));
+
+    if (this.subsidiaries.length === 1) {
+      this.filterForm.patchValue({ subsidiary: this.subsidiaries[0].name });
+    }
+
+    this.applyPrefill();
   }
 
   private applyAllowedModules(searchTerm?: string): void {
@@ -154,7 +180,11 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
   openDatePicker() {
     const dialogRef = this.dialog.open(DateRangePickerComponent, {
       maxHeight: "85vh",
-      data: { mode: "single-date" },
+      data: {
+        mode: "single-date",
+        initialDate: this.filterForm.get('startDate')?.value || undefined,
+        initialEndDate: this.filterForm.get('endDate')?.value || undefined,
+      },
     });
 
     dialogRef.afterClosed().subscribe((result: any) => {
