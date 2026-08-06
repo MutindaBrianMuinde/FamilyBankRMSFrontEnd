@@ -42,6 +42,7 @@ interface ModuleTypeData {
   byPassNormalMatching: boolean;
   hasManyToManyManualMatching: boolean;
   openManualMatching: boolean;
+  skipBalanceCarryForward: boolean;
   glNumberMatchWithStatementAccount: boolean;
   varianceCheck: boolean;
   hasSourceBalance: boolean;
@@ -142,6 +143,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       byPassNormalMatching: [false],
       hasManyToManyManualMatching: [false],
       openManualMatching: [false],
+      skipBalanceCarryForward: [false],
       glNumberMatchWithStatementAccount: [false],
       hasVarianceCheck: [false],
       postVarianceCheck: [false],
@@ -318,6 +320,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       byPassNormalMatching: moduleType.byPassNormalMatching || false,
       hasManyToManyManualMatching: moduleType.hasManyToManyManualMatching || false,
       openManualMatching: moduleType.openManualMatching || false,
+      skipBalanceCarryForward: moduleType.skipBalanceCarryForward || false,
       glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
       hasVarianceCheck: moduleType.varianceCheck || false,
       postVarianceCheck: moduleType.postVarianceCheck || false,
@@ -409,6 +412,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       byPassNormalMatching: this.moduleForm.value.byPassNormalMatching ?? false,
       hasManyToManyManualMatching: this.moduleForm.value.hasManyToManyManualMatching ?? false,
       openManualMatching: this.moduleForm.value.openManualMatching ?? false,
+      skipBalanceCarryForward: this.moduleForm.value.skipBalanceCarryForward ?? false,
       glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
       hasVarianceCheck: this.moduleForm.value.hasVarianceCheck ?? false,
       postVarianceCheck: this.moduleForm.value.postVarianceCheck ?? false,
