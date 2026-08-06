@@ -8,9 +8,12 @@ aside a.bg-gray-100 {
 
 /* Hide scrollbar by default */
 .sidebar-scroll {
+  overflow-y: auto;
+  max-height: 100vh; /* or the actual height of your sidebar container, e.g. calc(100vh - 64px) for a topbar */
+  scroll-behavior: smooth; /* nice fallback if scrollIntoView's smooth behavior isn't used everywhere */
+
   scrollbar-width: none; /* Firefox */
 }
-
 .sidebar-scroll::-webkit-scrollbar {
   width: 8px; /* Thin scrollbar */
   background: transparent; /* Hide track */

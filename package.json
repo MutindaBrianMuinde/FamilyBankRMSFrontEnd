@@ -61,6 +61,7 @@
     "bootstrap": "^5.3.8",
     "browser-sync": "^3.0.4",
     "chart.js": "^4.5.1",
+    "ci": "^2.3.0",
     "core-js": "^3.20.0",
     "crypto-js": "^4.1.1",
     "echarts": "^5.4.1",

@@ -198,11 +198,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.initLeftSidebar();
     this.initializeSidebarState();
 
-    // Tour integration: expand the requested level1/level2 menu on request
-    this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
-      if (level1 !== undefined) this.level1Menu = level1;
-      if (level2 !== undefined) this.level2Menu = level2;
-    });
+   this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
+  this.level1Menu = level1 ?? "0";
+  this.level2Menu = level2 ?? "0";
+});
   }
 
   filterSidebarMenus(menus: any[]): any[] {
