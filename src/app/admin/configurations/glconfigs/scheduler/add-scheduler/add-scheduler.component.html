@@ -13,92 +13,95 @@
             </button>
         </div>
 
-        <div class="bg-white rounded-lg border border-blue-200 p-4">
+        <div class="bg-white rounded-lg border border-blue-200">
             @if(isLoading || loadingFileSources){
-            <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
             }
-            <form [formGroup]="mainForm" (ngSubmit)="onSubmit()" class="space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Source Type -->
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Source Type*</label>
-                        <mat-select formControlName="scheduleType" (selectionChange)="onscheduleTypeChange()"
-                            placeholder="Select Source Type">
-                            <mat-option *ngFor="let type of scheduleTypes" [value]="type">{{ type }}</mat-option>
-                        </mat-select>
-                        <div *ngIf="mainForm.get('scheduleType')?.invalid && mainForm.get('scheduleType')?.touched"
-                            class="text-xs text-red-600 mt-1">
-                            Source Type is required
-                        </div>
-                    </div>
-                    <!-- Source Location -->
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
-                        <mat-select formControlName="sourceLocationId" placeholder="Select Source Location"
-                            (selectionChange)="onFileSourceChange($event.value)">
-
-                            <!-- Search input -->
-                            <div class="px-3 py-2 sticky top-0 bg-white z-10">
-                                <input type="text" placeholder="Search file sources..." [value]="fileSourceSearchTerm"
-                                    (input)="onFileSourceSearch($any($event.target).value)"
-                                    (keydown)="$event.stopPropagation()" class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
-                                focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
-                                    style="color: #1a1a1a !important;" />
+            <div class="p-4">
+                <form [formGroup]="mainForm" (ngSubmit)="onSubmit()" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Source Type -->
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Source Type*</label>
+                            <mat-select formControlName="scheduleType" (selectionChange)="onscheduleTypeChange()"
+                                placeholder="Select Source Type">
+                                <mat-option *ngFor="let type of scheduleTypes" [value]="type">{{ type }}</mat-option>
+                            </mat-select>
+                            <div *ngIf="mainForm.get('scheduleType')?.invalid && mainForm.get('scheduleType')?.touched"
+                                class="text-xs text-red-600 mt-1">
+                                Source Type is required
                             </div>
-                            <mat-option *ngIf="loadingFileSources" disabled>
-                                Loading file sources...
-                            </mat-option>
-                            <mat-option *ngFor="let src of filteredFileSources" [value]="src.id">
-                                {{ src.sourceType }} - {{ src.reconFileConfigName }}
-                            </mat-option>
-                        </mat-select>
-                        <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
-                            class="text-xs text-red-600 mt-1">
-                            Source Location is required
                         </div>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Frequency -->
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Frequency*</label>
-                        <mat-select formControlName="frequency" placeholder="Select Frequency">
-                            <mat-option value="DAILY">Daily</mat-option>
-                            <mat-option value="WEEKLY">Weekly</mat-option>
-                            <mat-option value="MONTHLY">Monthly</mat-option>
-                            <mat-option value="HOURLY">Hourly</mat-option>
-                        </mat-select>
-                    </div>
-                    <!-- Input Time -->
-                    <div class="w-full">
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
-                        <input formControlName="inputTime" type="time" step="1800"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
-                        <div *ngIf="mainForm.get('inputTime')?.invalid && mainForm.get('inputTime')?.touched"
-                            class="text-xs text-red-600 mt-1">
-                            Upload time is required
-                        </div>
-                    </div>
-                </div>
-                <!-- <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Custom Regex</label>
-                        <input formControlName="customRegex" type="text" placeholder="Optional regex for file names"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md" />
-                    </div>
-                </div> -->
+                        <!-- Source Location -->
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
+                            <mat-select formControlName="sourceLocationId" placeholder="Select Source Location"
+                                (selectionChange)="onFileSourceChange($event.value)">
 
-                <div class="flex justify-end gap-4">
-                    <button type="button" (click)="onCancel()"
-                        class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition">
-                        Cancel
-                    </button>
-                    <button type="submit" [disabled]="isLoading || mainForm.invalid"
-                        class="w-44 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
-                        {{ isEditMode ? 'Update Scheduler' : 'Save Scheduler' }}
-                    </button>
-                </div>
-            </form>
+                                <!-- Search input -->
+                                <div class="px-3 py-2 sticky top-0 bg-white z-10">
+                                    <input type="text" placeholder="Search file sources..." [value]="fileSourceSearchTerm"
+                                        (input)="onFileSourceSearch($any($event.target).value)"
+                                        (keydown)="$event.stopPropagation()" class="search-input w-full h-9 px-3 text-sm border border-gray-300 rounded-md focus:outline-none 
+                                    focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
+                                        style="color: #1a1a1a !important;" />
+                                </div>
+                                <mat-option *ngIf="loadingFileSources" disabled>
+                                    Loading file sources...
+                                </mat-option>
+                                <mat-option *ngFor="let src of filteredFileSources" [value]="src.id">
+                                    {{ src.sourceType }} - {{ src.reconFileConfigName }}
+                                </mat-option>
+                            </mat-select>
+                            <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
+                                class="text-xs text-red-600 mt-1">
+                                Source Location is required
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Frequency -->
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Frequency*</label>
+                            <mat-select formControlName="frequency" placeholder="Select Frequency">
+                                <mat-option value="DAILY">Daily</mat-option>
+                                <mat-option value="WEEKLY">Weekly</mat-option>
+                                <mat-option value="MONTHLY">Monthly</mat-option>
+                                <mat-option value="HOURLY">Hourly</mat-option>
+                            </mat-select>
+                        </div>
+                        <!-- Input Time -->
+                        <div class="w-full">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
+                            <input formControlName="inputTime" type="time" step="1800"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
+                            <div *ngIf="mainForm.get('inputTime')?.invalid && mainForm.get('inputTime')?.touched"
+                                class="text-xs text-red-600 mt-1">
+                                Upload time is required
+                            </div>
+                        </div>
+                    </div>
+                    <!-- <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Custom Regex</label>
+                            <input formControlName="customRegex" type="text" placeholder="Optional regex for file names"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md" />
+                        </div>
+                    </div> -->
+
+                    <div class="flex justify-end gap-4">
+                        <button type="button" (click)="onCancel()"
+                            class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" [disabled]="isLoading || mainForm.invalid"
+                            class="w-44 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
+                            {{ isEditMode ? 'Update Scheduler' : 'Save Scheduler' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
         </div>
     </div>
 </section>
