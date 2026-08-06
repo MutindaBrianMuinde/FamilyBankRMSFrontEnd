@@ -361,7 +361,7 @@ const admin = [
       {
         path: "/admin/configurations/recon-branch-maintenance",
         title: "Recon Branches",
-        moduleName: "recon-branches ",
+        moduleName: "recon-branches",
         iconType: "feather",
         icon: "",
         class: "",

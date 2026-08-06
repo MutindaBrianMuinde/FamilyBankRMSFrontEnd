@@ -27,19 +27,23 @@ tooltipStyle: any = {};
 
 ngOnInit(): void {
   this.indexSub = this.tourService.currentIndex$.subscribe((idx) => {
-    this.stepIndex = idx;
-    this.totalSteps = this.tourService.steps.length;
-    this.step = idx >= 0 ? this.tourService.steps[idx] : null;
-    if (this.step) {
-      this.resolving = true; // fade out old spotlight, keep it mounted
-    } else {
-      this.targetFound = false;
-      this.resolving = false;
-    }
-  });
+  console.log('[tour] index →', idx, this.tourService.steps[idx]?.title);
+  this.stepIndex = idx;
+  this.totalSteps = this.tourService.steps.length;
+  this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+  if (this.step) {
+    this.resolving = true;
+    console.log('[tour] resolving = true for', this.step.title);
+  } else {
+    this.targetFound = false;
+    this.resolving = false;
+  }
+});
 
-  this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
-    this.lastEl = el;
+this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
+  console.log('[tour] activeTarget emitted:', el, 'for step', this.step?.title);
+  this.lastEl = el;
+  
     if (el && this.step) {
       this.positionOverlay(el);
       this.targetFound = true;

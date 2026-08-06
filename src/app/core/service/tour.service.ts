@@ -46,36 +46,41 @@ export class TourService {
 
     this.requestExpand(step.expandLevel1, step.expandLevel2);
 
-    this.zone.onStable.pipe(take(1)).subscribe(() => {
-      if (myGeneration !== this.generation) return; // a newer step started — abandon this chain
+      // Wait two animation frames: one to let Angular's change detection
+  // apply the expand-state update, one to let the browser paint it.
+  // This does NOT depend on NgZone.onStable, which can silently
+  // never fire if the zone is already stable at subscribe-time.
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (myGeneration !== this.generation) return;
       this.resolveTarget(step.selector, myGeneration);
     });
-  }
+  });
+}
 
-  private resolveTarget(selector: string, myGeneration: number, attempt = 0): void {
-    if (myGeneration !== this.generation) return; // superseded — stop immediately, don't even query
+private resolveTarget(selector: string, myGeneration: number, attempt = 0): void {
+  if (myGeneration !== this.generation) return;
 
-    const maxAttempts = 20;
-    const el = document.querySelector(selector) as HTMLElement | null;
+  const maxAttempts = 20;
+  const el = document.querySelector(selector) as HTMLElement | null;
 
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-      this.waitForScrollSettle(el, myGeneration, () => {
-        if (myGeneration !== this.generation) return; // check again — scroll settle takes real time
-        this.activeTarget$.next(el);
-      });
-      return;
-    }
-
-    if (attempt < maxAttempts) {
-      setTimeout(() => this.resolveTarget(selector, myGeneration, attempt + 1), 50);
-    } else {
-      console.warn(`Tour: target not found after retries: ${selector}`);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+    this.waitForScrollSettle(el, myGeneration, () => {
       if (myGeneration !== this.generation) return;
-      this.activeTarget$.next(null);
-      this.next();
-    }
+      this.activeTarget$.next(el);
+    });
+    return;
   }
+
+  if (attempt < maxAttempts) {
+    setTimeout(() => this.resolveTarget(selector, myGeneration, attempt + 1), 50);
+  } else {
+    console.warn(`Tour: target not found for selector "${selector}" — check data-tour-target vs sidebar-items.ts moduleName`);
+    if (myGeneration !== this.generation) return;
+    this.activeTarget$.next(null); // let the spotlight component hide itself, don't silently skip the tour
+  }
+}
 
   private waitForScrollSettle(el: HTMLElement, myGeneration: number, callback: () => void): void {
     const scrollParent = this.getScrollParent(el);
