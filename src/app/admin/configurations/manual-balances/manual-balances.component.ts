@@ -147,7 +147,7 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
       next: (response: any) => {
         const data = response?.result?.data || response?.data || response || [];
         this.moduleTypeOptions = (Array.isArray(data) ? data : [])
-          .filter((item: any) => item.status === true)
+          .filter((item: any) => item.status === true && item.processType === 'RECONCILIATION')
           .map((item: any) => ({
             id: item.id,
             name: item.moduleName || item.name,
