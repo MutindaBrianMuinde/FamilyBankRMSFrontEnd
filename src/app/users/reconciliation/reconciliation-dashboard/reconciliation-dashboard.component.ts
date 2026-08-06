@@ -694,7 +694,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: ['select', ...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
+      // If tableData has at least one row use its keys, otherwise fall back to selectedModuleFields or defaults
+      allColumns: ['select', ...(this.tableData && this.tableData[0] ? Object.keys(this.tableData[0]) : (this.selectedModuleFields && this.selectedModuleFields.length ? this.selectedModuleFields : this.defaultColumns))],
       columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
     }
   }
@@ -755,7 +756,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   updateColumns(selectedModuleFields?: string[]) {
     // If no fields provided, use the reference
     if (!selectedModuleFields || selectedModuleFields.length === 0) {
-      selectedModuleFields = this.columnReference[this.activeTab] ?? this.defaultColumns ?? [];
+      const ref = this.columnReference[this.activeTab];
+      // Prefer columnReference if it has values, otherwise fall back to defaults
+      selectedModuleFields = (Array.isArray(ref) && ref.length > 0) ? ref : (this.defaultColumns ?? []);
     }
 
     this.selectedModuleFields = [...selectedModuleFields]; // Create a new array instead of reference
@@ -1296,7 +1299,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.tableData = [];
         this.displayedActions = [];
         this.selectedModuleFields = [];
-        this.displayedColumns = [];
+        // Ensure table headers remain visible even when no rows exist by falling
+        // back to the default column set instead of clearing displayedColumns.
+        this.updateColumns();
         this.buildCards();
         this.snackbar.alertSuccess('No reconciliation has been initiated for the selected date');
         return false;
