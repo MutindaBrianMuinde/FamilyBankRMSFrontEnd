@@ -10,13 +10,14 @@ import { TourStep } from "src/app/core/models/tour-step";
   standalone: false,
 })
 export class TourOverlayComponent implements OnInit, OnDestroy {
-  step: TourStep | null = null;
-  stepIndex = -1;
-  totalSteps = 0;
-  targetFound = false; // gates rendering — no spotlight until the real element resolves
+step: TourStep | null = null;
+stepIndex = -1;
+totalSteps = 0;
+targetFound = false;
+resolving = false; // true while waiting for the next target — used to fade, not unmount
 
-  spotlight = { top: 0, left: 0, width: 0, height: 0 };
-  tooltipStyle: any = {};
+spotlight = { top: 0, left: 0, width: 0, height: 0 };
+tooltipStyle: any = {};
 
   private indexSub: Subscription;
   private targetSub: Subscription;
