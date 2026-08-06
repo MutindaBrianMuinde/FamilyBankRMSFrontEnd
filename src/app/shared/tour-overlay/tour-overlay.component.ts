@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit, HostListener } from "@angular/core";
 import { Subscription } from "rxjs";
 import { TourService } from "src/app/core/service/tour.service";
 import { TourStep } from "src/app/core/models/tour-step";
@@ -10,14 +10,14 @@ import { TourStep } from "src/app/core/models/tour-step";
   standalone: false,
 })
 export class TourOverlayComponent implements OnInit, OnDestroy {
-step: TourStep | null = null;
-stepIndex = -1;
-totalSteps = 0;
-targetFound = false;
-resolving = false; // true while waiting for the next target — used to fade, not unmount
+  step: TourStep | null = null;
+  stepIndex = -1;
+  totalSteps = 0;
+  targetFound = false;
+  resolving = false; // true while waiting for the next target — used to fade, not unmount
 
-spotlight = { top: 0, left: 0, width: 0, height: 0 };
-tooltipStyle: any = {};
+  spotlight = { top: 0, left: 0, width: 0, height: 0 };
+  tooltipStyle: any = {};
 
   private indexSub: Subscription;
   private targetSub: Subscription;
@@ -25,42 +25,43 @@ tooltipStyle: any = {};
 
   constructor(public tourService: TourService) {}
 
-ngOnInit(): void {
-  this.indexSub = this.tourService.currentIndex$.subscribe((idx) => {
-  console.log('[tour] index →', idx, this.tourService.steps[idx]?.title);
-  this.stepIndex = idx;
-  this.totalSteps = this.tourService.steps.length;
-  this.step = idx >= 0 ? this.tourService.steps[idx] : null;
-  if (this.step) {
-    this.resolving = true;
-    console.log('[tour] resolving = true for', this.step.title);
-  } else {
-    this.targetFound = false;
-    this.resolving = false;
-  }
-});
+  ngOnInit(): void {
+    this.indexSub = this.tourService.currentIndex$.subscribe((idx) => {
+      this.stepIndex = idx;
+      this.totalSteps = this.tourService.steps.length;
+      this.step = idx >= 0 ? this.tourService.steps[idx] : null;
+      if (this.step) {
+        this.resolving = true; // fade out old spotlight, keep it mounted
+      } else {
+        this.targetFound = false;
+        this.resolving = false;
+      }
+    });
 
-this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
-  console.log('[tour] activeTarget emitted:', el, 'for step', this.step?.title);
-  this.lastEl = el;
-  
-    if (el && this.step) {
-      this.positionOverlay(el);
-      this.targetFound = true;
-      this.resolving = false; // fade back in, now at the correct position
-    } else {
-      this.targetFound = false;
-      this.resolving = false;
-      console.warn(`Tour: could not resolve target for "${this.step?.title}" — selector "${this.step?.selector}" not found.`);
-    }
-  });
-}
+    this.targetSub = this.tourService.activeTarget$.subscribe((el) => {
+      this.lastEl = el;
+      if (el && this.step) {
+        this.positionOverlay(el);
+        this.targetFound = true;
+        this.resolving = false; // fade back in, now at the correct position
+      } else {
+        this.targetFound = false;
+        this.resolving = false;
+        console.warn(`Tour: could not resolve target for "${this.step?.title}" — selector "${this.step?.selector}" not found.`);
+      }
+    });
+  }
 
   ngOnDestroy(): void {
     this.indexSub?.unsubscribe();
     this.targetSub?.unsubscribe();
   }
 
+  // Was previously defined but never wired up — the spotlight would
+  // silently stay at stale screen coordinates if the window was resized
+  // mid-tour. This decorator is what actually connects it to the
+  // window's resize event.
+  @HostListener('window:resize')
   onWindowResize(): void {
     if (this.lastEl) this.positionOverlay(this.lastEl);
   }

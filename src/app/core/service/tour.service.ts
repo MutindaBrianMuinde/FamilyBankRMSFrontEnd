@@ -1,6 +1,5 @@
-import { Injectable, NgZone } from "@angular/core";
+import { Injectable } from "@angular/core";
 import { BehaviorSubject, Subject } from "rxjs";
-import { take } from "rxjs/operators";
 import { TourStep } from "../models/tour-step";
 
 @Injectable({ providedIn: "root" })
@@ -10,9 +9,11 @@ export class TourService {
   expandRequest$ = new Subject<{ level1?: string; level2?: string }>();
   activeTarget$ = new Subject<HTMLElement | null>();
 
-  private generation = 0; // bumped on every navigation; stale chains check this before publishing
-
-  constructor(private zone: NgZone) {}
+  // Bumped on every navigation. Any async chain (MutationObserver callback,
+  // rAF loop, setTimeout retry) checks this before doing anything and bails
+  // if it no longer matches — this is what makes stale chains harmless
+  // instead of a source of desync.
+  private generation = 0;
 
   start(steps: TourStep[]): void {
     this.steps = steps;
@@ -38,62 +39,126 @@ export class TourService {
     }
   }
 
+  end(): void {
+    this.generation++; // invalidate any chain still in flight
+    this.currentIndex$.next(-1);
+    this.steps = [];
+  }
+
+  requestExpand(level1?: string, level2?: string): void {
+    this.expandRequest$.next({ level1, level2 });
+  }
+
+  getAdjustedPlacement(step: TourStep, index: number): string {
+    return index % 2 === 0 ? 'right-start' : 'right-end';
+  }
+
+  get isRunning(): boolean {
+    return this.currentIndex$.value >= 0;
+  }
+
+  // -------------------------------------------------------------------
+  // Core navigation → target resolution
+  // -------------------------------------------------------------------
+
   private goToStep(index: number): void {
     const step = this.steps[index];
     if (!step) return;
 
-    const myGeneration = ++this.generation; // this navigation "owns" this token
+    const myGeneration = ++this.generation;
+    console.log(`[tour] goToStep(${index}) "${step.title}" selector="${step.selector}" gen=${myGeneration}`);
 
+    // Case 1: element is already in the DOM right now (top-level items,
+    // or a submenu that's already expanded from a previous step).
+    // No need to wait for anything — resolve immediately.
+    const immediate = document.querySelector(step.selector) as HTMLElement | null;
+    if (immediate) {
+      console.log(`[tour] "${step.title}" found immediately, no expand/observer needed`);
+      this.finishResolve(immediate, myGeneration);
+      return;
+    }
+
+    // Case 2: element doesn't exist yet — almost always because it's
+    // inside a collapsed submenu that needs expandLevel1/expandLevel2
+    // applied first. Set up the observer BEFORE requesting the expand,
+    // so we can't possibly miss the mutation.
+    this.watchForTarget(step.selector, myGeneration);
     this.requestExpand(step.expandLevel1, step.expandLevel2);
+  }
 
-      // Wait two animation frames: one to let Angular's change detection
-  // apply the expand-state update, one to let the browser paint it.
-  // This does NOT depend on NgZone.onStable, which can silently
-  // never fire if the zone is already stable at subscribe-time.
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (myGeneration !== this.generation) return;
-      this.resolveTarget(step.selector, myGeneration);
+  /**
+   * Watches the DOM for the target selector to appear, using
+   * MutationObserver instead of guessing at Angular's render timing.
+   * This reacts on the actual DOM mutation, whenever it happens —
+   * no dependency on zone.onStable (which can silently never fire if
+   * the zone is already stable at subscribe-time) and no dependency on
+   * a fixed number of animation frames being "enough."
+   */
+  private watchForTarget(selector: string, myGeneration: number): void {
+    // Safety net: if nothing ever mutates (bad selector, typo, item
+    // removed from sidebar, permission-filtered out), give up after 3s
+    // and report clearly instead of hanging forever.
+    const timeoutMs = 3000;
+    let settled = false;
+
+    const observer = new MutationObserver(() => {
+      if (myGeneration !== this.generation) {
+        observer.disconnect();
+        return;
+      }
+      const el = document.querySelector(selector) as HTMLElement | null;
+      if (el) {
+        settled = true;
+        observer.disconnect();
+        clearTimeout(timeoutHandle);
+        console.log(`[tour] MutationObserver found "${selector}" gen=${myGeneration}`);
+        this.finishResolve(el, myGeneration);
+      }
     });
-  });
-}
 
-private resolveTarget(selector: string, myGeneration: number, attempt = 0): void {
-  if (myGeneration !== this.generation) return;
+    observer.observe(document.body, { childList: true, subtree: true });
 
-  const maxAttempts = 20;
-  const el = document.querySelector(selector) as HTMLElement | null;
+    const timeoutHandle = setTimeout(() => {
+      if (settled || myGeneration !== this.generation) return;
+      observer.disconnect();
+      console.warn(`[tour] TIMEOUT: target never appeared for selector "${selector}" (gen=${myGeneration}). Check moduleName vs data-tour-target for whitespace/typos, or a permission filtering the item out.`);
+      this.activeTarget$.next(null);
+      // Deliberately NOT calling next() here — a missing target should
+      // surface as a visibly missing spotlight on the correct step,
+      // not silently skip ahead and desync the tooltip from the box.
+    }, timeoutMs);
+  }
 
-  if (el) {
+  /**
+   * Once the element exists in the DOM, scroll it into view and wait
+   * for the scroll to actually settle before publishing it — prevents
+   * the overlay from positioning against a mid-scroll bounding rect.
+   */
+  private finishResolve(el: HTMLElement, myGeneration: number): void {
     el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
     this.waitForScrollSettle(el, myGeneration, () => {
       if (myGeneration !== this.generation) return;
+      console.log(`[tour] publishing activeTarget for gen=${myGeneration}`, el);
       this.activeTarget$.next(el);
     });
-    return;
   }
-
-  if (attempt < maxAttempts) {
-    setTimeout(() => this.resolveTarget(selector, myGeneration, attempt + 1), 50);
-  } else {
-    console.warn(`Tour: target not found for selector "${selector}" — check data-tour-target vs sidebar-items.ts moduleName`);
-    if (myGeneration !== this.generation) return;
-    this.activeTarget$.next(null); // let the spotlight component hide itself, don't silently skip the tour
-  }
-}
 
   private waitForScrollSettle(el: HTMLElement, myGeneration: number, callback: () => void): void {
     const scrollParent = this.getScrollParent(el);
     let lastPos = -1;
     let stableFrames = 0;
+    let framesChecked = 0;
+    const maxFrames = 120; // ~2s ceiling at 60fps so this can't hang forever either
 
     const check = () => {
-      if (myGeneration !== this.generation) return; // abandon mid-check if superseded
+      if (myGeneration !== this.generation) return;
+      framesChecked++;
       const pos = scrollParent ? scrollParent.scrollTop : window.scrollY;
       const stable = Math.abs(pos - lastPos) < 1;
       stableFrames = stable ? stableFrames + 1 : 0;
       lastPos = pos;
-      if (stableFrames >= 5) {
+
+      if (stableFrames >= 5 || framesChecked >= maxFrames) {
         callback();
       } else {
         requestAnimationFrame(check);
@@ -112,23 +177,5 @@ private resolveTarget(selector: string, myGeneration: number, attempt = 0): void
       node = node.parentElement;
     }
     return null;
-  }
-
-  end(): void {
-    this.generation++; // invalidate any chain still in flight
-    this.currentIndex$.next(-1);
-    this.steps = [];
-  }
-
-  requestExpand(level1?: string, level2?: string): void {
-    this.expandRequest$.next({ level1, level2 });
-  }
-
-  getAdjustedPlacement(step: TourStep, index: number): string {
-    return index % 2 === 0 ? 'right-start' : 'right-end';
-  }
-
-  get isRunning(): boolean {
-    return this.currentIndex$.value >= 0;
   }
 }
