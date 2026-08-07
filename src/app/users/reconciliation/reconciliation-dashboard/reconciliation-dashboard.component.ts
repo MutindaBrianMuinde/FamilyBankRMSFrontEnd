@@ -493,6 +493,27 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
+  private applyModulePrefillState(): void {
+    if (this.pendingViewState?.reconDate) {
+      return;
+    }
+
+    const moduleTypeId = this.pendingViewState?.moduleTypeId;
+    const reconType = this.pendingViewState?.reconType;
+    if (!moduleTypeId && !reconType) {
+      return;
+    }
+
+    const patch: { reconType?: string; moduleTypeId?: number } = {};
+    if (reconType) {
+      patch.reconType = this.normalizeReconTypeValue(reconType);
+    }
+    if (moduleTypeId) {
+      patch.moduleTypeId = moduleTypeId;
+    }
+    this.dateForm.patchValue(patch);
+  }
+
   private readonly rangeReconSupportedTypes = ['HR', 'FINANCE'];
 
   get supportsDateRange(): boolean {
@@ -2579,6 +2600,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             }));
 
           this.applyViewOnlyState();
+          this.applyModulePrefillState();
           this.isLoading = false;
         },
         error: (err) => {

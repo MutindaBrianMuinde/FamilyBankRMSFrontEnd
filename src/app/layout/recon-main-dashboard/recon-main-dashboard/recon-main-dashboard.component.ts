@@ -1,4 +1,5 @@
 import { Component, OnInit, ViewChild } from "@angular/core";
+import { Router } from "@angular/router";
 import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { BaseChartDirective } from "ng2-charts";
@@ -13,6 +14,7 @@ import {
 import { AuditService } from "src/app/admin/dashboard/auditing/services/audit.service";
 import { DatePipe } from "@angular/common";
 import { DashboardFilters } from "src/app/shared/components/dashboard-filter/dashboard-filter.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface AnalyticsSummaryItem {
   count: number;
@@ -79,6 +81,12 @@ export type DonutChartOptions = {
   standalone: false,
 })
 export class ReconMainDashboardComponent implements OnInit {
+  protected readonly permissionsReference = PermissionsReference;
+
+  recentRecons: any[] = [];
+  loadingRecentRecons = false;
+  expandedReconIds = new Set<number>();
+
   reconciliationKpis = {
     totalTransactions: 0,
     matched: 0,
@@ -134,6 +142,7 @@ export class ReconMainDashboardComponent implements OnInit {
     private reconService: ReconMainDashboardService,
     private auditService: AuditService,
     private datePipe: DatePipe,
+    private router: Router,
   ) { }
 
   ngOnInit(): void {
@@ -167,9 +176,10 @@ export class ReconMainDashboardComponent implements OnInit {
         };
 
         this.buildKpiCardsFromModuleAnalytics(first.analyticsSummary);
+        this.loadRecentRecons(first.id);
       }
 
-      // First load only: KPI cards  
+      // First load only: KPI cards
       this.loadDashboard(!!first);
     });
 
@@ -201,6 +211,7 @@ export class ReconMainDashboardComponent implements OnInit {
       if (selectedModule) {
         this.buildKpiCardsFromModuleAnalytics(selectedModule.analyticsSummary);
         this.refreshTrendChartForFilters();
+        this.loadRecentRecons(selectedModule.id);
         return;
       }
     } else if (filters.moduleId) {
@@ -253,6 +264,75 @@ export class ReconMainDashboardComponent implements OnInit {
     this.loadTrendData(this.activePeriod).subscribe({
       error: (err) => console.error("Failed to refresh trend chart for filter change", err),
     });
+  }
+
+  private loadRecentRecons(moduleId?: number): void {
+    this.expandedReconIds.clear();
+
+    if (!moduleId) {
+      this.recentRecons = [];
+      return;
+    }
+
+    this.loadingRecentRecons = true;
+    this.reconService.getLatestSuccessfulRecons(moduleId, 5).pipe(
+      finalize(() => (this.loadingRecentRecons = false)),
+    ).subscribe({
+      next: (res: any) => {
+        this.recentRecons = Array.isArray(res) ? res : [];
+      },
+      error: (err) => {
+        console.error("Failed to load recent recons", err);
+        this.recentRecons = [];
+      },
+    });
+  }
+
+  toggleReconExpanded(reconId: number): void {
+    if (this.expandedReconIds.has(reconId)) {
+      this.expandedReconIds.delete(reconId);
+    } else {
+      this.expandedReconIds.add(reconId);
+    }
+  }
+
+  isReconExpanded(reconId: number): boolean {
+    return this.expandedReconIds.has(reconId);
+  }
+  getGlAnalyticsStatuses(recon: any): string[] {
+    const statuses = new Set<string>();
+    (recon.glReconMgts || []).forEach((gl: any) => {
+      Object.keys(gl.analyticsSummary || {}).forEach((status) => {
+        if (status !== "All") {
+          statuses.add(status);
+        }
+      });
+    });
+    return [...statuses, "All"];
+  }
+
+  goToInitiateRecon(): void {
+    const selectedModule = this.allowedModules?.find((m: any) => m.id === this.filters.moduleId);
+    this.router.navigate(["/users/reconciliation-dashboard"], {
+      state: {
+        moduleTypeId: this.filters.moduleId,
+        reconType: selectedModule?.reconType,
+        data: {
+          permissions: [
+            this.permissionsReference.INITIALIZE_RECONCILIATION,
+            this.permissionsReference.DOWNLOAD_SUMMARY,
+            this.permissionsReference.CHECK_VARIANCE,
+            this.permissionsReference.VALIDATE_HTTUM,
+            this.permissionsReference.VERIFY_HTTUM,
+            this.permissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
+          ],
+        },
+      },
+    });
+  }
+
+  goToReconManagement(): void {
+    this.router.navigate(["/admin/configurations/view"]);
   }
 
   setPeriod(p: string): void {
@@ -408,10 +488,7 @@ export class ReconMainDashboardComponent implements OnInit {
       };
     });
 
-    // Fewer than 3 real, non-zero statuses this time round: pad with zeroed default cards so
-    // the layout always shows the same 4 cards, skipping any default whose concept a real
-    // status card already covers (e.g. don't add a placeholder "Exceptions" card next to a real
-    // "Exception" one).
+    // Fewer than 3 real
     const placeholdersNeeded = 3 - statusCards.length;
     if (placeholdersNeeded > 0) {
       const conceptPatterns: RegExp[] = [/match/i, /except/i, /revers/i];
@@ -626,7 +703,7 @@ export class ReconMainDashboardComponent implements OnInit {
     this.trendChart = {
       series: statuses.map((status) => ({ name: status, data: d.seriesByStatus[status] })),
       chart: {
-        type: "bar", height: 220,
+        type: "bar", height: 270,
         toolbar: { show: false }, stacked: false,
         fontFamily: "Inter, sans-serif",
       },
