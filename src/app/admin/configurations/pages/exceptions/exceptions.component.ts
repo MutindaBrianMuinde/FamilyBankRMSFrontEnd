@@ -262,6 +262,52 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;    
+    
+    if (this.currentSearchTerm.trim()) {
+      this.executeSearch(this.currentSearchTerm);
+    } else {
+      this.loadExceptions();
+    }
+  }
+
+  private executeSearch(searchTerm: string): void {
+    this.isLoading = true;
+    const params = new HttpParams()
+      .set('search', searchTerm)
+      .set('page', this.page.toString())
+      .set('size', this.size.toString())
+      .set('sortBy', 'startedAt')
+      .set('direction', this.direction);
+
+    this.exceptionshandler.onboardedExceptionFileSearch(params).subscribe({
+      next: (res: any) => {
+        this.page = res.currentPage ?? res.result?.currentPage ?? this.page;
+        const rawData = res.result?.data || res.data || [];
+        this.exceptions = rawData.map((item: any, index: number) => ({
+          ...item,
+          index: this.page * this.size + index + 1,
+        }));
+        this.totalDataCount = (res as any)?.result?.totalItems ?? this.exceptions.length;
+        this.isLoading = false;
+        if (this.exceptions.length > 0) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
+      },
+      error: (err) => {
+        console.error('Error searching exceptions:', err);
+        this.isLoading = false;
+        const errorMsg =
+          err.error?.message ||
+          err.message ||
+          'Failed to search exceptions';
+        this.snackbar.alertError(errorMsg);
+      }
+    });
+  }
+
   loadExceptions(): void {
     this.isLoading = true;
 
@@ -326,14 +372,22 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     ).subscribe({
       next: (res: any) => {
         if (!res) return;
-        this.page = res.currentPage ?? this.page;
-        this.exceptions = (res.result.data || []).map((item: any, index: number) => ({
+        this.page = res.currentPage ?? res.result?.currentPage ?? this.page;
+        const rawData = res.result?.data || res.data || [];
+        this.exceptions = rawData.map((item: any, index: number) => ({
           ...item,
           index: this.page * this.size + index + 1,
         }));
-        this.totalDataCount = res.totalItems ?? this.exceptions.length;
+        this.totalDataCount =
+          (res as any)?.result?.totalItems ??
+          (res as any)?.result?.totalElements ??
+          (res as any)?.totalItems ??
+          (res as any)?.totalElements ??
+          this.exceptions.length;
         this.isLoading = false;
-        if (this.exceptions.length > 0) this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        if (this.exceptions.length > 0) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
       },
       error: (err) => {
         console.error("Error searching exceptions:", err);
