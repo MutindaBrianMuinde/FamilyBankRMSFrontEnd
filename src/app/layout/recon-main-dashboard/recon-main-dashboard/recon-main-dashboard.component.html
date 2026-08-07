@@ -159,8 +159,6 @@
                 </tr>
                 <tr *ngIf="isReconExpanded(recon.id)" class="bg-gray-50/60 border-b border-gray-50">
                   <td [attr.colspan]="9" class="px-3 py-2">
-                    <!-- Statuses are the same across every GL in a module, so they become the
-                         columns once instead of repeating per-GL. -->
                     <table class="w-full text-[11px]" *ngIf="recon.glReconMgts?.length; else noGlData">
                       <thead>
                         <tr class="text-left text-gray-400 border-b border-gray-200">

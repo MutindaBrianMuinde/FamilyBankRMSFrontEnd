@@ -266,8 +266,6 @@ export class ReconMainDashboardComponent implements OnInit {
     });
   }
 
-  // Only reacts to module changes, same as the trend chart - always "latest 5", so date/GL
-  // filter changes don't need to touch it.
   private loadRecentRecons(moduleId?: number): void {
     this.expandedReconIds.clear();
 
@@ -301,9 +299,6 @@ export class ReconMainDashboardComponent implements OnInit {
   isReconExpanded(reconId: number): boolean {
     return this.expandedReconIds.has(reconId);
   }
-
-  // Column set for the expanded GL breakdown table: the union of every GL's status keys for
-  // this recon (a GL with zero of a given status simply won't have that key), "All" always last.
   getGlAnalyticsStatuses(recon: any): string[] {
     const statuses = new Set<string>();
     (recon.glReconMgts || []).forEach((gl: any) => {
@@ -322,11 +317,6 @@ export class ReconMainDashboardComponent implements OnInit {
       state: {
         moduleTypeId: this.filters.moduleId,
         reconType: selectedModule?.reconType,
-        // AuthGuard reads permissions off nav state (state.data.permissions), falling back to
-        // the route's own (empty, for this path) permission list otherwise - and denies access
-        // when that resolved list is empty. The sidebar link to this same route supplies its own
-        // permissions this same way (src/app/layout/sidebar/reconciliation.ts), so this has to
-        // match it or the guard bounces the navigation to /unauthorized.
         data: {
           permissions: [
             this.permissionsReference.INITIALIZE_RECONCILIATION,
