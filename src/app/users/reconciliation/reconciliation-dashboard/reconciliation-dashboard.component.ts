@@ -493,6 +493,36 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
+  /**
+   * Lighter-weight sibling to applyViewOnlyState() for navigation that only wants the module
+   * and recon type pre-selected (e.g. a "Get Started" link for a module with no successful recon
+   * yet, so there's no reconDate to view). applyViewOnlyState() hard-requires reconDate+moduleName
+   * and is a no-op without them, so it never fires for this case - this path is separate and
+   * deliberately does none of its "view an existing recon" side effects (no session/date restore,
+   * no runPostReconLoad()). Uses normal emitEvent so the existing moduleTypeId valueChanges
+   * subscriber sets selectedModuleType/session validators exactly as a manual selection would.
+   */
+  private applyModulePrefillState(): void {
+    if (this.pendingViewState?.reconDate) {
+      return;
+    }
+
+    const moduleTypeId = this.pendingViewState?.moduleTypeId;
+    const reconType = this.pendingViewState?.reconType;
+    if (!moduleTypeId && !reconType) {
+      return;
+    }
+
+    const patch: { reconType?: string; moduleTypeId?: number } = {};
+    if (reconType) {
+      patch.reconType = this.normalizeReconTypeValue(reconType);
+    }
+    if (moduleTypeId) {
+      patch.moduleTypeId = moduleTypeId;
+    }
+    this.dateForm.patchValue(patch);
+  }
+
   private readonly rangeReconSupportedTypes = ['HR', 'FINANCE'];
 
   get supportsDateRange(): boolean {
@@ -2574,6 +2604,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             }));
 
           this.applyViewOnlyState();
+          this.applyModulePrefillState();
           this.isLoading = false;
         },
         error: (err) => {

@@ -144,4 +144,17 @@ export class ReconMainDashboardService {
         })
       );
   }
+
+  getLatestSuccessfulRecons(moduleId: number, limit: number = 5): Observable<any> {
+    const params = new HttpParams().set('moduleTypeId', String(moduleId)).set('limit', String(limit));
+
+    return this.http
+      .get<any>(`${environment.apiUrl}/api/v1/recon-management/latest-successful-recons`, { params })
+      .pipe(
+        catchError(error => {
+          console.error('Error fetching latest successful recons:', error);
+          return throwError(() => error);
+        })
+      );
+  }
 }
