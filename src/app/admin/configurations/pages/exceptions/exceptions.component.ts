@@ -378,12 +378,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           ...item,
           index: this.page * this.size + index + 1,
         }));
-        this.totalDataCount =
-          (res as any)?.result?.totalItems ??
-          (res as any)?.result?.totalElements ??
-          (res as any)?.totalItems ??
-          (res as any)?.totalElements ??
-          this.exceptions.length;
+        this.totalDataCount = (res as any)?.result?.totalItems ?? this.exceptions.length;
         this.isLoading = false;
         if (this.exceptions.length > 0) {
           this.snackbar.alertSuccess(res.message || 'Search completed successfully');
