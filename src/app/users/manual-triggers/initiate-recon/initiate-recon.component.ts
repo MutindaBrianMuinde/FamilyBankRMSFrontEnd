@@ -256,7 +256,7 @@ export class InitiateReconComponent {
   ).subscribe({
     next: (response) => {
       const data = response?.result?.data || response?.data || response;
-      this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true)
+      this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true && module.processType === 'RECONCILIATION')
         .map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name,
