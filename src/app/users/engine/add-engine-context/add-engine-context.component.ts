@@ -139,7 +139,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true || m.status === undefined)
+          this.moduleTypes = (res?.data || []).filter((m: any) => (m.status === true || m.status === undefined) && m.processType === 'RECONCILIATION')
             .map((m: any) => ({
               id: m.id,
               moduleName: m.moduleName,

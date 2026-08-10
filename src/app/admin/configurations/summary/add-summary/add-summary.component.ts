@@ -605,7 +605,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.configservice.searchAllModuleTypes(params).subscribe({
             next: (types) => {
-                this.moduleTypes = (types?.data || []).filter((m: any) => m.status === true || m.status === undefined);
+                this.moduleTypes = (types?.data || []).filter((m: any) => (m.status === true || m.status === undefined) && m.processType === 'RECONCILIATION');
                 this.moduleTypesLoading = false;
                 const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
                 if (moduleTypeId) {

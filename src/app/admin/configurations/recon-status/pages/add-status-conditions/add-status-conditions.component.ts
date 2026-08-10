@@ -510,7 +510,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true && m.processType === 'RECONCILIATION').map((m: any) => ({
             id: m.id,
             moduleName: m.moduleName,
           }));

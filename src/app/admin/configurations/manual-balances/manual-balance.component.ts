@@ -329,7 +329,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (response: any) => {
           this.moduleTypes = (response?.data || [])
-            .filter((module: any) => module.status !== false)
+            .filter((module: any) => module.status !== false && module.processType === 'RECONCILIATION')
             .map((module: any) => ({
               id: module.id,
               name: module.moduleName || module.name,
