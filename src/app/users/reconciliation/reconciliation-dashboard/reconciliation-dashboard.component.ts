@@ -2238,6 +2238,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Prevent invalid ranges
     if (new Date(startDate) > new Date(endDate)) {
       this.snackbar.alertError('Start Date cannot be later than End Date');
+      this.dateForm.get('startDate')?.setValue(null);
       return;
     }
 
