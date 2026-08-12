@@ -140,6 +140,10 @@ export class AuditingComponent implements OnInit {
     this.dataSource.filter = event.target.value;
   }
 
+  getRowNumber(index: number): number {
+    return index + 1 + this.page * this.pageSize;
+  }
+
   refresh() {}
 
   fetchByDate() {

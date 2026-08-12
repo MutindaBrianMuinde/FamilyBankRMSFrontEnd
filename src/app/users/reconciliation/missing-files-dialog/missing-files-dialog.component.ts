@@ -1,5 +1,5 @@
 import { Component, Inject, ChangeDetectorRef, OnDestroy } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -7,6 +7,9 @@ import { DownloadFiles } from './download-files';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 
 export interface MissingFilesDialogData {
   title?: string;
@@ -44,7 +47,13 @@ export interface FileSourceWithStatus {
 
 @Component({
   selector: 'app-missing-files-dialog',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule
+  ],
   templateUrl: './missing-files-dialog.component.html',
   styleUrls: ['./missing-files-dialog.component.sass']
 })
