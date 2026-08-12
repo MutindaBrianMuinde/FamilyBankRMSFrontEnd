@@ -130,8 +130,23 @@
             </div>
             <div *ngFor="let segment of derivedSegments; let i = index" class="grid grid-cols-12 gap-2 items-end">
                 <div class="col-span-7">
-                    <label class="block text-[11px] text-gray-500 mb-1">Value {{ i + 1 }}</label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[11px] text-gray-500">Value {{ i + 1 }}</label>
+                        <button type="button" (click)="toggleDerivedSegmentMode(segment)"
+                            class="text-[11px] text-blue-600 hover:underline">
+                            {{ segment.isNumber ? 'Pick a value instead' : 'Use a fixed number instead' }}
+                        </button>
+                    </div>
+                    <input
+                        *ngIf="segment.isNumber"
+                        type="text"
+                        inputmode="decimal"
+                        [(ngModel)]="segment.source"
+                        placeholder="e.g. 1000"
+                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    >
                     <mat-select
+                        *ngIf="!segment.isNumber"
                         [(ngModel)]="segment.source"
                         class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
                     >

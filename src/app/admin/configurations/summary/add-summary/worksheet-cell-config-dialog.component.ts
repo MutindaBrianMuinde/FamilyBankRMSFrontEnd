@@ -8,6 +8,11 @@ type DerivedOperator = 'plus' | 'minus' | 'multiple' | 'divide';
 interface DerivedSegment {
     source: string;
     operator?: DerivedOperator;
+    // UI-only — not persisted. The encoded source is just a string either way (a value
+    // key or a numeric literal); the backend resolver already treats any segment source
+    // it can't match to a value key as a numeric literal, so this only decides which
+    // input the dialog shows.
+    isNumber?: boolean;
 }
 
 export interface WorksheetCellConfigOption {
@@ -81,9 +86,22 @@ export class WorksheetCellConfigDialogComponent {
         this.filterValue = data.filterValue || '';
         this.sectionSources = this.decodeSectionSources(this.source);
         this.derivedSegments = this.decodeDerivedSource(this.source);
+        this.derivedSegments.forEach((segment) => {
+            segment.isNumber = this.isNumericLiteral(segment.source);
+        });
         if (this.kind === 'derived' && this.derivedSegments.length === 0) {
             this.derivedSegments = [{ source: '' }];
         }
+    }
+
+    isNumericLiteral(value: string): boolean {
+        const trimmed = (value || '').trim();
+        return trimmed !== '' && !Number.isNaN(Number(trimmed));
+    }
+
+    toggleDerivedSegmentMode(segment: DerivedSegment): void {
+        segment.isNumber = !segment.isNumber;
+        segment.source = '';
     }
 
     get sourceOptions(): WorksheetCellConfigOption[] {
@@ -111,7 +129,9 @@ export class WorksheetCellConfigDialogComponent {
         if (this.kind === 'derived') {
             return this.derivedSegments.length > 0
                 && this.derivedSegments.every((segment, index) =>
-                    !!(segment.source || '').trim() && (index === this.derivedSegments.length - 1 || !!segment.operator)
+                    !!(segment.source || '').trim()
+                    && (!segment.isNumber || this.isNumericLiteral(segment.source))
+                    && (index === this.derivedSegments.length - 1 || !!segment.operator)
                 );
         }
         return true;

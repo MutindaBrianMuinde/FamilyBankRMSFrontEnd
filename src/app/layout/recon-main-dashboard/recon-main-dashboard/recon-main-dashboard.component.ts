@@ -97,6 +97,7 @@ export class ReconMainDashboardComponent implements OnInit {
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
   selectedPeriod = new FormControl("day");
   isLoading = false;
+  loadingKpiCards = false;
   isRefreshing = false;
 
   activePeriod = "7d";
@@ -235,12 +236,16 @@ export class ReconMainDashboardComponent implements OnInit {
       return;
     }
 
+    this.loadingKpiCards = true;
+
     this.reconService.getAnalyticsSummary({
       date: filters.startDate,
       endDate: filters.endDate,
       moduleId: filters.moduleId,
       glMaintenanceId: filters.glAccountId,
-    }).subscribe({
+    }).pipe(
+      finalize(() => (this.loadingKpiCards = false)),
+    ).subscribe({
       next: (res: any) => {
         const entity = res?.entity;
         const summary = entity?.mode === "per_gl" ? entity?.glBreakdown?.[0] : entity?.aggregate;

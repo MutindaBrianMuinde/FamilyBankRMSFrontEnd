@@ -251,22 +251,33 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
       });
   }
 
+  private subsidiaryPrefillApplied = false;
+  private modulePrefillApplied = false;
+  private datePrefillApplied = false;
+
+  // `prefill` seeds the form once on arrival (e.g. from the dashboard's "Get Started"
+  // navigation state). It never changes afterward, but this method gets re-invoked every
+  // time `allowedModules` is reassigned (e.g. on dashboard refresh) — so each piece is
+  // applied at most once, otherwise it would keep stomping the user's own later selections
+  // (notably collapsing a manually-picked date range back to the original single date).
   private applyPrefill(): void {
     if (!this.prefill) {
       return;
     }
 
-    if (this.subsidiaries.length && this.prefill.subsidiaryId != null) {
+    if (!this.subsidiaryPrefillApplied && this.subsidiaries.length && this.prefill.subsidiaryId != null) {
       const subsidiaryName = this.subsidiaries.find((s) => s.id === this.prefill!.subsidiaryId)?.name;
       if (subsidiaryName) {
         this.filterForm.patchValue({ subsidiary: subsidiaryName }, { emitEvent: false });
+        this.subsidiaryPrefillApplied = true;
       }
     }
 
-    if (this.moduleTypes.length && this.prefill.moduleId != null) {
+    if (!this.modulePrefillApplied && this.moduleTypes.length && this.prefill.moduleId != null) {
       const moduleName = this.moduleTypes.find((m) => m.id === this.prefill!.moduleId)?.moduleName;
       if (moduleName) {
-        this.filterForm.patchValue({ moduleType: moduleName });
+        this.filterForm.patchValue({ moduleType: moduleName }, { emitEvent: false });
+        this.modulePrefillApplied = true;
 
         if (this.prefill.glAccountId != null) {
           const glName = (this.glAccounts as any[]).find((g) => g.id === this.prefill!.glAccountId)?.glName;
@@ -277,11 +288,12 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
       }
     }
 
-    if (this.prefill.startDate) {
+    if (!this.datePrefillApplied && this.prefill.startDate) {
       this.filterForm.patchValue(
         { startDate: this.prefill.startDate, endDate: this.prefill.endDate || "" },
         { emitEvent: false },
       );
+      this.datePrefillApplied = true;
     }
   }
 
