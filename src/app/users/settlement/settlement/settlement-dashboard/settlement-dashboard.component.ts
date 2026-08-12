@@ -741,7 +741,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     dialogRef.afterClosed().subscribe((result: any) => {
       if(result?.confirmed === true) {
-        this.previewSettlement();
+        this.initSettlement();
       } 
     });
   }
