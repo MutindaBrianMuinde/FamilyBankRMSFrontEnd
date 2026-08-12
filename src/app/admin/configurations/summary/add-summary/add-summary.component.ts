@@ -4657,7 +4657,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private getSampleValueForSource(source: string): number {
-        const normalized = (source || '').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        const trimmed = (source || '').trim();
+        if (trimmed !== '' && !Number.isNaN(Number(trimmed))) {
+            return Number(trimmed);
+        }
+        const normalized = trimmed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
         return Number((((normalized % 9000) + 1000) / 10).toFixed(2));
     }
 
