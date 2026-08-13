@@ -253,7 +253,7 @@
               ">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
                 <mat-select [(ngModel)]="basicConfig.moduleTypeId" (ngModelChange)="onModuleTypeIdChange($event)"
-                  [disabled]="loadingModuleTypes"
+                  [disabled]="loadingModuleTypes" placeholder="Select Module Type"
                   class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   <mat-option value="" disabled selected hidden>Search Module Type</mat-option>
                   <mat-option *ngFor="let mt of moduleTypes" [value]="mt.id">
@@ -306,7 +306,7 @@
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
                 <mat-select [(ngModel)]="basicConfig.glMaintenanceId" (ngModelChange)="onGLMaintenanceIdChange($event)"
-                  [disabled]="!basicConfig.moduleTypeId || loadingGLMaintenances"
+                  [disabled]="!basicConfig.moduleTypeId || loadingGLMaintenances" placeholder="Select GL Maintenance"
                   class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   <mat-option value="" disabled selected hidden>Search GL Maintenance</mat-option>
                   <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
@@ -324,7 +324,7 @@
                 ">
                 <label class="block text-xs font-medium text-gray-600 mb-1">File Configuration *</label>
                 <mat-select [(ngModel)]="basicConfig.fileConfigId" (ngModelChange)="onFileConfigChange()"
-                  [disabled]="!basicConfig.glMaintenanceId || loadingFileConfigs"
+                  [disabled]="!basicConfig.glMaintenanceId || loadingFileConfigs" placeholder="Select File Configuration"
                   class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   <mat-option value="" disabled selected hidden>Search File Configuration</mat-option>
                   <mat-option *ngFor="let fc of fileConfigs" [value]="fc.id">
