@@ -333,11 +333,10 @@
     </div>
 
     <!-- HTTP Traces Table -->
-    <div
+    <!-- <div
       class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-x-auto"
     >
       <table class="w-full text-sm border-collapse">
-        <!-- Header -->
         <thead class="bg-[#2A5CAA]/5 border-b border-[#2A5CAA]/30">
           <tr>
             <th
@@ -367,15 +366,12 @@
             </th>
           </tr>
         </thead>
-
-        <!-- Body -->
         <tbody class="divide-y divide-gray-100">
           <tr
             *ngFor="let trace of httpTraces; let i = index"
             class="transition-colors hover:bg-gray-50"
             [class.bg-gray-50]="i % 2 === 1"
           >
-            <!-- Method -->
             <td class="px-4 py-2">
               <span
                 class="text-xs font-medium text-gray-700"
@@ -387,15 +383,11 @@
                 {{ trace.method }}
               </span>
             </td>
-
-            <!-- URI -->
             <td
               class="px-4 py-2 font-mono text-xs text-gray-600 truncate max-w-xs"
             >
               {{ trace.uri }}
             </td>
-
-            <!-- Status -->
             <td class="px-4 py-2">
               <span
                 class="px-2 py-0.5 rounded-full text-xs font-semibold"
@@ -417,8 +409,6 @@
                 {{ trace.status }}
               </span>
             </td>
-
-            <!-- Time -->
             <td class="px-4 py-2">
               <span
                 class="text-xs font-semibold"
@@ -429,20 +419,16 @@
                 {{ trace.time }} ms
               </span>
             </td>
-
-            <!-- Timestamp -->
             <td class="px-4 py-2 text-xs text-gray-500 whitespace-nowrap">
               {{ trace.timestamp | date: "MMM d, HH:mm:ss" }}
             </td>
           </tr>
         </tbody>
       </table>
-      <!-- Pagination -->
       <div
         *ngIf="httpTraces.length > 0"
         class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm"
       >
-        <!-- Record count -->
         <span class="text-gray-500 text-xs">
           Showing
           <span class="font-medium text-gray-700">{{ startRecord }}</span>
@@ -451,10 +437,7 @@
           of
           <span class="font-medium text-gray-700">{{ httpTraces.length }}</span>
         </span>
-
-        <!-- Pagination -->
         <div class="flex items-center gap-2">
-          <!-- Previous -->
           <button
             (click)="prevPage()"
             [disabled]="page === 1"
@@ -462,15 +445,11 @@
           >
             ‹
           </button>
-
-          <!-- Current page (single number only) -->
           <span
             class="w-8 h-8 flex items-center justify-center rounded-md text-xs font-semibold bg-gray-50 text-[#2A5CAA] border border-[#2A5CAA]"
           >
             {{ page }}
           </span>
-
-          <!-- Next -->
           <button
             (click)="nextPage()"
             [disabled]="page === totalPages"
@@ -480,6 +459,6 @@
           </button>
         </div>
       </div>
-    </div>
+    </div> -->
   </div>
 </section>

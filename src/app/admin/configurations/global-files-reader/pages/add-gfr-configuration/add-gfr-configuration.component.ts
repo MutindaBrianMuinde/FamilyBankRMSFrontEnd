@@ -48,8 +48,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   sessions: any[] = [];
 
   // GL Maintenance
-  allGLMaintenances: LookupItem[] = []; 
-  glMaintenances: LookupItem[] = []; 
+  allGLMaintenances: LookupItem[] = [];
+  glMaintenances: LookupItem[] = [];
   loadingGLMaintenances = false;
   filteredGLMaintenances!: Observable<LookupItem[]>;
   glMaintenanceSearchControl: string = "";
@@ -78,7 +78,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
     private sanitizer: DomSanitizer,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     //initialize first step
@@ -219,7 +219,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         ?.setValue(0);
     }
   }
-  
+
 
   showOnSuccessDialog() {
     const dialogRef = this.dialog.open(PreviewconfigDialogComponent, {
@@ -1072,56 +1072,64 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   readonly FILE_VALUE_TARGET_FIELDS = [
     // Recommended generic string overflow fields
-    { group: 'Recommended (Generic)', fields: [
-      { value: 'columnF',  label: 'columnF — Generic text A' },
-      { value: 'columnG',  label: 'columnG — Generic text B' },
-      { value: 'columnH',  label: 'columnH — Generic text C' },
-      { value: 'columnI',  label: 'columnI — Generic text D' },
-      { value: 'columnJ',  label: 'columnJ — Generic text E' },
-      { value: 'columnK',  label: 'columnK — Generic text F' },
-      { value: 'columnL',  label: 'columnL — Generic text G' },
-      { value: 'columnM',  label: 'columnM — Generic text H' },
-      { value: 'columnN',  label: 'columnN — Generic text I' },
-      { value: 'columnW',  label: 'columnW — Generic text J' },
-      { value: 'columnX',  label: 'columnX — Generic text K' },
-      { value: 'columnY',  label: 'columnY — Generic text L' },
-      { value: 'columnZ',  label: 'columnZ — Generic text M' },
-    ]},
-    { group: 'Transaction Fields', fields: [
-      { value: 'refNum',             label: 'refNum — Reference number' },
-      { value: 'tranId',             label: 'tranId — Transaction ID' },
-      { value: 'tranRemarks',        label: 'tranRemarks — Remarks / Narrative' },
-      { value: 'tranParticular',     label: 'tranParticular — Particulars' },
-      { value: 'channel',            label: 'channel — Channel (ATM, Mobile…)' },
-      { value: 'invoiceId',          label: 'invoiceId — Invoice ID' },
-      { value: 'consumerId',         label: 'consumerId — Consumer ID' },
-      { value: 'tranEventCode',      label: 'tranEventCode — Event Code' },
-      { value: 'paymentTrackingId',  label: 'paymentTrackingId — Payment Tracking' },
-      { value: 'serialNumber',       label: 'serialNumber — Serial Number' },
-      { value: 'fileType',           label: 'fileType — File Type tag' },
-      { value: 'tranStatus',         label: 'tranStatus — Transaction Status' },
-      { value: 'senderAccount',      label: 'senderAccount — Sender Account' },
-      { value: 'receiverAccount',    label: 'receiverAccount — Receiver Account' },
-    ]},
-    { group: 'Account / Identity Fields', fields: [
-      { value: 'glAccount',          label: 'glAccount — GL Account' },
-      { value: 'accountNumber',      label: 'accountNumber — Account Number' },
-      { value: 'customerAccount',    label: 'customerAccount — Customer Account' },
-      { value: 'statementAccount',   label: 'statementAccount — Statement Account' },
-      { value: 'branchCode',         label: 'branchCode — Branch Code' },
-      { value: 'solId',              label: 'solId — SOL ID' },
-      { value: 'agentCode',          label: 'agentCode — Agent Code' },
-      { value: 'phoneNumber',        label: 'phoneNumber — Phone Number' },
-      { value: 'cardNumber',         label: 'cardNumber — Card Number' },
-    ]},
-    { group: 'Numeric / Amount Fields', fields: [
-      { value: 'runningBal',         label: 'runningBal — Running Balance' },
-      { value: 'columnA',            label: 'columnA — Generic number A' },
-      { value: 'columnB',            label: 'columnB — Generic number B' },
-      { value: 'columnC',            label: 'columnC — Generic number C' },
-      { value: 'columnD',            label: 'columnD — Generic number D' },
-      { value: 'columnE',            label: 'columnE — Generic number E' },
-    ]},
+    {
+      group: 'Recommended (Generic)', fields: [
+        { value: 'columnF', label: 'columnF — Generic text A' },
+        { value: 'columnG', label: 'columnG — Generic text B' },
+        { value: 'columnH', label: 'columnH — Generic text C' },
+        { value: 'columnI', label: 'columnI — Generic text D' },
+        { value: 'columnJ', label: 'columnJ — Generic text E' },
+        { value: 'columnK', label: 'columnK — Generic text F' },
+        { value: 'columnL', label: 'columnL — Generic text G' },
+        { value: 'columnM', label: 'columnM — Generic text H' },
+        { value: 'columnN', label: 'columnN — Generic text I' },
+        { value: 'columnW', label: 'columnW — Generic text J' },
+        { value: 'columnX', label: 'columnX — Generic text K' },
+        { value: 'columnY', label: 'columnY — Generic text L' },
+        { value: 'columnZ', label: 'columnZ — Generic text M' },
+      ]
+    },
+    {
+      group: 'Transaction Fields', fields: [
+        { value: 'refNum', label: 'refNum — Reference number' },
+        { value: 'tranId', label: 'tranId — Transaction ID' },
+        { value: 'tranRemarks', label: 'tranRemarks — Remarks / Narrative' },
+        { value: 'tranParticular', label: 'tranParticular — Particulars' },
+        { value: 'channel', label: 'channel — Channel (ATM, Mobile…)' },
+        { value: 'invoiceId', label: 'invoiceId — Invoice ID' },
+        { value: 'consumerId', label: 'consumerId — Consumer ID' },
+        { value: 'tranEventCode', label: 'tranEventCode — Event Code' },
+        { value: 'paymentTrackingId', label: 'paymentTrackingId — Payment Tracking' },
+        { value: 'serialNumber', label: 'serialNumber — Serial Number' },
+        { value: 'fileType', label: 'fileType — File Type tag' },
+        { value: 'tranStatus', label: 'tranStatus — Transaction Status' },
+        { value: 'senderAccount', label: 'senderAccount — Sender Account' },
+        { value: 'receiverAccount', label: 'receiverAccount — Receiver Account' },
+      ]
+    },
+    {
+      group: 'Account / Identity Fields', fields: [
+        { value: 'glAccount', label: 'glAccount — GL Account' },
+        { value: 'accountNumber', label: 'accountNumber — Account Number' },
+        { value: 'customerAccount', label: 'customerAccount — Customer Account' },
+        { value: 'statementAccount', label: 'statementAccount — Statement Account' },
+        { value: 'branchCode', label: 'branchCode — Branch Code' },
+        { value: 'solId', label: 'solId — SOL ID' },
+        { value: 'agentCode', label: 'agentCode — Agent Code' },
+        { value: 'phoneNumber', label: 'phoneNumber — Phone Number' },
+        { value: 'cardNumber', label: 'cardNumber — Card Number' },
+      ]
+    },
+    {
+      group: 'Numeric / Amount Fields', fields: [
+        { value: 'runningBal', label: 'runningBal — Running Balance' },
+        { value: 'columnA', label: 'columnA — Generic number A' },
+        { value: 'columnB', label: 'columnB — Generic number B' },
+        { value: 'columnC', label: 'columnC — Generic number C' },
+        { value: 'columnD', label: 'columnD — Generic number D' },
+        { value: 'columnE', label: 'columnE — Generic number E' },
+      ]
+    },
   ];
 
   addFileValueBinding(): void {
@@ -1850,7 +1858,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.runningPreview = false;
         this.snackBar.showNotification(
           "Failed to generate RRN preview: " +
-            (err?.error?.message || err?.message || "Unknown error"),
+          (err?.error?.message || err?.message || "Unknown error"),
           "snackbar-error",
         );
       },
@@ -1933,9 +1941,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const cols =
       this.newRule.type === "COMBINE"
         ? this.combineColsInput
-            .split(",")
-            .map((s) => parseInt(s.trim()))
-            .filter((n) => !isNaN(n))
+          .split(",")
+          .map((s) => parseInt(s.trim()))
+          .filter((n) => !isNaN(n))
         : this.newRule.colIndexes;
 
     // Convert preview index back to configured colIndex for backend
@@ -2305,7 +2313,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         ];
         this.snackBar.showNotification(
           "Failed to generate balance preview: " +
-            (err?.error?.message || err?.message || "Unknown error"),
+          (err?.error?.message || err?.message || "Unknown error"),
           "snackbar-error",
         );
       },
@@ -3598,6 +3606,40 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.onBasicConfigChange();
   }
 
+  onModuleTypeIdChange(id: number | null): void {
+    if (id) {
+      const moduleType = this.moduleTypes.find((mt) => mt.id === id);
+      if (moduleType) {
+        this.onModuleTypeSelected(moduleType);
+      }
+    } else {
+      this.moduleTypeSearchControl = "";
+      this.onModuleTypeSearchChange("");
+    }
+  }
+
+  onGLMaintenanceIdChange(id: number | null): void {
+    if (id) {
+      const glMaintenance = this.glMaintenances.find((gl) => gl.id === id);
+      if (glMaintenance) {
+        this.onGLMaintenanceSelected(glMaintenance);
+        // Reset file config when GL Maintenance changes and fetch new ones
+        this.basicConfig.fileConfigId = null;
+        this.basicConfig.fileConfigName = "";
+        this.basicConfig.sourceType = "";
+        this.fetchFileConfigs(glMaintenance.id);
+      }
+    } else {
+      this.glMaintenanceSearchControl = "";
+      this.basicConfig.glMaintenanceId = null;
+      this.basicConfig.glMaintenanceName = "";
+      this.basicConfig.fileConfigId = null;
+      this.basicConfig.fileConfigName = "";
+      this.basicConfig.sourceType = "";
+      this.fileConfigs = [];
+    }
+  }
+
   /** ------------------------------------------------------------------------------------------------------------ */
   /**                                  Load basic File Configs for Edit                                            */
   /** ------------------------------------------------------------------------------------------------------------ */
@@ -3611,12 +3653,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const data = response.result?.data || response;
           const fullList = Array.isArray(data)
             ? data
-                .filter((item: any) => item.status === true)
-                .map((item: any) => ({
-                  id: item.id,
-                  name: item.glName,
-                  code: item.glNumber,
-                }))
+              .filter((item: any) => item.status === true)
+              .map((item: any) => ({
+                id: item.id,
+                name: item.glName,
+                code: item.glNumber,
+              }))
             : [];
 
           // Store the full list
@@ -3948,9 +3990,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           // Excel-specific: parse comma-separated string from backend
           dataSheetIndexes: fileTypeObj?.dataSheetIndexes
             ? String(fileTypeObj.dataSheetIndexes)
-                .split(",")
-                .map((s: string) => parseInt(s.trim(), 10))
-                .filter((n: number) => !isNaN(n))
+              .split(",")
+              .map((s: string) => parseInt(s.trim(), 10))
+              .filter((n: number) => !isNaN(n))
             : [0],
           fileExtension: "", // will be set from fileConfig after loading
         };
@@ -3975,45 +4017,45 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           lineFilters:
             lineFiltersArray.length > 0
               ? lineFiltersArray.map((filter: any) => {
-                  // Detect if it's a legacy negated type (not_contains, not_equals, etc.)
-                  const isLegacyNegated =
-                    filter.type && filter.type.startsWith("not_");
-                  const baseType = isLegacyNegated
-                    ? filter.type.replace("not_", "")
-                    : filter.type;
+                // Detect if it's a legacy negated type (not_contains, not_equals, etc.)
+                const isLegacyNegated =
+                  filter.type && filter.type.startsWith("not_");
+                const baseType = isLegacyNegated
+                  ? filter.type.replace("not_", "")
+                  : filter.type;
 
-                  // Determine default action based on filter type
-                  const defaultAction = ["skip_header", "skip_footer"].includes(
-                    filter.type,
-                  )
-                    ? "EXCLUDE"
-                    : "INCLUDE";
+                // Determine default action based on filter type
+                const defaultAction = ["skip_header", "skip_footer"].includes(
+                  filter.type,
+                )
+                  ? "EXCLUDE"
+                  : "INCLUDE";
 
-                  return {
-                    id: filter.id ?? null,
-                    type: baseType, // Remove 'not_' prefix if present
-                    value: filter.value || "",
-                    enabled: filter.enabled ?? true,
-                    priority: filter.priority,
+                return {
+                  id: filter.id ?? null,
+                  type: baseType, // Remove 'not_' prefix if present
+                  value: filter.value || "",
+                  enabled: filter.enabled ?? true,
+                  priority: filter.priority,
 
-                    // New fields with backward-compatible defaults
-                    applyTo: filter.applyTo || "entire_line",
-                    columnIndex: filter.columnIndex,
-                    negate: filter.negate ?? isLegacyNegated, // Migrate from type name
-                    logicOperator: filter.logicOperator || "AND",
-                    groupId: filter.groupId,
-                    groupLogic: filter.groupLogic,
-                    action: filter.action || defaultAction,
-                    caseSensitive: filter.caseSensitive ?? true,
+                  // New fields with backward-compatible defaults
+                  applyTo: filter.applyTo || "entire_line",
+                  columnIndex: filter.columnIndex,
+                  negate: filter.negate ?? isLegacyNegated, // Migrate from type name
+                  logicOperator: filter.logicOperator || "AND",
+                  groupId: filter.groupId,
+                  groupLogic: filter.groupLogic,
+                  action: filter.action || defaultAction,
+                  caseSensitive: filter.caseSensitive ?? true,
 
-                    // Regex fields (backward compatible)
-                    regexFlags: filter.regexFlags || "",
-                    captureGroup: filter.captureGroup ?? 0,
+                  // Regex fields (backward compatible)
+                  regexFlags: filter.regexFlags || "",
+                  captureGroup: filter.captureGroup ?? 0,
 
-                    // Documentation
-                    description: filter.description,
-                  };
-                })
+                  // Documentation
+                  description: filter.description,
+                };
+              })
               : [],
           skipHeaderLines: 0, // Deprecated - kept for backward compatibility
           skipFooterLines: 0, // Deprecated - kept for backward compatibility
@@ -4168,280 +4210,280 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             multiBalanceSkipHeaderRows: balanceConfigObj.multiBalanceSkipHeaderRows ?? 1,
             openingBalanceRule: balanceConfigObj.openingBalanceRule
               ? {
-                  id: balanceConfigObj.openingBalanceRule.id ?? null,
-                  balanceType: "OPENING",
-                  enabled: balanceConfigObj.openingBalanceRule.enabled ?? false,
-                  sourceType:
-                    balanceConfigObj.openingBalanceRule.sourceType ??
-                    "FILE_EXTRACTION",
-                  extractionMethod:
-                    balanceConfigObj.openingBalanceRule.sourceType ===
+                id: balanceConfigObj.openingBalanceRule.id ?? null,
+                balanceType: "OPENING",
+                enabled: balanceConfigObj.openingBalanceRule.enabled ?? false,
+                sourceType:
+                  balanceConfigObj.openingBalanceRule.sourceType ??
+                  "FILE_EXTRACTION",
+                extractionMethod:
+                  balanceConfigObj.openingBalanceRule.sourceType ===
                     "DATABASE_QUERY"
-                      ? "DATABASE_QUERY_BALANCE"
-                      : (balanceConfigObj.openingBalanceRule.extractionMethod ??
-                        "RUNNING_BALANCE"),
-                  balanceColumnIndex:
-                    balanceConfigObj.openingBalanceRule.balanceColumnIndex,
-                  staticColumnIndex:
-                    balanceConfigObj.openingBalanceRule.staticColumnIndex,
-                  staticRowPosition:
-                    balanceConfigObj.openingBalanceRule.staticRowPosition ??
-                    "FIRST",
-                  staticRowNumber:
-                    balanceConfigObj.openingBalanceRule.staticRowNumber,
-                  identifierColumnIndex:
-                    balanceConfigObj.openingBalanceRule.identifierColumnIndex,
-                  identifierValue:
-                    balanceConfigObj.openingBalanceRule.identifierValue,
-                  identifierMatchType:
-                    balanceConfigObj.openingBalanceRule.identifierMatchType ??
-                    "CONTAINS",
-                  valueColumnIndex:
-                    balanceConfigObj.openingBalanceRule.valueColumnIndex,
-                  calculationExpression:
-                    balanceConfigObj.openingBalanceRule.calculationExpression,
-                  calculationColumns:
-                    balanceConfigObj.openingBalanceRule.calculationColumns,
-                  regexPattern:
-                    balanceConfigObj.openingBalanceRule.regexPattern,
-                  regexFlags: balanceConfigObj.openingBalanceRule.regexFlags,
-                  regexColumnIndex:
-                    balanceConfigObj.openingBalanceRule.regexColumnIndex,
-                  regexCaptureGroup:
-                    balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
-                  xmlRecordPath:
-                    balanceConfigObj.openingBalanceRule.xmlRecordPath ?? "",
-                  xmlValuePath:
-                    balanceConfigObj.openingBalanceRule.xmlValuePath ?? "Amt",
-                  xmlConditionPath:
-                    balanceConfigObj.openingBalanceRule.xmlConditionPath ??
-                    "Tp.CdOrPrtry.Cd",
-                  xmlConditionValue:
-                    balanceConfigObj.openingBalanceRule.xmlConditionValue ??
-                    "PRCD",
-                  queryType: balanceConfigObj.openingBalanceRule.queryType,
-                  databaseQuery:
-                    balanceConfigObj.openingBalanceRule.databaseQuery,
-                  queryParameters: ((
-                    qp = balanceConfigObj.openingBalanceRule.queryParameters,
-                  ) =>
-                    qp
-                      ? {
-                          ...qp,
-                          reconDateOffset: Number(qp.reconDateOffset ?? 0),
-                        }
-                      : { sourceType: "SOURCE", reconDateOffset: 0 })(),
-                  fallbackValue:
-                    balanceConfigObj.openingBalanceRule.fallbackValue,
-                  description: balanceConfigObj.openingBalanceRule.description,
-                  useConditionalFiltering:
-                    balanceConfigObj.openingBalanceRule.useConditionalFiltering ?? false,
-                  searchDirection:
-                    balanceConfigObj.openingBalanceRule.searchDirection ?? "FIRST",
-                  conditionLogic:
-                    balanceConfigObj.openingBalanceRule.conditionLogic ?? "AND",
-                  conditions: (balanceConfigObj.openingBalanceRule.conditions || []).map(
-                    (c: any) => ({
-                      id: c.id ?? null,
-                      columnIndex: c.columnIndex,
-                      matchType: c.matchType ?? "CONTAINS",
-                      value: c.value ?? null,
-                      regexPattern: c.regexPattern ?? null,
-                      regexFlags: c.regexFlags ?? null,
-                    }),
-                  ),
-                }
+                    ? "DATABASE_QUERY_BALANCE"
+                    : (balanceConfigObj.openingBalanceRule.extractionMethod ??
+                      "RUNNING_BALANCE"),
+                balanceColumnIndex:
+                  balanceConfigObj.openingBalanceRule.balanceColumnIndex,
+                staticColumnIndex:
+                  balanceConfigObj.openingBalanceRule.staticColumnIndex,
+                staticRowPosition:
+                  balanceConfigObj.openingBalanceRule.staticRowPosition ??
+                  "FIRST",
+                staticRowNumber:
+                  balanceConfigObj.openingBalanceRule.staticRowNumber,
+                identifierColumnIndex:
+                  balanceConfigObj.openingBalanceRule.identifierColumnIndex,
+                identifierValue:
+                  balanceConfigObj.openingBalanceRule.identifierValue,
+                identifierMatchType:
+                  balanceConfigObj.openingBalanceRule.identifierMatchType ??
+                  "CONTAINS",
+                valueColumnIndex:
+                  balanceConfigObj.openingBalanceRule.valueColumnIndex,
+                calculationExpression:
+                  balanceConfigObj.openingBalanceRule.calculationExpression,
+                calculationColumns:
+                  balanceConfigObj.openingBalanceRule.calculationColumns,
+                regexPattern:
+                  balanceConfigObj.openingBalanceRule.regexPattern,
+                regexFlags: balanceConfigObj.openingBalanceRule.regexFlags,
+                regexColumnIndex:
+                  balanceConfigObj.openingBalanceRule.regexColumnIndex,
+                regexCaptureGroup:
+                  balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
+                xmlRecordPath:
+                  balanceConfigObj.openingBalanceRule.xmlRecordPath ?? "",
+                xmlValuePath:
+                  balanceConfigObj.openingBalanceRule.xmlValuePath ?? "Amt",
+                xmlConditionPath:
+                  balanceConfigObj.openingBalanceRule.xmlConditionPath ??
+                  "Tp.CdOrPrtry.Cd",
+                xmlConditionValue:
+                  balanceConfigObj.openingBalanceRule.xmlConditionValue ??
+                  "PRCD",
+                queryType: balanceConfigObj.openingBalanceRule.queryType,
+                databaseQuery:
+                  balanceConfigObj.openingBalanceRule.databaseQuery,
+                queryParameters: ((
+                  qp = balanceConfigObj.openingBalanceRule.queryParameters,
+                ) =>
+                  qp
+                    ? {
+                      ...qp,
+                      reconDateOffset: Number(qp.reconDateOffset ?? 0),
+                    }
+                    : { sourceType: "SOURCE", reconDateOffset: 0 })(),
+                fallbackValue:
+                  balanceConfigObj.openingBalanceRule.fallbackValue,
+                description: balanceConfigObj.openingBalanceRule.description,
+                useConditionalFiltering:
+                  balanceConfigObj.openingBalanceRule.useConditionalFiltering ?? false,
+                searchDirection:
+                  balanceConfigObj.openingBalanceRule.searchDirection ?? "FIRST",
+                conditionLogic:
+                  balanceConfigObj.openingBalanceRule.conditionLogic ?? "AND",
+                conditions: (balanceConfigObj.openingBalanceRule.conditions || []).map(
+                  (c: any) => ({
+                    id: c.id ?? null,
+                    columnIndex: c.columnIndex,
+                    matchType: c.matchType ?? "CONTAINS",
+                    value: c.value ?? null,
+                    regexPattern: c.regexPattern ?? null,
+                    regexFlags: c.regexFlags ?? null,
+                  }),
+                ),
+              }
               : {
-                  // Default disabled opening balance rule when null from backend
-                  balanceType: "OPENING",
-                  enabled: false,
-                  sourceType: "FILE_EXTRACTION",
-                  extractionMethod: "RUNNING_BALANCE",
-                  staticRowPosition: "FIRST",
-                  identifierMatchType: "CONTAINS",
-                  regexCaptureGroup: 1,
-                  xmlRecordPath: "",
-                  xmlValuePath: "Amt",
-                  xmlConditionPath: "Tp.CdOrPrtry.Cd",
-                  xmlConditionValue: "PRCD",
-                  useConditionalFiltering: false,
-                  searchDirection: "FIRST",
-                  conditionLogic: "AND",
-                  conditions: [],
-                },
+                // Default disabled opening balance rule when null from backend
+                balanceType: "OPENING",
+                enabled: false,
+                sourceType: "FILE_EXTRACTION",
+                extractionMethod: "RUNNING_BALANCE",
+                staticRowPosition: "FIRST",
+                identifierMatchType: "CONTAINS",
+                regexCaptureGroup: 1,
+                xmlRecordPath: "",
+                xmlValuePath: "Amt",
+                xmlConditionPath: "Tp.CdOrPrtry.Cd",
+                xmlConditionValue: "PRCD",
+                useConditionalFiltering: false,
+                searchDirection: "FIRST",
+                conditionLogic: "AND",
+                conditions: [],
+              },
             closingBalanceRule: balanceConfigObj.closingBalanceRule
               ? {
-                  id: balanceConfigObj.closingBalanceRule.id ?? null,
-                  balanceType: "CLOSING",
-                  enabled: balanceConfigObj.closingBalanceRule.enabled ?? true,
-                  sourceType:
-                    balanceConfigObj.closingBalanceRule.sourceType ??
-                    "FILE_EXTRACTION",
-                  extractionMethod:
-                    balanceConfigObj.closingBalanceRule.sourceType ===
+                id: balanceConfigObj.closingBalanceRule.id ?? null,
+                balanceType: "CLOSING",
+                enabled: balanceConfigObj.closingBalanceRule.enabled ?? true,
+                sourceType:
+                  balanceConfigObj.closingBalanceRule.sourceType ??
+                  "FILE_EXTRACTION",
+                extractionMethod:
+                  balanceConfigObj.closingBalanceRule.sourceType ===
                     "CALCULATED"
-                      ? "CALCULATE_FROM_TRANSACTIONS"
-                      : balanceConfigObj.closingBalanceRule.sourceType ===
-                          "DATABASE_QUERY"
-                        ? "DATABASE_QUERY_BALANCE"
-                        : (balanceConfigObj.closingBalanceRule
-                            .extractionMethod ?? "RUNNING_BALANCE"),
-                  balanceColumnIndex:
-                    balanceConfigObj.closingBalanceRule.balanceColumnIndex,
-                  staticColumnIndex:
-                    balanceConfigObj.closingBalanceRule.staticColumnIndex,
-                  staticRowPosition:
-                    balanceConfigObj.closingBalanceRule.staticRowPosition ??
-                    "LAST",
-                  staticRowNumber:
-                    balanceConfigObj.closingBalanceRule.staticRowNumber,
-                  identifierColumnIndex:
-                    balanceConfigObj.closingBalanceRule.identifierColumnIndex,
-                  identifierValue:
-                    balanceConfigObj.closingBalanceRule.identifierValue,
-                  identifierMatchType:
-                    balanceConfigObj.closingBalanceRule.identifierMatchType ??
-                    "CONTAINS",
-                  valueColumnIndex:
-                    balanceConfigObj.closingBalanceRule.valueColumnIndex,
-                  calculationExpression:
-                    balanceConfigObj.closingBalanceRule.calculationExpression,
-                  calculationColumns:
-                    balanceConfigObj.closingBalanceRule.calculationColumns,
-                  regexPattern:
-                    balanceConfigObj.closingBalanceRule.regexPattern,
-                  regexFlags: balanceConfigObj.closingBalanceRule.regexFlags,
-                  regexColumnIndex:
-                    balanceConfigObj.closingBalanceRule.regexColumnIndex,
-                  regexCaptureGroup:
-                    balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
-                  xmlRecordPath:
-                    balanceConfigObj.closingBalanceRule.xmlRecordPath ?? "",
-                  xmlValuePath:
-                    balanceConfigObj.closingBalanceRule.xmlValuePath ?? "Amt",
-                  xmlConditionPath:
-                    balanceConfigObj.closingBalanceRule.xmlConditionPath ??
-                    "Tp.CdOrPrtry.Cd",
-                  xmlConditionValue:
-                    balanceConfigObj.closingBalanceRule.xmlConditionValue ??
-                    "CLBD",
-                  queryType: balanceConfigObj.closingBalanceRule.queryType,
-                  databaseQuery:
-                    balanceConfigObj.closingBalanceRule.databaseQuery,
-                  queryParameters: ((
-                    qp = balanceConfigObj.closingBalanceRule.queryParameters,
-                  ) =>
-                    qp
-                      ? {
-                          ...qp,
-                          reconDateOffset: Number(qp.reconDateOffset ?? -1),
-                        }
-                      : { sourceType: "SOURCE", reconDateOffset: -1 })(),
-                  calculationConfig: balanceConfigObj.closingBalanceRule
-                    .calculationConfig
+                    ? "CALCULATE_FROM_TRANSACTIONS"
+                    : balanceConfigObj.closingBalanceRule.sourceType ===
+                      "DATABASE_QUERY"
+                      ? "DATABASE_QUERY_BALANCE"
+                      : (balanceConfigObj.closingBalanceRule
+                        .extractionMethod ?? "RUNNING_BALANCE"),
+                balanceColumnIndex:
+                  balanceConfigObj.closingBalanceRule.balanceColumnIndex,
+                staticColumnIndex:
+                  balanceConfigObj.closingBalanceRule.staticColumnIndex,
+                staticRowPosition:
+                  balanceConfigObj.closingBalanceRule.staticRowPosition ??
+                  "LAST",
+                staticRowNumber:
+                  balanceConfigObj.closingBalanceRule.staticRowNumber,
+                identifierColumnIndex:
+                  balanceConfigObj.closingBalanceRule.identifierColumnIndex,
+                identifierValue:
+                  balanceConfigObj.closingBalanceRule.identifierValue,
+                identifierMatchType:
+                  balanceConfigObj.closingBalanceRule.identifierMatchType ??
+                  "CONTAINS",
+                valueColumnIndex:
+                  balanceConfigObj.closingBalanceRule.valueColumnIndex,
+                calculationExpression:
+                  balanceConfigObj.closingBalanceRule.calculationExpression,
+                calculationColumns:
+                  balanceConfigObj.closingBalanceRule.calculationColumns,
+                regexPattern:
+                  balanceConfigObj.closingBalanceRule.regexPattern,
+                regexFlags: balanceConfigObj.closingBalanceRule.regexFlags,
+                regexColumnIndex:
+                  balanceConfigObj.closingBalanceRule.regexColumnIndex,
+                regexCaptureGroup:
+                  balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
+                xmlRecordPath:
+                  balanceConfigObj.closingBalanceRule.xmlRecordPath ?? "",
+                xmlValuePath:
+                  balanceConfigObj.closingBalanceRule.xmlValuePath ?? "Amt",
+                xmlConditionPath:
+                  balanceConfigObj.closingBalanceRule.xmlConditionPath ??
+                  "Tp.CdOrPrtry.Cd",
+                xmlConditionValue:
+                  balanceConfigObj.closingBalanceRule.xmlConditionValue ??
+                  "CLBD",
+                queryType: balanceConfigObj.closingBalanceRule.queryType,
+                databaseQuery:
+                  balanceConfigObj.closingBalanceRule.databaseQuery,
+                queryParameters: ((
+                  qp = balanceConfigObj.closingBalanceRule.queryParameters,
+                ) =>
+                  qp
                     ? {
-                        ...balanceConfigObj.closingBalanceRule
-                          .calculationConfig,
-                        transactionFilters:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .transactionFilters ??
-                          balanceConfigObj.closingBalanceRule
-                            .transactionFilters ??
-                          [],
-                        openingBalanceQuery: balanceConfigObj.closingBalanceRule
-                          .calculationConfig.openingBalanceQuery ?? {
-                          query: "",
-                          parameters: {},
-                        },
-                        staticOpeningValue:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .staticOpeningValue ?? "0",
-                        tranTypeSource:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .tranTypeSource ?? "use_step2_config",
-                        debitOperation:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .debitOperation ?? "SUBTRACT",
-                        creditOperation:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .creditOperation ?? "ADD",
-                        useOpeningBalance:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .useOpeningBalance ?? true,
-                        applyTransactionFiltering:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .applyTransactionFiltering ?? false,
-                        filterLogic:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .filterLogic ?? "AND",
-                        includeAllTransactions:
-                          balanceConfigObj.closingBalanceRule.calculationConfig
-                            .includeAllTransactions ?? true,
-                      }
-                    : undefined,
-                  fallbackValue:
-                    balanceConfigObj.closingBalanceRule.fallbackValue,
-                  description: balanceConfigObj.closingBalanceRule.description,
-                  // Balance Verification fields
-                  verifyClosingBalance:
-                    balanceConfigObj.closingBalanceRule.verifyClosingBalance ?? false,
-                  verificationWindowSize:
-                    balanceConfigObj.closingBalanceRule.verificationWindowSize ?? 10,
-                  verificationDebitColIndex:
-                    balanceConfigObj.closingBalanceRule.verificationDebitColIndex ?? null,
-                  verificationCreditColIndex:
-                    balanceConfigObj.closingBalanceRule.verificationCreditColIndex ?? null,
-                  verificationTranTypeColIndex:
-                    balanceConfigObj.closingBalanceRule.verificationTranTypeColIndex ?? null,
-                  verificationAmountColIndex:
-                    balanceConfigObj.closingBalanceRule.verificationAmountColIndex ?? null,
-                  useConditionalFiltering:
-                    balanceConfigObj.closingBalanceRule.useConditionalFiltering ?? false,
-                  searchDirection:
-                    balanceConfigObj.closingBalanceRule.searchDirection ?? "LAST",
-                  conditionLogic:
-                    balanceConfigObj.closingBalanceRule.conditionLogic ?? "AND",
-                  conditions: (balanceConfigObj.closingBalanceRule.conditions || []).map(
-                    (c: any) => ({
-                      id: c.id ?? null,
-                      columnIndex: c.columnIndex,
-                      matchType: c.matchType ?? "CONTAINS",
-                      value: c.value ?? null,
-                      regexPattern: c.regexPattern ?? null,
-                      regexFlags: c.regexFlags ?? null,
-                    }),
-                  ),
-                }
+                      ...qp,
+                      reconDateOffset: Number(qp.reconDateOffset ?? -1),
+                    }
+                    : { sourceType: "SOURCE", reconDateOffset: -1 })(),
+                calculationConfig: balanceConfigObj.closingBalanceRule
+                  .calculationConfig
+                  ? {
+                    ...balanceConfigObj.closingBalanceRule
+                      .calculationConfig,
+                    transactionFilters:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .transactionFilters ??
+                      balanceConfigObj.closingBalanceRule
+                        .transactionFilters ??
+                      [],
+                    openingBalanceQuery: balanceConfigObj.closingBalanceRule
+                      .calculationConfig.openingBalanceQuery ?? {
+                      query: "",
+                      parameters: {},
+                    },
+                    staticOpeningValue:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .staticOpeningValue ?? "0",
+                    tranTypeSource:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .tranTypeSource ?? "use_step2_config",
+                    debitOperation:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .debitOperation ?? "SUBTRACT",
+                    creditOperation:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .creditOperation ?? "ADD",
+                    useOpeningBalance:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .useOpeningBalance ?? true,
+                    applyTransactionFiltering:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .applyTransactionFiltering ?? false,
+                    filterLogic:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .filterLogic ?? "AND",
+                    includeAllTransactions:
+                      balanceConfigObj.closingBalanceRule.calculationConfig
+                        .includeAllTransactions ?? true,
+                  }
+                  : undefined,
+                fallbackValue:
+                  balanceConfigObj.closingBalanceRule.fallbackValue,
+                description: balanceConfigObj.closingBalanceRule.description,
+                // Balance Verification fields
+                verifyClosingBalance:
+                  balanceConfigObj.closingBalanceRule.verifyClosingBalance ?? false,
+                verificationWindowSize:
+                  balanceConfigObj.closingBalanceRule.verificationWindowSize ?? 10,
+                verificationDebitColIndex:
+                  balanceConfigObj.closingBalanceRule.verificationDebitColIndex ?? null,
+                verificationCreditColIndex:
+                  balanceConfigObj.closingBalanceRule.verificationCreditColIndex ?? null,
+                verificationTranTypeColIndex:
+                  balanceConfigObj.closingBalanceRule.verificationTranTypeColIndex ?? null,
+                verificationAmountColIndex:
+                  balanceConfigObj.closingBalanceRule.verificationAmountColIndex ?? null,
+                useConditionalFiltering:
+                  balanceConfigObj.closingBalanceRule.useConditionalFiltering ?? false,
+                searchDirection:
+                  balanceConfigObj.closingBalanceRule.searchDirection ?? "LAST",
+                conditionLogic:
+                  balanceConfigObj.closingBalanceRule.conditionLogic ?? "AND",
+                conditions: (balanceConfigObj.closingBalanceRule.conditions || []).map(
+                  (c: any) => ({
+                    id: c.id ?? null,
+                    columnIndex: c.columnIndex,
+                    matchType: c.matchType ?? "CONTAINS",
+                    value: c.value ?? null,
+                    regexPattern: c.regexPattern ?? null,
+                    regexFlags: c.regexFlags ?? null,
+                  }),
+                ),
+              }
               : {
-                  // Default disabled closing balance rule when null from backend
-                  balanceType: "CLOSING",
-                  enabled: false,
-                  sourceType: "FILE_EXTRACTION",
-                  extractionMethod: "RUNNING_BALANCE",
-                  staticRowPosition: "LAST",
-                  identifierMatchType: "CONTAINS",
-                  regexCaptureGroup: 1,
-                  xmlRecordPath: "",
-                  xmlValuePath: "Amt",
-                  xmlConditionPath: "Tp.CdOrPrtry.Cd",
-                  xmlConditionValue: "CLBD",
-                  useConditionalFiltering: false,
-                  searchDirection: "LAST",
-                  conditionLogic: "AND",
-                  conditions: [],
-                },
+                // Default disabled closing balance rule when null from backend
+                balanceType: "CLOSING",
+                enabled: false,
+                sourceType: "FILE_EXTRACTION",
+                extractionMethod: "RUNNING_BALANCE",
+                staticRowPosition: "LAST",
+                identifierMatchType: "CONTAINS",
+                regexCaptureGroup: 1,
+                xmlRecordPath: "",
+                xmlValuePath: "Amt",
+                xmlConditionPath: "Tp.CdOrPrtry.Cd",
+                xmlConditionValue: "CLBD",
+                useConditionalFiltering: false,
+                searchDirection: "LAST",
+                conditionLogic: "AND",
+                conditions: [],
+              },
           };
         }
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
 
-        // Derive verificationAmountMode from loaded data
-        if (this.balanceConfig.closingBalanceRule?.verificationAmountColIndex != null) {
-          this.verificationAmountMode = 'signed';
-        } else {
-          this.verificationAmountMode = 'split';
-        }
+          // Derive verificationAmountMode from loaded data
+          if (this.balanceConfig.closingBalanceRule?.verificationAmountColIndex != null) {
+            this.verificationAmountMode = 'signed';
+          } else {
+            this.verificationAmountMode = 'split';
+          }
         } else {
           this.initializeColumnMappings();
         }
@@ -4809,492 +4851,492 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Build balance configuration
     const balanceConfiguration = this.balanceConfig.enabled
       ? {
-          id: this.balanceConfig.id ?? null,
-          enabled: this.balanceConfig.enabled,
-          balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
-          useTransactionFilters: this.balanceConfig.useTransactionFilters || false,
-          multiBalanceMode: this.balanceConfig.multiBalanceMode || false,
-          multiBalanceIdentifierCol: this.balanceConfig.multiBalanceMode
-            ? (this.balanceConfig.multiBalanceIdentifierCol ?? null)
-            : null,
-          multiBalanceOpeningCol: this.balanceConfig.multiBalanceMode
-            ? (this.balanceConfig.multiBalanceOpeningCol ?? null)
-            : null,
-          multiBalanceClosingCol: this.balanceConfig.multiBalanceMode
-            ? (this.balanceConfig.multiBalanceClosingCol ?? null)
-            : null,
-          multiBalanceSkipHeaderRows: this.balanceConfig.multiBalanceMode
-            ? (this.balanceConfig.multiBalanceSkipHeaderRows ?? 1)
-            : null,
-          openingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.openingBalanceRule?.enabled)
-            ? {
-                id: this.balanceConfig.openingBalanceRule.id ?? null,
-                balanceType: this.balanceConfig.openingBalanceRule.balanceType,
-                enabled: this.balanceConfig.openingBalanceRule.enabled,
-                sourceType:
-                  this.balanceConfig.openingBalanceRule.sourceType ??
-                  "FILE_EXTRACTION",
+        id: this.balanceConfig.id ?? null,
+        enabled: this.balanceConfig.enabled,
+        balanceSheetIndex: this.balanceConfig.balanceSheetIndex ?? null,
+        useTransactionFilters: this.balanceConfig.useTransactionFilters || false,
+        multiBalanceMode: this.balanceConfig.multiBalanceMode || false,
+        multiBalanceIdentifierCol: this.balanceConfig.multiBalanceMode
+          ? (this.balanceConfig.multiBalanceIdentifierCol ?? null)
+          : null,
+        multiBalanceOpeningCol: this.balanceConfig.multiBalanceMode
+          ? (this.balanceConfig.multiBalanceOpeningCol ?? null)
+          : null,
+        multiBalanceClosingCol: this.balanceConfig.multiBalanceMode
+          ? (this.balanceConfig.multiBalanceClosingCol ?? null)
+          : null,
+        multiBalanceSkipHeaderRows: this.balanceConfig.multiBalanceMode
+          ? (this.balanceConfig.multiBalanceSkipHeaderRows ?? 1)
+          : null,
+        openingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.openingBalanceRule?.enabled)
+          ? {
+            id: this.balanceConfig.openingBalanceRule.id ?? null,
+            balanceType: this.balanceConfig.openingBalanceRule.balanceType,
+            enabled: this.balanceConfig.openingBalanceRule.enabled,
+            sourceType:
+              this.balanceConfig.openingBalanceRule.sourceType ??
+              "FILE_EXTRACTION",
 
-                // Database Query fields — only sent for DATABASE_QUERY
-                queryType:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "DATABASE_QUERY"
-                    ? (this.balanceConfig.openingBalanceRule.queryType ?? null)
-                    : null,
-                databaseQuery:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "DATABASE_QUERY"
-                    ? (this.balanceConfig.openingBalanceRule.databaseQuery ??
-                      null)
-                    : null,
-                queryParameters:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "DATABASE_QUERY"
-                    ? (() => {
-                        const qp =
-                          this.balanceConfig.openingBalanceRule.queryParameters;
-                        if (!qp) return null;
-                        return {
-                          ...qp,
-                          reconDateOffset: Number(qp.reconDateOffset ?? 0),
-                        };
-                      })()
-                    : null,
+            // Database Query fields — only sent for DATABASE_QUERY
+            queryType:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "DATABASE_QUERY"
+                ? (this.balanceConfig.openingBalanceRule.queryType ?? null)
+                : null,
+            databaseQuery:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "DATABASE_QUERY"
+                ? (this.balanceConfig.openingBalanceRule.databaseQuery ??
+                  null)
+                : null,
+            queryParameters:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "DATABASE_QUERY"
+                ? (() => {
+                  const qp =
+                    this.balanceConfig.openingBalanceRule.queryParameters;
+                  if (!qp) return null;
+                  return {
+                    ...qp,
+                    reconDateOffset: Number(qp.reconDateOffset ?? 0),
+                  };
+                })()
+                : null,
 
-                // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
-                // DATABASE_QUERY sends stable marker; CALCULATED not applicable for opening
-                extractionMethod:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.extractionMethod ??
-                      null)
-                    : null,
-                balanceColumnIndex:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .balanceColumnIndex ?? null)
-                    : null,
-                useConditionalFiltering:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .useConditionalFiltering ?? false)
-                    : false,
-                searchDirection:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.searchDirection ??
-                      "FIRST")
-                    : null,
-                conditionLogic:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.conditionLogic ??
-                      "AND")
-                    : null,
-                conditions:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.conditions?.map(
-                        (cond) => ({
-                          columnIndex: cond.columnIndex,
-                          matchType: cond.matchType,
-                          value: cond.value ?? null,
-                          regexPattern: cond.regexPattern ?? null,
-                          regexFlags: cond.regexFlags ?? null,
-                        }),
-                      ) ?? [])
-                    : [],
-                staticColumnIndex:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .staticColumnIndex ?? null)
-                    : null,
-                staticRowPosition:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .staticRowPosition ?? null)
-                    : null,
-                staticRowNumber:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.staticRowNumber ??
-                      null)
-                    : null,
-                identifierColumnIndex:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .identifierColumnIndex ?? null)
-                    : null,
-                identifierValue:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.identifierValue ??
-                      null)
-                    : null,
-                identifierMatchType:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .identifierMatchType ?? null)
-                    : null,
-                valueColumnIndex:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.valueColumnIndex ??
-                      null)
-                    : null,
-                calculationExpression:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .calculationExpression ?? null)
-                    : null,
-                calculationColumns:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .calculationColumns ?? null)
-                    : null,
-                regexPattern:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.regexPattern ??
-                      null)
-                    : null,
-                regexFlags:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.regexFlags ?? null)
-                    : null,
-                regexColumnIndex:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.regexColumnIndex ??
-                      null)
-                    : null,
-                regexCaptureGroup:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .regexCaptureGroup ?? null)
-                    : null,
-                xmlRecordPath:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.xmlRecordPath ??
-                      null)
-                    : null,
-                xmlValuePath:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.xmlValuePath ??
-                      null)
-                    : null,
-                xmlConditionPath:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule.xmlConditionPath ??
-                      null)
-                    : null,
-                xmlConditionValue:
-                  this.balanceConfig.openingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.openingBalanceRule
-                        .xmlConditionValue ?? null)
-                    : null,
-                fallbackValue:
-                  this.balanceConfig.openingBalanceRule.fallbackValue ?? null,
-                description:
-                  this.balanceConfig.openingBalanceRule.description ?? null,
-              }
-            : null,
-          closingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.closingBalanceRule?.enabled)
-            ? {
-                id: this.balanceConfig.closingBalanceRule.id ?? null,
-                balanceType: this.balanceConfig.closingBalanceRule.balanceType,
-                enabled: this.balanceConfig.closingBalanceRule.enabled,
-                sourceType:
-                  this.balanceConfig.closingBalanceRule.sourceType ??
-                  "FILE_EXTRACTION",
+            // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
+            // DATABASE_QUERY sends stable marker; CALCULATED not applicable for opening
+            extractionMethod:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.extractionMethod ??
+                  null)
+                : null,
+            balanceColumnIndex:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .balanceColumnIndex ?? null)
+                : null,
+            useConditionalFiltering:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .useConditionalFiltering ?? false)
+                : false,
+            searchDirection:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.searchDirection ??
+                  "FIRST")
+                : null,
+            conditionLogic:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.conditionLogic ??
+                  "AND")
+                : null,
+            conditions:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.conditions?.map(
+                  (cond) => ({
+                    columnIndex: cond.columnIndex,
+                    matchType: cond.matchType,
+                    value: cond.value ?? null,
+                    regexPattern: cond.regexPattern ?? null,
+                    regexFlags: cond.regexFlags ?? null,
+                  }),
+                ) ?? [])
+                : [],
+            staticColumnIndex:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .staticColumnIndex ?? null)
+                : null,
+            staticRowPosition:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .staticRowPosition ?? null)
+                : null,
+            staticRowNumber:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.staticRowNumber ??
+                  null)
+                : null,
+            identifierColumnIndex:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .identifierColumnIndex ?? null)
+                : null,
+            identifierValue:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.identifierValue ??
+                  null)
+                : null,
+            identifierMatchType:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .identifierMatchType ?? null)
+                : null,
+            valueColumnIndex:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.valueColumnIndex ??
+                  null)
+                : null,
+            calculationExpression:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .calculationExpression ?? null)
+                : null,
+            calculationColumns:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .calculationColumns ?? null)
+                : null,
+            regexPattern:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.regexPattern ??
+                  null)
+                : null,
+            regexFlags:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.regexFlags ?? null)
+                : null,
+            regexColumnIndex:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.regexColumnIndex ??
+                  null)
+                : null,
+            regexCaptureGroup:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .regexCaptureGroup ?? null)
+                : null,
+            xmlRecordPath:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.xmlRecordPath ??
+                  null)
+                : null,
+            xmlValuePath:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.xmlValuePath ??
+                  null)
+                : null,
+            xmlConditionPath:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule.xmlConditionPath ??
+                  null)
+                : null,
+            xmlConditionValue:
+              this.balanceConfig.openingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.openingBalanceRule
+                  .xmlConditionValue ?? null)
+                : null,
+            fallbackValue:
+              this.balanceConfig.openingBalanceRule.fallbackValue ?? null,
+            description:
+              this.balanceConfig.openingBalanceRule.description ?? null,
+          }
+          : null,
+        closingBalanceRule: (!this.balanceConfig.multiBalanceMode && this.balanceConfig.closingBalanceRule?.enabled)
+          ? {
+            id: this.balanceConfig.closingBalanceRule.id ?? null,
+            balanceType: this.balanceConfig.closingBalanceRule.balanceType,
+            enabled: this.balanceConfig.closingBalanceRule.enabled,
+            sourceType:
+              this.balanceConfig.closingBalanceRule.sourceType ??
+              "FILE_EXTRACTION",
 
-                // Database Query fields — only sent for DATABASE_QUERY
-                queryType:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "DATABASE_QUERY"
-                    ? (this.balanceConfig.closingBalanceRule.queryType ?? null)
-                    : null,
-                databaseQuery:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "DATABASE_QUERY"
-                    ? (this.balanceConfig.closingBalanceRule.databaseQuery ??
-                      null)
-                    : null,
-                queryParameters:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "DATABASE_QUERY"
-                    ? (() => {
-                        const qp =
-                          this.balanceConfig.closingBalanceRule.queryParameters;
-                        if (!qp) return null;
-                        return {
-                          ...qp,
-                          reconDateOffset: Number(qp.reconDateOffset ?? -1),
-                        };
-                      })()
-                    : null,
+            // Database Query fields — only sent for DATABASE_QUERY
+            queryType:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "DATABASE_QUERY"
+                ? (this.balanceConfig.closingBalanceRule.queryType ?? null)
+                : null,
+            databaseQuery:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "DATABASE_QUERY"
+                ? (this.balanceConfig.closingBalanceRule.databaseQuery ??
+                  null)
+                : null,
+            queryParameters:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "DATABASE_QUERY"
+                ? (() => {
+                  const qp =
+                    this.balanceConfig.closingBalanceRule.queryParameters;
+                  if (!qp) return null;
+                  return {
+                    ...qp,
+                    reconDateOffset: Number(qp.reconDateOffset ?? -1),
+                  };
+                })()
+                : null,
 
-                // Calculated Balance Configuration — only sent for CALCULATED
-                calculationConfig:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                    "CALCULATED" &&
-                  this.balanceConfig.closingBalanceRule.calculationConfig
-                    ? {
-                        useOpeningBalance:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.useOpeningBalance ?? true,
-                        openingBalanceSource:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.openingBalanceSource ??
-                          "opening_rule",
-                        staticOpeningValue:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.staticOpeningValue ?? null,
-                        openingBalanceQuery: (() => {
-                          const oq: any =
-                            this.balanceConfig.closingBalanceRule
-                              .calculationConfig.openingBalanceQuery;
-                          if (!oq || !oq.query) return null;
-                          return oq;
-                        })(),
-                        applyTransactionFiltering:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.applyTransactionFiltering ??
-                          false,
-                        transactionFilters:
-                          this.balanceConfig.closingBalanceRule.calculationConfig.transactionFilters?.map(
-                            (filter) => ({
-                              id: filter.id ?? null,
-                              type: filter.type,
-                              value: filter.value || "",
-                              enabled: filter.enabled ?? true,
-                              priority: filter.priority,
-                              applyTo: filter.applyTo,
-                              columnIndex: filter.columnIndex ?? null,
-                              action: filter.action,
-                              negate: filter.negate ?? false,
-                              logicOperator: filter.logicOperator ?? "AND",
-                              caseSensitive: filter.caseSensitive ?? false,
-                              regexFlags: filter.regexFlags || null,
-                              captureGroup: filter.captureGroup ?? 0,
-                              description: filter.description ?? null,
-                            }),
-                          ) ?? [],
-                        filterLogic:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.filterLogic ?? "AND",
-                        tranTypeSource:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.tranTypeSource ??
-                          "use_step2_config",
-                        customTranTypeConfig:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.tranTypeSource === "custom"
-                            ? (this.balanceConfig.closingBalanceRule
-                                .calculationConfig.customTranTypeConfig ?? null)
-                            : null,
-                        debitOperation:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.debitOperation ?? "SUBTRACT",
-                        creditOperation:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.creditOperation ?? "ADD",
-                        includeAllTransactions:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.includeAllTransactions ?? true,
-                      }
-                    : null,
+            // Calculated Balance Configuration — only sent for CALCULATED
+            calculationConfig:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "CALCULATED" &&
+                this.balanceConfig.closingBalanceRule.calculationConfig
+                ? {
+                  useOpeningBalance:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.useOpeningBalance ?? true,
+                  openingBalanceSource:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.openingBalanceSource ??
+                    "opening_rule",
+                  staticOpeningValue:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.staticOpeningValue ?? null,
+                  openingBalanceQuery: (() => {
+                    const oq: any =
+                      this.balanceConfig.closingBalanceRule
+                        .calculationConfig.openingBalanceQuery;
+                    if (!oq || !oq.query) return null;
+                    return oq;
+                  })(),
+                  applyTransactionFiltering:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.applyTransactionFiltering ??
+                    false,
+                  transactionFilters:
+                    this.balanceConfig.closingBalanceRule.calculationConfig.transactionFilters?.map(
+                      (filter) => ({
+                        id: filter.id ?? null,
+                        type: filter.type,
+                        value: filter.value || "",
+                        enabled: filter.enabled ?? true,
+                        priority: filter.priority,
+                        applyTo: filter.applyTo,
+                        columnIndex: filter.columnIndex ?? null,
+                        action: filter.action,
+                        negate: filter.negate ?? false,
+                        logicOperator: filter.logicOperator ?? "AND",
+                        caseSensitive: filter.caseSensitive ?? false,
+                        regexFlags: filter.regexFlags || null,
+                        captureGroup: filter.captureGroup ?? 0,
+                        description: filter.description ?? null,
+                      }),
+                    ) ?? [],
+                  filterLogic:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.filterLogic ?? "AND",
+                  tranTypeSource:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.tranTypeSource ??
+                    "use_step2_config",
+                  customTranTypeConfig:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.tranTypeSource === "custom"
+                      ? (this.balanceConfig.closingBalanceRule
+                        .calculationConfig.customTranTypeConfig ?? null)
+                      : null,
+                  debitOperation:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.debitOperation ?? "SUBTRACT",
+                  creditOperation:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.creditOperation ?? "ADD",
+                  includeAllTransactions:
+                    this.balanceConfig.closingBalanceRule
+                      .calculationConfig.includeAllTransactions ?? true,
+                }
+                : null,
 
-                // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
-                // Stable markers: DATABASE_QUERY → "DATABASE_QUERY_BALANCE", CALCULATED → "CALCULATE_FROM_TRANSACTIONS"
-                extractionMethod:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.extractionMethod ??
-                      null)
-                    : null,
-                balanceColumnIndex:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .balanceColumnIndex ?? null)
-                    : null,
-                useConditionalFiltering:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .useConditionalFiltering ?? false)
-                    : false,
-                searchDirection:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.searchDirection ??
-                      "LAST")
-                    : null,
-                conditionLogic:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.conditionLogic ??
-                      "AND")
-                    : null,
-                conditions:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.conditions?.map(
-                        (cond) => ({
-                          columnIndex: cond.columnIndex,
-                          matchType: cond.matchType,
-                          value: cond.value ?? null,
-                          regexPattern: cond.regexPattern ?? null,
-                          regexFlags: cond.regexFlags ?? null,
-                        }),
-                      ) ?? [])
-                    : [],
-                staticColumnIndex:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .staticColumnIndex ?? null)
-                    : null,
-                staticRowPosition:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .staticRowPosition ?? null)
-                    : null,
-                staticRowNumber:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.staticRowNumber ??
-                      null)
-                    : null,
-                identifierColumnIndex:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .identifierColumnIndex ?? null)
-                    : null,
-                identifierValue:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.identifierValue ??
-                      null)
-                    : null,
-                identifierMatchType:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .identifierMatchType ?? null)
-                    : null,
-                valueColumnIndex:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.valueColumnIndex ??
-                      null)
-                    : null,
-                calculationExpression:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .calculationExpression ?? null)
-                    : null,
-                calculationColumns:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .calculationColumns ?? null)
-                    : null,
-                regexPattern:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.regexPattern ??
-                      null)
-                    : null,
-                regexFlags:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.regexFlags ?? null)
-                    : null,
-                regexColumnIndex:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.regexColumnIndex ??
-                      null)
-                    : null,
-                regexCaptureGroup:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .regexCaptureGroup ?? null)
-                    : null,
-                xmlRecordPath:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.xmlRecordPath ??
-                      null)
-                    : null,
-                xmlValuePath:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.xmlValuePath ??
-                      null)
-                    : null,
-                xmlConditionPath:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule.xmlConditionPath ??
-                      null)
-                    : null,
-                xmlConditionValue:
-                  this.balanceConfig.closingBalanceRule.sourceType ===
-                  "FILE_EXTRACTION"
-                    ? (this.balanceConfig.closingBalanceRule
-                        .xmlConditionValue ?? null)
-                    : null,
-                fallbackValue:
-                  this.balanceConfig.closingBalanceRule.fallbackValue ?? null,
-                description:
-                  this.balanceConfig.closingBalanceRule.description ?? null,
-                // Balance Verification fields
-                verifyClosingBalance:
-                  this.balanceConfig.closingBalanceRule.verifyClosingBalance ?? false,
-                verificationWindowSize:
-                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
-                    ? (this.balanceConfig.closingBalanceRule.verificationWindowSize ?? 10)
-                    : null,
-                verificationDebitColIndex:
-                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
-                    ? (this.balanceConfig.closingBalanceRule.verificationDebitColIndex ?? null)
-                    : null,
-                verificationCreditColIndex:
-                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
-                    ? (this.balanceConfig.closingBalanceRule.verificationCreditColIndex ?? null)
-                    : null,
-                verificationTranTypeColIndex:
-                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
-                    ? (this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex ?? null)
-                    : null,
-                verificationAmountColIndex:
-                  this.balanceConfig.closingBalanceRule.verifyClosingBalance
-                    ? (this.balanceConfig.closingBalanceRule.verificationAmountColIndex ?? null)
-                    : null,
-              }
-            : null,
-        }
+            // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
+            // Stable markers: DATABASE_QUERY → "DATABASE_QUERY_BALANCE", CALCULATED → "CALCULATE_FROM_TRANSACTIONS"
+            extractionMethod:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.extractionMethod ??
+                  null)
+                : null,
+            balanceColumnIndex:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .balanceColumnIndex ?? null)
+                : null,
+            useConditionalFiltering:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .useConditionalFiltering ?? false)
+                : false,
+            searchDirection:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.searchDirection ??
+                  "LAST")
+                : null,
+            conditionLogic:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.conditionLogic ??
+                  "AND")
+                : null,
+            conditions:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.conditions?.map(
+                  (cond) => ({
+                    columnIndex: cond.columnIndex,
+                    matchType: cond.matchType,
+                    value: cond.value ?? null,
+                    regexPattern: cond.regexPattern ?? null,
+                    regexFlags: cond.regexFlags ?? null,
+                  }),
+                ) ?? [])
+                : [],
+            staticColumnIndex:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .staticColumnIndex ?? null)
+                : null,
+            staticRowPosition:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .staticRowPosition ?? null)
+                : null,
+            staticRowNumber:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.staticRowNumber ??
+                  null)
+                : null,
+            identifierColumnIndex:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .identifierColumnIndex ?? null)
+                : null,
+            identifierValue:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.identifierValue ??
+                  null)
+                : null,
+            identifierMatchType:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .identifierMatchType ?? null)
+                : null,
+            valueColumnIndex:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.valueColumnIndex ??
+                  null)
+                : null,
+            calculationExpression:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .calculationExpression ?? null)
+                : null,
+            calculationColumns:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .calculationColumns ?? null)
+                : null,
+            regexPattern:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.regexPattern ??
+                  null)
+                : null,
+            regexFlags:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.regexFlags ?? null)
+                : null,
+            regexColumnIndex:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.regexColumnIndex ??
+                  null)
+                : null,
+            regexCaptureGroup:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .regexCaptureGroup ?? null)
+                : null,
+            xmlRecordPath:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.xmlRecordPath ??
+                  null)
+                : null,
+            xmlValuePath:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.xmlValuePath ??
+                  null)
+                : null,
+            xmlConditionPath:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule.xmlConditionPath ??
+                  null)
+                : null,
+            xmlConditionValue:
+              this.balanceConfig.closingBalanceRule.sourceType ===
+                "FILE_EXTRACTION"
+                ? (this.balanceConfig.closingBalanceRule
+                  .xmlConditionValue ?? null)
+                : null,
+            fallbackValue:
+              this.balanceConfig.closingBalanceRule.fallbackValue ?? null,
+            description:
+              this.balanceConfig.closingBalanceRule.description ?? null,
+            // Balance Verification fields
+            verifyClosingBalance:
+              this.balanceConfig.closingBalanceRule.verifyClosingBalance ?? false,
+            verificationWindowSize:
+              this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                ? (this.balanceConfig.closingBalanceRule.verificationWindowSize ?? 10)
+                : null,
+            verificationDebitColIndex:
+              this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                ? (this.balanceConfig.closingBalanceRule.verificationDebitColIndex ?? null)
+                : null,
+            verificationCreditColIndex:
+              this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                ? (this.balanceConfig.closingBalanceRule.verificationCreditColIndex ?? null)
+                : null,
+            verificationTranTypeColIndex:
+              this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                ? (this.balanceConfig.closingBalanceRule.verificationTranTypeColIndex ?? null)
+                : null,
+            verificationAmountColIndex:
+              this.balanceConfig.closingBalanceRule.verifyClosingBalance
+                ? (this.balanceConfig.closingBalanceRule.verificationAmountColIndex ?? null)
+                : null,
+          }
+          : null,
+      }
       : null;
 
     // Generate unique config name: {glMaintenanceId}~{fileConfigId}{mgtType}
@@ -5313,13 +5355,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       amountComputationEnabled: this.amountComputationEnabled || false,
       amountAdjustments: this.amountComputationEnabled
         ? this.amountAdjustments.filter(a => a.enabled).map((a, i) => ({
-            id: a.id ?? null,
-            columnIndex: a.columnIndex,
-            operation: a.operation,
-            label: a.label || null,
-            enabled: a.enabled,
-            priority: i + 1,
-          }))
+          id: a.id ?? null,
+          columnIndex: a.columnIndex,
+          operation: a.operation,
+          label: a.label || null,
+          enabled: a.enabled,
+          priority: i + 1,
+        }))
         : [],
       fileValueBindings: (this.fileValueBindings || [])
         .filter((b) => b.enabled !== false)
@@ -5552,16 +5594,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             col.bridgeColumnName != null
               ? "bridge"
               : // 2. Check if it's a Regex extraction
-                (col.regexPattern && col.regexPattern.trim() !== "") ||
-                  col.regexGroup != null
+              (col.regexPattern && col.regexPattern.trim() !== "") ||
+                col.regexGroup != null
                 ? "regex"
                 : // 3. Check if it's a Start-End extraction
-                  col.startPosition != null ||
-                    col.endPosition != null ||
-                    (col.defaultValue && col.defaultValue.trim() !== "")
+                col.startPosition != null ||
+                  col.endPosition != null ||
+                  (col.defaultValue && col.defaultValue.trim() !== "")
                   ? "start-end"
                   : // 4. Default to None
-                    "none",
+                  "none",
         };
       });
 
@@ -7365,11 +7407,11 @@ interface BalanceRule {
   identifierColumnIndex?: number;
   identifierValue?: string;
   identifierMatchType?:
-    | "EQUALS"
-    | "CONTAINS"
-    | "STARTS_WITH"
-    | "ENDS_WITH"
-    | "REGEX";
+  | "EQUALS"
+  | "CONTAINS"
+  | "STARTS_WITH"
+  | "ENDS_WITH"
+  | "REGEX";
   valueColumnIndex?: number;
 
   // For CALCULATION
@@ -7479,13 +7521,13 @@ interface TransactionFilter {
 interface BalanceCondition {
   columnIndex: number;
   matchType:
-    | "CONTAINS"
-    | "EQUALS"
-    | "STARTS_WITH"
-    | "ENDS_WITH"
-    | "REGEX"
-    | "IS_EMPTY"
-    | "IS_NOT_EMPTY";
+  | "CONTAINS"
+  | "EQUALS"
+  | "STARTS_WITH"
+  | "ENDS_WITH"
+  | "REGEX"
+  | "IS_EMPTY"
+  | "IS_NOT_EMPTY";
   value?: string; // For non-regex matches
   regexPattern?: string; // For regex matches
   regexFlags?: string; // For regex flags
@@ -7683,10 +7725,10 @@ interface LineConfig {
   // Enhanced: Negative amount handling (amounts always stored as absolute)
   hasNegativeAmounts: boolean; // Checkbox to enable negative handling
   negativeAmountHandling:
-    | "ignore"
-    | "invert_type"
-    | "negatives_as_debit"
-    | "negatives_as_credit";
+  | "ignore"
+  | "invert_type"
+  | "negatives_as_debit"
+  | "negatives_as_credit";
 
   // Enhanced: Unmatched/inverse transaction type fallback
   unmatchedTranType: "unknown" | "debit" | "credit"; // What to assign to lines not matching any identifier
