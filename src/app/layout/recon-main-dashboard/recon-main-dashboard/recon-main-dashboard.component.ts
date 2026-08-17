@@ -728,7 +728,7 @@ export class ReconMainDashboardComponent implements OnInit {
         },
       },
       grid: { borderColor: "#f1f5f9", strokeDashArray: 4 },
-      tooltip: { y: { formatter: (v: number) => v.toLocaleString() }, theme: "light" },
+      tooltip: { y: { formatter: (v: number) => v.toLocaleString() }, theme: "light", style: { fontSize: "11px", fontFamily: "Inter, sans-serif" }, },
       legend: { position: "top", horizontalAlign: "right", fontSize: "11px", markers: { size: 6 } as any },
     };
   }
