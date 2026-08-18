@@ -8,6 +8,7 @@ export class TourService {
   currentIndex$ = new BehaviorSubject<number>(-1);
   expandRequest$ = new Subject<{ level1?: string; level2?: string }>();
   activeTarget$ = new Subject<HTMLElement | null>();
+  resetRequest$ = new Subject<void>();
 
   // Bumped on every navigation. Any async chain (MutationObserver callback,
   // rAF loop, setTimeout retry) checks this before doing anything and bails
@@ -49,6 +50,10 @@ export class TourService {
     this.expandRequest$.next({ level1, level2 });
   }
 
+  requestTourReset(): void {
+    this.resetRequest$.next();
+  }
+
   getAdjustedPlacement(step: TourStep, index: number): string {
     return index % 2 === 0 ? 'right-start' : 'right-end';
   }
@@ -61,35 +66,39 @@ export class TourService {
   // Core navigation → target resolution
   // -------------------------------------------------------------------
 
- private goToStep(index: number): void {
-  const step = this.steps[index];
-  if (!step) return;
+  private goToStep(index: number): void {
+    const step = this.steps[index];
+    if (!step) return;
 
-  const myGeneration = ++this.generation;
-  console.log(`[tour] goToStep(${index}) "${step.title}" selector="${step.selector}" gen=${myGeneration}`);
+    const myGeneration = ++this.generation;
+    console.log(`[tour] goToStep(${index}) "${step.title}" selector="${step.selector}" gen=${myGeneration}`);
 
-  // Always request expand/collapse first to ensure correct menu state
-  // This collapses previous menus and expands the required ones
-  this.requestExpand(step.expandLevel1, step.expandLevel2);
+    // Always request expand/collapse first to ensure correct menu state
+    // This collapses previous menus and expands the required ones
+    this.requestExpand(step.expandLevel1, step.expandLevel2);
 
-  // Small delay to allow DOM to settle after menu state change
-  setTimeout(() => {
-    if (myGeneration !== this.generation) return;
+    // Small delay to allow DOM to settle after menu state change
+    setTimeout(() => {
+      if (myGeneration !== this.generation) return;
 
-    // Case 1: element is already in the DOM and visible
-    const immediate = document.querySelector(step.selector) as HTMLElement | null;
-    if (immediate && this.isElementVisible(immediate)) {
-      console.log(`[tour] "${step.title}" found immediately and visible`);
-      this.finishResolve(immediate, myGeneration);
-      return;
-    }
+      // Case 1: element is already in the DOM and visible
+      const immediate = document.querySelector(step.selector) as HTMLElement | null;
+      if (immediate && this.isElementVisible(immediate)) {
+        console.log(`[tour] "${step.title}" found immediately and visible`);
+        this.finishResolve(immediate, myGeneration);
+        return;
+      }
 
-    // Case 2: element doesn't exist yet or isn't visible — watch for it
-    console.log(`[tour] "${step.title}" not found/visible, setting up observer`);
-    this.watchForTarget(step.selector, myGeneration);
-  }, 150);
-}
+      // Case 2: element doesn't exist yet or isn't visible — watch for it
+      console.log(`[tour] "${step.title}" not found/visible, setting up observer`);
+      this.watchForTarget(step.selector, myGeneration);
+    }, 150);
+  }
 
+  private isElementVisible(el: HTMLElement): boolean {
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.top >= 0;
+  }
 
   /**
    * Watches the DOM for the target selector to appear, using
@@ -183,11 +192,4 @@ export class TourService {
     }
     return null;
   }
-
-
-  private isElementVisible(el: HTMLElement): boolean {
-  const rect = el.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0 && rect.top >= 0;
-}
-
 }
