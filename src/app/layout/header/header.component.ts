@@ -7,7 +7,6 @@ import {
   Renderer2,
   AfterViewInit,
   OnDestroy,
-  ViewChild,
 } from "@angular/core";
 import { Router, NavigationEnd } from "@angular/router";
 import { ConfigService } from "src/app/config/config.service";
@@ -17,12 +16,12 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
-import { SidebarComponent } from "../sidebar/sidebar.component";
 import { NotificationService } from "src/app/core/service/notification.service";
 import { Notification } from "src/app/core/models/notification.model";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 import { TourService } from "src/app/core/service/tour.service";
 import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
+import { SidebarStateService } from "src/app/core/service/sidebar-state.service";
 
 const document: any = window.document;
 
@@ -71,8 +70,6 @@ export class HeaderComponent
     { lang: "fr", text: "French", short: "FR" },
   ];
 
-  @ViewChild('sidebar') sidebar!: SidebarComponent;
-
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
@@ -84,7 +81,8 @@ export class HeaderComponent
     private tokenStorage: TokenStorageService,
     public notificationService: NotificationService,
     public notificationToast: NotificationToastService,
-    private tourService: TourService
+    private tourService: TourService,
+    public sidebarStateService: SidebarStateService
   ) {
     super();
   }
@@ -234,9 +232,7 @@ export class HeaderComponent
   }
 
   callSidemenuCollapse() {
-    if (this.sidebar) {
-      this.sidebar.toggleSidebar();
-    }
+    this.sidebarStateService.toggle();
   }
 
   toggleNavbar(): void {
@@ -316,18 +312,24 @@ export class HeaderComponent
   }
 
   downloadUserGuide(): void {
-  this.closeProfileMenu();
-  const link = document.createElement('a');
-  link.href = 'assets/docs/user-Manual.pdf'; 
-  link.download = 'user-Manual.pdf';
-  link.click();
-}
+    this.closeProfileMenu();
+    const link = document.createElement('a');
+    link.href = 'assets/docs/user-Manual.pdf';
+    link.download = 'user-Manual.pdf';
+    link.click();
+  }
 
-startConfigTour(): void {
-  this.closeProfileMenu();
-  this.tourService.start(CONFIG_TOUR_STEPS);
-}
+  startConfigTour(): void {
+    this.closeProfileMenu();
 
+    // Emit reset request through tour service (sidebar subscribes to this)
+    this.tourService.requestTourReset();
+
+    // Small delay to ensure sidebar reset completes before tour starts
+    setTimeout(() => {
+      this.tourService.start(CONFIG_TOUR_STEPS);
+    }, 100);
+  }
 
   private attachDocClickListener(): void {}
   private removeDocClickListener(): void {}

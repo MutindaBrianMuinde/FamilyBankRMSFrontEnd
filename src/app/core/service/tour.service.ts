@@ -8,6 +8,7 @@ export class TourService {
   currentIndex$ = new BehaviorSubject<number>(-1);
   expandRequest$ = new Subject<{ level1?: string; level2?: string }>();
   activeTarget$ = new Subject<HTMLElement | null>();
+  resetRequest$ = new Subject<void>();
 
   // Bumped on every navigation. Any async chain (MutationObserver callback,
   // rAF loop, setTimeout retry) checks this before doing anything and bails
@@ -49,6 +50,10 @@ export class TourService {
     this.expandRequest$.next({ level1, level2 });
   }
 
+  requestTourReset(): void {
+    this.resetRequest$.next();
+  }
+
   getAdjustedPlacement(step: TourStep, index: number): string {
     return index % 2 === 0 ? 'right-start' : 'right-end';
   }
@@ -68,22 +73,31 @@ export class TourService {
     const myGeneration = ++this.generation;
     console.log(`[tour] goToStep(${index}) "${step.title}" selector="${step.selector}" gen=${myGeneration}`);
 
-    // Case 1: element is already in the DOM right now (top-level items,
-    // or a submenu that's already expanded from a previous step).
-    // No need to wait for anything — resolve immediately.
-    const immediate = document.querySelector(step.selector) as HTMLElement | null;
-    if (immediate) {
-      console.log(`[tour] "${step.title}" found immediately, no expand/observer needed`);
-      this.finishResolve(immediate, myGeneration);
-      return;
-    }
-
-    // Case 2: element doesn't exist yet — almost always because it's
-    // inside a collapsed submenu that needs expandLevel1/expandLevel2
-    // applied first. Set up the observer BEFORE requesting the expand,
-    // so we can't possibly miss the mutation.
-    this.watchForTarget(step.selector, myGeneration);
+    // Always request expand/collapse first to ensure correct menu state
+    // This collapses previous menus and expands the required ones
     this.requestExpand(step.expandLevel1, step.expandLevel2);
+
+    // Small delay to allow DOM to settle after menu state change
+    setTimeout(() => {
+      if (myGeneration !== this.generation) return;
+
+      // Case 1: element is already in the DOM and visible
+      const immediate = document.querySelector(step.selector) as HTMLElement | null;
+      if (immediate && this.isElementVisible(immediate)) {
+        console.log(`[tour] "${step.title}" found immediately and visible`);
+        this.finishResolve(immediate, myGeneration);
+        return;
+      }
+
+      // Case 2: element doesn't exist yet or isn't visible — watch for it
+      console.log(`[tour] "${step.title}" not found/visible, setting up observer`);
+      this.watchForTarget(step.selector, myGeneration);
+    }, 150);
+  }
+
+  private isElementVisible(el: HTMLElement): boolean {
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.top >= 0;
   }
 
   /**
