@@ -44,6 +44,16 @@
       </button>
 
     <button
+        *ngIf="tertiaryConfirmText"
+        type="button"
+        [disabled]="isLoading"
+        (click)="onTertiaryConfirm()"
+        class="w-32 h-10 text-sm font-medium text-[#2A5CAA] border border-[#2A5CAA] rounded-md hover:bg-blue-50 transition"
+      >
+        {{ tertiaryConfirmText }}
+      </button>
+
+    <button
       type="button"
       [disabled]="isLoading"
       (click)="onConfirm()"
