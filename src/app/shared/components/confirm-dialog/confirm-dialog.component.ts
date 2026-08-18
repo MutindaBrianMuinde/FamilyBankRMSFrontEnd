@@ -7,9 +7,7 @@ export interface ConfirmDialogData {
   confirmText?: string;
   cancelText?: string;
   isWarning?: boolean;
-  /** Optional third action (e.g. an alternate format/option) — button only renders when set. */
   secondaryConfirmText?: string;
-  /** Optional fourth action — button only renders when set. */
   tertiaryConfirmText?: string;
 }
 
