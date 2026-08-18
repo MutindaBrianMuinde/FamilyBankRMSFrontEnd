@@ -1,5 +1,5 @@
 <nav class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
-  [ngStyle]="{ left: sidebar.isSidebarCollapsed ? '0' : '15rem', right: '0' }">
+  [ngStyle]="{ left: (sidebarStateService.isCollapsed$ | async) ? '0' : '15rem', right: '0' }">
   <div class="flex items-center justify-between h-full px-6">
     <!-- Left: Search + Refresh/Export -->
     <div class="flex items-center gap-4">
@@ -208,5 +208,4 @@
       </div>
     </div>
   </div>
-  <app-sidebar #sidebar></app-sidebar>
 </nav>
