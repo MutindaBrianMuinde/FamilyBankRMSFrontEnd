@@ -1,5 +1,6 @@
 
 node_modules
+fam-recon-master-frontend.code-workspace
 .angular/
 .angular/cache/
 *.tsbuildinfo

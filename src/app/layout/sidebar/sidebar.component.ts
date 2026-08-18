@@ -332,6 +332,24 @@ export class SidebarComponent implements OnInit, OnDestroy {
     localStorage.setItem('sidebar_status', this.isSidebarCollapsed ? 'close' : 'open');
   }
 
+  resetForTour(): void {
+  // Collapse all menus
+  this.level1Menu = "0";
+  this.level2Menu = "0";
+  this.level3Menu = "0";
+
+  // Clear any search
+  this.sidebarSearchTerm = "";
+  this.filteredSidebarItems = [...this.sidebarItems];
+
+  // Scroll sidebar to top
+  const sidebarNav = this.elementRef.nativeElement.querySelector('.sidebar-scroll');
+  if (sidebarNav) {
+    sidebarNav.scrollTo({ top: 0, behavior: 'instant' });
+  }
+}
+
+
   ngOnDestroy() {
     this.routerObj.unsubscribe();
     this.tourExpandSub?.unsubscribe();
