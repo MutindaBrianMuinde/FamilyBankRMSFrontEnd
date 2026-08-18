@@ -1,12 +1,11 @@
 import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, forkJoin } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { takeUntil, finalize } from 'rxjs/operators';
 import { BranchMaintenanceService, BranchMaintenanceConfig } from '../branch-maintenance.service';
 import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-import { MatchingConfigurationsService } from '../../matching-configurations.service';
 
 @Component({
   selector: 'app-view-branch-maintenance',
@@ -21,6 +20,7 @@ export class ViewBranchMaintenanceComponent implements OnInit, OnDestroy {
   branch!: BranchMaintenanceConfig;
   reconRecords: any[] = [];
   loading = true;
+  floatModuleName = '';
 
   headerTitle = 'Branch Details';
   headerSubtitle = 'View float branch maintenance configuration';
@@ -37,60 +37,70 @@ export class ViewBranchMaintenanceComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private branchService: BranchMaintenanceService,
-    private matchingService: MatchingConfigurationsService,
     private snackbar: NotificationService
   ) { }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (id) {
-      this.loadBranch(id);
+      this.loadFloatModuleAndBranch(id);
     }
   }
 
-  loadBranch(id: number): void {
+  loadFloatModuleAndBranch(branchId: number): void {
     this.loading = true;
 
-    this.branchService.getById(id)
+    // First load the Float module info
+    this.branchService.getFloatModule()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (branch) => {
-          this.branch = branch;
-          this.loadAdditionalData(branch);
+        next: (module) => {
+          this.floatModuleName = module.moduleName;
+          this.loadBranch(branchId);
         },
-        error: (error) => {
-          this.snackbar.alertError('Failed to load branch details');
-          this.loading = false;
+        error: () => {
+          this.floatModuleName = 'Unknown Module';
+          this.loadBranch(branchId);
         }
       });
   }
 
-  loadAdditionalData(branch: BranchMaintenanceConfig): void {
-    forkJoin({
-      moduleTypes: this.matchingService.getAllModuleTypes(),
-      recons: this.branchService.getReconRecords(branch.moduleTypeId, 0, 100)
-    })
+  loadBranch(id: number): void {
+    this.branchService.getById(id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => this.loading = false)
+      )
+      .subscribe({
+        next: (branch) => {
+          this.branch = branch;
+          (this.branch as any).moduleTypeName = this.floatModuleName;
+          this.loadReconRecords(branch);
+        },
+        error: () => {
+          this.snackbar.alertError('Failed to load branch details');
+        }
+      });
+  }
+
+  loadReconRecords(branch: BranchMaintenanceConfig): void {
+    this.branchService.getReconRecords(branch.moduleTypeId, 0, 100)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ({ moduleTypes, recons }) => {
-          const mt = moduleTypes.find((m: any) => m.id === branch.moduleTypeId);
-          (this.branch as any).moduleTypeName = mt ? (mt.moduleName || mt.name) : `Module ${branch.moduleTypeId}`;
-          
+        next: (recons) => {
           this.reconRecords = recons?.entity?.data || recons?.entity?.content || [];
-          
           this.buildView(this.branch);
-          this.loading = false;
         },
-        error: (error) => {
-          this.snackbar.alertError('Failed to load additional module data');
-          this.buildView(branch); // build with what we have
-          this.loading = false;
+        error: () => {
+          this.reconRecords = [];
+          this.buildView(this.branch);
         }
       });
   }
 
   buildView(data: BranchMaintenanceConfig | any): void {
     this.leftColumnFields = [
+      { label: 'Branch Code', value: data.branchCode ?? '-' },
       { label: 'Branch Name', value: data.branchName || '-' },
       { label: 'Module Type', value: data.moduleTypeName || '-' },
       { label: 'Float Code', value: data.floatCode || '-' },
@@ -109,7 +119,6 @@ export class ViewBranchMaintenanceComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
-       // permission: this.permissionsReference.EDIT_BRANCH_MAINTENANCE,
         onClick: () => this.editBranch()
       }
     ];

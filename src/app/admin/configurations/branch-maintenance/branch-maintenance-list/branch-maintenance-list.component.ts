@@ -4,7 +4,6 @@ import { BranchMaintenanceService, BranchMaintenanceConfig } from '../branch-mai
 import { MatDialog } from '@angular/material/dialog';
 import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { MatchingConfigurationsService, ModuleType } from '../../matching-configurations.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
@@ -18,7 +17,6 @@ export class BranchMaintenanceListComponent implements OnInit {
 
     branches: BranchMaintenanceConfig[] = [];
     isLoading = true;
-    moduleTypes: ModuleType[] = [];
     
     // Pagination
     totalDataCount: number = 0;
@@ -26,13 +24,16 @@ export class BranchMaintenanceListComponent implements OnInit {
     size: number = 10;
     searchTerm: string = '';
     floatModuleId: number | null = null;
+    floatModuleName: string = '';
 
     columns = [
         { label: "#", field: "index" },
+        { label: "Branch Code", field: "branchCode" },
         { label: "Branch Name", field: "branchName" },
-        { label: "Module Name", field: "moduleTypeName" },
         { label: "Float Code", field: "floatCode" },
         { label: "Float Mpesa Name", field: "floatMpesaName" },
+        { label: "Super Agency Code", field: "superAgencyCode" },
+        { label: "Super Agency Mpesa Name", field: "superAgencyMpesaName" },
         { label: "Created By", field: "createdBy" },
         { label: "Created At", field: "createdAt", type: "date" },
         {
@@ -80,62 +81,57 @@ export class BranchMaintenanceListComponent implements OnInit {
         private router: Router,
         private route: ActivatedRoute,
         private notificationService: NotificationService,
-        private dialog: MatDialog,
-        private matchingService: MatchingConfigurationsService
+        private dialog: MatDialog
     ) { }
 
     ngOnInit(): void {
-        this.loadBranches();
+        this.loadFloatModule();
     }
 
-    loadBranches(): void {
+  
+    loadFloatModule(): void {
         this.isLoading = true;
-
-        if (this.floatModuleId) {
-            this.fetchBranches(this.floatModuleId);
-        } else {
-            this.matchingService.getAllModuleTypes().subscribe({
-                next: (types) => {
-                    this.moduleTypes = types || [];
-
-                    // Find the FLOAT module - adjust based on your actual module name
-                    const floatModule = this.moduleTypes.find(mt => 
-                        mt.moduleName?.toLowerCase().includes('float') || 
-                        mt.name?.toLowerCase().includes('float') ||
-                       // mt.moduleName === 'Safaricom_Airtime' || // fallback for your test data
-                        mt.id === 1
-                    );
-
-                    if (floatModule && floatModule.id) {
-                        this.floatModuleId = floatModule.id;
-                        this.fetchBranches(this.floatModuleId);
-                    } else {
-                        this.notificationService.alertError('FLOAT module not found in module types');
-                        this.branches = [];
-                        this.isLoading = false;
-                    }
-                },
-                error: () => {
-                    this.notificationService.alertError('Failed to load module types');
+        
+        this.branchService.getFloatModule().subscribe({
+            next: (module) => {
+                if (module && module.id) {
+                    this.floatModuleId = module.id;
+                    this.floatModuleName = module.moduleName;
+                    this.loadBranches();
+                } else {
+                    this.notificationService.alertError('FLOAT module not found. Please configure a module with ReconType=FLOAT.');
+                    this.branches = [];
                     this.isLoading = false;
                 }
-            });
-        }
-    }
-
-    private fetchBranches(moduleId: number): void {
-        this.branchService.getAll(moduleId, this.searchTerm, this.page, this.size).subscribe({
-            next: (response) => {
-                this.handleBranchesResponse(response);
-                this.isLoading = false;
             },
-            error: () => {
-                this.notificationService.alertError('Failed to load Float branches');
+            error: (err) => {
+                console.error('Failed to load Float module:', err);
+                this.notificationService.alertError('Failed to load Float module. Please check module configuration.');
+                this.branches = [];
                 this.isLoading = false;
             }
         });
     }
 
+    loadBranches(): void {
+        if (!this.floatModuleId) {
+            this.loadFloatModule();
+            return;
+        }
+        
+        this.isLoading = true;
+        this.branchService.getAll(this.floatModuleId, this.searchTerm, this.page, this.size).subscribe({
+            next: (response) => {
+                this.handleBranchesResponse(response);
+                this.isLoading = false;
+            },
+            error: (err) => {
+                console.error('Failed to load branches:', err);
+                this.notificationService.alertError('Failed to load Float branches');
+                this.isLoading = false;
+            }
+        });
+    }
 
     private handleBranchesResponse(response: any): void {
         if (response && response.entity) {
@@ -161,13 +157,10 @@ export class BranchMaintenanceListComponent implements OnInit {
             this.totalDataCount = 0;
         }
 
-        // Enrich with module names
+        // Add module name to each branch for display
         this.branches.forEach(branch => {
-            const moduleType = this.moduleTypes.find(mt => mt.id === branch.moduleTypeId);
-            if (moduleType) {
-                (branch as any).moduleTypeName = moduleType.moduleName || moduleType.name || `Module ${branch.moduleTypeId}`;
-            } else if (!(branch as any).moduleTypeName) {
-                (branch as any).moduleTypeName = `Module ${branch.moduleTypeId}`;
+            if (!(branch as any).moduleTypeName) {
+                (branch as any).moduleTypeName = this.floatModuleName || `Module ${branch.moduleTypeId}`;
             }
         });
     }
