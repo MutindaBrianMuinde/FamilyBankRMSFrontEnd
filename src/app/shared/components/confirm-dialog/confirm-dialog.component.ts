@@ -7,8 +7,8 @@ export interface ConfirmDialogData {
   confirmText?: string;
   cancelText?: string;
   isWarning?: boolean;
-  /** Optional third action (e.g. an alternate format/option) — button only renders when set. */
   secondaryConfirmText?: string;
+  tertiaryConfirmText?: string;
 }
 
 @Component({
@@ -21,6 +21,7 @@ export class ConfirmDialogComponent {
 
   @Output() confirmed = new EventEmitter<void>();
   @Output() secondaryConfirmed = new EventEmitter<void>();
+  @Output() tertiaryConfirmed = new EventEmitter<void>();
 
   title: string;
   message: string;
@@ -28,6 +29,7 @@ export class ConfirmDialogComponent {
   cancelText: string;
   isWarning: boolean;
   secondaryConfirmText?: string;
+  tertiaryConfirmText?: string;
   isLoading: boolean = false;
 
   constructor(
@@ -40,6 +42,7 @@ export class ConfirmDialogComponent {
     this.cancelText = data.cancelText || 'Cancel';
     this.isWarning = data.isWarning || false;
     this.secondaryConfirmText = data.secondaryConfirmText;
+    this.tertiaryConfirmText = data.tertiaryConfirmText;
   }
 
   onCancel(): void {
@@ -70,6 +73,18 @@ export class ConfirmDialogComponent {
       this.secondaryConfirmed.emit();
     } else {
       this.dialogRef.close('secondary');
+    }
+  }
+
+  onTertiaryConfirm(): void {
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+    if (this.tertiaryConfirmed.observers.length) {
+      this.tertiaryConfirmed.emit();
+    } else {
+      this.dialogRef.close('tertiary');
     }
   }
 

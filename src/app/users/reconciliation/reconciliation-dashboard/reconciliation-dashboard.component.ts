@@ -1902,12 +1902,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             moduleName: this.getSelectedModuleName(),
             reconDate: this.selectedProcessingDate,
             glMaintenances: this.selectedModuleType?.glMaintenances || [],
+            creditAmortizationEnabled: this.selectedModuleType?.creditAmortizationEnabled,
           }
         });
 
         previewDialogRef.afterClosed().pipe(take(1)).subscribe((result) => {
           if (result === 'download') {
             this.generateSummaryExcelReport(card, true);
+          } else if (result === 'monthly-report') {
+            this.generateSummaryExcelReport(card, true, true);
           }
         });
       },
@@ -1980,7 +1983,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false): void {
+  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false, monthlyReport: boolean = false): void {
     if (this.multiGLMode()) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '700px',
@@ -1991,6 +1994,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           confirmText: 'Accumulated',
           secondaryConfirmText: 'Per GL',
           cancelText: 'Cancel',
+          ...(this.selectedModuleType?.creditAmortizationEnabled ? { tertiaryConfirmText: 'Monthly Report' } : {}),
         }
       });
 
@@ -2000,11 +2004,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       dialogRef.componentInstance.secondaryConfirmed.pipe(take(1)).subscribe(() => {
         this.downloadSummaryExcel(dialogRef, 'per_gl');
       });
+      dialogRef.componentInstance.tertiaryConfirmed.pipe(take(1)).subscribe(() => {
+        this.downloadSummaryExcel(dialogRef, 'accumulated', true);
+      });
       return;
     }
 
     if (skipConfirmation) {
-      this.downloadSummaryExcel(null, 'accumulated');
+      this.downloadSummaryExcel(null, 'accumulated', monthlyReport);
       return;
     }
 
@@ -2016,15 +2023,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
+        ...(this.selectedModuleType?.creditAmortizationEnabled ? { tertiaryConfirmText: 'Monthly Report' } : {}),
       }
     });
 
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
       this.downloadSummaryExcel(dialogRef, 'accumulated');
     });
+    dialogRef.componentInstance.tertiaryConfirmed.pipe(take(1)).subscribe(() => {
+      this.downloadSummaryExcel(dialogRef, 'accumulated', true);
+    });
   }
 
-  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl'): void {
+  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl', monthlyReport: boolean = false): void {
     this.isLoading = true;
     let params = new HttpParams()
       .set("reconDate", this.selectedProcessingDate)
@@ -2033,6 +2044,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
+
+    if (monthlyReport) {
+      params = params.set('monthlyReport', 'true');
+    }
 
     // Only meaningful for a module's configured "Movement Breakdown" sheet (credit
     // amortization) — reuses whatever start date is already picked via the date-range

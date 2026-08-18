@@ -49,6 +49,7 @@
 
   <div class="dialog-actions">
     <button mat-button (click)="close()">Close</button>
+    <button mat-flat-button class="monthly-report-btn" *ngIf="creditAmortizationEnabled" (click)="monthlyReport()">Monthly Report</button>
     <button mat-flat-button color="primary" (click)="download()">Download Excel</button>
   </div>
 </section>
