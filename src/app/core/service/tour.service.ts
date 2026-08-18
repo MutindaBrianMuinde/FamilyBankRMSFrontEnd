@@ -61,30 +61,35 @@ export class TourService {
   // Core navigation → target resolution
   // -------------------------------------------------------------------
 
-  private goToStep(index: number): void {
-    const step = this.steps[index];
-    if (!step) return;
+ private goToStep(index: number): void {
+  const step = this.steps[index];
+  if (!step) return;
 
-    const myGeneration = ++this.generation;
-    console.log(`[tour] goToStep(${index}) "${step.title}" selector="${step.selector}" gen=${myGeneration}`);
+  const myGeneration = ++this.generation;
+  console.log(`[tour] goToStep(${index}) "${step.title}" selector="${step.selector}" gen=${myGeneration}`);
 
-    // Case 1: element is already in the DOM right now (top-level items,
-    // or a submenu that's already expanded from a previous step).
-    // No need to wait for anything — resolve immediately.
+  // Always request expand/collapse first to ensure correct menu state
+  // This collapses previous menus and expands the required ones
+  this.requestExpand(step.expandLevel1, step.expandLevel2);
+
+  // Small delay to allow DOM to settle after menu state change
+  setTimeout(() => {
+    if (myGeneration !== this.generation) return;
+
+    // Case 1: element is already in the DOM and visible
     const immediate = document.querySelector(step.selector) as HTMLElement | null;
-    if (immediate) {
-      console.log(`[tour] "${step.title}" found immediately, no expand/observer needed`);
+    if (immediate && this.isElementVisible(immediate)) {
+      console.log(`[tour] "${step.title}" found immediately and visible`);
       this.finishResolve(immediate, myGeneration);
       return;
     }
 
-    // Case 2: element doesn't exist yet — almost always because it's
-    // inside a collapsed submenu that needs expandLevel1/expandLevel2
-    // applied first. Set up the observer BEFORE requesting the expand,
-    // so we can't possibly miss the mutation.
+    // Case 2: element doesn't exist yet or isn't visible — watch for it
+    console.log(`[tour] "${step.title}" not found/visible, setting up observer`);
     this.watchForTarget(step.selector, myGeneration);
-    this.requestExpand(step.expandLevel1, step.expandLevel2);
-  }
+  }, 150);
+}
+
 
   /**
    * Watches the DOM for the target selector to appear, using
