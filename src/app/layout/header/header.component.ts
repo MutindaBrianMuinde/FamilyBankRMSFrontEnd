@@ -325,8 +325,18 @@ export class HeaderComponent
 
 startConfigTour(): void {
   this.closeProfileMenu();
-  this.tourService.start(CONFIG_TOUR_STEPS);
+
+  // Reset sidebar to initial state before starting tour
+  if (this.sidebar) {
+    this.sidebar.resetForTour();
+  }
+
+  // Small delay to ensure sidebar reset completes before tour starts
+  setTimeout(() => {
+    this.tourService.start(CONFIG_TOUR_STEPS);
+  }, 100);
 }
+
 
 
   private attachDocClickListener(): void {}
