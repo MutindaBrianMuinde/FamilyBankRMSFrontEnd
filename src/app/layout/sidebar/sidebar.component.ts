@@ -198,10 +198,24 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.initLeftSidebar();
     this.initializeSidebarState();
 
-   this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
-  this.level1Menu = level1 ?? "0";
-  this.level2Menu = level2 ?? "0";
+this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
+  // First collapse everything to reset state
+  this.level1Menu = "0";
+  this.level2Menu = "0";
+
+  // Use setTimeout to let Angular render the collapsed state first
+  setTimeout(() => {
+    this.level1Menu = level1 ?? "0";
+
+    // If level2 is needed, wait for level1 to expand first
+    if (level2) {
+      setTimeout(() => {
+        this.level2Menu = level2;
+      }, 50);
+    }
+  }, 50);
 });
+
   }
 
   filterSidebarMenus(menus: any[]): any[] {
