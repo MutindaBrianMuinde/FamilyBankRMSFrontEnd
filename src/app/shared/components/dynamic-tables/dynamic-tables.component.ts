@@ -61,6 +61,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() userPermissions: Permissions[] = [];
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
+  @Input() selectedModuleTypeId: number | null = null;
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -245,6 +246,14 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       }
     }
 
+    if (
+      changes['selectedModuleTypeId'] ||
+      changes['moduleTypes'] ||
+      changes['userPermissions']
+    ) {
+      this.syncSelectedModuleType();
+    }
+
     if (changes['data']) {
       this.syncDisplayData();
     }
@@ -283,6 +292,31 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       this.updatePagedData();
     }
     this.reconcileSelectionWithVisibleRows();
+  }
+
+  private syncSelectedModuleType(): void {
+    // No selected module type means "All records"
+    if (this.selectedModuleTypeId === null || this.selectedModuleTypeId === undefined) {
+      this.moduleControl.setValue(this.allOption, {
+        emitEvent: false,
+      });
+
+      return;
+    }
+
+    const selectedModule = this.moduleTypes.find(
+      (module) => module.id === Number(this.selectedModuleTypeId)
+    );
+
+    if (selectedModule) {
+      this.moduleControl.setValue(selectedModule, {
+        emitEvent: false,
+      });
+    } else {
+      this.moduleControl.setValue(this.allOption, {
+        emitEvent: false,
+      });
+    }
   }
 
   displayModuleType(option: any): string {

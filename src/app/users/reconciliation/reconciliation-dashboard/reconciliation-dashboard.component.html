@@ -151,50 +151,7 @@
             Loading branches...
           </div>
         </div>
-
-        <div *ngIf="shouldShowCurrencyFilter" class="relative min-w-[260px]">
-          <label class="block text-sm font-medium text-gray-700 mb-1">
-            Currency
-          </label>
-
-          <div class="relative flex items-center">
-            <input
-              type="text"
-              [formControl]="currencySearchControl"
-              [matAutocomplete]="currencyAutoDefault"
-              (input)="onCurrencyInput($event?.target?.value)"
-              (focus)="onCurrencyFocus()"
-              (click)="onCurrencyFocus()"
-              (blur)="onCurrencyBlur()"
-              placeholder="Search currencies..."
-              class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 
-              placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" 
-            />
-
-            <img src="assets/images/down-arrow.png" alt="dropdown"
-              class="w-3 h-3 absolute right-3 pointer-events-none" 
-            />
-
-            <button *ngIf="selectedCurrencyCode" (click)="clearCurrencyFilter(); $event.stopPropagation()"
-              class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600"type="button">
-              <mat-icon class="text-base">
-                close
-              </mat-icon>
-            </button>
-          </div>
-
-          <mat-autocomplete #currencyAutoDefault="matAutocomplete" [displayWith]="displayCurrency"
-            (optionSelected)="onCurrencySelected($event.option.value)">
-            <mat-option *ngFor="let currency of filteredCurrencyOptions" [value]="currency">
-              {{ displayCurrency(currency) }}
-            </mat-option>
-          </mat-autocomplete>
-
-          <div *ngIf="loadingCurrencies" class="absolute text-blue-600 text-xs mt-1" style="bottom:-18px;left:0">
-            Loading currencies...
-          </div>
-        </div>
-
+     
         <!-- Refresh -->
         <button [disabled]="isLoading" (click)="runPostReconLoad()"
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
@@ -665,8 +622,7 @@
       [totalElements]="totalElements" [form]="dateForm.valid" (pageChange)="onPageChange($event)"
       (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
       (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"
-      (moduleTypeChanged)="onSourceFilterChange($event)" (validateExceptions)="validateExceptions($event)"
-      (verifyPendingExceptions)="verifyPendingExceptions($event)" [isLoading]="isLoading">
+      (moduleTypeChanged)="onSourceFilterChange($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
 
     }
