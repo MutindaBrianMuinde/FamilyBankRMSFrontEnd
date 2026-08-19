@@ -106,20 +106,27 @@ export class TourService {
     }
   }
 
-  private startAutoAdvanceTimer(): void {
-    this.clearAutoAdvanceTimer();
+private startAutoAdvanceTimer(): void {
+  this.clearAutoAdvanceTimer();
 
-    // Don't auto-advance if disabled or on last step
-    if (!this._isAutoAdvanceEnabled) return;
-    if (this.currentIndex$.value >= this.steps.length - 1) return;
+  // Don't auto-advance if disabled
+  if (!this._isAutoAdvanceEnabled) return;
 
-    this.autoAdvanceTimer = setTimeout(() => {
-      if (this._isAutoAdvanceEnabled && this.isRunning) {
+  const isLastStep = this.currentIndex$.value >= this.steps.length - 1;
+
+  this.autoAdvanceTimer = setTimeout(() => {
+    if (this._isAutoAdvanceEnabled && this.isRunning) {
+      if (isLastStep) {
+        console.log('[tour] Auto-closing tour after last step');
+        this.end();
+      } else {
         console.log('[tour] Auto-advancing to next step');
         this.next();
       }
-    }, this.AUTO_ADVANCE_DELAY);
-  }
+    }
+  }, this.AUTO_ADVANCE_DELAY);
+}
+
 
   // -------------------------------------------------------------------
   // Core navigation → target resolution
