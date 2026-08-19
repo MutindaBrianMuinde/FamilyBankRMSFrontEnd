@@ -15,12 +15,14 @@ export class TourOverlayComponent implements OnInit, OnDestroy {
   totalSteps = 0;
   targetFound = false;
   resolving = false; // true while waiting for the next target — used to fade, not unmount
+  isAutoAdvanceEnabled = true;
 
   spotlight = { top: 0, left: 0, width: 0, height: 0 };
   tooltipStyle: any = {};
 
   private indexSub: Subscription;
   private targetSub: Subscription;
+  private autoAdvanceSub: Subscription;
   private lastEl: HTMLElement | null = null;
 
   constructor(public tourService: TourService) {}
@@ -50,17 +52,19 @@ export class TourOverlayComponent implements OnInit, OnDestroy {
         console.warn(`Tour: could not resolve target for "${this.step?.title}" — selector "${this.step?.selector}" not found.`);
       }
     });
+
+    // Subscribe to auto-advance status changes
+    this.autoAdvanceSub = this.tourService.isAutoAdvanceEnabled$.subscribe((enabled) => {
+      this.isAutoAdvanceEnabled = enabled;
+    });
   }
 
   ngOnDestroy(): void {
     this.indexSub?.unsubscribe();
     this.targetSub?.unsubscribe();
+    this.autoAdvanceSub?.unsubscribe();
   }
 
-  // Was previously defined but never wired up — the spotlight would
-  // silently stay at stale screen coordinates if the window was resized
-  // mid-tour. This decorator is what actually connects it to the
-  // window's resize event.
   @HostListener('window:resize')
   onWindowResize(): void {
     if (this.lastEl) this.positionOverlay(this.lastEl);
@@ -89,7 +93,8 @@ export class TourOverlayComponent implements OnInit, OnDestroy {
     }
   }
 
-  next(): void { this.tourService.next(); }
-  prev(): void { this.tourService.prev(); }
+  // Manual navigation methods - these disable auto-advance
+  next(): void { this.tourService.manualNext(); }
+  prev(): void { this.tourService.manualPrev(); }
   skip(): void { this.tourService.end(); }
 }
