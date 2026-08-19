@@ -45,36 +45,6 @@
         </mat-autocomplete>
     </div>
 
-    <ng-container>
-        <button (click)="validateSelectedExceptions()" *ngIf="activeTab === 'Exceptions' || 
-            activeTab === 'Exception' || activeTab === 'EXCEPTIONS' || activeTab === 'EXCEPTION'" 
-            [hidden]="!selection.hasValue()"
-            class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-            style="font-family: Inter, Helvetica, Arial, sans-serif;
-            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-
-            <span
-                class="text-[14px] leading-none tracking-tight text-white">
-                Validate
-            </span>
-        </button>
-    </ng-container>
-
-    <ng-container>
-        <button 
-            (click)="verifySelectedPendingExceptions()" *ngIf="activeTab === 'Pending Verification'" 
-            [hidden]="!selection.hasValue()"
-            class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-            style="font-family: Inter, Helvetica, Arial, sans-serif;
-            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-
-            <span
-                class="text-[14px] leading-none tracking-tight text-white">
-                Verify
-            </span>
-        </button>
-    </ng-container>
-
     <ng-container *appHasPermission="[PermissionsReference.VALIDATE_HTTUM]; warnUser: true">
         <button (click)="validateHTTUM()" *ngIf="activeTab === 'Validate Upload File'" [hidden]="!selection.hasValue()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"

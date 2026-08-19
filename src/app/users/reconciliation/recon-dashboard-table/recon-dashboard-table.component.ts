@@ -328,44 +328,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.updatePagedData();
   }
 
-  // Validate exceptions method
-  validateSelectedExceptions() {
-    if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before validating exceptions records');
-      return;
-    }
-
-    const exceptionIds = this.selection.selected
-      .map(selected => selected.id)
-      .filter(id => !!id);
-
-    if (!exceptionIds.length) {
-      this.snackbar.alertError('Please select exception record(s) to validate.');
-      return;
-    }
-
-    this.validateExceptions.emit(exceptionIds);
-  }
-
-  // Verify pending exceptions method
-  verifySelectedPendingExceptions() {
-    if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before verifying records');
-      return;
-    }
-
-    const exceptionIds = this.selection.selected
-      .map(selected => selected.rrn)
-      .filter(rrn => !!rrn);
-
-    if (!exceptionIds.length) {
-      this.snackbar.alertError('Please select record(s) to verify.');
-      return;
-    }
-
-    this.verifyPendingExceptions.emit(exceptionIds);
-  }
-
   validateHTTUM() {
     if (!this.form) {
       this.snackbar.alertError('Please fill out the filters before validating upload file records');
@@ -618,26 +580,26 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   filterForm: FormGroup;
   openDatePicker() {
-      const dialogRef = this.dialog.open(DateRangePickerComponent, {
-        maxHeight: "85vh",
-        data: { mode: "single-date" }, // or 'range' if needed
-      });
+    const dialogRef = this.dialog.open(DateRangePickerComponent, {
+      maxHeight: "85vh",
+      data: { mode: "single-date" }, // or 'range' if needed
+    });
   
-      dialogRef.afterClosed().subscribe((result: any) => {
-        if (!result) return;
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (!result) return;
   
-        if (result.date) {
-          // Single-date mode
-          this.filterForm.patchValue({ startDate: result.date, endDate: "" });
-        } else if (result.start && result.end) {
-          // Range mode
-          this.filterForm.patchValue({
-            startDate: result.start,
-            endDate: result.end,
-          });
-        }
-      });
-    }
+      if (result.date) {
+        // Single-date mode
+        this.filterForm.patchValue({ startDate: result.date, endDate: "" });
+      } else if (result.start && result.end) {
+        // Range mode
+        this.filterForm.patchValue({
+          startDate: result.start,
+          endDate: result.end,
+        });
+      }
+    });
+  }
 
   isAllSelected(): boolean {
     const numSelected = this.selection.selected.length;
