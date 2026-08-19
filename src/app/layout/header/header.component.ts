@@ -103,7 +103,6 @@ export class HeaderComponent
       return JSON.parse(cookieValue) || null;
     };
     this.subsidiary = getReceivedSubsidiary();
-    this.showLanguageSwitcher = this.subsidiary === "DRC";
 
     this.config = this.configService.configData;
 
@@ -270,8 +269,18 @@ export class HeaderComponent
     this.selectedNotification = null;
   }
 
-  enableNotificationSound(): void {
-    this.notificationToast.enableSound();
+  toggleNotificationSound(): void {
+    if (this.notificationToast.isSoundEnabled) {
+      // Disable sound
+      this.notificationToast.disableSound();
+      // Update the service's internal state to reflect the change
+      // Note: The service reads from localStorage each time, so we just need to update localStorage
+    } else {
+      // Enable sound
+      this.notificationToast.enableSound();
+      // Test the sound to confirm it works
+      this.notificationToast.playSound();
+    }
   }
 
   closePanel(): void {
