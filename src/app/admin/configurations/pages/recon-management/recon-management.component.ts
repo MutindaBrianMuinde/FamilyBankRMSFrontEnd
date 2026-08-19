@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
@@ -82,7 +82,6 @@ export class ReconManagementComponent implements OnInit {
 
   constructor(
     private router: Router,
-    private route: ActivatedRoute,
     private snackbar: SnackbarService,
     private moduleTypeHandler: ModuleTypeHandlerService,
     private reconService: ReconService,
