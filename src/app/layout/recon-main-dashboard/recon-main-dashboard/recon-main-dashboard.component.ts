@@ -337,7 +337,17 @@ export class ReconMainDashboardComponent implements OnInit {
   }
 
   goToReconManagement(): void {
-    this.router.navigate(["/admin/configurations/view"]);
+    const moduleTypeId = this.filters.moduleId;
+
+    if (!moduleTypeId) {
+      return;
+    }
+
+    this.router.navigate(["/admin/configurations/view"], {
+      state: {
+        moduleTypeId: moduleTypeId,
+      }
+    });
   }
 
   setPeriod(p: string): void {

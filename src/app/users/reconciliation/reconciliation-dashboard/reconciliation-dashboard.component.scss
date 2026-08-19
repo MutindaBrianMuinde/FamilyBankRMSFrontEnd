@@ -54,18 +54,6 @@
   background-color: white;
 }
 
-.kpi-grid {
-  display: flex;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-  overflow-x: auto;
-  padding: 0.5rem 0;
-  gap: 1rem;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-}
-
 .kpi-wrapper {
   display: flex;
   gap: 1.5rem; 

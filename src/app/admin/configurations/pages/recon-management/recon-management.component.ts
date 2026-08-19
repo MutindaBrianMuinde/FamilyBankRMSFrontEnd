@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
@@ -38,6 +38,7 @@ export class ReconManagementComponent implements OnInit {
   totalElements = 0;
   // When the backend returns an overall total (e.g. totalItems), store it here
   serverTotalElements: number | null = null;
+  private dashboardModuleTypeId: number | null = null;
 
   page = 0;
   size = 10;
@@ -81,6 +82,7 @@ export class ReconManagementComponent implements OnInit {
 
   constructor(
     private router: Router,
+    private route: ActivatedRoute,
     private snackbar: SnackbarService,
     private moduleTypeHandler: ModuleTypeHandlerService,
     private reconService: ReconService,
@@ -89,9 +91,18 @@ export class ReconManagementComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    this.readDashboardNavigationState();
+
     this.moduleTypeHandler.loadModuleTypes(
       () => {
-        this.fetchAllRecons();
+        if (this.dashboardModuleTypeId !== null) {
+          this.page = 0;
+          this.selectedModuleTypeId = this.dashboardModuleTypeId;
+
+          this.getAllRecons(this.dashboardModuleTypeId);
+        } else {
+          this.fetchAllRecons();
+        }
       },
       (err) => {
         this.snackbar.alertError('Failed to load module types');
@@ -106,6 +117,25 @@ export class ReconManagementComponent implements OnInit {
 
   get moduleTypeOptions() {
     return this.moduleTypeHandler.moduleTypeOptions;
+  }
+
+  private readDashboardNavigationState(): void {
+    const navigation = this.router.getCurrentNavigation();
+
+    const moduleTypeId =
+      navigation?.extras?.state?.["moduleTypeId"] ??
+      history.state?.moduleTypeId ??
+      null;
+
+    this.dashboardModuleTypeId =
+      moduleTypeId !== null && moduleTypeId !== undefined
+        ? Number(moduleTypeId)
+        : null;
+
+    console.log(
+      "Recon Management received module type ID:",
+      this.dashboardModuleTypeId
+    );
   }
 
   private updateColumns(showSession: boolean): void {
@@ -255,11 +285,15 @@ export class ReconManagementComponent implements OnInit {
 
     if (this.searchTerm.trim()) {
       this.searchReconMgt(this.searchTerm);
-    } else if (moduleTypeId === null) {
-      this.fetchAllRecons();
-    } else {
-      this.getAllRecons(moduleTypeId);
+      return;
     }
+
+    if (moduleTypeId === null) {
+      this.fetchAllRecons();
+      return;
+    }
+
+    this.getAllRecons(moduleTypeId);
   }
 
   fetchAllRecons(): void {
