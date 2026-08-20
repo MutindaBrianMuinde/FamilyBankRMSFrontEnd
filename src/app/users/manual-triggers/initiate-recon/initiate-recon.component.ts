@@ -6,7 +6,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { Router } from "@angular/router";
 import { ServiceService } from "../../services/service.service";
-import { finalize, map, Observable, startWith, Subject, takeUntil } from "rxjs";
+import { catchError, EMPTY, exhaustMap, finalize, map, Observable, startWith, Subject, takeUntil } from "rxjs";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -18,6 +18,7 @@ interface LookupItem {
   id: number;
   name: string;
   code?: string;
+  reconType?: string;
   hasManyToManyManualMatching?: boolean;
   openManualMatching?: boolean;
   varianceCheck?: boolean;
@@ -36,6 +37,7 @@ interface ManualMatchTableColumn {
   field: string;
   type?: string;
   width?: string;
+  editable?: boolean;
   formatter?: (row: any) => string;
 }
 
@@ -70,6 +72,10 @@ export class InitiateReconComponent {
   transactions: any[] = [];
   isLoadingTransactions = false;
   showInlineTransactions = false;
+  // Inline-edit tracking (keyed by transaction id → full updated row).
+  editedTransactions = new Map<number, any>();
+  isSavingEdits = false;
+  private saveEdits$ = new Subject<void>();
   singleTableSelectionInstruction = "";
   pendingSingleSelection: any = null;
   pairedSingleSelections = new Map<number, number>();
@@ -167,6 +173,7 @@ export class InitiateReconComponent {
       transactionDate: new FormControl(null, Validators.required)
     });
     const state = history.state;
+    this.initSaveEditsPipeline();
     this.loadModuleTypes(state);
     this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
       startWith(''),
@@ -260,6 +267,7 @@ export class InitiateReconComponent {
         .map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name,
+          reconType: item.reconType,
           hasManyToManyManualMatching: item.hasManyToManyManualMatching ?? false,
           openManualMatching: item.openManualMatching ?? false,
           varianceCheck: item.varianceCheck ?? false
@@ -541,11 +549,11 @@ export class InitiateReconComponent {
       next: (res) => {
         const entity = res?.entity || {};
         const content = entity?.content || [];
-        this.transactions = content.map((tx: any) => ({
+        this.transactions = this.applyEditedOverlays(content.map((tx: any) => ({
           ...tx,
           amount: tx.tranAmount,
           selected: false,
-        }));
+        })));
         this.transactionsTotalItems = Number(entity?.totalItems ?? this.transactions.length) || 0;
         this.transactionsPageIndex = Number(entity?.currentPage ?? this.transactionsPageIndex) || 0;
         this.hydrateColumnsFromTransactions(this.transactions);
@@ -599,7 +607,7 @@ export class InitiateReconComponent {
           });
         });
 
-        this.transactions = flattened;
+        this.transactions = this.applyEditedOverlays(flattened);
         this.hydrateColumnsFromTransactions(this.transactions);
         this.applyTransactionSorting();
         this.restoreSelectedTransactionPairs();
@@ -881,7 +889,11 @@ export class InitiateReconComponent {
       .map((field) => this.availableTransactionColumns.find((column) => column.field === field))
       .filter((column) => !!column) as ManualMatchTableColumn[];
 
-    this.singleTableColumns = [...this.fixedTableColumns, ...selected];
+    // Flag the RRN column as editable; the grid's [editable] master switch (gated on
+    // Utilities in the template) decides whether editing is actually active.
+    this.singleTableColumns = [...this.fixedTableColumns, ...selected].map((column) =>
+      column.field === 'rrn' ? { ...column, editable: true } : column
+    );
   }
 
   private hydrateColumnsFromTransactions(rows: any[]): void {
@@ -1080,6 +1092,7 @@ export class InitiateReconComponent {
     this.selectedGlTabId = null;
     this.unmatchPairLookup.clear();
     this.glSelectionState.clear();
+    this.editedTransactions.clear();
     this.clearCurrentSelectionState();
   }
 
@@ -1468,6 +1481,86 @@ export class InitiateReconComponent {
 
   private normalizeSource(source: any): string {
     return String(source ?? "").trim().toUpperCase();
+  }
+
+  isUtilitiesModule(): boolean {
+    const selectedModuleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!selectedModuleTypeId) {
+      return false;
+    }
+    const selectedModule = this.moduleTypes.find(m => m.id === selectedModuleTypeId);
+    return String(selectedModule?.reconType ?? "").trim().toUpperCase() === "UTILITIES";
+  }
+
+  // RRN cells are editable when initially empty, or once edited (so a user can revise a
+  // value they just entered even though it no longer satisfies the "empty" condition).
+  canEditReconCell = (row: any, col: any): boolean =>
+    col?.field === "rrn" &&
+    (row?.rrn == null || row.rrn === "" || this.editedTransactions.has(row?.id));
+
+  isTransactionEdited = (row: any): boolean => this.editedTransactions.has(row?.id);
+
+  get hasEditedTransactions(): boolean {
+    return this.editedTransactions.size > 0;
+  }
+
+  onCellEdited(event: { row: any; field: string; oldValue: any; newValue: any }): void {
+    const { row, field, newValue } = event;
+    if (row?.id == null) {
+      return;
+    }
+    const updated = { ...row, [field]: newValue };
+    this.editedTransactions.set(row.id, updated);
+    this.transactions = this.transactions.map(tx => tx.id === row.id ? updated : tx);
+  }
+
+  /** Overlays tracked edits onto freshly fetched rows so they survive pagination/refetch. */
+  private applyEditedOverlays(rows: any[]): any[] {
+    if (this.editedTransactions.size === 0) {
+      return rows;
+    }
+    return rows.map(row => {
+      const edited = this.editedTransactions.get(row?.id);
+      return edited ? { ...row, ...edited } : row;
+    });
+  }
+
+  saveEditedTransactions(): void {
+    if (this.editedTransactions.size === 0) {
+      return;
+    }
+    // exhaustMap in the pipeline ignores further emissions while a save is in flight,
+    // so rapid double-clicks cannot trigger a second request.
+    this.saveEdits$.next();
+  }
+
+  /** Sets up the save pipeline; exhaustMap guarantees at most one in-flight PUT. */
+  private initSaveEditsPipeline(): void {
+    this.saveEdits$
+      .pipe(
+        exhaustMap(() => {
+          const payload = Array.from(this.editedTransactions.values());
+          this.isSavingEdits = true;
+          return this.reconService.updateTransactions(payload).pipe(
+            finalize(() => this.isSavingEdits = false),
+            catchError((err) => {
+              const errorMsg = err?.error?.message || 'Failed to update transactions';
+              this.notificationService.alertError(errorMsg);
+              return EMPTY;
+            })
+          );
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.notificationService.alertSuccess('Transactions updated successfully');
+        this.editedTransactions.clear();
+        if (this.model.action === "UNMATCH") {
+          this.fetchTransactionsForManualUnmatching();
+        } else {
+          this.fetchTransactionsForManualMatching();
+        }
+      });
   }
 
   isManyToManyManualEnabled(): boolean {

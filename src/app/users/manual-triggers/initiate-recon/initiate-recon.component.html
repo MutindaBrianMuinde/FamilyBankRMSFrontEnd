@@ -165,9 +165,16 @@
             Sort priority: {{ getSortPriorityLabel() }}
           </div>
 
-          <div *ngIf="model.action === 'MATCH' && isManyToManyManualEnabled()"
-            class="sticky top-17 z-20 mb-2 flex justify-end">
-            <span class="rounded-full border bg-white px-4 py-4 text-sm font-bold shadow-lg"
+          <div *ngIf="model.action === 'MATCH' && (isManyToManyManualEnabled() || hasEditedTransactions)"
+            class="sticky top-17 z-20 mb-2 flex items-center justify-end gap-3">
+            <button *ngIf="hasEditedTransactions" type="button" (click)="saveEditedTransactions()"
+              [disabled]="isSavingEdits"
+              class="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#2A5CAA] px-4 text-sm font-medium text-white transition hover:bg-[#1F4E8C] disabled:cursor-not-allowed disabled:opacity-50">
+              <mat-icon class="!text-base">save</mat-icon>
+              {{ isSavingEdits ? 'Saving...' : 'Save changes' }}
+            </button>
+            <span *ngIf="isManyToManyManualEnabled()"
+              class="rounded-full border bg-white px-4 py-4 text-sm font-bold shadow-lg"
               [ngClass]="manualManyToManyWithinTolerance === null
                 ? '!text-[#2A5CAA] border-blue-200'
                 : (manualManyToManyWithinTolerance ? '!text-green-600 border-green-200' : '!text-red-600 border-red-200')">
@@ -184,6 +191,8 @@
             [pageIndex]="transactionsPageIndex" [totalDataCount]="transactionsTotalItems"
             [serverSideSearch]="model.action === 'MATCH'" [maxVisibleActions]="1"
             [noRecordsMessage]="'No transactions found.'" [checkboxDisabled]="isSingleTableCheckboxDisabled"
+            [editable]="isUtilitiesModule()" [canEditCell]="canEditReconCell" [isRowEdited]="isTransactionEdited"
+            (cellEdited)="onCellEdited($event)"
             (search)="onTransactionsSearch($event)" (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"
             (selectionToggle)="onSingleTableSelectionToggle($event)">

@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   Output,
@@ -167,6 +168,64 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Output() rowClick = new EventEmitter<any>();
   @Output() selectionChange = new EventEmitter<any[]>();
   @Output() selectionToggle = new EventEmitter<{ row: any; selected: boolean }>();
+
+  // ── Generic inline cell editing (opt-in; defaults keep tables read-only) ──
+  @Input() editable = false;
+  @Input() canEditCell: (row: any, col: any) => boolean = () => true;
+  @Input() isRowEdited: (row: any) => boolean = () => false;
+  @Output() cellEdited = new EventEmitter<{ row: any; field: string; oldValue: any; newValue: any }>();
+
+  @ViewChild('editInput') editInput?: ElementRef<HTMLInputElement>;
+  editingRow: any = null;
+  editingField: string | null = null;
+  editingValue: any = '';
+
+  isCellEditable(row: any, col: any): boolean {
+    return this.editable && !!col?.editable && this.canEditCell(row, col);
+  }
+
+  isEditing(row: any, col: any): boolean {
+    return this.editingRow === row && this.editingField === col?.field;
+  }
+
+  startEdit(row: any, col: any, event?: Event): void {
+    if (!this.isCellEditable(row, col)) {
+      return;
+    }
+    event?.stopPropagation();
+    this.editingRow = row;
+    this.editingField = col.field;
+    this.editingValue = row?.[col.field] ?? '';
+    setTimeout(() => {
+      const input = this.editInput?.nativeElement;
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    });
+  }
+
+  commitEdit(): void {
+    if (this.editingRow == null || this.editingField == null) {
+      return;
+    }
+    const row = this.editingRow;
+    const field = this.editingField;
+    const oldValue = row?.[field];
+    const newValue = this.editingValue;
+    this.editingRow = null;
+    this.editingField = null;
+    this.editingValue = '';
+    if (newValue !== oldValue) {
+      this.cellEdited.emit({ row, field, oldValue, newValue });
+    }
+  }
+
+  cancelEdit(): void {
+    this.editingRow = null;
+    this.editingField = null;
+    this.editingValue = '';
+  }
 
   // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];

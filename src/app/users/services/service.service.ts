@@ -611,6 +611,11 @@ export class ServiceService {
     );
   }
 
+  updateTransactions(transactions: any[]): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/recon/update-transactions`;
+    return this._http.put<any>(API_URL, transactions);
+  }
+
   saveDraft(moduleType: { id: number; name: string }) {
     sessionStorage.setItem(this.draftKey, JSON.stringify(moduleType));
   }

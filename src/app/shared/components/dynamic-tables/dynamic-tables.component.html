@@ -192,10 +192,15 @@
           <!--Data Rows -->
           <ng-container *ngIf="!isLoading && pagedData.length > 0">
             <tr *ngFor="let row of pagedData; let i = index"
-              class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
-              <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
+              class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100"
+              [ngClass]="{ '!bg-amber-50': isRowEdited(row) }">
+              <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900 transition-all"
                 style="font-family: Inter, Helvetica, Arial, sans-serif"
-                [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : (col.type === 'badge' || col.type === 'date') ? 'text-center' : ''">
+                [ngClass]="[
+                  col.type === 'checkbox' ? 'col-checkbox' : (col.type === 'badge' || col.type === 'date') ? 'text-center' : '',
+                  isEditing(row, col) ? 'relative' : '',
+                  isCellEditable(row, col) ? 'cursor-text rounded-md hover:outline hover:outline-2 hover:outline-[#2A5CAA] hover:bg-[#2A5CAA]/5' : ''
+                ]">
                 <ng-container [ngSwitch]="col.type">
                   <!-- Checkbox -->
                   <ng-container *ngSwitchCase="'checkbox'">
@@ -217,15 +222,29 @@
                     </ng-template>
                   </span>
 
-                  <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
-                    [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]">
-                    <ng-container *ngIf="col.field === 'index'; else normalField">
-                      {{ getRowNumber(i) }}
-                    </ng-container>
-                    <ng-template #normalField>
-                      {{ col.formatter ? col.formatter(row) : row?.[col.field] }}
-                    </ng-template>
-                  </span>
+                  <ng-container *ngSwitchDefault>
+                    <!-- Floating inline editor -->
+                    <input *ngIf="isEditing(row, col)" #editInput type="text"
+                      [(ngModel)]="editingValue" (keydown.enter)="commitEdit()"
+                      (keydown.escape)="cancelEdit()" (blur)="commitEdit()"
+                      (click)="$event.stopPropagation()"
+                      class="absolute left-0 top-1/2 -translate-y-1/2 z-50 min-w-[220px] h-[80%] px-2 text-sm border-2 border-[#2A5CAA] rounded-md bg-white text-gray-900 shadow-2xl" />
+
+                    <span class="truncate block text-left"
+                      [ngClass]="isCellEditable(row, col) ? 'cursor-text' : 'cursor-pointer'"
+                      [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]"
+                      (dblclick)="startEdit(row, col, $event)">
+                      <span *ngIf="isCellEditable(row, col) && !isRowEdited(row)"
+                        class="text-red-500 font-bold mr-0.5"
+                        title="Double-click to enter a value">*</span>
+                      <ng-container *ngIf="col.field === 'index'; else normalField">
+                        {{ getRowNumber(i) }}
+                      </ng-container>
+                      <ng-template #normalField>
+                        {{ col.formatter ? col.formatter(row) : row?.[col.field] }}
+                      </ng-template>
+                    </span>
+                  </ng-container>
                 </ng-container>
               </td>
 
