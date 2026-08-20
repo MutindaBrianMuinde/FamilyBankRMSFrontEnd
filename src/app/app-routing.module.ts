@@ -49,18 +49,21 @@ const routes: Routes = [
   {
     path: "change-password",
     component: ChangePasswordComponent,
-    // canActivate: [AuthGuard],
+    canActivate: [AuthGuard],
   },
   {
     path: "recon-dashboard",
     component: MainDashboardComponent,
+    canActivate: [AuthGuard],
     loadChildren: () =>
       import("./layout/recon-main-dashboard/recon-main-dashboard.module").then(
         (m) => m.ReconMainDashboardModule
       ),
   },
-  {path: 'unauthorized', component: Page403Component},
-  { path: "**", component: Page404Component },
+  { path: 'unauthorized', component: Page403Component, canActivate: [AuthGuard] },
+  // Wildcard: any unknown page. Guarded so unauthenticated users are sent to the
+  // Auth Page instead of seeing the 404 page.
+  { path: "**", component: Page404Component, canActivate: [AuthGuard] },
 ];
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
