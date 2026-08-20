@@ -3,7 +3,8 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { Subject, takeUntil, forkJoin } from 'rxjs';
+import { Subject, takeUntil, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { UserService } from 'src/app/data/services/user.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -141,54 +142,64 @@ export class AccountDetailsComponent {
       .subscribe({
         next: (res) => {
           const roleData = res?.role;
-          const policies = roleData?.policyDetails || [];
+          // Extract policy IDs from the role's policyDetails (PolicyConfiGRequestDTO has id, policyName, etc.)
+          const policies: any[] = roleData?.policyDetails || [];
+          const policyIds: number[] = policies
+            .map((p: any) => p?.id)
+            .filter((id: any) => !!id);
 
-          // Extract all unique modules from all policies
-          const modulesMap = new Map<number, any>();
-          policies.forEach((policy: any) => {
-            const modules = policy?.modules || [];
-            modules.forEach((module: any) => {
-              if (module?.id && !modulesMap.has(module.id)) {
-                modulesMap.set(module.id, {
-                  id: module.id,
-                  moduleName: module.moduleName || module.name,
-                  reconType: module.reconType,
-                  processType: module.processType,
-                  status: module.status,
-                  subsidiaryName: module.subsidiaryName
-                });
-              }
-            });
-          });
-
-          this.moduleTypes = Array.from(modulesMap.values());
-
-          // Group modules by reconType
-          const reconTypeMap = new Map<string, any[]>();
-          this.moduleTypes.forEach((module: any) => {
-            const reconType = module.reconType || 'UNKNOWN';
-            if (!reconTypeMap.has(reconType)) {
-              reconTypeMap.set(reconType, []);
-            }
-            reconTypeMap.get(reconType)!.push(module);
-          });
-
-          this.reconTypes = Array.from(reconTypeMap.entries()).map(([reconType, modules]) => ({
-            reconType,
-            moduleCount: modules.length,
-            modules: modules.map(m => m.moduleName).join(', ')
-          }));
-
-          // Load GL accounts for these modules
-          this.loadGLAccountsForModules(this.moduleTypes.map(m => m.id));
-
-          // Update the tabs with the loaded data
-          this.updateModuleTypesTab();
-          this.updateReconTypesTab();
+          // Fetch module types scoped to this role's policies via the backend policyIds filter
+          this.loadModuleTypesForPolicies(policyIds);
         },
         error: (err) => {
           console.error('Failed to load role details:', err);
         }
+      });
+  }
+
+  loadModuleTypesForPolicies(policyIds: number[]): void {
+    // Call getAllModuleTypes with policyIds so the backend's searchModulesByPolicies
+    // query scopes results to only the modules linked to this role's policies.
+    // If policyIds is empty (role has no policies), we still load all modules.
+    this.subsidiaryService.getAllModuleTypes(0, 1000, 'id', 'asc', policyIds)
+      .pipe(
+        takeUntil(this.subject),
+        catchError(err => {
+          console.error('Failed to load module types:', err);
+          return of([]);
+        })
+      )
+      .subscribe((allModules: any[]) => {
+        this.moduleTypes = allModules.map((m: any) => ({
+          id: m.id,
+          moduleName: m.moduleName,
+          reconType: m.reconType,
+          processType: m.processType,
+          status: m.status,
+          subsidiaryName: m.subsidiaryName
+        }));
+
+        // Group module types by reconType to build the Recon Types tab
+        const reconTypeMap = new Map<string, any[]>();
+        this.moduleTypes.forEach((module: any) => {
+          const reconType = module.reconType || 'UNKNOWN';
+          if (!reconTypeMap.has(reconType)) {
+            reconTypeMap.set(reconType, []);
+          }
+          reconTypeMap.get(reconType)!.push(module);
+        });
+
+        this.reconTypes = Array.from(reconTypeMap.entries()).map(([reconType, modules]) => ({
+          reconType,
+          moduleCount: modules.length,
+          modules: modules.map((m: any) => m.moduleName).join(', ')
+        }));
+
+        this.updateModuleTypesTab();
+        this.updateReconTypesTab();
+
+        // Now load GL accounts per module — mirrors the module-types-under-recon-types cascade
+        this.loadGLAccountsForModules(this.moduleTypes.map(m => m.id));
       });
   }
 
@@ -199,23 +210,32 @@ export class AccountDetailsComponent {
       return;
     }
 
-    // Use the existing service to get all GL accounts and filter by module IDs
-    this.subsidiaryService.getAllGLAccounts()
+    // Fire one request per module type (same pattern as module types under recon types)
+    // and merge all results — uses the dedicated /gl-maintenance/module-type/{id} endpoint
+    const requests = moduleIds.map(id =>
+      this.subsidiaryService.getGLAccountsByModuleType(id).pipe(
+        catchError(() => of([]))
+      )
+    );
+
+    forkJoin(requests)
       .pipe(takeUntil(this.subject))
       .subscribe({
-        next: (res) => {
-          const allGLAccounts = res?.result?.data || res?.data || res || [];
-          // Filter GL accounts that belong to the user's modules
-          this.glAccounts = allGLAccounts.filter((gl: any) =>
-            moduleIds.includes(gl.moduleTypeId)
-          ).map((gl: any) => ({
-            id: gl.id,
-            glName: gl.glName || gl.glAccountName,
-            glNumber: gl.glNumber,
-            statementAccountNumber: gl.statementAccountNumber,
-            moduleTypeName: gl.moduleTypeName,
-            status: gl.status
-          }));
+        next: (results: any[]) => {
+          this.glAccounts = results
+            .flatMap((res: any) => {
+              // Backend returns an array directly or wrapped in result/data
+              const list = Array.isArray(res) ? res : (res?.result?.data || res?.data || []);
+              return list;
+            })
+            .map((gl: any) => ({
+              id: gl.id,
+              glName: gl.glName || gl.glAccountName,
+              glNumber: gl.glNumber,
+              statementAccountNumber: gl.statementAccountNumber,
+              moduleTypeName: gl.moduleTypeName,
+              status: gl.status
+            }));
 
           this.updateGLAccountsTab();
         },
