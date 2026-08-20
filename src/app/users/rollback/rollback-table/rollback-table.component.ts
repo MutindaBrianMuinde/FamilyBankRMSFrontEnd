@@ -83,7 +83,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnInit(): void {
-      console.log('totalPages:', this.totalPages);
+    console.log('totalPages:', this.totalPages);
 
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
@@ -281,11 +281,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   updatePagedData(): void {
-    // if (this.totalDataCount > this.filteredData.length) {
-    //   this.pagedData = [...this.filteredData];
-    //   return;
-    // }
-
     const start = this.pageIndex * this.pageSize;
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }

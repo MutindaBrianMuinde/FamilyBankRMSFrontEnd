@@ -347,13 +347,15 @@ export class HeaderComponent
     if (!n?.navigation) return null;
     const nav = n.navigation.toUpperCase();
     const id = n.entityId;
+    console.log('entityId', id);
     if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
     if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
-    if (nav.includes('POLICY'))         return '/admin/access-policies/view';
+    if (nav.includes('POLICY'))         return id ? `/admin/access-policies/view/${id}` : '/admin/access-policies';
     if (nav.includes('ROLLBACK'))       return id ? `/users/rollback/view/${id}` : '/users/rollback';
     if (nav.includes('MANUAL_MATCH'))   return '/users/manual-triggers';
-    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations';
-    if (nav.includes('STATUS_CLASS') || nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
+    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations/gl-maintenance';
+    if (nav.includes('STATUS_CLASS'))   return '/admin/configurations/recon-status/status-classification';
+    if (nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
     return null;
   }
 
