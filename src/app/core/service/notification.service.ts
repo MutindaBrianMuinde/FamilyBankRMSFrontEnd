@@ -222,6 +222,7 @@ export class NotificationService implements OnDestroy {
         this.hasMore = !data.last;
         this.totalElements = data.totalElements;
         const incoming = this.applyReadState(data.content);
+        console.log('incoming', incoming);
         const merged = page === 0
           ? incoming
           : [...this.notifications$.getValue(), ...incoming];
