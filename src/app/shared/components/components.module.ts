@@ -32,8 +32,12 @@ import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-se
 import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
 import { GenerateExcelConfirmDialogComponent } from "./generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
 import { RealtimeNotificationToastComponent } from "./realtime-notification-toast/realtime-notification-toast.component";
+import { AiChatWidgetComponent } from "./ai-chat-widget/ai-chat-widget.component";
+import { MarkdownPipe } from "../pipes/markdown.pipe";
 @NgModule({
   declarations: [
+    AiChatWidgetComponent,
+    MarkdownPipe,
     IdleWarningComponent,
     FileUploadComponent,
     BreadcrumbComponent,
@@ -88,6 +92,7 @@ import { RealtimeNotificationToastComponent } from "./realtime-notification-toas
     CardInputComponent,
     DynamicTablesInbuiltSearchComponent,
     IdleWarningComponent,
+    AiChatWidgetComponent,
   ],
 })
 export class ComponentsModule { }

@@ -1,0 +1,203 @@
+<!-- ═══════════════════════════════════════════════════════════
+     RIGHT-EDGE FAB — vertically centred, flush with viewport right.
+     ═══════════════════════════════════════════════════════════ -->
+<div
+  class="ai-fab"
+  [class.open]="isOpen"
+  (click)="toggle()"
+  [matTooltip]="isOpen ? 'Close AI assistant' : 'Ask ReconMaster AI'"
+  matTooltipPosition="left"
+  role="button"
+  [attr.aria-expanded]="isOpen"
+  aria-label="AI assistant">
+  <mat-icon class="fab-icon">{{ isOpen ? 'close' : 'auto_awesome' }}</mat-icon>
+  <span class="fab-label" [class.hidden]="isOpen">AI</span>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     CHAT PANEL — slides in from the right, anchored to bottom.
+     Grows upward as conversation fills it, capped just below navbar.
+     ═══════════════════════════════════════════════════════════ -->
+<div class="chat-panel" [class.visible]="isOpen" role="dialog" aria-label="ReconMaster AI assistant">
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <div class="chat-header">
+    <div class="header-identity">
+      <div class="header-avatar">
+        <mat-icon>auto_awesome</mat-icon>
+      </div>
+      <div class="header-text">
+        <span class="header-title">ReconMaster AI</span>
+        <span class="header-subtitle">
+          {{ isStreaming ? 'Generating...' : (mode === 'agent' ? 'Agent mode' : 'Ask me anything') }}
+        </span>
+      </div>
+    </div>
+    <button class="header-close" (click)="toggle()" aria-label="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ── Message list ────────────────────────────────────────── -->
+  <div class="messages-list" #messagesList (scroll)="onScroll()">
+
+    <!-- Empty state -->
+    <div *ngIf="messages.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <mat-icon>chat_bubble_outline</mat-icon>
+      </div>
+      <p class="empty-title">Ask me anything about ReconMaster</p>
+      <p class="empty-hint">Reconciliation rules, configurations, workflows — I've read the docs.</p>
+    </div>
+
+    <!-- Messages -->
+    <div
+      *ngFor="let msg of messages; trackBy: trackById"
+      class="message-row"
+      [class.user-row]="msg.role === 'user'"
+      [class.assistant-row]="msg.role === 'assistant'">
+
+      <!-- User bubble -->
+      <div *ngIf="msg.role === 'user'" class="bubble user-bubble">
+        {{ msg.text }}
+      </div>
+
+      <!-- Assistant bubble -->
+      <div *ngIf="msg.role === 'assistant'" class="bubble assistant-bubble">
+
+        <div
+          *ngIf="isActiveStage(msg.stage)"
+          class="thinking-block"
+          [class.searching]="msg.stage === 'searching'"
+          @fadeUp>
+          <div class="dot-wave">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+          <span class="stage-label">{{ getStageLabel(msg.stage) }}</span>
+        </div>
+
+        <div
+          *ngIf="msg.stage === 'writing' || msg.stage === 'done'"
+          class="response-text"
+          [class.streaming]="msg.stage === 'writing'"
+          [innerHTML]="msg.text | markdown"
+          @fadeDown></div>
+
+        <span *ngIf="msg.stage === 'no_context'" class="no-context-text" @fadeDown>
+          <mat-icon class="no-context-icon">search_off</mat-icon>
+          {{ msg.text }}
+        </span>
+
+        <span *ngIf="msg.stage === 'error'" class="error-text" @fadeDown>
+          <mat-icon class="error-icon">error_outline</mat-icon>
+          {{ msg.text }}
+        </span>
+
+      </div>
+    </div>
+
+  </div><!-- /messages-list -->
+
+  <!-- ── Go to latest ───────────────────────────────────────── -->
+  <button class="go-to-latest" *ngIf="showScrollToBottom" (click)="scrollToBottom()" type="button">
+    <mat-icon>keyboard_arrow_down</mat-icon>
+    <span>Latest</span>
+  </button>
+
+  <!-- ── Input area ──────────────────────────────────────────── -->
+  <div class="input-area">
+    <div class="input-box">
+
+      <!-- Row 1: Textarea — full width -->
+      <textarea
+        #chatInput
+        class="chat-input"
+        [(ngModel)]="inputText"
+        (keydown)="onKeydown($event)"
+        (input)="autoResize($event)"
+        [disabled]="isStreaming"
+        placeholder="Ask about ReconMaster..."
+        autocomplete="off"
+        spellcheck="false"
+        rows="1"
+        aria-label="Type your question"></textarea>
+
+      <!-- Row 2: Action buttons -->
+      <div class="input-actions">
+
+        <!-- Plus button — attach menu -->
+        <button class="action-btn" [matMenuTriggerFor]="attachMenu" aria-label="Add attachment" type="button">
+          <mat-icon>add</mat-icon>
+        </button>
+        <mat-menu #attachMenu="matMenu" panelClass="ai-widget-menu">
+          <button mat-menu-item (click)="takeScreenshot()">
+            <mat-icon>screenshot_monitor</mat-icon>
+            <span>Take screenshot</span>
+          </button>
+          <button mat-menu-item (click)="fileInput.click()">
+            <mat-icon>attach_file</mat-icon>
+            <span>Add file(s)</span>
+          </button>
+        </mat-menu>
+        <input #fileInput type="file" multiple hidden (change)="onFilesSelected($event)">
+
+        <span class="actions-spacer"></span>
+
+        <!-- Mode toggle button -->
+        <button
+          class="action-btn mode-btn"
+          [class.agent-active]="mode === 'agent'"
+          [matMenuTriggerFor]="modeMenu"
+          [matTooltip]="mode === 'assistant' ? 'Assistant mode' : 'Agent mode'"
+          matTooltipPosition="above"
+          aria-label="Switch mode"
+          type="button">
+          <mat-icon>{{ mode === 'assistant' ? 'psychology' : 'bolt' }}</mat-icon>
+        </button>
+        <mat-menu #modeMenu="matMenu" panelClass="ai-widget-menu ai-mode-menu">
+          <button mat-menu-item (click)="setMode('assistant')">
+            <div class="mode-item-inner">
+              <mat-icon class="mode-icon">psychology</mat-icon>
+              <div class="mode-text">
+                <span class="mode-name">Assistant</span>
+                <span class="mode-desc">Answers how-to questions from the knowledge base</span>
+              </div>
+              <mat-icon class="mode-check" *ngIf="mode === 'assistant'">check</mat-icon>
+            </div>
+          </button>
+          <button mat-menu-item (click)="setMode('agent')">
+            <div class="mode-item-inner">
+              <mat-icon class="mode-icon">bolt</mat-icon>
+              <div class="mode-text">
+                <span class="mode-name">Agent</span>
+                <span class="mode-desc">Executes GL onboarding tasks step by step</span>
+              </div>
+              <mat-icon class="mode-check" *ngIf="mode === 'agent'">check</mat-icon>
+            </div>
+          </button>
+        </mat-menu>
+
+        <!-- Send button -->
+        <button
+          class="send-btn"
+          (click)="send()"
+          [disabled]="!inputText.trim() || isStreaming"
+          aria-label="Send"
+          type="button">
+          <mat-icon>{{ isStreaming ? 'hourglass_empty' : 'send' }}</mat-icon>
+        </button>
+
+      </div>
+    </div>
+
+    <p class="input-hint">
+      {{ mode === 'assistant'
+          ? 'Grounded in the ReconMaster knowledge base.'
+          : 'Agent mode — executes staged operations only.' }}
+    </p>
+  </div>
+
+</div>

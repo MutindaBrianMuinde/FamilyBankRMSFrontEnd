@@ -386,6 +386,111 @@ section.content .content-block {
   display: none !important;
 }
 
+// ─── AI chat widget menus ───────────────────────────────────────────────────
+// Matches the app's dropdown language (see .mat-mdc-select-panel above):
+// white panel, 0.5em radius, Inter 12px, #f3f4f6 hover, --dark-blue active.
+// Overrides Material's default 48px rows, ripple, and state layer.
+.ai-widget-menu {
+  &.mat-mdc-menu-panel {
+    border-radius: 0.5em !important;
+    min-width: 200px;
+    background: #fff;
+  }
+
+  .mat-mdc-menu-content {
+    padding: 6px !important;
+  }
+
+  .mat-mdc-menu-item {
+    min-height: 0 !important;
+    padding: 8px 10px !important;
+    border-radius: 0.5em !important;
+    margin-bottom: 0.25em;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 12px !important;
+    color: #374151;
+
+    &:last-child { margin-bottom: 0; }
+
+    // Kill Material's ripple + hover state layer
+    .mat-ripple, .mat-mdc-menu-ripple { display: none !important; }
+    &::after { display: none !important; }
+
+    &:hover:not([disabled]),
+    &:focus:not([disabled]) {
+      background-color: #f3f4f6 !important;
+    }
+
+    .mat-mdc-menu-item-text {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      font-size: 12px !important;
+    }
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      margin-right: 10px;
+      color: #6b7280;
+      line-height: 1 !important;
+    }
+  }
+}
+
+// Mode menu — two-line items (name + one-line description) with an active tick.
+.ai-mode-menu {
+  &.mat-mdc-menu-panel { min-width: 240px; }
+
+  .mode-item-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .mode-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0 !important;
+    color: #6b7280;
+    flex-shrink: 0;
+  }
+
+  .mode-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mode-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1f2937;
+    line-height: 1.4;
+  }
+
+  .mode-desc {
+    font-size: 11px;
+    color: #9ca3af;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .mode-check {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0 !important;
+    color: var(--dark-blue);
+    flex-shrink: 0;
+  }
+}
+
 .recon-file-panel.mat-mdc-select-panel {
   min-width: 570px !important;
 }
