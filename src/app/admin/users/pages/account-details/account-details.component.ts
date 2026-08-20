@@ -3,7 +3,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { UserService } from 'src/app/data/services/user.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -12,6 +12,7 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { AuditService } from 'src/app/admin/dashboard/auditing/services/audit.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { RoleService } from 'src/app/admin/roles/data/services/role.service';
 
 @Component({
   selector: 'app-account-details',
@@ -32,6 +33,9 @@ export class AccountDetailsComponent {
   direction: string = "desc";
 
   subsidiaries: any[] = [];
+  moduleTypes: any[] = [];
+  glAccounts: any[] = [];
+  reconTypes: any[] = [];
   isLoading = true;
   dataSource!: MatTableDataSource<any>;
   @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
@@ -56,6 +60,7 @@ export class AccountDetailsComponent {
     private dialog: MatDialog,
     private _auditService: AuditService,
     private subsidiaryService: ConfigshandlerService,
+    private roleService: RoleService,
   ) { }
 
   ngOnInit(): void {
@@ -116,12 +121,140 @@ export class AccountDetailsComponent {
 
           const today = new Date().toISOString().split('T')[0];
           this.loadAuditsForUser(today.replace(/-/g, '/'));
+
+          // Load role details to get modules, GL accounts, and recon types
+          const roleId = Array.isArray(this.user.roles) ? this.user.roles[0]?.id : this.user.roles?.id;
+          if (roleId) {
+            this.loadRoleDetails(roleId);
+          }
         },
         error: (err) => {
           this.snackbar.alertError('Failed to load user: ' + err.message);
           this.loading = false;
         }
       });
+  }
+
+  loadRoleDetails(roleId: number): void {
+    this.roleService.getRoleById(roleId, false)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const roleData = res?.role;
+          const policies = roleData?.policyDetails || [];
+
+          // Extract all unique modules from all policies
+          const modulesMap = new Map<number, any>();
+          policies.forEach((policy: any) => {
+            const modules = policy?.modules || [];
+            modules.forEach((module: any) => {
+              if (module?.id && !modulesMap.has(module.id)) {
+                modulesMap.set(module.id, {
+                  id: module.id,
+                  moduleName: module.moduleName || module.name,
+                  reconType: module.reconType,
+                  processType: module.processType,
+                  status: module.status,
+                  subsidiaryName: module.subsidiaryName
+                });
+              }
+            });
+          });
+
+          this.moduleTypes = Array.from(modulesMap.values());
+
+          // Group modules by reconType
+          const reconTypeMap = new Map<string, any[]>();
+          this.moduleTypes.forEach((module: any) => {
+            const reconType = module.reconType || 'UNKNOWN';
+            if (!reconTypeMap.has(reconType)) {
+              reconTypeMap.set(reconType, []);
+            }
+            reconTypeMap.get(reconType)!.push(module);
+          });
+
+          this.reconTypes = Array.from(reconTypeMap.entries()).map(([reconType, modules]) => ({
+            reconType,
+            moduleCount: modules.length,
+            modules: modules.map(m => m.moduleName).join(', ')
+          }));
+
+          // Load GL accounts for these modules
+          this.loadGLAccountsForModules(this.moduleTypes.map(m => m.id));
+
+          // Update the tabs with the loaded data
+          this.updateModuleTypesTab();
+          this.updateReconTypesTab();
+        },
+        error: (err) => {
+          console.error('Failed to load role details:', err);
+        }
+      });
+  }
+
+  loadGLAccountsForModules(moduleIds: number[]): void {
+    if (moduleIds.length === 0) {
+      this.glAccounts = [];
+      this.updateGLAccountsTab();
+      return;
+    }
+
+    // Use the existing service to get all GL accounts and filter by module IDs
+    this.subsidiaryService.getAllGLAccounts()
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const allGLAccounts = res?.result?.data || res?.data || res || [];
+          // Filter GL accounts that belong to the user's modules
+          this.glAccounts = allGLAccounts.filter((gl: any) =>
+            moduleIds.includes(gl.moduleTypeId)
+          ).map((gl: any) => ({
+            id: gl.id,
+            glName: gl.glName || gl.glAccountName,
+            glNumber: gl.glNumber,
+            statementAccountNumber: gl.statementAccountNumber,
+            moduleTypeName: gl.moduleTypeName,
+            status: gl.status
+          }));
+
+          this.updateGLAccountsTab();
+        },
+        error: (err) => {
+          console.error('Failed to load GL accounts:', err);
+          this.glAccounts = [];
+          this.updateGLAccountsTab();
+        }
+      });
+  }
+
+  updateModuleTypesTab(): void {
+    const moduleTypesTab = this.tabs.find(tab => tab.label === 'Module Types');
+    if (moduleTypesTab) {
+      moduleTypesTab.data = this.moduleTypes;
+      if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(moduleTypesTab)) {
+        this.viewDetailsComponent.applyFilter();
+      }
+    }
+  }
+
+  updateReconTypesTab(): void {
+    const reconTypesTab = this.tabs.find(tab => tab.label === 'Recon Types');
+    if (reconTypesTab) {
+      reconTypesTab.data = this.reconTypes;
+      if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(reconTypesTab)) {
+        this.viewDetailsComponent.applyFilter();
+      }
+    }
+  }
+
+  updateGLAccountsTab(): void {
+    const glAccountsTab = this.tabs.find(tab => tab.label === 'GL Accounts');
+    if (glAccountsTab) {
+      glAccountsTab.data = this.glAccounts;
+      if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(glAccountsTab)) {
+        this.viewDetailsComponent.applyFilter();
+      }
+    }
   }
 
   loadAllSubsidiaries(page: number,
@@ -212,6 +345,57 @@ export class AccountDetailsComponent {
             onClick: (row: any) => this.router.navigate(['/admin/configurations/view-subsidiary', row.id])
           }
         ]
+      },
+      {
+        label: 'Module Types',
+        icon: 'gl_icon.svg',
+        data: this.moduleTypes || [],
+        columns: [
+          { label: 'Module Name', field: 'moduleName' },
+          { label: 'Recon Type', field: 'reconType' },
+          { label: 'Process Type', field: 'processType' },
+          { label: 'Subsidiary', field: 'subsidiaryName' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            permission: this.permissionsReference.VIEW_MODULE_TYPE,
+            onClick: (row: any) => this.router.navigate(['/admin/configurations/module-types/view', row.id])
+          }
+        ]
+      },
+      {
+        label: 'GL Accounts',
+        icon: 'gl_icon.svg',
+        data: this.glAccounts || [],
+        columns: [
+          { label: 'GL Account', field: 'glName' },
+          { label: 'GL Number', field: 'glNumber' },
+          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          { label: 'Module Type', field: 'moduleTypeName' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            permission: this.permissionsReference.VIEW_GL_MAINTENANCE,
+            onClick: (row: any) => this.router.navigate(['/admin/configurations/gl-maintenance/view', row.id])
+          }
+        ]
+      },
+      {
+        label: 'Recon Types',
+        icon: 'matching_icon.svg',
+        data: this.reconTypes || [],
+        columns: [
+          { label: 'Recon Type', field: 'reconType' },
+          { label: 'Module Count', field: 'moduleCount' },
+          { label: 'Modules', field: 'modules' }
+        ],
+        actions: []
       }
     ];
   }
