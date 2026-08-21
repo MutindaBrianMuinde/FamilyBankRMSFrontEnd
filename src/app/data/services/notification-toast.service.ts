@@ -20,7 +20,12 @@ export class NotificationToastService {
   horizontalPosition: MatSnackBarHorizontalPosition = "end";
   verticalPosition: MatSnackBarVerticalPosition = "top";
 
-  constructor(private _snackBar: MatSnackBar) {}
+  constructor(private _snackBar: MatSnackBar) {
+    // Check initial sound preference and try to unlock audio if enabled
+    if (this.isSoundEnabled) {
+      this.unlockAudio();
+    }
+  }
 
   unlockAudio(): void {
     if (this.audioUnlocked) return;
@@ -51,8 +56,28 @@ export class NotificationToastService {
     this.unlockAudio();
   }
 
+  disableSound(): void {
+    localStorage.setItem(this.soundPreferenceKey, 'false');
+    // Optionally stop any currently playing sound
+    this.audio.pause();
+    this.audio.currentTime = 0;
+  }
+
+  toggleSound(): boolean {
+    if (this.isSoundEnabled) {
+      this.disableSound();
+      return false;
+    } else {
+      this.enableSound();
+      this.playSound(); // Test the sound
+      return true;
+    }
+  }
+
   playSound(): void {
-    if (!this.audioUnlocked) return;
+    if (!this.audioUnlocked || !this.isSoundEnabled) {
+      return;
+    }
 
     this.audio.currentTime = 0;
     void this.audio.play().catch(() => {

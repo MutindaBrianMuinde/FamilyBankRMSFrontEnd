@@ -187,23 +187,18 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   ngOnInit(): void {
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
-    
-    // this.userPermissions = this.tokenStorage.getPolicies();
-    // this.updateFilteredModuleTypes();
-      if (!this.userPermissions || this.userPermissions.length === 0) {
-    this.accessPolicy.rolePoliciesChanges$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(policies => {
+
+    if (!this.userPermissions || this.userPermissions.length === 0) {
+      this.accessPolicy.rolePoliciesChanges$.pipe(takeUntil(this.destroy$)).subscribe(policies => {
         if (policies) {
           this.userPermissions = policies;
           this.updateFilteredModuleTypes();  // re-run anything derived from permissions
         }
       });
-  } else {
-    this.updateFilteredModuleTypes();
-  }
-    this.valueChangesSub = this.moduleControl.valueChanges
-      .pipe(
+    } else {
+      this.updateFilteredModuleTypes();
+    }
+      this.valueChangesSub = this.moduleControl.valueChanges.pipe(
         debounceTime(350),
         distinctUntilChanged((prev, curr) => {
           const prevId = prev && typeof prev === 'object' ? prev.id : prev;
@@ -535,23 +530,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  // toggleRowActions(row: any, event: MouseEvent): void {
-  //   const button = event.currentTarget as HTMLElement;
-  //   const rect = button.getBoundingClientRect();
-  //   const spaceBelow = window.innerHeight - rect.bottom;
-  //   const dropdownHeight = 160;
-  //   this.pagedData.forEach(r => {
-  //     if (r !== row) {
-  //       r.showMoreActions = false;
-  //       r.dropdownPosition = null;
-  //     }
-  //   });
-
-  //   const shouldOpenUpward = spaceBelow < dropdownHeight;
-  //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
-  //   row.showMoreActions = !row.showMoreActions;
-  // }
-
   toggleRowActions(row: any, event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     const dropdownHeight = 160;
@@ -714,12 +692,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
   }
-
-  // getVisibleActions(row: any): any[] {
-  //   return this.actions.filter(action =>
-  //     !action.show || action.show(row)
-  //   );
-  // }
 
   getVisibleActions(row: any): TableAction[] {
     // Flatten all permissions from all policies

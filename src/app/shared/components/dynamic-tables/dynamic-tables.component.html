@@ -128,12 +128,6 @@
           <tr class="!border-b border-gray-400">
             <th *ngFor="let col of columns" [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : ''"
               class="!border-b-2 cursor-pointer px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
-              <!-- <div class="flex" [ngClass]="{
-                'justify-center': col.type === 'badge' || col.type === 'date',
-                'justify-start': col.type !== 'badge' && col.type !== 'date'
-                }">
-                {{ col.label }}
-              </div> -->
 
               <ng-container [ngSwitch]="col.type">
                 <!-- SELECT ALL CHECKBOX -->
@@ -269,23 +263,6 @@
                           <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
                           <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
                         </button>
-
-                        <!-- Dropdown -->
-                        <!-- <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border border-gray-300 rounded shadow-lg
-                          max-h-[160px] overflow-y-auto hide-scrollbar row-actions-container" [ngStyle]="{
-                            top: row.dropdownPosition === 'top' ? 'auto' : '100%',
-                            bottom: row.dropdownPosition === 'top' ? '100%' : 'auto',
-                            marginTop: row.dropdownPosition === 'top' ? '0' : '4px',
-                            marginBottom: row.dropdownPosition === 'top' ? '4px' : '0'
-                          }">
-                          <button *ngFor="let action of getVisibleActions(row) | slice:maxVisibleActions"
-                            (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
-                            class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
-                            style="font-family: 'Inter', sans-serif;">
-                            <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
-                            <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
-                          </button>
-                        </div> -->
                       </div>
                     </div>
                   </ng-container>

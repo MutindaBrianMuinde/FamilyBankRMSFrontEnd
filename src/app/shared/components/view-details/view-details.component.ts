@@ -84,9 +84,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
 
   constructor(
     private tokenStorage: TokenStorageService,
-     private accessPolicy: AccessPolicy, 
-  ) {
-  }
+  ) { }
 
   ngOnInit(): void {
     this.setPageSize();
@@ -234,13 +232,6 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     this.pageIndex = 0;
     this.applyFilter();
   }
-
-  // transformStatus(value: any): string {
-  //   if (value === true || value === 'true') return 'Active';
-  //   if (value === false || value === 'false') return 'Inactive';
-  //   if (value === 'pending') return 'Pending';
-  //   return value ?? '-';
-  // }
 
   transformStatus(value: any): string {
     if (value === 'Active' ||value === 1 || value === '1' || value === true || value === 'true') return 'Active';
