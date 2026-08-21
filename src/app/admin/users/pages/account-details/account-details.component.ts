@@ -7,8 +7,6 @@ import { Subject, takeUntil } from 'rxjs';
 import { UserService } from 'src/app/data/services/user.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { UpdateAccountComponent } from '../update-account/update-account.component';
-import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { AuditService } from 'src/app/admin/dashboard/auditing/services/audit.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -53,7 +51,6 @@ export class AccountDetailsComponent {
     private router: Router,
     private userService: UserService,
     private snackbar: SnackbarService,
-    private dialog: MatDialog,
     private _auditService: AuditService,
     private subsidiaryService: ConfigshandlerService,
   ) { }
@@ -102,7 +99,6 @@ export class AccountDetailsComponent {
         }
       });
   }
-
 
   loadUser(id: number): void {
     this.loading = true;
@@ -173,13 +169,6 @@ export class AccountDetailsComponent {
       }
     ];
 
-    const rolesArray = Array.isArray(user.roles) ? user.roles : [user.roles];
-
-    const formattedRoles = rolesArray.map((r: any) => ({
-      name: r?.name,
-      accessRights: (r?.accessRights || []).map((ar: any) => ar.name).join(', ')
-    }));
-
     this.tabs = [
       {
         label: 'Audit Trail',
@@ -225,22 +214,6 @@ export class AccountDetailsComponent {
       }
     }
     this.router.navigate(['/admin/user-accounts/add-account'], navigationExtras);
-
-    // const dialogConfig = new MatDialogConfig();
-    // dialogConfig.disableClose = false;
-    // dialogConfig.autoFocus = true;
-    // dialogConfig.width = "950px";
-    // dialogConfig.data = {
-    //   user: this.user,
-    // };
-
-    // const dialogRef = this.dialog.open(UpdateAccountComponent, dialogConfig);
-
-    // dialogRef.afterClosed().subscribe(() => {
-    //   this.loadUser(this.user.id);
-    // });
-
-
   }
 
   back(): void {
@@ -252,4 +225,3 @@ export class AccountDetailsComponent {
     this.subject.complete();
   }
 }
-

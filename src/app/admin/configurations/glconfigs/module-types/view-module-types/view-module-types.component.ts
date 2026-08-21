@@ -93,6 +93,8 @@ export class ViewModuleTypesComponent {
               { label: 'Many-to-Many (Manual)', value: module.hasManyToManyManualMatching ? 'True' : 'False' },
               { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
               { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},
+              { label: 'Auto Balance Matching', value: module.autoBalanceMatching ? 'True' : 'False' },
+              { label: 'Skip Balance Carry Forward', value: module.skipBalanceCarryForward ? 'True' : 'False' },
             ],
             rightColumn: [
               { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
@@ -101,6 +103,8 @@ export class ViewModuleTypesComponent {
               { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
               { label: 'Posting File', value: module.postingFile ? 'True' : 'False' },
               { label: 'Has Sessions', value: module.hasSessions ? 'True' : 'False' },
+              { label: 'Auto Clean Duplicates', value: module.autoCleanDuplicates ? 'True' : 'False' },
+              { label: 'Credit Amortization', value: module.creditAmortizationEnabled ? 'True' : 'False' },
             ]
           };
 
@@ -235,8 +239,6 @@ export class ViewModuleTypesComponent {
     this.subject.next();
     this.subject.complete();
   }
-
-
 
   editModuleType(moduleTypeId: number): void {
     // Navigate to the existing edit route for module types

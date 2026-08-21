@@ -29,7 +29,6 @@ export class ModifyAccountComponent extends BaseComponent implements OnInit {
     private fb: UntypedFormBuilder,
     private userService: UserService,
     private snackbar: SnackbarService,
-    private router: Router
   ) {
     super();
 
@@ -42,7 +41,6 @@ export class ModifyAccountComponent extends BaseComponent implements OnInit {
     console.log("User Data", this.data);
 
     this.updateAccountForm();
-    // this.getRoles();
   }
 
   updateAccountForm() {

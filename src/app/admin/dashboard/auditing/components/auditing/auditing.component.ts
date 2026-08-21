@@ -103,8 +103,6 @@ export class AuditingComponent implements OnInit {
   ngOnInit(): void {
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
-
-    // this.fetchByDate();
   }
 
   ngAfterViewInit(): void {

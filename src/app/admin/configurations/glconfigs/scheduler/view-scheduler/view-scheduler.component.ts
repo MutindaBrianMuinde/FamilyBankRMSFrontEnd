@@ -1,5 +1,4 @@
-import { Component, Inject, OnInit, ViewChild, OnDestroy } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
@@ -105,14 +104,12 @@ export class ViewSchedulerComponent implements OnInit, OnDestroy {
 
   buildView(data: any): void {
     this.leftColumnFields = [
-      // { label: 'File Name', value: data.fileName || 'N/A' },
       { label: 'Schedule Type', value: data.scheduleType || 'N/A' },
       { label: 'Frequency', value: data.frequency || 'N/A' },
     ];
 
     this.rightColumnFields = [
       { label: 'Input Time', value: data.inputTime || 'N/A' },
-      // { label: 'Custom Regex', value: data.customRegex || 'N/A' },
       { label: 'Status', value: data.enabled ? 'Active' : 'Inactive', type: 'badge' },
     ];
 
@@ -165,4 +162,3 @@ export class ViewSchedulerComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 }
-
