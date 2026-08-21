@@ -63,7 +63,6 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
-    private notificationService: NotificationService,
   ) {
     this.filterForm = this.formBuilder.group({
       subsidiary: [""],

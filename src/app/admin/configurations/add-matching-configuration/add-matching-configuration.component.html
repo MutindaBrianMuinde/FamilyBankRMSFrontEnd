@@ -48,20 +48,6 @@
         <!-- Step 1: Basic Info -->
         <form [formGroup]="step1Form" *ngIf="currentStep === 1" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Config Name -->
-            <!-- <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Config Name *</label>
-              <input type="text" formControlName="matchingConfigName" [disabled]="mode === 'view'"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Enter Config Name">
-              <div *ngIf="step1Form.get('matchingConfigName')?.invalid && step1Form.get('matchingConfigName')?.touched"
-                class="text-red-600 text-xs mt-1">
-                <span *ngIf="step1Form.get('matchingConfigName')?.hasError('required')">Config Name is required</span>
-                <span *ngIf="step1Form.get('matchingConfigName')?.hasError('maxlength')">Maximum 100 characters
-                  allowed</span>
-              </div>
-            </div> -->
-
             <!-- Module Type -->
             <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>

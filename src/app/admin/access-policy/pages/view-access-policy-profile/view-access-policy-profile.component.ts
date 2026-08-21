@@ -67,7 +67,6 @@ export class ViewAccessPolicyProfileComponent {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private snackbar: SnackbarService,
     private configService: ConfigshandlerService,
     private accessPolicyService: AccessPolicy
   ) { }

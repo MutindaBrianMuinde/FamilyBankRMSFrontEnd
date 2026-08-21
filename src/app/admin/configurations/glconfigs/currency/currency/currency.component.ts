@@ -1,10 +1,7 @@
-import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
-import { MatPaginator } from "@angular/material/paginator";
-import { MatSort } from "@angular/material/sort";
-import { MatTableDataSource } from "@angular/material/table";
+import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
@@ -29,7 +26,6 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   direction: string = "desc";
 
   private searchSubject = new Subject<string>();
-
 
   columns = [
     { label: "#", field: "index" },
@@ -78,7 +74,6 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.searchSubject.complete();
   }
-
 
   refresh() {
     this.loadCurrencies();

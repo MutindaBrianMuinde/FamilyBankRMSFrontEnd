@@ -7,7 +7,6 @@ import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, FileConfigSearchResult } from "../services/configshandler.service";
-import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { Subject, Observable } from "rxjs";
@@ -101,7 +100,6 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   constructor(
     public dialog: MatDialog,
     private router: Router,
-    private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
   ) {
