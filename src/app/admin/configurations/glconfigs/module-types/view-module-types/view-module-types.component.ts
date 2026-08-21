@@ -94,7 +94,7 @@ export class ViewModuleTypesComponent {
               { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
               { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},
               { label: 'Auto Balance Matching', value: module.autoBalanceMatching ? 'True' : 'False' },
-              { label: 'Skip Balance Carry Forward', value: module.skipBalanceCarryForward ? 'True' : 'False' },
+              { label: 'Disable Balance Carry Forward', value: module.skipBalanceCarryForward ? 'True' : 'False' },
             ],
             rightColumn: [
               { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
