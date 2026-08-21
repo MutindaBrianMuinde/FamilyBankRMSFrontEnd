@@ -8,6 +8,7 @@ fam-recon-master-frontend.code-workspace
 /node_modules
 # compiled output
 /dist
+/android
 /tmp
 /out-tsc
 # Only exists if Bazel was run
