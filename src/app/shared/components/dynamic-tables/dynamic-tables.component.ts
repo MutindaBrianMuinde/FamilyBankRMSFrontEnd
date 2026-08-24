@@ -29,6 +29,11 @@ export interface ModuleTypeOption {
   name: string;
 }
 
+export interface CustomFilterOption {
+  value: any;
+  label: string;
+}
+
 export interface TableAction<T = any> {
   label: string;
   icon: string;
@@ -102,10 +107,23 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() ModuleTypefilter = '';
 
   @Input() maxVisibleActions: number = 2;
-  @Input() customFilters: { label: string; value: any }[] = [];
+  @Input() customFilters: CustomFilterOption[] = [];
   @Input() customFilterLabel = 'Filter by Approval Status';
-  @Output() customFilterChange = new EventEmitter<string>();
-  selectedCustomFilter: string | null = null
+  @Output() customFilterChange = new EventEmitter<any>();
+
+  selectedCustomFilter: any = null;
+  filteredCustomFilters: CustomFilterOption[] = [];
+
+  private allCustomFilterOption: CustomFilterOption = {
+    value: null,
+    label: 'All records'
+  };
+
+  private isSelectingCustomFilter = false;
+
+  customFilterControl = new FormControl<CustomFilterOption | string | null>(null);
+
+  @ViewChild('customFilterAuto') customFilterAutocomplete!: MatAutocomplete;
 
   module = '';
   component = 'recon-status';
@@ -182,6 +200,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
+    
+    this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+    this.filteredCustomFilters = [this.allCustomFilterOption, ...this.customFilters];
   }
 
   ngOnInit(): void {
@@ -247,6 +268,14 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       changes['userPermissions']
     ) {
       this.syncSelectedModuleType();
+    }
+
+    if (changes['customFilters']) {
+      this.updateFilteredCustomFilters();
+    }
+
+    if (changes['selectedCustomFilter']) {
+      this.syncSelectedCustomFilter();
     }
 
     if (changes['data']) {
@@ -371,25 +400,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       this.isSelecting = false;
     }, 200);
   }
-  currentCustomFilterBy: string | null = null
-
-  onCustomFilterChange(filterBy: string | null, event: MatOptionSelectionChange) {
-    console.log("Event",event)
-    if (!event.isUserInput) return;
-    console.log("Custom filter changed:", filterBy);
-    console.log("Previous Customer Filter by", this.currentCustomFilterBy);
-    if (this.currentCustomFilterBy === filterBy) {
-      // Deselect
-      this.currentCustomFilterBy = null;
-      this.selectedCustomFilter = null; // 
-    } else {
-      // Select
-      this.currentCustomFilterBy = filterBy;
-      this.selectedCustomFilter = filterBy; // keep UI in sync
-    }
-    console.log("Current Custom Filter By", this.currentCustomFilterBy)
-    this.customFilterChange.emit(this.currentCustomFilterBy);
-  }
 
   onModuleBlur(): void {
     if (this.isSelecting) {
@@ -425,6 +435,161 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   clearModuleFilter(): void {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.moduleTypeChanged.emit(null);
+  }
+
+  private updateFilteredCustomFilters(): void {
+    this.filteredCustomFilters = [this.allCustomFilterOption, ...(this.customFilters || [])];
+  }
+
+  private syncSelectedCustomFilter(): void {
+    if (
+      this.selectedCustomFilter === null ||
+      this.selectedCustomFilter === undefined ||
+      this.selectedCustomFilter === ''
+    ) {
+      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+      return;
+    }
+
+    const selected = this.customFilters.find(
+      filter => String(filter.value) === String(this.selectedCustomFilter)
+    );
+
+    if (selected) {
+      this.customFilterControl.setValue(selected, { emitEvent: false });
+    } else {
+      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+    }
+  }
+
+  displayCustomFilter(option: any): string {
+    return option && typeof option === 'object'
+      ? option.label
+      : (option || '');
+  }
+
+  onCustomFilterFocus(): void {
+    this.updateFilteredCustomFilters();
+  }
+
+  onCustomFilterInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const inputValue = input.value.trim().toLowerCase();
+
+    const baseList = this.customFilters || [];
+
+    if (inputValue) {
+      this.filteredCustomFilters = [this.allCustomFilterOption, ...baseList.filter(filter =>
+        filter.label.toLowerCase().includes(inputValue)
+      )];
+    } else {
+      this.filteredCustomFilters = [this.allCustomFilterOption, ...baseList];
+    }
+  }
+
+  onCustomFilterSelected(event: any): void {
+    console.log('Custom filter selected:', event.option.value);
+
+    this.isSelectingCustomFilter = true;
+
+    const selected = event.option.value as CustomFilterOption | null;
+
+    if (!selected || selected.value === null) {
+      this.selectedCustomFilter = null;
+
+      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+      this.customFilterChange.emit(null);
+    } else {
+      this.selectedCustomFilter = selected.value;
+
+      this.customFilterControl.setValue(selected, { emitEvent: false });
+
+      this.customFilterChange.emit(selected.value);
+    }
+
+    setTimeout(() => {
+      this.isSelectingCustomFilter = false;
+    }, 200);
+  }
+
+  onCustomFilterKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredCustomFilters.length > 0) {
+      const first = this.filteredCustomFilters[0];
+
+      this.isSelectingCustomFilter = true;
+
+      this.customFilterControl.setValue(first, { emitEvent: false });
+
+      if (first.value === null) {
+        this.selectedCustomFilter = null;
+        this.customFilterChange.emit(null);
+      } else {
+        this.selectedCustomFilter = first.value;
+        this.customFilterChange.emit(first.value);
+      }
+
+      event.preventDefault();
+
+      setTimeout(() => {
+        this.isSelectingCustomFilter = false;
+      }, 200);
+
+      return;
+    }
+
+    const val = this.customFilterControl.value;
+
+    if (typeof val === 'object' && val !== null && !event.ctrlKey && !event.altKey &&
+      !event.metaKey && event.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(event.key)) {
+      this.customFilterControl.setValue('', {emitEvent: false});
+    }
+  }
+
+  onCustomFilterBlur(): void {
+    if (this.isSelectingCustomFilter) {
+      return;
+    }
+
+    if (this.customFilterAutocomplete?.isOpen) {
+      return;
+    }
+
+    const value = this.customFilterControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.customFilters.find(filter =>
+        filter.label.toLowerCase() ===
+        value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.customFilterControl.setValue(matched, { emitEvent: false });
+
+        this.selectedCustomFilter = matched.value;
+
+        this.customFilterChange.emit(matched.value);
+      } else {
+        this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+        this.selectedCustomFilter = null;
+        this.customFilterChange.emit(null);
+      }
+    }
+  }
+
+  isSelectedCustomFilter(): boolean {
+    const value = this.customFilterControl.value;
+
+    return !!(value &&typeof value === 'object' && (value as CustomFilterOption).value !== null);
+  }
+
+  clearCustomFilter(): void {
+    this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+    this.selectedCustomFilter = null;
+    this.customFilterChange.emit(null);
   }
 
 
