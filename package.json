@@ -71,7 +71,7 @@
     "jspdf": "^3.0.4",
     "jspdf-autotable": "^5.0.7",
     "lucide-angular": "^0.552.0",
-    "marked": "^18.0.9",
+    "marked": "^18.0.10",
     "material-icons-font": "^2.1.0",
     "moment": "^2.29.1",
     "ng-apexcharts": "^1.17.1",
