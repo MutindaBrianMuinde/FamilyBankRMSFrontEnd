@@ -4,6 +4,7 @@ import {timer} from 'rxjs';
 import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { findPermissionsInSnapshot } from '../../guard/auth.guard';
 
 @Injectable({
   providedIn: 'root',
@@ -34,6 +35,11 @@ export class ResyncAccessService {
   }
 
   enforceCurrentRoute(): void {
+    const required = findPermissionsInSnapshot(this.router.routerState.snapshot.root);
 
+    if(required.length && !this.accessControlService.canTakeAction(required)){
+      console.warn("User no longer has access to the current route. Redirecting to home page.");
+      this.router.navigate(['/unauthorized']);
+    }
   }
 }

@@ -6,6 +6,16 @@ import { TokenStorageService } from "../service/token-storage.service";
 import { Observable, tap } from "rxjs";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 
+export function findPermissionsInSnapshot(snap: ActivatedRouteSnapshot): string[] {
+  if (Array.isArray(snap.data?.['permissions'])) return snap.data['permissions'];
+  for (const child of snap.children || []) {
+    const found = findPermissionsInSnapshot(child);
+    if (found.length) return found;
+  }
+  return [];
+}
+
+
 @Injectable({
   providedIn: "root",
 })
@@ -35,16 +45,18 @@ export class AuthGuard  {
     const statePermissions: string[] | undefined = nav?.extras?.state?.['data']?.permissions;
 
     // Helper: walk snapshot tree to find permissions on any descendant/child route
-    const findPermissionsInSnapshot = (snap: ActivatedRouteSnapshot): string[] | undefined => {
-      if (snap.data && snap.data['permissions'] && Array.isArray(snap.data['permissions'])) {
-        return snap.data['permissions'];
-      }
-      for (const child of snap.children || []) {
-        const found = findPermissionsInSnapshot(child);
-        if (found) return found;
-      }
-      return undefined;
-    };
+    // const findPermissionsInSnapshot = (snap: ActivatedRouteSnapshot): string[] | undefined => {
+    //   if (snap.data && snap.data['permissions'] && Array.isArray(snap.data['permissions'])) {
+    //     return snap.data['permissions'];
+    //   }
+    //   for (const child of snap.children || []) {
+    //     const found = findPermissionsInSnapshot(child);
+    //     if (found) return found;
+    //   }
+    //   return undefined;
+    // };
+
+    
 
     const routePermissions: string[] = findPermissionsInSnapshot(route) ?? [];
     const permissions: string[] = statePermissions ?? routePermissions;
