@@ -225,13 +225,20 @@
                 Date
               </label>
               <div class="flex items-center gap-2">
-                <input
-                  type="date"
-                  formControlName="reconDate"
-                  [max]="maxDate"
-                  (change)="onDateChange($event)"
-                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-                />
+                <div class="relative w-full">
+                  <input
+                    type="date"
+                    formControlName="reconDate"
+                    [max]="maxDate"
+                    (change)="onDateChange($event)"
+                    class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-transparent !placeholder-gray-800"
+                  />
+                  <span
+                    *ngIf="readableReconDate"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                    {{ readableReconDate }}
+                  </span>
+                </div>
                 <button
                   *ngIf="supportsDateRange"
                   type="button"
@@ -310,13 +317,20 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">
                 Start Date
               </label>
-              <input
-                type="date"
-                formControlName="startDate"
-                (change)="onStartDateChange($event)"
-                [max]="maxDate"
-                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-              />
+              <div class="relative w-full">
+                <input
+                  type="date"
+                  formControlName="startDate"
+                  (change)="onStartDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-transparent !placeholder-gray-800"
+                />
+                <span
+                  *ngIf="readableStartDate"
+                  class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                  {{ readableStartDate }}
+                </span>
+              </div>
             </div>
 
             <div>
@@ -324,13 +338,20 @@
                 End Date
               </label>
               <div class="flex items-center gap-2">
-                <input
-                  type="date"
-                  formControlName="endDate"
-                  (change)="onEndDateChange($event)"
-                  [max]="maxDate"
-                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-                />
+                <div class="relative w-full">
+                  <input
+                    type="date"
+                    formControlName="endDate"
+                    (change)="onEndDateChange($event)"
+                    [max]="maxDate"
+                    class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-transparent !placeholder-gray-800"
+                  />
+                  <span
+                    *ngIf="readableEndDate"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                    {{ readableEndDate }}
+                  </span>
+                </div>
                 <button
                   type="button"
                   class="text-blue-600 hover:text-blue-800 flex-shrink-0"
@@ -424,13 +445,20 @@
                 Date
               </label>
               <div class="flex items-center gap-2">
-                <input
-                  type="date"
-                  formControlName="reconDate"
-                  (change)="onDateChange($event)"
-                  [max]="maxDate"
-                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-                />
+                <div class="relative w-full">
+                  <input
+                    type="date"
+                    formControlName="reconDate"
+                    (change)="onDateChange($event)"
+                    [max]="maxDate"
+                    class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-transparent !placeholder-gray-800"
+                  />
+                  <span
+                    *ngIf="readableReconDate"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                    {{ readableReconDate }}
+                  </span>
+                </div>
                 <button
                   *ngIf="supportsDateRange"
                   type="button"
@@ -524,13 +552,20 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">
                 Start Date
               </label>
-              <input
-                type="date"
-                formControlName="startDate"
-                (change)="onStartDateChange($event)"
-                [max]="maxDate"
-                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-              />
+              <div class="relative w-full">
+                <input
+                  type="date"
+                  formControlName="startDate"
+                  (change)="onStartDateChange($event)"
+                  [max]="maxDate"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-transparent !placeholder-gray-800"
+                />
+                <span
+                  *ngIf="readableStartDate"
+                  class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                  {{ readableStartDate }}
+                </span>
+              </div>
             </div>
 
             <div>
@@ -538,13 +573,20 @@
                 End Date
               </label>
               <div class="flex items-center gap-2">
-                <input
-                  type="date"
-                  formControlName="endDate"
-                  (change)="onEndDateChange($event)"
-                  [max]="maxDate"
-                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800"
-                />
+                <div class="relative w-full">
+                  <input
+                    type="date"
+                    formControlName="endDate"
+                    (change)="onEndDateChange($event)"
+                    [max]="maxDate"
+                    class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-transparent !placeholder-gray-800"
+                  />
+                  <span
+                    *ngIf="readableEndDate"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                    {{ readableEndDate }}
+                  </span>
+                </div>
                 <button
                   type="button"
                   class="text-blue-600 hover:text-blue-800 flex-shrink-0"
