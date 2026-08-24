@@ -279,15 +279,6 @@ export class RolesComponent implements OnInit {
     ]);
   }
 
-  // editRoleCall(data) {
-  //   this.router.navigate([`/admin/roles/add`], {
-  //     state: {
-  //       function_type: "UPDATE",
-  //       data,
-  //     },
-  //   });
-  // }
-
   editRoleCall(data) {
     this.router.navigate(['/admin/roles/edit', data.id]);
   }

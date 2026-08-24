@@ -1,7 +1,5 @@
-import { CommonModule } from "@angular/common";
 import { Component } from "@angular/core";
 import {
-  LucideAngularModule,
   Activity,
   Database,
   Mail,
@@ -134,7 +132,6 @@ export class SystemMonitoringComponent {
   ];
 
   autoRefresh = true;
-  private uptimeInterval: any;
   private refreshInterval: any;
 
 
@@ -263,36 +260,6 @@ export class SystemMonitoringComponent {
       this.metrics.responseTime.avg =
         totalCount > 0 ? Math.round((totalTime / totalCount) * 1000) : 0;
     });
-    // forkJoin({
-    //   total: this.systemService.getHttpRequestsTotal(),
-    //   success: this.systemService.getHttpRequestsSuccess(),
-    //   errors: this.systemService.getHttpRequestsErrors(),
-    // }).subscribe(({ total, success, errors }) => {
-    //   const totalCount =
-    //     total.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
-    //   const totalTime =
-    //     total.measurements?.find((m) => m.statistic === "TOTAL_TIME")?.value ??
-    //     0;
-    //   const avgMs = totalCount > 0 ? (totalTime / totalCount) * 1000 : 0; // convert s -> ms
-
-    //   const successCount =
-    //     success.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
-    //   const errorCount =
-    //     errors.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
-
-    //   this.metrics = {
-    //     ...this.metrics,
-    //     httpRequests: {
-    //       total: totalCount,
-    //       success: successCount,
-    //       errors: errorCount,
-    //     },
-    //     responseTime: {
-    //       ...this.metrics.responseTime,
-    //       avg: Math.round(avgMs), // ms
-    //     },
-    //   };
-    // });
   }
 
   formatBytes(bytes: number, decimals = 1): string {

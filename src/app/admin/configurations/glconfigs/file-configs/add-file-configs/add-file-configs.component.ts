@@ -18,7 +18,6 @@ export enum FileType {
   BRIDGE = "BRIDGE",
   CHARGES = "CHARGES",
   SETTLEMENT = "SETTLEMENT"
-
 }
 
 export enum SourceType {
@@ -34,12 +33,6 @@ export enum SourceType {
   REVENUE_COLLECTION="REVENUE_COLLECTION",
   TAX_CODES="TAX_CODES",
   PRN_BREAKDOWN="PRN_BREAKDOWN"
-}
-
-interface LookupItem {
-  id: number;
-  name: string;
-  code?: string;
 }
 
 interface SessionItem {
@@ -130,7 +123,6 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
-    private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
   ) {

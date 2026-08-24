@@ -139,10 +139,7 @@ export class ReconMainDashboardComponent implements OnInit {
   private trendData: Record<string, TrendData> = {};
 
   constructor(
-    private systemService: SystemMonitoringService,
     private reconService: ReconMainDashboardService,
-    private auditService: AuditService,
-    private datePipe: DatePipe,
     private router: Router,
   ) { }
 

@@ -84,12 +84,6 @@
                     <tr class="!border-b border-gray-400">
                         <th *ngFor="let col of columns" [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : ''"
                             class="!border-b-2 cursor-pointer px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
-                            <!-- <div class="flex" [ngClass]="{
-                'justify-center': col.type === 'badge' || col.type === 'date',
-                'justify-start': col.type !== 'badge' && col.type !== 'date'
-                }">
-                {{ col.label }}
-                </div> -->
 
                             <ng-container [ngSwitch]="col.type">
                                 <!-- SELECT ALL CHECKBOX -->

@@ -106,3 +106,13 @@
 .animate-spin {
     animation: spin 1s linear infinite;
 }
+
+// Enhanced detail view styles
+.detail-card {
+    transition: all 0.2s ease;
+    
+    &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+}
