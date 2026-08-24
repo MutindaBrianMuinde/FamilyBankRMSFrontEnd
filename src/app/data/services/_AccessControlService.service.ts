@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import {  MatSnackBar, MatSnackBarHorizontalPosition,  MatSnackBarVerticalPosition } from '@angular/material/snack-bar';
 import { privileges } from '../types/privileges';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { map, BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
+import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 
 @Injectable({
   providedIn: 'root'
@@ -13,8 +15,24 @@ export class AccessControlService {
   myPolicies: any[];
   hasAccess: boolean = false
 
-  constructor(private _snackBar: MatSnackBar, private tokenStorageService: TokenStorageService) {
+  /**
+   * Emits when the access policies change.
+   */
+  readonly accessChanged$ = new BehaviorSubject<void>(undefined);
+
+
+  constructor(
+    private _snackBar: MatSnackBar, 
+    private tokenStorageService: TokenStorageService,
+    private accessPolicyService: AccessPolicy
+  ) {
    this.myPolicies = this.tokenStorageService.getPolicies();
+
+   accessPolicyService.rolePoliciesChanges$.subscribe((policies: any) => {
+    console.log("AccessControlService: rolePoliciesChanges$ emitted new policies:", policies);
+    this.myPolicies = policies ?? tokenStorageService.getPolicies();
+    this.accessChanged$.next();
+   })
 
    }
    

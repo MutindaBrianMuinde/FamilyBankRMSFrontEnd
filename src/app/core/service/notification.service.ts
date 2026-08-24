@@ -8,6 +8,7 @@ import { Notification, NotificationPage } from '../models/notification.model';
 import { TokenStorageService } from './token-storage.service';
 import { NotificationToastService } from '../../data/services/notification-toast.service';
 import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
+import { ResyncAccessService } from './resync-access/resync-access.service';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService implements OnDestroy {
@@ -38,7 +39,8 @@ export class NotificationService implements OnDestroy {
     private tokenStorage: TokenStorageService,
     private zone: NgZone,
     private toast: NotificationToastService,
-    private accessPolicyService: AccessPolicy
+    private accessPolicyService: AccessPolicy,
+    private resyncAccessService: ResyncAccessService
   ) {}
 
   // ── Read tracking ───────────────────────────────────────────── (unchanged)
@@ -143,7 +145,7 @@ export class NotificationService implements OnDestroy {
         if (roleId) {
           this.client.subscribe(`/topic/role-updates/${roleId}`, msg => {
             this.zone.run(() => {
-              this.accessPolicyService.storeRolePolicies(JSON.parse(msg.body));
+              this.resyncAccessService.applyUpdate(JSON.parse(msg.body));
             });
           });
         }
