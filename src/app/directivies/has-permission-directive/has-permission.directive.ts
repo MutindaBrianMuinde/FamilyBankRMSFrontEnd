@@ -1,6 +1,6 @@
 import { Directive, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, TemplateRef, ViewContainerRef } from '@angular/core';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { Subscription } from 'rxjs';
 
 @Directive({
