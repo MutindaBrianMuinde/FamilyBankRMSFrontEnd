@@ -69,6 +69,9 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ComponentsModule } from "./shared/components/components.module";
 import { ServiceWorkerModule } from '@angular/service-worker';
 
+import { ToastrModule } from 'ngx-toastr';
+import { AppToastComponent } from './shared/components/app-toast/app-toast.component';
+
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
 }
@@ -105,7 +108,6 @@ export function createTranslateLoader(http: HttpClient) {
     NgbModule, // ← ngbCollapse FIXED
     ClickOutsideModule,
     // Feather Icons (CORRECT SYNTAX)
-    // Feather Icons (CORRECT SYNTAX)
     FeatherModule.pick(icons),
     TranslateModule.forRoot({
         loader: {
@@ -113,6 +115,15 @@ export function createTranslateLoader(http: HttpClient) {
             useFactory: createTranslateLoader,
             deps: [HttpClient],
         },
+    }),
+    ToastrModule.forRoot({
+      toastComponent: AppToastComponent,   // custom card: coloured icon, no progress bar
+      positionClass: 'toast-top-right',
+      newestOnTop: true,          // new toasts appear on top and push older ones down
+      preventDuplicates: false,
+      closeButton: false,
+      progressBar: false,
+      tapToDismiss: true,
     }),
     CoreModule,
     SharedModule,
