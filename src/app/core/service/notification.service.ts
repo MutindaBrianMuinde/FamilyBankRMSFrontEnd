@@ -4,7 +4,12 @@ import { BehaviorSubject } from 'rxjs';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
-import { Notification, NotificationPage } from '../models/notification.model';
+import {
+  Notification,
+  NotificationPage,
+  notificationLabel,
+  notificationStatusLine,
+} from '../models/notification.model';
 import { TokenStorageService } from './token-storage.service';
 import { NotificationToastService } from '../../data/services/notification-toast.service';
 import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
@@ -224,7 +229,6 @@ export class NotificationService implements OnDestroy {
         this.hasMore = !data.last;
         this.totalElements = data.totalElements;
         const incoming = this.applyReadState(data.content);
-        console.log('incoming', incoming);
         const merged = page === 0
           ? incoming
           : [...this.notifications$.getValue(), ...incoming];
@@ -251,11 +255,16 @@ export class NotificationService implements OnDestroy {
 
     this.totalElements++;
 
-    const title = notification.notificationType?.split('_').join(' ') ?? 'New Notification';
-    const body = notification.message ?? '';
+    // Minimal single-line toast (no title). The entityName sits inline within the
+    // body but carries the bold "title" styling, e.g.
+    //   "ALL_CONFIG_POLICY has been approved".
+    // The full deconstructed breakdown is shown in the notification detail modal.
+    const subject = notification.entityName || notificationLabel(notification);
+    const status = notificationStatusLine(notification);
 
-    // Alert only for messages that arrive through the WebSocket.
-    this.toast.showNotification(title, body, 3000);
+    // Alert only for messages that arrive through the WebSocket. The structured
+    // payload is bound and escaped by AppToastComponent's template.
+    this.toast.showNotification({ subject, status }, 3000);
     this.toast.playSound();
   }
 

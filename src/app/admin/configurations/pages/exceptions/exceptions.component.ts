@@ -12,7 +12,7 @@ import { ConfigshandlerService } from "../../glconfigs/services/configshandler.s
 import { ReconService } from "../../recon-status/recon.service";
 import { MatchingConfigurationsService } from "../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { HttpParams } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
@@ -112,7 +112,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     private exceptionshandler: ReconService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
   ) {
     this.onboardForm = this.createForm();
     this.dataSource = new MatTableDataSource<ExceptionRecord>([]);
@@ -420,7 +420,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           link.click();
           window.URL.revokeObjectURL(url);
           this.loading = false;
-          this.snackbar.showNotification(`${row.fileName} downloaded successfully`, 'snackbar-success');
+          this.snackbar.alertSuccess(`${row.fileName} downloaded successfully`);
         },
         error: (error) => {
           console.error('Failed to download file:', error);
@@ -451,7 +451,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         this.selectedFile = file;
         this.testPassed = false;
         this.testResultMessage = "";
-        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
+        this.snackbar.alertSuccess(`File selected: ${file.name}`);
       } else {
         this.snackbar.alertError("Please select a valid file format");
         event.target.value = "";
@@ -486,7 +486,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
-        this.snackbar.showNotification('Template downloaded successfully', 'snackbar-success');
+        this.snackbar.alertSuccess('Template downloaded successfully');
       },
       error: (error) => {
         console.error('Failed to download template:', error);
@@ -531,7 +531,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.showSummary = true;
 
-          this.snackbar.showNotification(this.testResultMessage, 'snackbar-success');
+          this.snackbar.alertSuccess(this.testResultMessage);
         },
         error: (error: any) => {
           console.error("Test failed:", error);
@@ -580,7 +580,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.showSummary = true;
 
-          this.snackbar.showNotification(res.message, 'snackbar-success');
+          this.snackbar.alertSuccess(res.message);
 
           this.loadExceptions();
 

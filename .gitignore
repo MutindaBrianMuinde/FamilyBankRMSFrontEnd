@@ -10,6 +10,7 @@ fam-recon-master-frontend.code-workspace
 /dist
 /android
 /tmp
+/android
 /out-tsc
 # Only exists if Bazel was run
 /bazel-out

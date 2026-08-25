@@ -4,7 +4,7 @@ import { Router } from "@angular/router";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, SourceLocationSearchResult } from "../../../glconfigs/services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MoverService } from "../mover.service";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
@@ -148,7 +148,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     private router: Router,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private moverService: MoverService
   ) { }
 

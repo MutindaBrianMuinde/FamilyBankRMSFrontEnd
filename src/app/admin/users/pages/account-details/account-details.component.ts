@@ -7,7 +7,7 @@ import { Subject, takeUntil, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { UserService } from 'src/app/data/services/user.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { AuditService } from 'src/app/admin/dashboard/auditing/services/audit.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -55,7 +55,7 @@ export class AccountDetailsComponent {
     private route: ActivatedRoute,
     private router: Router,
     private userService: UserService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private _auditService: AuditService,
     private subsidiaryService: ConfigshandlerService,
     private roleService: RoleService,

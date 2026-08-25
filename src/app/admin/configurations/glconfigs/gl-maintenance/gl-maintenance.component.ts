@@ -14,7 +14,7 @@ import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ModuleTypeImportDialogComponent } from "../module-types/module-type-import-dialog/module-type-import-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 interface GLAccount {
   id?: number;
@@ -154,7 +154,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   statusCards = [

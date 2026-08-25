@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { catchError, throwError, tap, Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { HttpClient } from '@angular/common/http';
@@ -10,7 +10,7 @@ import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-ser
 })
 export class ReconBranch {
   api_url = environment.apiUrl;
-  constructor(private http: HttpClient, private snackbar: SnackbarService, private accessPolicyService: AccessPolicy) { }
+  constructor(private http: HttpClient, private snackbar: NotificationToastService, private accessPolicyService: AccessPolicy) { }
 
   /**
    * Search for recon branches

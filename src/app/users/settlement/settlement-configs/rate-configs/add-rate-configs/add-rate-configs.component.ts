@@ -8,7 +8,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { SettlementService } from "../../../services/settlement-service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -76,7 +76,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private settlementService: SettlementService,
     private configservice: ConfigshandlerService,

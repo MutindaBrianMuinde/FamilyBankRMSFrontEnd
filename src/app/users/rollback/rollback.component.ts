@@ -6,7 +6,7 @@ import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { PermissionsReference } from '../../data/types/permissions-reference';  
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
@@ -143,7 +143,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
   constructor(
     private router: Router,
     private dialog: MatDialog,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private rollbackService: ServiceService,
   ) {}
 

@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, Inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
-import { SnackbarService } from '../../services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 @Component({
   standalone: false,
@@ -43,7 +43,7 @@ export class SharedReconFilterComponent {
     @Inject(MAT_DIALOG_DATA) public data: any,
     private formBuilder: FormBuilder,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
   ){
 
   }

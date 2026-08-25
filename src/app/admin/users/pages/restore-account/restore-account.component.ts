@@ -3,7 +3,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { takeUntil } from 'rxjs';
 import { UserService } from 'src/app/data/services/user.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { AccountService } from '../../data/services/account.service';
 import { Account } from '../../data/types/account';
 import { DeletedAccountsComponent } from '../deleted-accounts/deleted-accounts.component';
@@ -23,7 +23,7 @@ export class RestoreAccountComponent extends BaseComponent implements OnInit {
   constructor(
     public dialogRef: MatDialogRef<DeletedAccountsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private userService: UserService
   ) {
     super();
@@ -44,7 +44,7 @@ export class RestoreAccountComponent extends BaseComponent implements OnInit {
       .subscribe(
         (res) => {
           if (res.statusCode == 200 || res.statusCode == 201) {
-            this.snackbar.showNotification(res.message, "snackbar-success");
+            this.snackbar.alertSuccess(res.message);
 
             this.dialogRef.close();
           } else {

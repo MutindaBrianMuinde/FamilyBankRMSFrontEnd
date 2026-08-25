@@ -7,7 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 interface LookupItem {
   id: number;
@@ -41,7 +41,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private settlementService: SettlementService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private configservice: ConfigshandlerService,
     private router: Router,
     private dialog: MatDialog,

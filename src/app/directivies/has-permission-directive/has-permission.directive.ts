@@ -21,7 +21,7 @@ export class HasPermissionDirective implements OnChanges, OnInit, OnDestroy {
     private viewContainer: ViewContainerRef,
     private templateRef: TemplateRef<any>,
     private accessControlService: AccessControlService,
-    private snackbarService: SnackbarService
+    private snackbarService: NotificationToastService
   ) { }
 
   ngOnInit(): void {

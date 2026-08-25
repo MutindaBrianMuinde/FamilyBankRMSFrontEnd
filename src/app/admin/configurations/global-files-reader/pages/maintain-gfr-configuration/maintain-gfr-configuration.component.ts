@@ -4,7 +4,7 @@ import { PageEvent } from "@angular/material/paginator";
 import { Router } from "@angular/router";
 import { Subject, takeUntil } from "rxjs";
 import { GfrService } from "../../gfr.service";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
@@ -72,7 +72,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   constructor(
     private gfrService: GfrService,
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
   ) {}
 

@@ -5,7 +5,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { finalize, firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog } from '@angular/material/dialog';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ServiceService, SourceCategory } from 'src/app/users/services/service.service';
@@ -150,7 +150,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   constructor(
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private reconService: ServiceService,
     private settlementService: SettlementService,
@@ -526,10 +526,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       next: (response) => {
         this.isLoading = false;
 
-        this.snackbar.showNotification(
-          response?.message || 'Settlement initiated successfully',
-          'snackbar-success'
-        );
+        this.snackbar.alertSuccess(response?.message || 'Settlement initiated successfully');
 
         this.selectedProcessingDate = settlementDate;
         this.selectedModuleTypeId = Number(moduleTypeId);
@@ -1033,7 +1030,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
         this.isDownloading = false;
-        this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
+        this.snackbar.alertSuccess('Transactions downloaded successfully');
       },
       error: (err) => {
         this.isDownloading = false;
@@ -1117,7 +1114,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     window.URL.revokeObjectURL(url);
 
-    this.snackbar.showNotification(`${type} downloaded successfully`, 'snackbar-success');
+    this.snackbar.alertSuccess(`${type} downloaded successfully`);
   }
 
   viewRecord(row: any) {
