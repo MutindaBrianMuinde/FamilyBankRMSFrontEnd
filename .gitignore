@@ -18,7 +18,7 @@ fam-recon-master-frontend.code-workspace
 
 # profiling files
 chrome-profiler-events*.json
-
+/android
 # IDEs and editors
 /.idea
 .project
