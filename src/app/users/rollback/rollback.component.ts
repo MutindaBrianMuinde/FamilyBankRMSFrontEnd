@@ -30,6 +30,8 @@ export class RollbackComponent implements OnInit, AfterViewInit{
   currentPage = 0;
   page = 0;
   pageSize = 10;
+  currentSortField: string = 'id';
+  currentSortDirection: 'asc' | 'desc' = 'desc';
   searchTerm: any;
 
   statusOptions = [
@@ -49,7 +51,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch", sortable: false },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -59,7 +61,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch", sortable: false },
     { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -69,7 +71,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch", sortable: false },
     { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -79,7 +81,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Module Name", field: "moduleTypeName", width: "20ch" },
+    { label: "Module Name", field: "moduleTypeName", width: "20ch", sortable: false },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -160,6 +162,13 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     this.loadAllRollbacks();
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' }): void {
+    this.currentSortField = event.field;
+    this.currentSortDirection = event.direction;
+    this.currentPage = 0; // Reset to first page when sorting
+    this.loadAllRollbacks();
+  }
+
   onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
     this.onApprovalStatusFilterChange(status);
   }
@@ -226,8 +235,8 @@ export class RollbackComponent implements OnInit, AfterViewInit{
       params = params.set('searchTerm', this.searchTerm);
     }
 
-    params = params.append('sortBy', 'id');
-    params = params.append('sortBy', 'desc');
+    params = params.append('sortBy', this.currentSortField);
+    params = params.append('sortBy', this.currentSortDirection);
 
     return params;
   }

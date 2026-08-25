@@ -460,6 +460,16 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'startedAt';
+    this.direction = event.direction || 'desc';
+    this.page = 0;
+    if (this.currentSearchTerm.trim()) {
+      this.executeSearch(this.currentSearchTerm);
+    } else {
+      this.loadExceptions();
+    }
+  }
   
   // Template download
   downloadTemplate(): void {

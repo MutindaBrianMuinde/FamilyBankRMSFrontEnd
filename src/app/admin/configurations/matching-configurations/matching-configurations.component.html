@@ -7,7 +7,8 @@
       [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_MATCHING_CONFIGURATION"
       searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
       [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)"
-      [isLoading]="isLoading" [pageSize]="10">
+      [isLoading]="isLoading" [pageSize]="10" (sortChange)="onSortChange($event)"
+      [serverSideSorting]="true" [serverSideSearch]="true">
     </app-dynamic-tables>
   </div>
 </section>

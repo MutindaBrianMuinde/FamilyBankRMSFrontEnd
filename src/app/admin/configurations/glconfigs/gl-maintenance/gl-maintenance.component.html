@@ -26,9 +26,9 @@
     (search)="onSearchGLs($event)"
     [pageSize]="pageSize"
     [totalDataCount]="totalItemsForSelectedStatus"
-    (paginationChange)="pageChangeEvent($event)"
+    (paginationChange)="pageChangeEvent($event)" (sortChange)="onSortChange($event)"
     (secondaryButtonClick)="onImportGlConfiguration()"
-    [serverSideSearch]="true">
+    [serverSideSearch]="true" [serverSideSorting]="true">
       <div page-widgets class="kpi-grid mb-4">
         <app-card
           *ngFor="let card of statusCards"
