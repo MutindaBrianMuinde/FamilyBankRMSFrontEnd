@@ -2,7 +2,7 @@ import { Component, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
@@ -49,7 +49,7 @@ export class ViewEngineContextComponent {
     private route: ActivatedRoute,
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {

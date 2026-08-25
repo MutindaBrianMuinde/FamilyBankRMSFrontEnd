@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ViewTab, ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ServiceService } from 'src/app/users/services/service.service';
 
 @Component({
@@ -34,7 +34,7 @@ export class ViewHttumConfigComponent {
     private route: ActivatedRoute,
     private router: Router,
     private httumService: ServiceService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
   
   ngOnInit(): void {

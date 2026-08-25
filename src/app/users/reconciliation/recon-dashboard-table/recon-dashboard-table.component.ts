@@ -15,7 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
 import { FormGroup } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -114,7 +114,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private httumService: ServiceService
   ) { }
 

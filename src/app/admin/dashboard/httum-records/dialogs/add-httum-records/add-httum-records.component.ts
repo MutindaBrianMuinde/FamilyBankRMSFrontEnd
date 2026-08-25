@@ -5,7 +5,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Subject } from 'rxjs';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { ViewHttumRecordsComponent } from '../../view-httum-records/view-httum-records.component';
 
@@ -31,7 +31,7 @@ export class AddHttumRecordsComponent implements OnInit {
     private fb: FormBuilder,
     public dialogRef: MatDialogRef<ViewHttumRecordsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private httumService: ServiceService,
   ) 
   {
@@ -102,11 +102,11 @@ export class AddHttumRecordsComponent implements OnInit {
     Promise.all(updates)
       .then(() => {
         this.dialogRef.close(true);
-        this.snackbar.showNotification("Upload File Records updated successfully", "snackbar-success");
+        this.snackbar.alertSuccess("Upload File Records updated successfully");
       })
       .catch(err => {
         this.dialogRef.close();
-        this.snackbar.showErrorNotification(err.message);
+        this.snackbar.alertError(err.message);
       });
   }
 }

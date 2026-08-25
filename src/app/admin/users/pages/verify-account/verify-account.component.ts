@@ -23,7 +23,7 @@ export class VerifyAccountComponent implements OnInit {
     // @Inject(MAT_DIALOG_DATA) public data,
     // private fb: FormBuilder,
     // private accountService: AccountService,
-    // private snackbar: SnackbarService,
+    // private snackbar: NotificationToastService,
     // private tokenCookieService: TokenCookieService
   ) {}
   ngOnInit(): void {

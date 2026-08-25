@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ConfigshandlerService } from '../../services/configshandler.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { FileConfiguration } from '../file-configs.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
@@ -43,7 +43,7 @@ export class ViewFileConfigsComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private fileConfigService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {}
 
   ngOnInit(): void {

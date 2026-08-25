@@ -3,7 +3,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { Account } from "../../data/types/account";
 import { ActiveAccountsComponent } from "../active-accounts/active-accounts.component";
 import { UserError } from "../../../../shared/data/error";
@@ -22,7 +22,7 @@ export class LockAccountComponent extends BaseComponent implements OnInit {
   constructor(
     public dialogRef: MatDialogRef<ActiveAccountsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private userService: UserService
   ) // private accountService: AccountService
   {
@@ -43,7 +43,7 @@ export class LockAccountComponent extends BaseComponent implements OnInit {
       .subscribe({
         next: (res) => {
           if (res.statusCode == 200 || res.statusCode == 201) {
-            this.snackbar.showNotification(res.message, "snackbar-success");
+            this.snackbar.alertSuccess(res.message);
 
             this.dialogRef.close({ success: true, account: this.account });
           } else {

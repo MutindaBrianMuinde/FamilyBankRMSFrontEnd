@@ -15,7 +15,7 @@ import { NavigationExtras, Router } from "@angular/router";
 import { Observable, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { DeleteAccountComponent } from "../delete-account/delete-account.component";
 import { AdminUpdateUserPasswordComponent } from "../dialogs/admin-update-user-password/admin-update-user-password.component";
 import { LockAccountComponent } from "../lock-account/lock-account.component";
@@ -91,7 +91,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     public dialog: MatDialog,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {
     super();
   }
@@ -620,18 +620,12 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
       this.userService.kickOut(item.email).subscribe({
         next: () => {
-          this.snackbar.showNotification(
-            "User session terminated successfully.",
-            "snackbar-success"
-          );
+          this.snackbar.alertSuccess("User session terminated successfully.");
           this.getAllUsers();
           this.getUserAnalytics();
         },
         error: (err) => {
-          this.snackbar.showNotification(
-            err?.error?.message || "This user is not currently logged in.",
-            "snackbar-error"
-          );
+          this.snackbar.alertError(err?.error?.message || "This user is not currently logged in.");
         },
       });
     });

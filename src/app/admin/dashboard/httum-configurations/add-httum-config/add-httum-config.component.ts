@@ -9,7 +9,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfig, ModuleType, ServiceService,
   SourceType, TextPosition, TransactionCategory } from "src/app/users/services/service.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { GlMaintenance, MatchingConfigurationsService } from "src/app/admin/configurations/matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
@@ -85,7 +85,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private route: ActivatedRoute,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,

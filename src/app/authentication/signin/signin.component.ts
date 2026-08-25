@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 import { AuthService } from "src/app/core/service/auth.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 
 @Component({
@@ -29,7 +29,7 @@ export class SigninComponent
         private authService: AuthService,
         private tokenStorage: TokenStorageService,
         private inactivityService: Inactivity,
-        private snackbar: SnackbarService
+        private snackbar: NotificationToastService
     ) {
         super();
 

@@ -15,7 +15,7 @@ import { AuthService } from "src/app/core/service/auth.service";
 import { SharedModule } from "../../shared/shared.module";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { RouteInfo } from "./sidebar.metadata";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
@@ -74,7 +74,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private tokenStorageService: TokenStorageService,
     private accessControlService: AccessControlService,
     private inactivityService: Inactivity,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private transferPointManService: TransferPointService,
     private tourService: TourService,
     private sidebarStateService: SidebarStateService
