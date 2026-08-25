@@ -66,7 +66,8 @@ export enum ReconType {
   CLEARING = 'Clearing',
   VISASETTLEMENTS="Visa Settlement",
   HR = 'HR',
-  CREDIT = 'Credit'
+  CREDIT = 'Credit',
+  DEAL_MATCHING = 'DEAL_MATCHING'
 }
 
 interface Session {
