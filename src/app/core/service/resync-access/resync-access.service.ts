@@ -24,7 +24,10 @@ export class ResyncAccessService {
    */
   applyUpdate(accessPolicies: any): void{
     //Notify user first
-    this.notificationToastService.showNotification('Access Updated', 'Your Access Rights have been updated', 4000)
+    this.notificationToastService.showNotification(
+      { subject: 'Access Updated', status: 'Your Access Rights have been updated' },
+      4000
+    )
 
     timer(800).subscribe(() => {
       this.accessPolicyService.storeRolePolicies(accessPolicies);
