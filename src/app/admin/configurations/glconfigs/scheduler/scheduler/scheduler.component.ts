@@ -202,6 +202,13 @@ export class SchedulerComponent {
     this.loadFileSchedulers();
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.sortDirection = event.direction || 'asc';
+    this.currentPage = 0;
+    this.loadFileSchedulers();
+  }
+
   addFileScheduler(): void {
     this.router.navigate(['/admin/configurations/file-scheduler/create-scheduler']);
   }

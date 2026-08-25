@@ -105,6 +105,13 @@ export class CurrencyComponent implements OnInit, OnDestroy {
     this.loadCurrencies();
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.direction = event.direction || 'asc';
+    this.page = 0;
+    this.loadCurrencies();
+  }
+
   onSearch(searchTerm?: string): void {
     if (searchTerm !== undefined) {
       this.searchSubject.next(searchTerm);

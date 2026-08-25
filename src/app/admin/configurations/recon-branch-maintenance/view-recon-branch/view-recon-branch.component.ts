@@ -29,6 +29,8 @@ export class ViewReconBranchComponent {
   totalDataCount: number = 0;
   page: number = 0;
   size: number = 10;
+  sortBy: string = 'id';
+  sortDirection: string = 'desc';
   searchTerm: string = '';
   isLoading: boolean = false;
 
@@ -73,7 +75,7 @@ export class ViewReconBranchComponent {
     let params: any = {
       page: this.page,
       size: this.size,
-      sort: 'id,desc',
+      sort: `${this.sortBy},${this.sortDirection}`,
       // search: this.searchTerm === '' ? null : this.searchTerm
     };
     if (this.searchTerm !== '') params = { ...params, search: this.searchTerm };
@@ -120,6 +122,13 @@ export class ViewReconBranchComponent {
   pageChangeEvent(event: any) {
     this.page = event.pageNumber;
     this.size = event.pageSize;
+    this.searchReconBranches();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'id';
+    this.sortDirection = event.direction || 'desc';
+    this.page = 0; // Reset to first page when sorting
     this.searchReconBranches();
   }
 
