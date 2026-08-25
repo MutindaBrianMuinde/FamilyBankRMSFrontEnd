@@ -6,7 +6,8 @@
       [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_SOURCE"
       searchPlaceholder="Search file sources..." [columns]="columns" [data]="fileSources"
       [actions]="actions" [isLoading]="isLoading" (add)="addFileSource()" (search)="onSearch($event)"
-      [serverSideSearch]="true" [totalDataCount]="totalDataCount" [pageSize]="pageSize"
+      (sortChange)="onSortChange($event)" [serverSideSearch]="true"
+      [serverSideSorting]="true" [totalDataCount]="totalDataCount" [pageSize]="pageSize"
       (paginationChange)="pageChangeEvent($event)">
     </app-dynamic-tables>
   </div>

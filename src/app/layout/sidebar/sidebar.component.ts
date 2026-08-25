@@ -56,6 +56,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   private tourExpandSub: Subscription;
   private tourResetSub: Subscription;
+  private accessSub: Subscription;
 
   // Use getter/setter to sync with SidebarStateService
   get isSidebarCollapsed(): boolean {
@@ -118,6 +119,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       });
     }
   }
+
+  trackByItem = (_: number, item: RouteInfo) => item.moduleName ?? item.path ?? item.title;
 
   @HostListener('window:resize')
   onResize() {
@@ -200,8 +203,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
       let userRole = this.currentUser.roles?.name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-      this.sidebarItems = this.filterSidebarMenus(ROUTES);
-      this.filteredSidebarItems = [...this.sidebarItems];
+      // this.sidebarItems = this.filterSidebarMenus(ROUTES);
+      // this.filteredSidebarItems = [...this.sidebarItems];
+
+      this.accessSub = this.accessControlService.accessChanged$.subscribe(() => {
+        console.log("AccessControlService: accessChanged$ emitted, updating sidebar items...");
+        this.sidebarItems = this.filterSidebarMenus(ROUTES);
+        //re-apply any active search so the view stays consistent
+        this.filteredSidebarItems = this.filterSidebarItemsBySearch(this.sidebarItems, this.sidebarSearchTerm);
+      })
     }
 
     this.bodyTag = this.document.body;
@@ -381,6 +391,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.routerObj.unsubscribe();
     this.tourExpandSub?.unsubscribe();
     this.tourResetSub?.unsubscribe();
+    this.accessSub?.unsubscribe();
   }
 
   initLeftSidebar() {

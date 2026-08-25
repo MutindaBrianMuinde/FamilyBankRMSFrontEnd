@@ -195,6 +195,17 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     }
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.direction = event.direction || 'asc';
+    this.page = 0;
+    if (this.currentSearchTerm) {
+      this.onSearch();
+    } else {
+      this.getModules();
+    }
+  }
+
   viewModuleType(data: any): void {
     this.dialog.open(ViewModuleTypesComponent, {
       width: '30%',

@@ -74,12 +74,14 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "File Name",
       field: "reconFileConfigName",
-      width: "10ch"
+      width: "10ch",
+      soratble: false
     },
     {
       label: "GL Name",
       field: "glName",
-      width: "20ch"
+      width: "20ch",
+      sortable: false
     },
     {
       label: "Date Intervals",
@@ -197,6 +199,13 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.loadFileSources();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'id';
+    this.sortDirection = event.direction || 'desc';
+    this.currentPage = 0;
     this.loadFileSources();
   }
 

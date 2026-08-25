@@ -1,26 +1,35 @@
 aside a {
-  color: #374151 !important; /* text-gray-700 */
+  color: #374151 !important;
+  /* text-gray-700 */
 }
 
 aside a.bg-gray-100 {
-  color: #111827 !important; /* text-gray-900 */
+  color: #111827 !important;
+  /* text-gray-900 */
 }
 
 /* Hide scrollbar by default */
 .sidebar-scroll {
   overflow-y: auto;
-  max-height: 100vh; /* or the actual height of your sidebar container, e.g. calc(100vh - 64px) for a topbar */
-  scroll-behavior: smooth; /* nice fallback if scrollIntoView's smooth behavior isn't used everywhere */
+  max-height: 100vh;
+  /* or the actual height of your sidebar container, e.g. calc(100vh - 64px) for a topbar */
+  scroll-behavior: smooth;
+  /* nice fallback if scrollIntoView's smooth behavior isn't used everywhere */
 
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
+  /* Firefox */
 }
+
 .sidebar-scroll::-webkit-scrollbar {
-  width: 8px; /* Thin scrollbar */
-  background: transparent; /* Hide track */
+  width: 8px;
+  /* Thin scrollbar */
+  background: transparent;
+  /* Hide track */
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0); /* invisible by default */
+  background-color: rgba(0, 0, 0, 0);
+  /* invisible by default */
   border-radius: 4px;
   transition: background-color 0.3s;
 }
@@ -30,3 +39,41 @@ aside a.bg-gray-100 {
   background-color: rgba(0, 0, 0, 0.3);
 }
 
+
+@keyframes sidebarItemIn {
+  from {
+    opacity: 0;
+    max-height: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    max-height: 200px;
+    transform: none;
+  }
+}
+
+@keyframes sidebarItemOut {
+  from {
+    opacity: 1;
+    max-height: 200px;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    max-height: 0;
+    transform: translateX(-4px);
+  }
+}
+
+.sidebar-item-enter {
+  overflow: hidden;
+  animation: sidebarItemIn 300ms ease
+}
+
+.sidebar-item-leave {
+  overflow: hidden;
+  animation: sidebarItemOut 400ms ease forwards;
+}

@@ -2086,6 +2086,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.resetAnalytics()
   }
 
+  get readableReconDate(): string {
+    return this.toReadableDate(this.dateForm?.get('reconDate')?.value);
+  }
+
+  get readableStartDate(): string {
+    return this.toReadableDate(this.dateForm?.get('startDate')?.value);
+  }
+
+  get readableEndDate(): string {
+    return this.toReadableDate(this.dateForm?.get('endDate')?.value);
+  }
+
+  private toReadableDate(value: string | null | undefined): string {
+    if (!value) return '';
+    const parts = String(value).split('-');
+    if (parts.length !== 3) return '';
+    const year = Number(parts[0]);
+    const month = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return '';
+
+    const date = new Date(year, month, day);
+    const monthYear = this._datePipe.transform(date, 'MMM yyyy');
+    return `${day}${this.getOrdinalSuffix(day)} ${monthYear}`;
+  }
+
+  private getOrdinalSuffix(day: number): string {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
+  }
+
   onDateChange(event: any): void {
     const rawDate = event.target?.value || event.value;
     if (!rawDate) return;

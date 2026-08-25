@@ -122,6 +122,13 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.direction = event.direction || 'asc';
+    this.page = 0;
+    this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+  }
+
   onSearchSubs(searchTerm?: string): void {
     if (searchTerm !== undefined) {
       console.log('Search input emitted from template:', searchTerm);

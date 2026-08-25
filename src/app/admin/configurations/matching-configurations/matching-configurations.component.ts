@@ -7,7 +7,6 @@ import {
   MatchingConfigSearchResult,
 } from "../matching-configurations.service";
 import { MatDialog } from "@angular/material/dialog";
-import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ViewMatchingConfigDialogComponent } from "../add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component";
 import { Subject, Observable } from "rxjs";
@@ -152,6 +151,13 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   }
 
   refresh(): void {
+    this.loadMatchingConfigs();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'id';
+    this.sortDirection = event.direction || 'desc';
+    this.currentPage = 0;
     this.loadMatchingConfigs();
   }
 
