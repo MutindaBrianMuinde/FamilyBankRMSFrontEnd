@@ -151,9 +151,9 @@
           <!-- DYNAMIC TABLE -->
           <app-dynamic-tables [pageSubtitle]="'Managing Onboarded Exception Files'"
             [TableSubtitle]="'List of all onboarded exception files in the system.'"
-            [showAddButton]="false" [totalDataCount]="totalDataCount" [serverSideSearch]="true"
+            [showAddButton]="false" [totalDataCount]="totalDataCount" [serverSideSearch]="true" [serverSideSorting]="true"
             searchPlaceholder="Search onboarded exception files..." [columns]="columns" [data]="exceptions"
-            [actions]="actions" (search)="searchExceptions($event)"
+            [actions]="actions" (search)="searchExceptions($event)" (sortChange)="onSortChange($event)"
             [isLoading]="isLoading" [pageSize]="size" (paginationChange)="pageChangeEvent($event)">
           </app-dynamic-tables>
         </form>

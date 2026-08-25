@@ -8,11 +8,11 @@
       [secondaryButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#2a5caa]'"
       [showAddButton]="true" searchPlaceholder="Search module types..." [columns]="columns" [data]="moduleTypes"
       [addButtonClass]="'text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95 bg-[#00a5e4]'"
-      [addButtonBackground]="null"
+      [addButtonBackground]="null" [serverSideSorting]="true"
       [actions]="actions" [buttonPermission]="permissionsReference.CREATE_MODULE_TYPE"
       [isLoading]="isLoading" (add)="addModuleType()" [serverSideSearch]="true" (search)="onSearch($event)"
       [pageSize]="size" [totalDataCount]="totalDataCount" (paginationChange)="pageChangeEvent($event)"
-      (secondaryButtonClick)="onImportButtonClick()">
+      (secondaryButtonClick)="onImportButtonClick()" (sortChange)="onSortChange($event)">
     </app-dynamic-tables>
   </div>
 </section>

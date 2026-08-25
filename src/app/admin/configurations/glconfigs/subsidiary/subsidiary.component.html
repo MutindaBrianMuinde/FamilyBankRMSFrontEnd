@@ -3,10 +3,10 @@
     <app-dynamic-tables [pageTitle]="'Subsidiaries'" [pageSubtitle]="'Manage system subsidiaries'"
       [TableSubtitle]="'List of all configured subsidiaries in the system.'" [addButtonLabel]="'Add Subsidiary'"
       [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_SUBSIDIARY"
-      searchPlaceholder="Search subsidiaries..." [columns]="columns" [data]="subsidiaries"
+      searchPlaceholder="Search subsidiaries..." [columns]="columns" [data]="subsidiaries" [serverSideSorting]="true"
       [actions]="actions" [isLoading]="isLoading" (add)="addSubsidiary()" [serverSideSearch]="true"
       (search)="onSearchSubs($event)" [pageSize]="size" [totalDataCount]="totalDataCount"
-      (paginationChange)="pageChangeEvent($event)">
+      (paginationChange)="pageChangeEvent($event)" (sortChange)="onSortChange($event)">
     </app-dynamic-tables>
   </div>
 </section>

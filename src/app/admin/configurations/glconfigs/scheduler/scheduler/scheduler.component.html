@@ -4,8 +4,8 @@
       [TableSubtitle]="'List of all file schedulers in the system.'" [addButtonLabel]="'File Upload Scheduler'"
       [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_CONFIGURATION"
       searchPlaceholder="Search file schedulers..." [columns]="columns"
-      [data]="fileSchedulers" [actions]="actions" [isLoading]="isLoading"
-      (add)="addFileScheduler()" [serverSideSearch]="true" [pageSize]="pageSize"
+      [data]="fileSchedulers" [actions]="actions" [isLoading]="isLoading" [serverSideSorting]="true"
+      (add)="addFileScheduler()" [serverSideSearch]="true" [pageSize]="pageSize" (sortChange)="onSortChange($event)"
       [totalDataCount]="totalDataCount" (paginationChange)="pageChangeEvent($event)">
     </app-dynamic-tables>
   </div>

@@ -20,9 +20,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
-import { MatOptionSelectionChange } from '@angular/material/core';
 
 export interface ModuleTypeOption {
   id: number | null;
@@ -96,7 +94,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-  // @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
   @Input() showExcel: boolean = true;
@@ -189,13 +186,23 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
   pagedData: any[] = [];
+  private originalData: any[] = [];
+
+  @Input() serverSideSorting = false;
+
+  @Output() sortChange = new EventEmitter<{
+    field: string;
+    direction: 'asc' | 'desc' | null;
+  }>();
+
+  activeSortField: string | null = null;
+  sortDirection: 'asc' | 'desc' | null = null;
 
   rowsPerPage = 10;
   rowsPerPageOptions = [5, 10, 20, 50, 100];
 
   constructor(
     private cdr: ChangeDetectorRef,
-    private tokenStorage: TokenStorageService,
      private accessPolicy: AccessPolicy,
   ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
@@ -307,14 +314,19 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   /** Syncs filteredData/pagedData from incoming data. */
   syncDisplayData(): void {
-    this.filteredData = [...(this.data || [])];
+    this.originalData = [...(this.data || [])];
+    this.filteredData = [...this.originalData];
+
     if (this.isServerPaginated) {
-      // Server already returned the right page — show as-is
       this.pagedData = [...this.filteredData];
     } else {
-      // Client-side: slice the full dataset
       this.updatePagedData();
     }
+
+    if (this.activeSortField && this.sortDirection) {
+      this.sortDisplayedData();
+    }
+
     this.reconcileSelectionWithVisibleRows();
   }
 
@@ -943,6 +955,126 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     });
 
     doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+
+  isSortable(col: any): boolean {
+    return (col.type !== 'checkbox' && col.field !== 'index' && col.sortable !== false);
+  }
+
+  onSort(col: any): void {
+    if (!this.isSortable(col)) {
+      return;
+    }
+
+    if (this.activeSortField !== col.field) {
+      this.activeSortField = col.field;
+      this.sortDirection = 'asc';
+    } else if (this.sortDirection === 'asc') {
+      this.sortDirection = 'desc';
+    } else if (this.sortDirection === 'desc') {
+      this.sortDirection = null;
+      this.activeSortField = null;
+    } else {
+      this.activeSortField = col.field;
+      this.sortDirection = 'asc';
+    }
+
+    if (this.serverSideSorting) {
+      this.sortChange.emit({
+        field: this.activeSortField || '',
+        direction: this.sortDirection
+      });
+
+      return;
+    }
+
+    this.sortDisplayedData();
+  }
+
+  private sortDisplayedData(): void {
+    if (!this.activeSortField || !this.sortDirection) {
+      this.filteredData = [...this.originalData];
+
+      if (this.isServerPaginated) {
+        this.pagedData = [...this.filteredData];
+      } else {
+        this.updatePagedData();
+      }
+
+      return;
+    }
+
+    const field = this.activeSortField;
+    const direction = this.sortDirection === 'asc' ? 1 : -1;
+
+    this.filteredData = [...this.filteredData].sort((a, b) => {
+      const column = this.columns.find(
+        col => col.field === field
+      );
+
+      const valueA = column?.formatter
+        ? column.formatter(a)
+        : a?.[field];
+
+      const valueB = column?.formatter
+        ? column.formatter(b)
+        : b?.[field];
+
+      return this.compareValues(
+        valueA,
+        valueB,
+        direction
+      );
+    });
+
+    if (this.isServerPaginated) {
+      this.pagedData = [...this.filteredData];
+    } else {
+      this.updatePagedData();
+    }
+  }
+
+  private compareValues(valueA: any, valueB: any, direction: number): number {
+    // Null values always go to the bottom
+    if (valueA === null || valueA === undefined || valueA === '') {
+      return 1;
+    }
+
+    if (valueB === null || valueB === undefined || valueB === '') {
+      return -1;
+    }
+
+    // Boolean sorting
+    if (typeof valueA === 'boolean' || typeof valueB === 'boolean') {
+      return (Number(valueA) - Number(valueB)) * direction;
+    }
+
+    // Number sorting
+    if (typeof valueA === 'number' && typeof valueB === 'number') {
+      return (valueA - valueB) * direction;
+    }
+
+    // Date sorting
+    const dateA = new Date(valueA);
+    const dateB = new Date(valueB);
+
+    const isDateA = !isNaN(dateA.getTime()) && typeof valueA !== 'number';
+
+    const isDateB = !isNaN(dateB.getTime()) && typeof valueB !== 'number';
+
+    if (isDateA && isDateB) {
+      return (dateA.getTime() - dateB.getTime()) * direction;
+    }
+
+    // String sorting
+    return String(valueA).localeCompare(
+      String(valueB),
+      undefined,
+      {
+        numeric: true,
+        sensitivity: 'base'
+      }
+    ) * direction;
   }
 
   selection = new SelectionModel<any>(true, []);

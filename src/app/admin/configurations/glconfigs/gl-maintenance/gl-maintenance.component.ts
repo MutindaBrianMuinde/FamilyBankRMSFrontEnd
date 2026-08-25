@@ -68,7 +68,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     { label: "#", field: "index", width: "5ch" },
     { label: "GL Account", field: "glName", width: "15ch" },
     { label: "Currency", field: "currencyNames", width: "8ch" },
-    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch", sortable: false },
   ];
 
   requestedByColumn = { label: "Requested By", field: "createdBy", width: "12ch" };
@@ -457,9 +457,10 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.loadAllGLAccounts();
   }
 
-  onSortChange(event: any): void {
-    this.sortField = event.active;
-    this.sortDirection = event.direction;
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortField = event.field;
+    this.sortDirection = event.direction || 'asc';
+    this.currentPage = 0;
     this.loadAllGLAccounts();
   }
 

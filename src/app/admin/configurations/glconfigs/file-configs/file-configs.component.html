@@ -6,8 +6,8 @@
       searchPlaceholder="Search file configurations..." [columns]="columns"
       [data]="fileConfigurations" [actions]="actions" [isLoading]="isLoading"
       (add)="addFileConfiguration()" (search)="onSearch($event)"
-      [serverSideSearch]="true" [pageSize]="pageSize" [totalDataCount]="totalDataCount"
-      (paginationChange)="pageChangeEvent($event)">
+      [serverSideSearch]="true" [serverSideSorting]="true" [pageSize]="pageSize" [totalDataCount]="totalDataCount"
+      (paginationChange)="pageChangeEvent($event)" (sortChange)="onSortChange($event)">
     </app-dynamic-tables>
   </div>
 </section>

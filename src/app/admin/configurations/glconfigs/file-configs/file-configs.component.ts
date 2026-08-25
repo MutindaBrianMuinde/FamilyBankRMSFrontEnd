@@ -4,7 +4,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService, FileConfigSearchResult } from "../services/configshandler.service";
 import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";
@@ -36,7 +36,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "File Name", field: "fileName", width: "15ch" },
-    { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
+    { label: "GL Account", field: "glMaintenanceName", width: "15ch", sortable: false },
     { label: "Source Type", field: "sourceType", width: "15ch" },
     { label: "File Extension", field: "fileExtension", width: "7ch" },
     {
@@ -160,6 +160,13 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.loadFileConfigurations();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.sortDirection = event.direction || 'asc';
+    this.currentPage = 0;
     this.loadFileConfigurations();
   }
 
