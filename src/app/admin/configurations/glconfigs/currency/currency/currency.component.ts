@@ -3,7 +3,7 @@ import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { AddCurrencyComponent } from "../add-currency/add-currency.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -63,7 +63,7 @@ export class CurrencyComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {

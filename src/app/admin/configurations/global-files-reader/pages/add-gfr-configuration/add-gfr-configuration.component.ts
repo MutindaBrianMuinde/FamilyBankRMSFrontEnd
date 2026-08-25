@@ -2,7 +2,7 @@ import { DatePipe } from "@angular/common";
 import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { GfrService } from "../../gfr.service";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ActivatedRoute } from "@angular/router";
 import {
   debounceTime,
@@ -73,7 +73,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     private datePipe: DatePipe,
     private fb: FormBuilder,
     private service: GfrService,
-    private snackBar: SnackbarService,
+    private snackBar: NotificationToastService,
     private route: ActivatedRoute,
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
@@ -279,7 +279,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (!this.fileTypeConfigForm.valid || !this.columnTypeConfigForm.valid) {
       this.fileTypeConfigForm.markAllAsTouched();
       this.columnTypeConfigForm.markAllAsTouched();
-      this.snackBar.showErrorNotification(
+      this.snackBar.alertError(
         "Please fix form errors before previewing",
       );
       return;
@@ -305,17 +305,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.loading = false;
         this.previewLoaded = true;
         this.previewError = false;
-        this.snackBar.showNotification(
-          "Preview test successfully",
-          "snackbar-success",
-        );
+        this.snackBar.alertSuccess("Preview test successfully");
       },
       error: (err) => {
         this.loading = false;
         this.previewLoaded = false;
         this.previewError = true;
         this.previewErrorMessage = err.message;
-        this.snackBar.showErrorNotification("Preview test failed");
+        this.snackBar.alertError("Preview test failed");
       },
     });
   }
@@ -391,19 +388,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.service.previewConfig(null, params).subscribe({
       next: (res) => {
         this.loading = false;
-        this.snackBar.showNotification(
-          "Preview generated successfully",
-          "snackbar-success",
-        );
+        this.snackBar.alertSuccess("Preview generated successfully");
         this.currentStep = 4;
         this.showStep(4);
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.showNotification(
-          "Failed to generate preview",
-          "snackbar-error",
-        );
+        this.snackBar.alertError("Failed to generate preview");
       },
     });
   }
@@ -845,7 +836,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.loading = false;
         this.previewLoaded = false;
-        this.snackBar.showErrorNotification(
+        this.snackBar.alertError(
           "Preview test failed: " + (err?.message ?? err),
         );
       },
@@ -1019,11 +1010,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // (including amount adjustments) and updates the cache.
     // The amount computation is applied during file extraction in the backend.
     if (!this.previewDate && !this.previewConfig.previewDate) {
-      this.snackBar.showErrorNotification("Please select a preview date first");
+      this.snackBar.alertError("Please select a preview date first");
       return;
     }
     if (!this.previewId) {
-      this.snackBar.showErrorNotification("Please run the initial preview first (Step 4)");
+      this.snackBar.alertError("Please run the initial preview first (Step 4)");
       return;
     }
 
@@ -1053,13 +1044,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.totalPages = res.totalPages || 1;
         this.currentPage = (res.page || 0) + 1;
         this.applyHeaderLabels();
-        this.snackBar.showNotification("Amounts recomputed successfully", "snackbar-success");
+        this.snackBar.alertSuccess("Amounts recomputed successfully");
       },
       error: (err: any) => {
         this.loading = false;
         this.previewLoaded = true;
         this.runningPreview = false;
-        this.snackBar.showErrorNotification("Failed to recompute: " + (err?.message ?? err));
+        this.snackBar.alertError("Failed to recompute: " + (err?.message ?? err));
       },
     });
   }
@@ -1797,17 +1788,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   runPreview() {
     // Allow running preview even with empty pipeline to clear RRN values
     // if (this.pipeline.length === 0) {
-    //   this.snackBar.showNotification('Please add at least one rule to the pipeline', 'snackbar-info');
+    //   this.snackBar.alertInfo('Please add at least one rule to the pipeline');
     //   return;
     // }
 
     // Ensure preview date is available
     const reconDate = this.previewDate || this.previewConfig.previewDate;
     if (!reconDate) {
-      this.snackBar.showNotification(
-        "Please select a preview date first",
-        "snackbar-error",
-      );
+      this.snackBar.alertError("Please select a preview date first");
       return;
     }
 
@@ -1849,18 +1837,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         }
 
         // No longer need separate previewResults - RRN is in the row data
-        this.snackBar.showNotification(
-          "RRN preview generated successfully",
-          "snackbar-success",
-        );
+        this.snackBar.alertSuccess("RRN preview generated successfully");
       },
       error: (err: any) => {
         this.runningPreview = false;
-        this.snackBar.showNotification(
-          "Failed to generate RRN preview: " +
-          (err?.error?.message || err?.message || "Unknown error"),
-          "snackbar-error",
-        );
+        this.snackBar.alertError("Failed to generate RRN preview: " +
+          (err?.error?.message || err?.message || "Unknown error"));
       },
     });
   }
@@ -2186,10 +2168,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // For delimited/fixed_width, use backend API
     const reconDate = this.previewDate || this.previewConfig.previewDate;
     if (!reconDate) {
-      this.snackBar.showNotification(
-        "Please select a preview date first",
-        "snackbar-error",
-      );
+      this.snackBar.alertError("Please select a preview date first");
       return;
     }
 
@@ -2201,10 +2180,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.balancePreview.errors.push(
           "Balance sheet index is required for Excel files. Enter 0 for the first sheet, 1 for the second, etc.",
         );
-        this.snackBar.showNotification(
-          "Balance sheet index is required for Excel files",
-          "snackbar-error",
-        );
+        this.snackBar.alertError("Balance sheet index is required for Excel files");
         return;
       }
       if (bsi < 0) {
@@ -2212,10 +2188,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.balancePreview.errors.push(
           `Balance sheet index must be 0 or greater (got ${bsi}). Use 0 for the first sheet, 1 for the second, etc.`,
         );
-        this.snackBar.showNotification(
-          "Balance sheet index must be 0 or greater",
-          "snackbar-error",
-        );
+        this.snackBar.alertError("Balance sheet index must be 0 or greater");
         return;
       }
     }
@@ -2248,10 +2221,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.balancePreview.openingSource = "";
           this.balancePreview.closingSource = "";
 
-          this.snackBar.showNotification(
-            `Multi-balance preview: ${this.balancePreview.balancesList.length} entries extracted`,
-            "snackbar-success",
-          );
+          this.snackBar.alertSuccess(`Multi-balance preview: ${this.balancePreview.balancesList.length} entries extracted`);
           return;
         }
 
@@ -2300,10 +2270,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.balancePreview.status = "FAILED";
         }
 
-        this.snackBar.showNotification(
-          "Balance preview generated successfully",
-          "snackbar-success",
-        );
+        this.snackBar.alertSuccess("Balance preview generated successfully");
       },
       error: (err: any) => {
         this.balanceExtractionLoading = false;
@@ -2311,11 +2278,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.balancePreview.errors = [
           err?.error?.message || err?.message || "Failed to extract balance",
         ];
-        this.snackBar.showNotification(
-          "Failed to generate balance preview: " +
-          (err?.error?.message || err?.message || "Unknown error"),
-          "snackbar-error",
-        );
+        this.snackBar.alertError("Failed to generate balance preview: " +
+          (err?.error?.message || err?.message || "Unknown error"));
       },
     });
   }
@@ -2394,22 +2358,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     if (hasOpening && hasClosing) {
       this.balancePreview.status = "SUCCESS";
-      this.snackBar.showNotification(
-        "XML balance extraction successful",
-        "snackbar-success",
-      );
+      this.snackBar.alertSuccess("XML balance extraction successful");
     } else if (hasOpening || hasClosing) {
       this.balancePreview.status = "PARTIAL";
-      this.snackBar.showNotification(
-        "Partial balance extraction - check configuration",
-        "snackbar-info",
-      );
+      this.snackBar.alertInfo("Partial balance extraction - check configuration");
     } else {
       this.balancePreview.status = "FAILED";
-      this.snackBar.showNotification(
-        "Balance extraction failed - check XML paths",
-        "snackbar-error",
-      );
+      this.snackBar.alertError("Balance extraction failed - check XML paths");
     }
   }
 
@@ -3443,7 +3398,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
-          this.snackBar.showErrorNotification("Failed to load Module Types");
+          this.snackBar.alertError("Failed to load Module Types");
         },
       });
   }
@@ -3682,7 +3637,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
-          this.snackBar.showErrorNotification("Failed to load GL Maintenances");
+          this.snackBar.alertError("Failed to load GL Maintenances");
         },
       });
   }
@@ -3777,7 +3732,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
-          this.snackBar.showErrorNotification(
+          this.snackBar.alertError(
             "Failed to load file configurations",
           );
           this.fileConfigs = [];
@@ -4533,7 +4488,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.showErrorNotification(err.message);
+        this.snackBar.alertError(err.message);
       },
     });
   }
@@ -4549,7 +4504,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       !this.basicConfig.glMaintenanceId ||
       !this.basicConfig.sourceType
     ) {
-      this.snackBar.showErrorNotification(
+      this.snackBar.alertError(
         "Missing GL Maintenance / File Configuration / Source Type. Please revisit Step 1.",
       );
       return;
@@ -4614,7 +4569,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.previewLoading = false;
         this.loading = false;
         this.previewLoaded = false;
-        this.snackBar.showErrorNotification(
+        this.snackBar.alertError(
           "Preview test failed: " + err?.error?.message,
         );
       },
@@ -5420,16 +5375,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     apiCall.subscribe({
       next: (res) => {
         this.loading = false;
-        this.snackBar.showNotification(
-          `Configuration ${this.isEditMode ? "updated" : "created"} successfully`,
-          "snackbar-success",
-        );
+        this.snackBar.alertSuccess(`Configuration ${this.isEditMode ? "updated" : "created"} successfully`);
 
         this.showOnSuccessDialog();
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.showErrorNotification(
+        this.snackBar.alertError(
           `Failed to ${this.isEditMode ? "update" : "create"} configuration: ${err.message}`,
         );
       },
@@ -7183,10 +7135,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.fileValueBindings = draft.fileValueBindings;
       }
 
-      this.snackBar.showNotification(
-        "Draft configuration restored",
-        "snackbar-info",
-      );
+      this.snackBar.alertInfo("Draft configuration restored");
 
       // Show the current step
       this.showStep(this.currentStep);
@@ -7317,10 +7266,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Show step 1
       this.showStep(1);
 
-      this.snackBar.showNotification(
-        "Draft cleared successfully - Starting fresh",
-        "snackbar-success",
-      );
+      this.snackBar.alertSuccess("Draft cleared successfully - Starting fresh");
     }
   }
 }

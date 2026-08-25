@@ -2,7 +2,7 @@ import { Component, ViewChild } from '@angular/core';
 import { AddMatchingConfigurationComponent } from '../add-matching-configuration/add-matching-configuration.component';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { MatchingConfigurationsService } from '../matching-configurations.service';
@@ -56,7 +56,7 @@ export class ViewMatchingConfigurationComponent {
     private route: ActivatedRoute,
     private router: Router,
     private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
   ) { }

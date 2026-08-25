@@ -8,7 +8,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
@@ -338,7 +338,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   constructor(
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private reconService: ServiceService,
     private reconciliationService: ReconService,
@@ -1850,10 +1850,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
           dialogRef.close(true);
-          this.snackbar.showNotification(
-            "Report generated successfully",
-            "snackbar-success"
-          );
+          this.snackbar.alertSuccess("Report generated successfully");
         },
         error: (err) => {
           console.error('Delete failed:', err);
@@ -1967,7 +1964,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         window.URL.revokeObjectURL(url);
         this.isLoading = false;
         dialogRef?.close(true);
-        this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+        this.snackbar.alertSuccess("Report generated successfully");
       },
       error: (err) => {
         console.error('Summary report generation failed:', err);

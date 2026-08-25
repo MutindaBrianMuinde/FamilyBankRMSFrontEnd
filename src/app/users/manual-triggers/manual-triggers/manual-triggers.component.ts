@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { ServiceService } from '../../services/service.service';
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ModuleTypeHandlerService } from 'src/app/admin/configurations/glconfigs/services/module-type-handler.service';
 export interface ManualReconInitPayload {
   transactions: string;
@@ -164,7 +164,7 @@ export class ManualTriggersComponent implements OnInit {
   constructor(
     private dialog: MatDialog,
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private reconService: ServiceService,
     private moduleTypeHandler: ModuleTypeHandlerService
   ) { }

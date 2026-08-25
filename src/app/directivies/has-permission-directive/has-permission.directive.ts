@@ -1,6 +1,6 @@
 import { Directive, Input, OnChanges, OnInit, SimpleChanges, TemplateRef, ViewContainerRef } from '@angular/core';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 @Directive({
   selector: '[appHasPermission]',
@@ -15,7 +15,7 @@ export class HasPermissionDirective implements OnChanges {
     private viewContainer: ViewContainerRef,
     private templateRef: TemplateRef<any>,
     private accessControlService: AccessControlService,
-    private snackbarService: SnackbarService
+    private snackbarService: NotificationToastService
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {

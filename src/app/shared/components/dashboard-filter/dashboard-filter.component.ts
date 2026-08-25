@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
 import { DateRangePickerComponent } from "../date-range-picker/date-range-picker.component";
-import { SnackbarService } from "../../services/snackbar.service";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatTableDataSource } from "@angular/material/table";
 import { MatPaginator } from "@angular/material/paginator";
@@ -62,7 +62,7 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
   ) {
     this.filterForm = this.formBuilder.group({
       subsidiary: [""],

@@ -2,7 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { AccountService } from '../../data/services/account.service';
 import { Account } from '../../data/types/account';
 import { InactiveAccountsComponent } from '../inactive-accounts/inactive-accounts.component';
@@ -19,7 +19,7 @@ export class ActivateAccountComponent extends BaseComponent implements OnInit {
 
   constructor(public dialogRef: MatDialogRef<InactiveAccountsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private accountService: AccountService) {
     super();
   }
