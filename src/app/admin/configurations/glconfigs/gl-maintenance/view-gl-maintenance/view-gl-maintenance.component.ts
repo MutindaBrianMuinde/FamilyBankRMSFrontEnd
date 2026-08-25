@@ -205,11 +205,13 @@ export class ViewGlMaintenanceComponent implements OnInit {
     this.leftColumnFields = [
       { label: 'GL Name', value: data.glName },
       { label: 'GL Number', value: data.glNumber },
+      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-') },
     ];
 
     this.rightColumnFields = [
       { label: 'Module Type', value: data.moduleTypeName },
-      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-') },
+      { label: 'Allow Missing Files', value: data.allowFileMiss ? 'Yes' : 'No' },
+      { label: 'Flag Variance As Charge', value: data.flagVarianceAsCharge ? 'Yes' : 'No' },
     ];
 
     this.entityActions = [

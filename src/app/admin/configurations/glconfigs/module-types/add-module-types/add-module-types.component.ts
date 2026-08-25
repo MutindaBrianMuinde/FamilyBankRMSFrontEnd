@@ -8,6 +8,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -30,33 +31,6 @@ interface LookupItem {
   id: number;
   name: string;
   code?: string;
-}
-
-interface ModuleTypeData {
-  moduleName: string;
-  status: boolean;
-  isThirdPartyCombinedFiles: boolean;
-  isCoreCombinedFiles: boolean;
-  hasManyToManyMatching: boolean;
-  byPassNormalMatching: boolean;
-  hasManyToManyManualMatching: boolean;
-  openManualMatching: boolean;
-  skipBalanceCarryForward: boolean;
-  glNumberMatchWithStatementAccount: boolean;
-  varianceCheck: boolean;
-  hasSourceBalance: boolean;
-  hasDestBalance: boolean;
-  autoPosting: boolean;
-  postingFile: boolean;
-  hasBridgeFile: boolean;
-  hasSessions: boolean;
-  sessions: string[];
-  processType: string;
-  reconType: ReconType;
-  subsidiaryId: number;
-  autoBalanceMatching?: boolean;
-  autoCleanDuplicates?: boolean;
-  creditAmortizationEnabled?: boolean;
 }
 
 @Component({
@@ -196,7 +170,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.sessions[index] = numeric;
   }
 
-
   private fetchModuleType(): void {
     this.loading = true;
 
@@ -275,34 +248,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       error: (error) => {
         console.error('Error loading subsidiaries:', error);
         this.snackbar.alertError('Failed to load subsidiaries');
-      }
-    });
-  }
-
-  // private loadModuleType(id: number): void {
-  //   this.loading = true;
-  //   this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-  //     next: (moduleType) => {
-  //       this.populateForm(moduleType);
-  //       this.loading = false;
-  //     },
-  //     error: (err) => {
-  //       this.loading = false;
-  //       this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
-  //     }
-  //   });
-  // }
-
-  private loadModuleType(id: number): void {
-    this.loading = true;
-    this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (moduleType) => {
-        this.populateForm(moduleType);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.loading = false;
-        this.snackbar.alertError('Failed to load Module Type');
       }
     });
   }

@@ -5,7 +5,6 @@ import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-de
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { RoleService } from '../../data/services/role.service';
 import { MatDialog } from '@angular/material/dialog';
-import { UpdateRoleComponent } from '../update-role/update-role.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({

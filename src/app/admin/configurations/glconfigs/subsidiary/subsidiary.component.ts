@@ -1,15 +1,14 @@
-import { Component, Input, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
+import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
-import { Rows } from "lucide-angular";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+
 export interface TableColumn {
   label: string;
   field: string;

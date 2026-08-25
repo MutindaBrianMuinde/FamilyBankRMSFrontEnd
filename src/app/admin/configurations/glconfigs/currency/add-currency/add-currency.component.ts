@@ -19,7 +19,6 @@ export class AddCurrencyComponent implements OnInit {
   loading: boolean = false;
   constructor(
     private dialogRef: MatDialogRef<AddCurrencyComponent>,
-    private router: Router,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     @Inject(MAT_DIALOG_DATA) public data: any,

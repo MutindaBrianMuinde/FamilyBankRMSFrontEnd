@@ -5,7 +5,6 @@ import { ActivatedRoute, Route, Router } from "@angular/router";
 import { debounceTime, distinctUntilChanged, finalize, Subject, switchMap, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { Role } from "../../data/types/role";
 import { RolesLookupComponent } from "../dialogs/roles-lookup/roles-lookup.component";
 import { UserError } from "../../../../shared/data/error";
