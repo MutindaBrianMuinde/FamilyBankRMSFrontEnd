@@ -227,6 +227,28 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.editingValue = '';
   }
 
+  /**
+   * Tears down an open inline editor when the user interacts anywhere outside of
+   * it. The editor normally commits via the input's (blur), but if the input
+   * never received focus — e.g. the user double-clicked a cell and moved away
+   * without typing — blur never fires. That left `editingRow` set and the
+   * absolutely-positioned editor overlaying the cell, swallowing any further
+   * double-clicks and making the cell appear un-editable. Committing on an
+   * outside mousedown guarantees the editor is closed so the cell stays editable.
+   */
+  @HostListener('document:mousedown', ['$event'])
+  onEditorOutsideMouseDown(event: MouseEvent): void {
+    if (this.editingRow == null) {
+      return;
+    }
+    const input = this.editInput?.nativeElement;
+    const target = event.target as Node | null;
+    if (input && target && input.contains(target)) {
+      return;
+    }
+    this.commitEdit();
+  }
+
   // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
   pagedData: any[] = [];
