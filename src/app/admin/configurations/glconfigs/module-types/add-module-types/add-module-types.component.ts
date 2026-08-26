@@ -58,6 +58,7 @@ interface ModuleTypeData {
   autoBalanceMatching?: boolean;
   autoCleanDuplicates?: boolean;
   creditAmortizationEnabled?: boolean;
+  amortizeCredits?: boolean;
 }
 
 @Component({
@@ -156,6 +157,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       autoCleanDuplicates: [false],
       autoBalanceMatching: [false],
       creditAmortizationEnabled: [false],
+      amortizeCredits: [false],
       sessions: this.fb.array([])
     });
 
@@ -332,7 +334,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSessions: moduleType.hasSessions || false,
       autoBalanceMatching: moduleType.autoBalanceMatching || false,
       autoCleanDuplicates: moduleType.autoCleanDuplicates || false,
-      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false
+      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false,
+      amortizeCredits: moduleType.amortizeCredits || false
     });
 
     // CLEAR EXISTING
@@ -428,7 +431,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
       autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
       autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false,
-      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false
+      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false,
+      amortizeCredits: this.moduleForm.value.amortizeCredits ?? false
     };
 
     const apiCall = this.mode === 'edit'
