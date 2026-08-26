@@ -7,7 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ReconBranch } from "../../../recon-branch-maintenance/recon-branch-service/recon-branch";
 import { MatSelectChange } from "@angular/material/select";
@@ -96,7 +96,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private el: ElementRef,
     private reconBranchService: ReconBranch
@@ -625,7 +625,7 @@ private shouldEnableStatementField(
         const draft = JSON.parse(draftJson);
         this.step1Form.patchValue(draft.step1);
         this.step2Form.patchValue(draft.step2);
-        this.snackbar.showNotification('Draft restored from previous session', 'snackbar-success');
+        this.snackbar.alertSuccess('Draft restored from previous session');
       } catch (error) {
         console.error('Failed to load draft:', error);
       }
@@ -670,7 +670,7 @@ private shouldEnableStatementField(
     this.loading = true;
     try {
       this.saveDraftToSession();
-      this.snackbar.showNotification('Step saved!', 'snackbar-success');
+      this.snackbar.alertSuccess('Step saved!');
       this.changeStep(1); // Move to next step
     } catch (error: any) {
       this.handleError('Error saving step', error);
@@ -694,7 +694,7 @@ private shouldEnableStatementField(
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
-        this.snackbar.showNotification('Template downloaded successfully', 'snackbar-success');
+        this.snackbar.alertSuccess('Template downloaded successfully');
       },
       error: (error) => {
         console.error('Failed to download template:', error);
@@ -714,7 +714,7 @@ private shouldEnableStatementField(
       ];
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
-        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
+        this.snackbar.alertSuccess(`File selected: ${file.name}`);
       } else {
         this.snackbar.alertError('Please select a valid Excel file (.xls or .xlsx)');
         event.target.value = '';
@@ -738,7 +738,7 @@ private shouldEnableStatementField(
       next: (res: any) => {
         this.uploadingFile = false;
         console.log('Bulk upload response:', res);
-        this.snackbar.showNotification(res.message, 'snackbar-success');
+        this.snackbar.alertSuccess(res.message);
 
         this.clearDraft();
         this.router.navigate(['/admin/configurations/gl-maintenance']);
@@ -843,7 +843,7 @@ private shouldEnableStatementField(
         const successMessage = this.mode === 'edit'
           ? 'GL Account updated successfully!'
           : 'GL Account added successfully!';
-        this.snackbar.showNotification(successMessage, 'snackbar-success');
+        this.snackbar.alertSuccess(successMessage);
         this.router.navigate(['/admin/configurations/gl-maintenance']);
         // this.dialogRef.close(true);
       },
@@ -874,7 +874,7 @@ private shouldEnableStatementField(
         accessFee: 0,
       });
       this.clearDraft();
-      this.snackbar.showNotification('Form cleared', 'snackbar-success');
+      this.snackbar.alertSuccess('Form cleared');
     }
   }
 

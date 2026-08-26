@@ -15,7 +15,7 @@ import { NavigationExtras, Router } from "@angular/router";
 import { finalize, Observable, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { DeleteAccountComponent } from "src/app/admin/users/pages/delete-account/delete-account.component";
 import { User } from "../../../../core/models/user";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -79,7 +79,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     public dialog: MatDialog,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private accessPolicyService: AccessPolicy,
   ) {
     super();

@@ -7,7 +7,7 @@ import { ConfigshandlerService } from "../../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -24,7 +24,8 @@ export enum ReconType {
   CLEARING = 'CLEARING',
   VISASETTLEMENTS="VISA SETTLEMENTS",
   HR = 'HR',
-  CREDIT = 'CREDIT'
+  CREDIT = 'CREDIT',
+  DEAL_MATCHING = 'DEAL_MATCHING'
 }
 
 interface LookupItem {
@@ -70,7 +71,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog
   ) {
     this.moduleForm = this.createModuleForm();
@@ -340,7 +341,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
     // Guard: if hasSessions is true, at least one non-empty session must exist
     if (hasSessions && this.sessions.value.filter((s: any) => s.sessionName?.trim()).length === 0) {
-      this.snackbar.showNotification('Please add at least one session when "Has Sessions" is enabled', 'snackbar-success');
+      this.snackbar.alertSuccess('Please add at least one session when "Has Sessions" is enabled');
       return;
     }
 
@@ -385,7 +386,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
         const successMessage = this.mode === 'edit'
           ? 'Module Type updated successfully!'
           : 'Module Type added successfully!';
-        this.snackbar.showNotification(successMessage, 'snackbar-success');
+        this.snackbar.alertSuccess(successMessage);
         this.router.navigate(['/admin/configurations/module-types']);
       },
       error: (error: any) => {

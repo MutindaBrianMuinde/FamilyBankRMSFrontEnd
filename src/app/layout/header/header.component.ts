@@ -340,14 +340,10 @@ export class HeaderComponent
     }, 100);
   }
 
-  private attachDocClickListener(): void {}
-  private removeDocClickListener(): void {}
-
   resolveRoute(n: Notification | null): string | null {
     if (!n?.navigation) return null;
     const nav = n.navigation.toUpperCase();
     const id = n.entityId;
-    console.log('entityId', id);
     if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
     if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
     if (nav.includes('POLICY'))         return id ? `/admin/access-policies/view/${id}` : '/admin/access-policies';

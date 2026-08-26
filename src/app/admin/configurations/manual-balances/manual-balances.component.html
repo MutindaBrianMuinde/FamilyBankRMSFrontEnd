@@ -24,12 +24,14 @@
       [pageIndex]="pageIndex"
       [pageSize]="pageSize"
       [showSearch]="true"
+      [serverSideSearch]="true"
+      [serverSideSorting]="true"
       searchPlaceholder="Search manual balances..."
       (search)="onSearch($event)"
       (add)="addManualBalance()"
       (secondaryButtonClick)="bulkUpload()"
       (selectionChange)="onSelectionChange($event)"
-      (paginationChange)="onPaginationChange($event)">
+      (paginationChange)="onPaginationChange($event)" (sortChange)="onSortChange($event)">
       <div page-widgets class="kpi-grid mb-4">
         <app-card
           *ngFor="let card of statusCards"

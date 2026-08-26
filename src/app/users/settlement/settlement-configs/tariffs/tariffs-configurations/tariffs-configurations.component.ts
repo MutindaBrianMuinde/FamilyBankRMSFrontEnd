@@ -3,7 +3,7 @@ import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SettlementService } from "../../../services/settlement-service";
 import { MakerCheckerComponent } from "../maker-checker/maker-checker.component";
@@ -103,7 +103,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
     public dialog: MatDialog,
     private router: Router,
     private settlementService: SettlementService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {

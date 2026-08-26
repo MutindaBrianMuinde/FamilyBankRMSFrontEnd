@@ -55,8 +55,8 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
     { label: 'GL Account', field: 'glAccount', width: '10ch' },
-    { label: 'GL Name', field: 'glName', width: '14ch' },
-    { label: 'Module', field: 'moduleName', width: '12ch' },
+    { label: 'GL Name', field: 'glName', width: '14ch', sortable: false },
+    { label: 'Module', field: 'moduleName', width: '12ch', sortable: false },
     {
       label: 'Source Type',
       field: 'sourceType',
@@ -67,12 +67,6 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     { label: 'Recon Date', field: 'reconDate', type: 'date', width: '10ch' },
     { label: 'Opening Balance', field: 'openingBalance', width: '10ch' },
     { label: 'Closing Balance', field: 'closingBalance', width: '10ch' },
-    // {
-    //   label: 'Session',
-    //   field: 'sessionName',
-    //   formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
-    //   width: '8ch',
-    // },
     {
       label: 'Branch',
       field: 'branchName',
@@ -84,6 +78,7 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
       field: 'currencyName',
       formatter: (row: ManualBalanceRecord) => row.currencyName || 'N/A',
       width: '8ch',
+      sortable: false
     },
   ];
   requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
@@ -206,6 +201,14 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
   onPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.pageIndex = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.clearSelection();
+    this.loadBalances();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'id';
+    this.direction = event.direction || 'desc';
+    this.pageIndex = 0;
     this.clearSelection();
     this.loadBalances();
   }

@@ -7,7 +7,7 @@ import { MatSort } from '@angular/material/sort';
 import { MatPaginator } from '@angular/material/paginator';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ReconBranch } from '../recon-branch-service/recon-branch';
 
 
@@ -52,10 +52,10 @@ export class ReconBranchProfileComponent {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private reconBranchService: ReconBranch,
-    private snackbarService: SnackbarService
+    private snackbarService: NotificationToastService
 
   ) {
 

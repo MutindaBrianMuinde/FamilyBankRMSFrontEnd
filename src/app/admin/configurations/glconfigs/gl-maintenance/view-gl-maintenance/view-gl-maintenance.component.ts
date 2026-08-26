@@ -2,7 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from '../../services/configshandler.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ReconService } from '../../../recon-status/recon.service';
 import { ServiceService } from 'src/app/users/services/service.service';
@@ -41,7 +41,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
     private glService: ConfigshandlerService,
     private rollbackService: ServiceService,
     private reconService: ReconService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {

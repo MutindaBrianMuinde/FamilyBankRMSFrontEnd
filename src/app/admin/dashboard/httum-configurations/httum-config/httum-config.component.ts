@@ -3,7 +3,7 @@ import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { forkJoin, take } from 'rxjs';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -113,7 +113,7 @@ export class HttumConfigComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private httumService: ServiceService,
   ) {}
 

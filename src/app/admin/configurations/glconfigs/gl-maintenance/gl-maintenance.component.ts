@@ -14,7 +14,7 @@ import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ModuleTypeImportDialogComponent } from "../module-types/module-type-import-dialog/module-type-import-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 interface GLAccount {
   id?: number;
@@ -68,7 +68,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     { label: "#", field: "index", width: "5ch" },
     { label: "GL Account", field: "glName", width: "15ch" },
     { label: "Currency", field: "currencyNames", width: "8ch" },
-    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch", sortable: false },
   ];
 
   requestedByColumn = { label: "Requested By", field: "createdBy", width: "12ch" };
@@ -154,7 +154,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   statusCards = [
@@ -457,9 +457,10 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.loadAllGLAccounts();
   }
 
-  onSortChange(event: any): void {
-    this.sortField = event.active;
-    this.sortDirection = event.direction;
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortField = event.field;
+    this.sortDirection = event.direction || 'asc';
+    this.currentPage = 0;
     this.loadAllGLAccounts();
   }
 

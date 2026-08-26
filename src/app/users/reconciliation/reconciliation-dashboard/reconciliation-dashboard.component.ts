@@ -8,7 +8,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
@@ -66,7 +66,8 @@ export enum ReconType {
   CLEARING = 'Clearing',
   VISASETTLEMENTS="Visa Settlement",
   HR = 'HR',
-  CREDIT = 'Credit'
+  CREDIT = 'Credit',
+  DEAL_MATCHING = 'DEAL_MATCHING'
 }
 
 interface Session {
@@ -338,7 +339,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   constructor(
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private reconService: ServiceService,
     private reconciliationService: ReconService,
@@ -1850,10 +1851,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
           dialogRef.close(true);
-          this.snackbar.showNotification(
-            "Report generated successfully",
-            "snackbar-success"
-          );
+          this.snackbar.alertSuccess("Report generated successfully");
         },
         error: (err) => {
           console.error('Delete failed:', err);
@@ -1967,7 +1965,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         window.URL.revokeObjectURL(url);
         this.isLoading = false;
         dialogRef?.close(true);
-        this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+        this.snackbar.alertSuccess("Report generated successfully");
       },
       error: (err) => {
         console.error('Summary report generation failed:', err);
@@ -2087,6 +2085,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.tableData = [];
     this.totalElements = 0;
     this.resetAnalytics()
+  }
+
+  get readableReconDate(): string {
+    return this.toReadableDate(this.dateForm?.get('reconDate')?.value);
+  }
+
+  get readableStartDate(): string {
+    return this.toReadableDate(this.dateForm?.get('startDate')?.value);
+  }
+
+  get readableEndDate(): string {
+    return this.toReadableDate(this.dateForm?.get('endDate')?.value);
+  }
+
+  private toReadableDate(value: string | null | undefined): string {
+    if (!value) return '';
+    const parts = String(value).split('-');
+    if (parts.length !== 3) return '';
+    const year = Number(parts[0]);
+    const month = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return '';
+
+    const date = new Date(year, month, day);
+    const monthYear = this._datePipe.transform(date, 'MMM yyyy');
+    return `${day}${this.getOrdinalSuffix(day)} ${monthYear}`;
+  }
+
+  private getOrdinalSuffix(day: number): string {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
   }
 
   onDateChange(event: any): void {

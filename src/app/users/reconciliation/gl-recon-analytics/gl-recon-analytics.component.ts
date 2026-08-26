@@ -6,7 +6,7 @@ import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { BehaviorSubject, finalize, firstValueFrom, take, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
@@ -235,7 +235,7 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
     constructor(
       private configService: ConfigshandlerService,
       private router: Router,
-      private snackbar: SnackbarService,
+      private snackbar: NotificationToastService,
       private dialog: MatDialog,
       private reconService: ServiceService,
       private reconciliationService: ReconService,
@@ -389,7 +389,7 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
           this.isLoading = false;
   
           console.log('Recon initiation response:', response);
-          this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
+          this.snackbar.alertSuccess(response?.message || 'Reconciliation initiated successfully');
           this.runPostReconLoad();
         },
   

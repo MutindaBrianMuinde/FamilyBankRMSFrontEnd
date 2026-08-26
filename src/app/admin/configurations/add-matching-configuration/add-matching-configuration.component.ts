@@ -14,7 +14,7 @@ import {
   GlMaintenance
 } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfigshandlerService } from "../glconfigs/services/configshandler.service";
 import { MatSelectChange } from "@angular/material/select";
@@ -277,7 +277,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private snackBarService: SnackbarService,
+    private snackBarService: NotificationToastService,
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,
