@@ -48,6 +48,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
   downloadComplete = false;
   downloadFailed = false;
   downloadStatus = '';
+  selectedMoveType: 'file' | 'folder' = 'file';
   private destroy$ = new Subject<void>();
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
   private displayedProgressPercentage = 0;
@@ -85,6 +86,35 @@ export class MoveFilesDialogComponent implements OnDestroy {
     this.disconnectProgressClient();
     this.dialogRef.close({ confirmed: false });
     this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+  }
+
+  toggleMoveType(): void {
+    if (this.isDownloading || this.downloadComplete) {
+      return;
+    }
+
+    this.selectedMoveType =
+      this.selectedMoveType === 'file' ? 'folder' : 'file';
+  }
+
+  onConfirmDownload(): void {
+    if (!this.isDateValid() || this.isDownloading) {
+      return;
+    }
+
+    this.startDownload(this.selectedMoveType);
+  }
+
+  getMoveTypeText(): string {
+    return this.selectedMoveType === 'file'
+      ? 'Download File'
+      : 'Download Folder';
+  }
+
+  getMoveTypeIcon(): string {
+    return this.selectedMoveType === 'file'
+      ? 'description'
+      : 'folder';
   }
 
   onConfirmFolder(): void {
@@ -377,7 +407,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
 
   onRetry(): void {
     if (this.downloadFailed && !this.isDownloading) {
-      this.startDownload('folder');
+      this.startDownload(this.selectedMoveType);
     }
   }
 
