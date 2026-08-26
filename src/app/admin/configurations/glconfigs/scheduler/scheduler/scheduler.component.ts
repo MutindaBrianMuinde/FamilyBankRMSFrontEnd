@@ -106,7 +106,6 @@ export class SchedulerComponent {
   constructor(
     public dialog: MatDialog,
     private router: Router,
-    private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
   ) {
@@ -115,8 +114,8 @@ export class SchedulerComponent {
 
   ngOnInit(): void {
     this.loadFileSchedulers();
-
     this.loadFileSources();
+    this.onSearch();
   }
 
   ngOnDestroy(): void {
@@ -159,6 +158,69 @@ export class SchedulerComponent {
         const errorMsg = err.error?.message || err.message || "Failed to load file configurations";
         this.notificationService.alertError(errorMsg);
       },
+    });
+  }
+
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
+      return;
+    }
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          this.loadFileSchedulers();
+
+          return new Observable(observer => {
+            observer.next(null);
+            observer.complete();
+          });
+        }
+
+        return this.configService.searchAllSchedulerConfigs({
+          search: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection
+        });
+      })
+    ).subscribe({
+      next: (result: any) => {
+        // Empty search is handled by loadFileSchedulers()
+        if (!result) {
+          return;
+        }
+
+        const data = result.data || [];
+
+        this.fileSchedulers = data.map((row: any) => ({
+          ...row,
+          status: row.enabled
+        }));
+
+        this.dataSource.data = this.fileSchedulers;
+
+        this.totalDataCount = result.totalItems ?? this.fileSchedulers.length;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+        this.isLoading = false;
+      },
+
+      error: (err) => {
+        console.error('Scheduler search failed:', err);
+
+        this.isLoading = false;
+
+        this.notificationService.alertError(
+          err.error?.message || 'Search failed'
+        );
+      }
     });
   }
 
