@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -36,7 +36,7 @@ export interface MoveFilesDialogResult {
   templateUrl: './move-files-dialog.component.html',
   styleUrls: ['./move-files-dialog.component.scss']
 })
-export class MoveFilesDialogComponent implements OnDestroy {
+export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   selectedDate: string = this.formatDateForInput(new Date());
   dateFrom: string = this.formatDateForInput(new Date());
   dateTo: string = this.formatDateForInput(new Date());
@@ -48,6 +48,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
   downloadComplete = false;
   downloadFailed = false;
   downloadStatus = '';
+  selectedMoveType: 'file' | 'folder' = 'folder';
   private destroy$ = new Subject<void>();
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
   private displayedProgressPercentage = 0;
@@ -61,6 +62,10 @@ export class MoveFilesDialogComponent implements OnDestroy {
     private reconService: ReconService,
     @Inject(MAT_DIALOG_DATA) public data: MoveFilesDialogData
   ) {}
+
+  ngOnInit(): void {
+    this.selectedMoveType = this.data.hasDateFormat ? 'file' : 'folder';
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -85,6 +90,35 @@ export class MoveFilesDialogComponent implements OnDestroy {
     this.disconnectProgressClient();
     this.dialogRef.close({ confirmed: false });
     this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+  }
+
+  toggleMoveType(): void {
+    if (this.isDownloading || this.downloadComplete) {
+      return;
+    }
+
+    this.selectedMoveType =
+      this.selectedMoveType === 'file' ? 'folder' : 'file';
+  }
+
+  onConfirmDownload(): void {
+    if (!this.isDateValid() || this.isDownloading) {
+      return;
+    }
+
+    this.startDownload(this.selectedMoveType);
+  }
+
+  getMoveTypeText(): string {
+    return this.selectedMoveType === 'file'
+      ? 'Download File'
+      : 'Download Folder';
+  }
+
+  getMoveTypeIcon(): string {
+    return this.selectedMoveType === 'file'
+      ? 'description'
+      : 'folder';
   }
 
   onConfirmFolder(): void {
@@ -377,7 +411,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
 
   onRetry(): void {
     if (this.downloadFailed && !this.isDownloading) {
-      this.startDownload('folder');
+      this.startDownload(this.selectedMoveType);
     }
   }
 
