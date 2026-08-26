@@ -309,10 +309,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   onInitiateRecon(): void {
-    if (!this.allFilesDownloaded) {
-      this.snackbar.alertError('Please download all files first');
-      return;
-    }
     this.dialogRef.close({confirmed: true});
   }
 
