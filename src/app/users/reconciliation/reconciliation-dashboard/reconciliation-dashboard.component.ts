@@ -861,18 +861,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: async (response: any) => {
         this.stopProgressTracking();
 
-        if (this.shouldPromptForFileDownload(response)) {
+        if (this.handleMissingFileResponse(response)) {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
-          this.openMissingFilesDownloadDialog(response);
-          return;
-        }
-
-        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
-        if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
-          this.initiatingRecon = false;
-          this.trackingOwnedLocally = false;
-          this.openFileMissingDialog(response);
           return;
         }
 
@@ -894,15 +885,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
-        if (this.shouldPromptForFileDownload(errBody)) {
-          this.initiatingRecon = false;
-          this.trackingOwnedLocally = false;
-          this.openMissingFilesDownloadDialog(errBody);
-          return;
-        }
-
-        if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
-          this.openFileMissingDialog(errBody);
+        if (this.handleMissingFileResponse(errBody)) {
           return;
         }
 
@@ -1087,6 +1070,54 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return containsFileMissing || (containsReconDate && containsNotFound) || containsSourceType;
   }
 
+  private handleMissingFileResponse(responseBody: any): boolean {
+    const isMissingFileResponse =
+      this.shouldPromptForFileDownload(responseBody) ||
+      responseBody?.status === 'FILE_MISSING_ACTION_REQUIRED';
+
+    if (!isMissingFileResponse) {
+      return false;
+    }
+
+    const glMaintenances = this.selectedModuleType?.glMaintenances || [];
+
+    if (!glMaintenances.length) {
+      console.warn(
+        'No GL maintenance configuration found for selected module:',
+        this.selectedModuleType
+      );
+
+      this.openMissingFilesDownloadDialog(responseBody);
+      return true;
+    }
+
+    // Prefer the active/approved GL configuration.
+    const activeGl =
+      glMaintenances.find(
+        (gl: any) =>
+          gl.status === true &&
+          gl.approvalStatus === 'APPROVED'
+      ) ||
+      glMaintenances.find(
+        (gl: any) => gl.status === true
+      ) ||
+      glMaintenances[0];
+
+    const allowFileMiss = activeGl?.allowFileMiss === true;
+
+    console.log('Selected Module:', this.selectedModuleType?.name);
+    console.log('Selected GL:', activeGl);
+    console.log('allowFileMiss:', allowFileMiss);
+
+    if (allowFileMiss) {
+      this.openFileMissingDialog(responseBody);
+    } else {
+      this.openMissingFilesDownloadDialog(responseBody);
+    }
+
+    return true;
+  }
+
   // Modify the openMissingFilesDownloadDialog method
   private openMissingFilesDownloadDialog(responseBody: any): void {
     const sourceType = this.resolveMoveFilesSourceType(responseBody);
@@ -1250,8 +1281,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               ${filesListHtml}
             </ul>
           </div>
-        </div>
-      `,
+        </div>`,
         confirmText: 'Proceed',
         cancelText: 'Investigate',
         isWarning: false,
