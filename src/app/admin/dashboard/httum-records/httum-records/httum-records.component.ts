@@ -7,7 +7,7 @@ import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
@@ -120,7 +120,7 @@ export class HttumRecordsComponent implements OnInit {
     private _datePipe: DatePipe,
     private dialog: MatDialog,
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
   ) {}
@@ -269,8 +269,8 @@ export class HttumRecordsComponent implements OnInit {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -380,7 +380,7 @@ export class HttumRecordsComponent implements OnInit {
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
           dialogRef.close(true);
-          this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+          this.snackbar.alertSuccess("Report generated successfully");
         },
         error: (err) => {
           console.log("Error generating excel report", err);

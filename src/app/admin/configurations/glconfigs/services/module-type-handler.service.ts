@@ -1,13 +1,12 @@
 // module-type-handler.service.ts
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
 import { ReconService } from '../../recon-status/recon.service';
 import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 
 interface ModuleType {
   id: number;
   name: string;
+  processType?: string;
 }
 
 @Injectable({
@@ -20,9 +19,11 @@ export class ModuleTypeHandlerService {
   constructor(private reconService: ReconService) {}
 
   loadModuleTypes(onSuccess?: () => void, onError?: (err: any) => void): void {
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'desc').subscribe({
+    this.reconService.getAllModuleTypes(0, 1000, 'moduleName', 'asc').subscribe({
       next: (moduleTypes) => {
-        this.moduleTypes = moduleTypes;
+        this.moduleTypes = (Array.isArray(moduleTypes) ? moduleTypes : []).filter(
+          (moduleType) => moduleType?.processType === 'RECONCILIATION'
+        );
         this.prepareModuleTypeOptions();
         if (onSuccess) onSuccess();
       },

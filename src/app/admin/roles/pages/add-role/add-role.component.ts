@@ -1,33 +1,12 @@
 import { Component, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup, UntypedFormGroup, Validators } from "@angular/forms";
+import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { takeUntil } from "rxjs";
-import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { NotificationToastService as NotificationService } from "src/app/data/services/notification-toast.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { RoleService } from "../../data/services/role.service";
-import { Role } from "../../data/types/role";
-import { Privilege } from "../../data/types/privilege";
-import { NestedTreeControl } from "@angular/cdk/tree";
-import { MatTreeNestedDataSource } from "@angular/material/tree";
-import { SelectionModel } from "@angular/cdk/collections";
-import { UserError } from "../../../../shared/data/error";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 import { MatDialog } from "@angular/material/dialog";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-
-interface Node {
-  name: string;
-  children?: Node[];
-  accessRight?: Privilege;
-  category?: string;
-  subCategory?: string;
-}
-
-interface SingleSelection {
-  selected: SelectionModel<string>;
-  total: number;
-}
 
 @Component({
   selector: "app-add-role",
@@ -46,7 +25,6 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     { label: 'Select', field: 'select', type: 'checkbox' },
     { label: 'Policy Name', field: 'policyName' },
     { label: 'Policy Description', field: 'policyDescription' },
-    // { label: 'Modules', field: 'modules' },
   ]
   
   isLoading: boolean = false;
@@ -59,36 +37,36 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
   direction: string = 'asc';
   sortBy: string = 'id';
 
-constructor(
-  private route: ActivatedRoute,
-  private router: Router,
-  private dialog: MatDialog,
-  private notificationAPI: NotificationService,
-  private accessPolicyService: AccessPolicy,
-  private roleService: RoleService,
-  private formBuilder: FormBuilder,
-) {
-  super();
-  this.roleForm = this.formBuilder.group({
-    id: [''],
-    roleName: ['',[Validators.required]],
-    roleDescription: ['', [Validators.required]],
-    policyIds: [[], [Validators.required]],
-    allPolicies: [false, [Validators.required]],
-  });
-}
-
-ngOnInit() {
-  this.searchAccessPolicies()
-  const id = this.route.snapshot.paramMap.get('id');
-
-  if (id) {
-    this.function_type = 'UPDATE';
-    this.loadRole(id);
-  } else {
-    this.function_type = 'ADD';
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private dialog: MatDialog,
+    private notificationAPI: NotificationService,
+    private accessPolicyService: AccessPolicy,
+    private roleService: RoleService,
+    private formBuilder: FormBuilder,
+  ) {
+    super();
+    this.roleForm = this.formBuilder.group({
+      id: [''],
+      roleName: ['',[Validators.required]],
+      roleDescription: ['', [Validators.required]],
+      policyIds: [[], [Validators.required]],
+      allPolicies: [false, [Validators.required]],
+    });
   }
-}
+
+  ngOnInit() {
+    this.searchAccessPolicies()
+    const id = this.route.snapshot.paramMap.get('id');
+
+    if (id) {
+      this.function_type = 'UPDATE';
+      this.loadRole(id);
+    } else {
+      this.function_type = 'ADD';
+    }
+  }
 
   searchAccessPolicies(searchTerm?: string) {
     console.log("Searching access policies with term:", searchTerm);  
@@ -112,7 +90,6 @@ ngOnInit() {
       }
     });
   }
-
   
   remapAccessPolicies(){
     this.filteredAccessPolicies  = this.accessPolicies.map((policy: any) => {
@@ -157,7 +134,6 @@ ngOnInit() {
     });
   }
 
-
   onSubmit() {``
     this.loading = true;
     const role = {
@@ -186,7 +162,6 @@ ngOnInit() {
           this.loading = false;
           this.notificationAPI.alertSuccess(res.message);
           this.router.navigate(["/admin/roles/view"]);
-          // this.clearAll();
         },
         error: (err) => {
           this.loading = false;
@@ -197,7 +172,6 @@ ngOnInit() {
         next: (res) => {
           this.loading = false;
           this.router.navigate(["/admin/roles/view"]);
-          // this.clearAll();
         },
         error: (err) => {
           this.loading = false;

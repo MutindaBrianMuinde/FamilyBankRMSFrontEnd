@@ -14,7 +14,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
 import { MatSort } from "@angular/material/sort";
 import { merge, tap } from "rxjs";
-import { SnackbarService } from "../../../../../shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 @Component({
   selector: "app-auditing",
@@ -97,14 +97,12 @@ export class AuditingComponent implements OnInit {
     private _auditService: AuditService,
     private _datePipe: DatePipe,
     public dialog: MatDialog,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {}
 
   ngOnInit(): void {
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
-
-    // this.fetchByDate();
   }
 
   ngAfterViewInit(): void {
@@ -138,6 +136,10 @@ export class AuditingComponent implements OnInit {
 
   applyFilter(event: any) {
     this.dataSource.filter = event.target.value;
+  }
+
+  getRowNumber(index: number): number {
+    return index + 1 + this.page * this.pageSize;
   }
 
   refresh() {}

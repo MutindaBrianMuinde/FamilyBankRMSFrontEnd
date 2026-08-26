@@ -3,7 +3,7 @@ import { Account } from '../../data/types/account';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { UserError } from 'src/app/shared/data/error';
 import { UserService } from 'src/app/data/services/user.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ResetPasswordComponent } from '../reset-password/reset-password.component';
 import { RolesLookupComponent } from '../dialogs/roles-lookup/roles-lookup.component';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -23,7 +23,7 @@ export class UpdateRoleComponent implements OnInit {
   constructor(
     @Inject(MAT_DIALOG_DATA) private data: any,
     private userService: UserService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private fb: UntypedFormBuilder,
     private dialogRef: MatDialogRef<UpdateRoleComponent>) {
@@ -45,10 +45,7 @@ submit(): void {
       this.loading = false;
 
       if (res.statusCode === 200 || res.statusCode === 201) {
-        this.snackbar.showNotification(
-          "User role updated successfully.",
-          "snackbar-success"
-        );
+        this.snackbar.alertSuccess("User role updated successfully.");
 
         // Close dialog and pass `true` to indicate success
         this.dialogRef.close(true);
@@ -58,10 +55,7 @@ submit(): void {
     },
     error: (error) => {
       this.loading = false;
-      this.snackbar.showNotification(
-        error?.message || "Failed to update role",
-        "snackbar-error"
-      );
+      this.snackbar.alertError(error?.message || "Failed to update role");
       throw new UserError(error.message);
     }
   });

@@ -206,329 +206,364 @@
       <!-- RIGHT CONTENT AREA -->
       <div class="flex-1">
         <!-- Step 1: Basic Configuration -->
-        <div *ngIf="currentStep === 1" class="bg-white rounded-lg border border-blue-200 p-6">
+        <div *ngIf="currentStep === 1" class="bg-white rounded-lg border border-blue-200">
           @if(loading || loadingModuleTypes || loadingGLMaintenances || loadingFileConfigs){
           <mat-progress-bar mode="indeterminate" class="h-1"></mat-progress-bar>
           }
-          <div class="mb-6">
-            <span class="text-lg font-semibold text-gray-900 flex items-center">
-              <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-              </svg>
-              Basic File Configuration
-            </span>
-            <p class="text-gray-600 text-sm mt-1">
-              Set up fundamental parameters for file processing
-            </p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-4 mb-4">
-            <div *appHasPermission="
-                [permissionsReference.VIEW_GL_MAINTENANCE];
-                warnUser: true
-              ">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <input type="text" [(ngModel)]="moduleTypeSearchControl"
-                (ngModelChange)="onModuleTypeSearchChange($event)" placeholder="Search Module Type"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                list="moduleTypeList" />
-              <datalist id="moduleTypeList">
-                <option *ngFor="let mt of getFilteredModuleTypes()" [value]="displayModuleType(mt)"></option>
-              </datalist>
-              <div *ngIf="loadingModuleTypes" class="text-xs text-gray-500 mt-1">
-                Loading...
-              </div>
-              <div *ngIf="!basicConfig.moduleTypeId && moduleTypeSearchControl" class="text-xs text-red-500 mt-1">
-                Please select a valid Module Type from the list
-              </div>
+          <div class="p-6">
+            <div class="mb-6">
+              <span class="text-lg font-semibold text-gray-900 flex items-center">
+                <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                Basic File Configuration
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Set up fundamental parameters for file processing
+              </p>
             </div>
 
-            <div *ngIf="basicConfig.hasSessions">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Session *</label>
-              <select [(ngModel)]="basicConfig.sessionId" (ngModelChange)="onSessionChange()"
-                [disabled]="!basicConfig.moduleTypeId || sessions.length === 0"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                <option value="">Select Session...</option>
-                <option *ngFor="let session of sessions" [value]="session.id">
-                  {{ session.sessionName }}
-                </option>
-              </select>
-              <div *ngIf="
-                  !basicConfig.sessionId &&
-                  basicConfig.moduleTypeId &&
-                  sessions.length === 0
-                " class="text-xs text-orange-500 mt-1">
-                No sessions found for this Module Type
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
-              <input type="text" [(ngModel)]="glMaintenanceSearchControl"
-                (ngModelChange)="onGLMaintenanceSearchChange($event)" placeholder="Search GL Maintenance"
-                [disabled]="!basicConfig.moduleTypeId"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                list="glMaintenanceList" />
-              <datalist id="glMaintenanceList">
-                <option *ngFor="let gl of getFilteredGLMaintenances()" [value]="displayGLMaintenance(gl)"></option>
-              </datalist>
-              <div *ngIf="loadingGLMaintenances" class="text-xs text-gray-500 mt-1">
-                Loading...
-              </div>
-              <div *ngIf="
-                  !basicConfig.glMaintenanceId && glMaintenanceSearchControl
-                " class="text-xs text-red-500 mt-1">
-                Please select a valid GL Maintenance from the list
-              </div>
-            </div>
-
-            <div *appHasPermission="
-                [permissionsReference.VIEW_FILE_CONFIGURATION];
-                warnUser: true
-              ">
-              <label class="block text-xs font-medium text-gray-600 mb-1">File Configuration *</label>
-              <mat-select [(ngModel)]="basicConfig.fileConfigId" (ngModelChange)="onFileConfigChange()"
-                [disabled]="!basicConfig.glMaintenanceId || loadingFileConfigs"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                <mat-option value="" disabled selected hidden>Search File Configuration</mat-option>
-                <mat-option *ngFor="let fc of fileConfigs" [value]="fc.id">
-                  {{ fc.fileName }}{{ fc.fileExtension }} ({{ fc.fileType }} -
-                  {{ fc.sourceType }})
-                </mat-option>
-              </mat-select>
-              <div *ngIf="loadingFileConfigs" class="text-xs text-gray-500 mt-1">
-                Loading file configurations...
-              </div>
-              <div *ngIf="
-                  !basicConfig.fileConfigId &&
-                  basicConfig.glMaintenanceId &&
-                  !loadingFileConfigs &&
-                  fileConfigs.length === 0
-                " class="text-xs text-orange-500 mt-1">
-                No file configurations found for this GL Maintenance
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Management Type *</label>
-              <mat-select [(ngModel)]="basicConfig.mgtType" (ngModelChange)="onBasicConfigChange()"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                <mat-option value="">Select management type...</mat-option>
-                <mat-option *ngFor="let type of mgtTypes" [value]="type">
-                  {{ type }}
-                </mat-option>
-              </mat-select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Parsing Method *</label>
-              <mat-select [(ngModel)]="basicConfig.parsingMethod" (ngModelChange)="onParsingMethodChange()"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                <mat-option *ngFor="let method of PARSING_METHODS" [value]="method.value">
-                  {{ method.label }}
-                </mat-option>
-              </mat-select>
-            </div>
-
-            <!-- XML-specific configuration -->
-            <ng-container *ngIf="basicConfig.parsingMethod === 'xml'">
-              <div class="col-span-2">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Record Path *</label>
-                <input type="text" [(ngModel)]="basicConfig.recordPath" (ngModelChange)="onConfigChange()"
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <!-- <div *appHasPermission="
+                  [permissionsReference.VIEW_GL_MAINTENANCE];
+                  warnUser: true
+                ">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                <input type="text" [(ngModel)]="moduleTypeSearchControl"
+                  (ngModelChange)="onModuleTypeSearchChange($event)" placeholder="Search Module Type"
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                  placeholder="e.g., BankStatement.Transactions.Transaction" />
-                <p class="text-xs text-gray-500 mt-1">
-                  Dot-separated path to repeating transaction elements
-                </p>
+                  list="moduleTypeList" />
+                <datalist id="moduleTypeList">
+                  <option *ngFor="let mt of getFilteredModuleTypes()" [value]="displayModuleType(mt)"></option>
+                </datalist>
+                <div *ngIf="loadingModuleTypes" class="text-xs text-gray-500 mt-1">
+                  Loading...
+                </div>
+                <div *ngIf="!basicConfig.moduleTypeId && moduleTypeSearchControl" class="text-xs text-red-500 mt-1">
+                  Please select a valid Module Type from the list
+                </div>
+              </div> -->
+              <div *appHasPermission="
+                 [permissionsReference.VIEW_GL_MAINTENANCE];
+                  warnUser: true
+              ">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                <mat-select [(ngModel)]="basicConfig.moduleTypeId" (ngModelChange)="onModuleTypeIdChange($event)"
+                  [disabled]="loadingModuleTypes" placeholder="Select Module Type"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="" disabled selected hidden>Search Module Type</mat-option>
+                  <mat-option *ngFor="let mt of moduleTypes" [value]="mt.id">
+                    {{ displayModuleType(mt) }}
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingModuleTypes" class="text-xs text-gray-500 mt-1">
+                  Loading...
+                </div>
               </div>
 
-              <div class="col-span-2">
-                <label class="flex items-center gap-2">
-                  <input type="checkbox" [(ngModel)]="basicConfig.useNamespace" (ngModelChange)="onConfigChange()"
-                    class="rounded" />
-                  <span class="text-sm font-medium text-gray-700">Use XML Namespace</span>
-                </label>
-                <input *ngIf="basicConfig.useNamespace" type="text" [(ngModel)]="basicConfig.namespace"
-                  (ngModelChange)="onConfigChange()"
-                  class="w-full border border-gray-300 rounded-md px-3 py-2 mt-2 text-slate-900"
-                  placeholder="http://example.com/namespace" />
-              </div>
-            </ng-container>
-
-            <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Delimiter *</label>
-                <select [(ngModel)]="basicConfig.delimiter" (ngModelChange)="onConfigChange()"
+              <div *ngIf="basicConfig.hasSessions">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Session *</label>
+                <select [(ngModel)]="basicConfig.sessionId" (ngModelChange)="onSessionChange()"
+                  [disabled]="!basicConfig.moduleTypeId || sessions.length === 0"
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                  <option *ngFor="let opt of DELIMITER_OPTIONS" [value]="opt.value">
-                    {{ opt.label }}
+                  <option value="">Select Session...</option>
+                  <option *ngFor="let session of sessions" [value]="session.id">
+                    {{ session.sessionName }}
                   </option>
                 </select>
+                <div *ngIf="
+                    !basicConfig.sessionId &&
+                    basicConfig.moduleTypeId &&
+                    sessions.length === 0
+                  " class="text-xs text-orange-500 mt-1">
+                  No sessions found for this Module Type
+                </div>
               </div>
 
-              <div *ngIf="basicConfig.delimiter === 'custom'">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Custom Delimiter *</label>
-                <input type="text" [(ngModel)]="basicConfig.customDelimiter" (ngModelChange)="onConfigChange()"
+              <!-- <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
+                <input type="text" [(ngModel)]="glMaintenanceSearchControl"
+                  (ngModelChange)="onGLMaintenanceSearchChange($event)" placeholder="Search GL Maintenance"
+                  [disabled]="!basicConfig.moduleTypeId"
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                  placeholder="Enter custom delimiter" />
-              </div>
-            </ng-container>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Amount Structure *</label>
-              <mat-select [(ngModel)]="basicConfig.amountFormat" (ngModelChange)="onConfigChange()"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                <mat-option value="split_columns">
-                  Split Columns (Debit & Credit)
-                </mat-option>
-                <mat-option value="single_column">
-                  Single Column (Signed Amounts)
-                </mat-option>
-              </mat-select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Total Columns *</label>
-              <input type="text" [(ngModel)]="basicConfig.totalColumns" (ngModelChange)="onConfigChange()"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                placeholder="Enter total columns count" />
-            </div>
-
-            <!-- Excel Sheet Configuration — only for .xlsx/.xls files -->
-            <div *ngIf="isExcelFileType()" class="col-span-2">
-              <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <div class="flex items-center justify-between mb-3">
-                  <div>
-                    <label class="block text-sm font-semibold text-gray-700">Data Sheet Indexes</label>
-                    <p class="text-xs text-gray-500 mt-0.5">
-                      Specify which sheet(s) to read transaction data from. All
-                      sheets must share the same column structure.
-                    </p>
-                  </div>
-                  <button type="button" (click)="addDataSheet()"
-                    class="flex items-center gap-1 px-3 py-1.5 bg-[#00A5E4] text-white text-xs font-medium rounded-md hover:bg-[#2A5CAA] transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
-                      stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Add Sheet
-                  </button>
+                  list="glMaintenanceList" />
+                <datalist id="glMaintenanceList">
+                  <option *ngFor="let gl of getFilteredGLMaintenances()" [value]="displayGLMaintenance(gl)"></option>
+                </datalist>
+                <div *ngIf="loadingGLMaintenances" class="text-xs text-gray-500 mt-1">
+                  Loading...
                 </div>
-                <div class="space-y-2">
-                  <div *ngFor="
-                      let idx of basicConfig.dataSheetIndexes;
-                      let i = index;
-                      trackBy: trackByIndex
-                    " class="flex items-center gap-3">
-                    <span class="text-xs text-gray-500 w-16 flex-shrink-0">Sheet {{ i + 1 }}</span>
-                    <input type="number" min="0" [ngModel]="basicConfig.dataSheetIndexes[i]" (ngModelChange)="
-                        basicConfig.dataSheetIndexes[i] = +$event;
-                        triggerAutosave()
-                      "
-                      class="w-28 px-3 py-1.5 text-sm text-gray-900 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="0" />
-                    <button *ngIf="basicConfig.dataSheetIndexes.length > 1" type="button" (click)="removeDataSheet(i)"
-                      class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Remove sheet">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                <div *ngIf="
+                    !basicConfig.glMaintenanceId && glMaintenanceSearchControl
+                  " class="text-xs text-red-500 mt-1">
+                  Please select a valid GL Maintenance from the list
+                </div>
+              </div> -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
+                <mat-select [(ngModel)]="basicConfig.glMaintenanceId" (ngModelChange)="onGLMaintenanceIdChange($event)"
+                  [disabled]="!basicConfig.moduleTypeId || loadingGLMaintenances" placeholder="Select GL Maintenance"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="" disabled selected hidden>Search GL Maintenance</mat-option>
+                  <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
+                    {{ displayGLMaintenance(gl) }}
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingGLMaintenances" class="text-xs text-gray-500 mt-1">
+                  Loading...
+                </div>
+              </div>
+
+              <div *appHasPermission="
+                  [permissionsReference.VIEW_FILE_CONFIGURATION];
+                  warnUser: true
+                ">
+                <label class="block text-xs font-medium text-gray-600 mb-1">File Configuration *</label>
+                <mat-select [(ngModel)]="basicConfig.fileConfigId" (ngModelChange)="onFileConfigChange()"
+                  [disabled]="!basicConfig.glMaintenanceId || loadingFileConfigs" placeholder="Select File Configuration"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="" disabled selected hidden>Search File Configuration</mat-option>
+                  <mat-option *ngFor="let fc of fileConfigs" [value]="fc.id">
+                    {{ fc.fileName }}{{ fc.fileExtension }} ({{ fc.fileType }} -
+                    {{ fc.sourceType }})
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingFileConfigs" class="text-xs text-gray-500 mt-1">
+                  Loading file configurations...
+                </div>
+                <div *ngIf="
+                    !basicConfig.fileConfigId &&
+                    basicConfig.glMaintenanceId &&
+                    !loadingFileConfigs &&
+                    fileConfigs.length === 0
+                  " class="text-xs text-orange-500 mt-1">
+                  No file configurations found for this GL Maintenance
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Management Type *</label>
+                <mat-select [(ngModel)]="basicConfig.mgtType" (ngModelChange)="onBasicConfigChange()"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="">Select management type...</mat-option>
+                  <mat-option *ngFor="let type of mgtTypes" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Parsing Method *</label>
+                <mat-select [(ngModel)]="basicConfig.parsingMethod" (ngModelChange)="onParsingMethodChange()"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option *ngFor="let method of PARSING_METHODS" [value]="method.value">
+                    {{ method.label }}
+                  </mat-option>
+                </mat-select>
+              </div>
+
+              <!-- XML-specific configuration -->
+              <ng-container *ngIf="basicConfig.parsingMethod === 'xml'">
+                <div class="col-span-2">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Record Path *</label>
+                  <input type="text" [(ngModel)]="basicConfig.recordPath" (ngModelChange)="onConfigChange()"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="e.g., BankStatement.Transactions.Transaction" />
+                  <p class="text-xs text-gray-500 mt-1">
+                    Dot-separated path to repeating transaction elements
+                  </p>
+                </div>
+
+                <div class="col-span-2">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" [(ngModel)]="basicConfig.useNamespace" (ngModelChange)="onConfigChange()"
+                      class="rounded" />
+                    <span class="text-sm font-medium text-gray-700">Use XML Namespace</span>
+                  </label>
+                  <input *ngIf="basicConfig.useNamespace" type="text" [(ngModel)]="basicConfig.namespace"
+                    (ngModelChange)="onConfigChange()"
+                    class="w-full border border-gray-300 rounded-md px-3 py-2 mt-2 text-slate-900"
+                    placeholder="http://example.com/namespace" />
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Delimiter *</label>
+                  <select [(ngModel)]="basicConfig.delimiter" (ngModelChange)="onConfigChange()"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                    <option *ngFor="let opt of DELIMITER_OPTIONS" [value]="opt.value">
+                      {{ opt.label }}
+                    </option>
+                  </select>
+                </div>
+
+                <div *ngIf="basicConfig.delimiter === 'custom'">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Custom Delimiter *</label>
+                  <input type="text" [(ngModel)]="basicConfig.customDelimiter" (ngModelChange)="onConfigChange()"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter custom delimiter" />
+                </div>
+              </ng-container>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Amount Structure *</label>
+                <mat-select [(ngModel)]="basicConfig.amountFormat" (ngModelChange)="onConfigChange()"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="split_columns">
+                    Split Columns (Debit & Credit)
+                  </mat-option>
+                  <mat-option value="single_column">
+                    Single Column (Signed Amounts)
+                  </mat-option>
+                </mat-select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Total Columns *</label>
+                <input type="text" [(ngModel)]="basicConfig.totalColumns" (ngModelChange)="onConfigChange()"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                  placeholder="Enter total columns count" />
+              </div>
+
+              <!-- Excel Sheet Configuration — only for .xlsx/.xls files -->
+              <div *ngIf="isExcelFileType()" class="col-span-2">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <label class="block text-sm font-semibold text-gray-700">Data Sheet Indexes</label>
+                      <p class="text-xs text-gray-500 mt-0.5">
+                        Specify which sheet(s) to read transaction data from. All
+                        sheets must share the same column structure.
+                      </p>
+                    </div>
+                    <button type="button" (click)="addDataSheet()"
+                      class="flex items-center gap-1 px-3 py-1.5 bg-[#00A5E4] text-white text-xs font-medium rounded-md hover:bg-[#2A5CAA] transition-colors">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                       </svg>
+                      Add Sheet
                     </button>
-                    <span *ngIf="basicConfig.dataSheetIndexes.length === 1" class="text-xs text-gray-400 italic">At
-                      least one sheet required</span>
+                  </div>
+                  <div class="space-y-2">
+                    <div *ngFor="
+                        let idx of basicConfig.dataSheetIndexes;
+                        let i = index;
+                        trackBy: trackByIndex
+                      " class="flex items-center gap-3">
+                      <span class="text-xs text-gray-500 w-16 flex-shrink-0">Sheet {{ i + 1 }}</span>
+                      <input type="number" min="0" [ngModel]="basicConfig.dataSheetIndexes[i]" (ngModelChange)="
+                          basicConfig.dataSheetIndexes[i] = +$event;
+                          triggerAutosave()
+                        "
+                        class="w-28 px-3 py-1.5 text-sm text-gray-900 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="0" />
+                      <button *ngIf="basicConfig.dataSheetIndexes.length > 1" type="button" (click)="removeDataSheet(i)"
+                        class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Remove sheet">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                          stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                      <span *ngIf="basicConfig.dataSheetIndexes.length === 1" class="text-xs text-gray-400 italic">At
+                        least one sheet required</span>
+                    </div>
+                  </div>
+                  <p class="mt-3 text-xs text-blue-700 bg-blue-100 rounded p-2">
+                    <strong>Note:</strong> Sheet index is zero-based (0 = first
+                    sheet, 1 = second sheet). All specified sheets must have
+                    identical column structures.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+              <div class="flex items-center gap-2 mb-3">
+                <svg class="text-blue-600" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span class="text-sm font-semibold text-blue-900">Configuration Summary</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                  <div class="text-xs text-gray-600 mb-1">Module Type</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ basicConfig.moduleTypeName || "Not selected" }}
                   </div>
                 </div>
-                <p class="mt-3 text-xs text-blue-700 bg-blue-100 rounded p-2">
-                  <strong>Note:</strong> Sheet index is zero-based (0 = first
-                  sheet, 1 = second sheet). All specified sheets must have
-                  identical column structures.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
-            <div class="flex items-center gap-2 mb-3">
-              <svg class="text-blue-600" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <span class="text-sm font-semibold text-blue-900">Configuration Summary</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2">
-                <div class="text-xs text-gray-600 mb-1">Module Type</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ basicConfig.moduleTypeName || "Not selected" }}
+                <div *ngIf="basicConfig.hasSessions" class="bg-white bg-opacity-60 rounded px-3 py-2">
+                  <div class="text-xs text-gray-600 mb-1">Session</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ basicConfig.sessionName || "Not selected" }}
+                  </div>
                 </div>
-              </div>
-              <div *ngIf="basicConfig.hasSessions" class="bg-white bg-opacity-60 rounded px-3 py-2">
-                <div class="text-xs text-gray-600 mb-1">Session</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ basicConfig.sessionName || "Not selected" }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                  <div class="text-xs text-gray-600 mb-1">GL Maintenance</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ basicConfig.glMaintenanceName || "Not selected" }}
+                  </div>
                 </div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2">
-                <div class="text-xs text-gray-600 mb-1">GL Maintenance</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ basicConfig.glMaintenanceName || "Not selected" }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                  <div class="text-xs text-gray-600 mb-1">Management Type</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ basicConfig.mgtType || "Not selected" }}
+                  </div>
                 </div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2">
-                <div class="text-xs text-gray-600 mb-1">Management Type</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ basicConfig.mgtType || "Not selected" }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                  <div class="text-xs text-gray-600 mb-1">Parsing Method</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ getParsingMethodLabel() }}
+                  </div>
                 </div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2">
-                <div class="text-xs text-gray-600 mb-1">Parsing Method</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ getParsingMethodLabel() }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'delimited'">
+                  <div class="text-xs text-gray-600 mb-1">Delimiter</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ getDelimiterLabel() }}
+                  </div>
                 </div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'delimited'">
-                <div class="text-xs text-gray-600 mb-1">Delimiter</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ getDelimiterLabel() }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2"
+                  *ngIf="basicConfig.parsingMethod === 'fixed_width'">
+                  <div class="text-xs text-gray-600 mb-1">Column Positions</div>
+                  <div class="text-sm font-medium text-gray-900">Fixed Width</div>
                 </div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'fixed_width'">
-                <div class="text-xs text-gray-600 mb-1">Column Positions</div>
-                <div class="text-sm font-medium text-gray-900">Fixed Width</div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2">
-                <div class="text-xs text-gray-600 mb-1">Amount Format</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ basicConfig.amountFormat || "Not selected" }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                  <div class="text-xs text-gray-600 mb-1">Amount Format</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ basicConfig.amountFormat || "Not selected" }}
+                  </div>
                 </div>
-              </div>
-              <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.totalColumns">
-                <div class="text-xs text-gray-600 mb-1">Total Columns</div>
-                <div class="text-sm font-medium text-gray-900">
-                  {{ basicConfig.totalColumns }}
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.totalColumns">
+                  <div class="text-xs text-gray-600 mb-1">Total Columns</div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ basicConfig.totalColumns }}
+                  </div>
                 </div>
               </div>
             </div>
+
+            <!-- Navigation Buttons for Step 1 -->
+            <div class="mt-6 flex justify-between">
+              <button [disabled]="true"
+                class="px-8 py-2 border border-gray-300 rounded-md text-gray-400 cursor-not-allowed flex items-center space-x-2">
+                <span>Previous</span>
+              </button>
+
+              <button (click)="goToStep(2)"
+                class="px-10 py-2 bg-[#00A5E4] text-white rounded-md hover:bg-[#2A5CAA] transition flex items-center space-x-2 shadow-sm">
+                <span>Next</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Navigation Buttons for Step 1 -->
-          <div class="mt-6 flex justify-between">
-            <button [disabled]="true"
-              class="px-8 py-2 border border-gray-300 rounded-md text-gray-400 cursor-not-allowed flex items-center space-x-2">
-              <span>Previous</span>
-            </button>
-
-            <button (click)="goToStep(2)"
-              class="px-10 py-2 bg-[#00A5E4] text-white rounded-md hover:bg-[#2A5CAA] transition flex items-center space-x-2 shadow-sm">
-              <span>Next</span>
-            </button>
-          </div>
         </div>
 
         <!-- Step 2: Line Identification -->

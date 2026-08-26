@@ -4,7 +4,6 @@ import {
   Component,
   ElementRef,
   OnInit,
-  TemplateRef,
   ViewChild,
 } from "@angular/core";
 import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
@@ -13,23 +12,13 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { NavigationExtras, Router } from "@angular/router";
-import { finalize, Observable, takeUntil, throwError } from "rxjs";
+import { finalize, Observable, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { UnlockAccountComponent } from "src/app/admin/users/pages/unlock-account/unlock-account.component";
-import { RestoreAccountComponent } from "src/app/admin/users/pages/restore-account/restore-account.component";
-import { ModifyAccountComponent } from "src/app/admin/users/pages/modify-account/modify-account.component";
-import { LockAccountComponent } from "src/app/admin/users/pages/lock-account/lock-account.component";
-import { AdminUpdateUserPasswordComponent } from "src/app/admin/users/pages/dialogs/admin-update-user-password/admin-update-user-password.component";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { DeleteAccountComponent } from "src/app/admin/users/pages/delete-account/delete-account.component";
-import { AccountDetailsComponent } from "src/app/admin/users/pages/account-details/account-details.component";
-import { UpdateAccountComponent } from "src/app/admin/users/pages/update-account/update-account.component";
 import { User } from "../../../../core/models/user";
-import { UserError } from "../../../../shared/data/error";
-import { ResetPasswordComponent } from "src/app/admin/users/pages/reset-password/reset-password.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { UpdateRoleComponent } from "src/app/admin/roles/pages/update-role/update-role.component";
 import { AccessPolicy } from "../../data/access-policy-service/access-policy";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
@@ -90,7 +79,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     public dialog: MatDialog,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private accessPolicyService: AccessPolicy,
   ) {
     super();
@@ -116,8 +105,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Pending Creation Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
     { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
-    // { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
-
   ]
 
   isRowPending(approvalStatus: string): boolean {
@@ -152,7 +139,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   ];
 
   approvalActions = [
-
     //Approve Access Policy
     {
       label: 'Approve',
@@ -196,7 +182,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.getPoliciesAnalytics();
   }
 
-
   fetchAccessPolicies() {
     if (this.approvalStatus === ('PENDING_UPDATE_APPROVAL')) {
       this.searchPendingPolicies();
@@ -217,7 +202,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     if (searchTerm) params['searchTerm'] = searchTerm;
     if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
     if (this.selectedPolicyStatus) params['policiesStatus'] = this.selectedPolicyStatus
-
 
     this.userService.searchDrafts(params)
       .pipe(takeUntil(this.subject))
@@ -274,14 +258,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     })
   }
 
-
-
-
-  private mapRoles(roles: any[]): string {
-    if (!roles || roles.length === 0) return "—";
-    return roles.map(r => r.name.replace("ROLE_", "")).join(", ");
-  }
-
   editAccessPolicy(policy: any) {
     console.log("editAccessPolicy", policy);
     const navigationExtras: NavigationExtras = {
@@ -291,7 +267,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     }
     this.router.navigate(['/admin/access-policies/manage-access-policy'], navigationExtras);
   }
-
 
   detailsCall(policy: any) {
     const navigationExtras: NavigationExtras = {
@@ -303,8 +278,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       "/admin/access-policies/view-access-policy"
     ], navigationExtras);
   }
-
-
 
   getPoliciesAnalytics() {
     this.accessPolicyService.getPoliciesAnalytics().subscribe({
@@ -334,7 +307,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       this.getPoliciesAnalytics();
     });
   }
-
 
   addNewAccessPolicy() {
     this.router.navigate(["/admin/access-policies/manage-access-policy"]);
@@ -423,7 +395,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.pageSize = event.pageSize;
     this.searchAccessPolicies();
   }
-
 
   filterByStatus(filterBy: 'APPROVED' | 'PENDING_ONBOARDING_APPROVAL' | 'PENDING_UPDATE_APPROVAL' | null) {
     console.log("Filtering by approval status:", filterBy);

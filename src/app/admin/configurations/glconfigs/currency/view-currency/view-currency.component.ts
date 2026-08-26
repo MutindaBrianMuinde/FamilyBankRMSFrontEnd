@@ -6,7 +6,7 @@ import { Subject } from 'rxjs';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AddCurrencyComponent } from '../add-currency/add-currency.component';
 import { MatchingConfigurationsService } from '../../../matching-configurations.service';
@@ -50,7 +50,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
     private router: Router,
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog 
   ) { }
   @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
@@ -182,7 +182,6 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
         columns: [
           { label: 'Gl Account', field: 'glName' },
           { label: 'Gl Number', field: 'glNumber' },
-          // { label: 'Statement Account Number', field: 'statementAccountNumber' },
           { label: 'Status', field: 'status', type: 'badge' }
         ],
         actions: [

@@ -497,8 +497,8 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -510,7 +510,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true && m.processType === 'RECONCILIATION').map((m: any) => ({
             id: m.id,
             moduleName: m.moduleName,
           }));

@@ -1,4 +1,4 @@
-import { ErrorHandler, NgModule, LOCALE_ID } from '@angular/core';
+import { ErrorHandler, NgModule, LOCALE_ID, isDevMode } from '@angular/core';
 import { CommonModule } from '@angular/common';  // ← ADDED for ngClass/ngStyle
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
@@ -67,6 +67,10 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgIdleModule } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ComponentsModule } from "./shared/components/components.module";
+import { ServiceWorkerModule } from '@angular/service-worker';
+
+import { ToastrModule } from 'ngx-toastr';
+import { AppToastComponent } from './shared/components/app-toast/app-toast.component';
 
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
@@ -104,7 +108,6 @@ export function createTranslateLoader(http: HttpClient) {
     NgbModule, // ← ngbCollapse FIXED
     ClickOutsideModule,
     // Feather Icons (CORRECT SYNTAX)
-    // Feather Icons (CORRECT SYNTAX)
     FeatherModule.pick(icons),
     TranslateModule.forRoot({
         loader: {
@@ -113,11 +116,26 @@ export function createTranslateLoader(http: HttpClient) {
             deps: [HttpClient],
         },
     }),
+    ToastrModule.forRoot({
+      toastComponent: AppToastComponent,   // custom card: coloured icon, no progress bar
+      positionClass: 'toast-top-right',
+      newestOnTop: true,          // new toasts appear on top and push older ones down
+      preventDuplicates: false,
+      closeButton: false,
+      progressBar: false,
+      tapToDismiss: true,
+    }),
     CoreModule,
     SharedModule,
     NgIdleModule.forRoot(),
     NgIdleKeepaliveModule.forRoot(),
-    ComponentsModule
+    ComponentsModule,
+    ServiceWorkerModule.register('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      // Register the ServiceWorker as soon as the application is stable
+      // or after 30 seconds (whichever comes first).
+      registrationStrategy: 'registerWhenStable:30000'
+    })
 ],
   providers: [
     { provide: LocationStrategy, useClass: HashLocationStrategy },

@@ -1,6 +1,5 @@
 import { Component, ViewChild, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
 import { ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -51,8 +50,8 @@ export class ViewAccessPolicyProfileComponent {
 
   page: number = 0;
   size: number = 1000;
-  direction: string = 'desc';
-  sortBy: string = 'id';
+  direction: string = 'asc';
+  sortBy: string = 'moduleName';
 
   // Track search text for each tab
   modulesSearchText: string = '';
@@ -67,7 +66,6 @@ export class ViewAccessPolicyProfileComponent {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private snackbar: SnackbarService,
     private configService: ConfigshandlerService,
     private accessPolicyService: AccessPolicy
   ) { }

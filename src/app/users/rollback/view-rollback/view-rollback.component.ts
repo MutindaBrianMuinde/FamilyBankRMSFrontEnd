@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ViewTab, ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ServiceService } from '../../services/service.service';
 import { AddRollbackComponent } from '../add-rollback/add-rollback.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -48,7 +48,7 @@ export class ViewRollbackComponent {
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
     private rollbackService: ServiceService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {
@@ -82,6 +82,7 @@ export class ViewRollbackComponent {
             leftColumn: [
               { label: 'Maker Reason', value: rollbackData.reason },
               { label: 'Requested By', value: rollbackData.requestedBy },
+              { label: 'Created On', value: this.formatReconDateTime(rollbackData.createdAt) },
             ],
             rightColumn: [
               { label: 'Checker Reason', value: rollbackData.verifierRemarks },
@@ -164,13 +165,17 @@ export class ViewRollbackComponent {
   buildView(data: any) {
     this.leftColumnFields = [
       { label: 'Module Name', value: data.moduleTypeName },
-      { label: 'Recon Date', value: data.reconDate },
-    ];
-  
-    this.rightColumnFields = [
       { label: 'Status', value: data.requestStatus },
-      { label: 'Created On', value: this.formatReconDateTime(data.createdAt) },
     ];
+
+    this.rightColumnFields = [];
+
+    if (data.startDate) {
+      this.rightColumnFields.push({ label: 'Start Date', value: data.startDate });
+      this.rightColumnFields.push({ label: 'End Date', value: data.reconDate });
+    } else {
+      this.rightColumnFields.push({ label: 'Recon Date', value: data.reconDate });
+    }
   
     this.entityActions = [
       {

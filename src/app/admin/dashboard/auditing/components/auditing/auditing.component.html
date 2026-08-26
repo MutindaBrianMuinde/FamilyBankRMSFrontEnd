@@ -68,7 +68,7 @@
             class="transition-colors hover:bg-gray-50"
             [class.bg-gray-50]="i % 2 === 1">
             <td class="px-4 py-2 text-xs text-gray-700 font-medium">
-              {{ i + 1 }}
+              {{ getRowNumber(i) }}
             </td>
             <td class="px-4 py-2 text-xs text-gray-700">
               {{ audit.moduleType }}
@@ -99,7 +99,6 @@
           
         </tbody>
       </table>
-    <!-- </div> -->
       <div
         *ngIf="auditData.length > 0"
         class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white">

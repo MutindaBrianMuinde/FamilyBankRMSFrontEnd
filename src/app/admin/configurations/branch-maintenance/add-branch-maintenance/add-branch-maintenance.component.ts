@@ -1,11 +1,10 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BranchMaintenanceService } from '../branch-maintenance.service';
+import { BranchMaintenanceService, FloatModuleResponse } from '../branch-maintenance.service';
 import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
-import { MatchingConfigurationsService } from '../../matching-configurations.service';
-import { BehaviorSubject, Subject, Observable, combineLatest } from 'rxjs';
-import { takeUntil, startWith, map, finalize } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { takeUntil, finalize } from 'rxjs/operators';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -21,36 +20,34 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
     form: FormGroup;
     loading = false;
 
-    moduleTypes: any[] = [];
-    private moduleTypesSubject = new BehaviorSubject<any[]>([]);
-    filteredModuleTypes!: Observable<any[]>;
+    // Float module info (loaded by ReconType, not by name)
+    floatModule: FloatModuleResponse | null = null;
 
     private destroy$ = new Subject<void>();
 
     constructor(
         private fb: FormBuilder,
         private branchService: BranchMaintenanceService,
-        private matchingService: MatchingConfigurationsService,
         private router: Router,
         private dialog: MatDialog,
         private route: ActivatedRoute,
         private notificationService: NotificationService
     ) {
         this.form = this.fb.group({
+            branchCode: [null, [Validators.required, Validators.min(0)]],
             branchName: ['', [Validators.required, Validators.maxLength(100)]],
             floatCode: ['', Validators.required],
             floatMpesaName: ['', Validators.required],
             superAgencyCode: [''],
             superAgencyMpesaName: [''],
-            moduleTypeSearch: [null, Validators.required],
-            moduleTypeId: [null],
+            moduleTypeId: [null, Validators.required],
             floatExtEntries: this.fb.array([]),
             superAgencyExtEntries: this.fb.array([])
         });
     }
 
     ngOnInit(): void {
-        this.loadModuleTypes();
+        this.loadFloatModule();
 
         this.route.params.pipe(takeUntil(this.destroy$)).subscribe(params => {
             if (params['id']) {
@@ -64,16 +61,6 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
                 this.loadBranch(this.branchId);
             }
         });
-
-        this.filteredModuleTypes = combineLatest([
-            this.form.get('moduleTypeSearch')!.valueChanges.pipe(startWith('')),
-            this.moduleTypesSubject
-        ]).pipe(
-            map(([value, types]) => {
-                const name = typeof value === 'string' ? value : (value?.name || value?.moduleName);
-                return name ? this._filterModuleTypes(name, types) : types.slice();
-            })
-        );
     }
 
     ngOnDestroy(): void {
@@ -81,61 +68,46 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
         this.destroy$.complete();
     }
 
-    private _filterModuleTypes(name: string, types: any[]): any[] {
-        const filterValue = name.toLowerCase();
-        return types.filter(mt => mt.name?.toLowerCase().includes(filterValue) || mt.moduleName?.toLowerCase().includes(filterValue));
-    }
-
-    loadModuleTypes(): void {
-        this.loading = true
-        this.matchingService.getAllModuleTypes()
-            .pipe(takeUntil(this.destroy$), 
-            finalize(() => this.loading = false)
-        )
+    /**
+     * Load the Float module by ReconType (not by name).
+     * This ensures we always get the correct module regardless of name changes.
+     */
+    loadFloatModule(): void {
+        this.loading = true;
+        this.branchService.getFloatModule()
+            .pipe(
+                takeUntil(this.destroy$),
+                finalize(() => this.loading = false)
+            )
             .subscribe({
-                next: (types) => {
-                    this.moduleTypes = types || [];
-                    this.moduleTypesSubject.next(this.moduleTypes);
-                    
-                    // If we have a moduleTypeId but no name yet (race condition), find it now
-                    const currentId = this.form.get('moduleTypeId')?.value;
-                    if (currentId) {
-                        const mt = this.moduleTypes.find((m: any) => m.id === currentId);
-                        if (mt) {
-                            this.form.get('moduleTypeSearch')?.setValue(mt.name || mt.moduleName);
-                        }
-                    }
+                next: (module) => {
+                    this.floatModule = module;
+                    // Auto-set the moduleTypeId since there's only one Float module
+                    this.form.patchValue({ moduleTypeId: module.id });
                 },
-                error: () => this.notificationService.alertError('Failed to load module types')
+                error: () => {
+                    this.notificationService.alertError('Failed to load Float module. Please check module configuration.');
+                }
             });
-    }
-
-    onModuleTypeSelected(event: any): void {
-        const moduleType = event.option.value;
-        this.form.patchValue({
-            moduleTypeSearch: moduleType.name || moduleType.moduleName,
-            moduleTypeId: moduleType.id
-        });
     }
 
     loadBranch(id: number): void {
         this.loading = true;
         this.branchService.getById(id)
-            .pipe(takeUntil(this.destroy$),
-            finalize(() => this.loading = false))
+            .pipe(
+                takeUntil(this.destroy$),
+                finalize(() => this.loading = false)
+            )
             .subscribe({
                 next: (data) => {
-                    const mt = this.moduleTypes.find(m => m.id === data.moduleTypeId);
-                    const mtName = mt ? (mt.name || mt.moduleName) : '';
-
                     this.form.patchValue({
+                        branchCode: data.branchCode,
                         branchName: data.branchName,
                         floatCode: data.floatCode,
                         floatMpesaName: data.floatMpesaName,
                         superAgencyCode: data.superAgencyCode || '',
                         superAgencyMpesaName: data.superAgencyMpesaName || '',
-                        moduleTypeId: data.moduleTypeId,
-                        moduleTypeSearch: mtName || this.form.get('moduleTypeSearch')?.value // preserve if already set
+                        moduleTypeId: data.moduleTypeId
                     });
 
                     this.floatExtEntries.clear();
@@ -145,11 +117,9 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
                     data.superAgencyExtEntries?.forEach(e => this.addSuperAgencyExtEntry(e));
 
                     if (this.mode === 'view') this.form.disable();
-                    this.loading = false;
                 },
                 error: () => {
                     this.notificationService.alertError('Failed to load branch configuration');
-                    this.loading = false;
                     this.onCancel();
                 }
             });
@@ -201,6 +171,7 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
 
         const value = this.form.getRawValue();
         const payload = {
+            branchCode: value.branchCode,
             branchName: value.branchName,
             floatCode: value.floatCode,
             floatMpesaName: value.floatMpesaName,
@@ -217,15 +188,14 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
             ? this.branchService.update(this.branchId, payload)
             : this.branchService.create(payload);
 
-        request$.subscribe({
+        request$.pipe(finalize(() => this.loading = false)).subscribe({
             next: () => {
                 this.notificationService.alertSuccess(`Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully`);
-                this.loading = false;
-                this.onCancel();
+                this.router.navigate(["/admin/configurations/branch-maintenance"]);
             },
-            error: () => {
-                this.notificationService.alertError(`Failed to ${this.mode === 'edit' ? 'update' : 'create'} branch`);
-                this.loading = false;
+            error: (err) => {
+                const msg = err?.error?.message || `Failed to ${this.mode === 'edit' ? 'update' : 'create'} branch`;
+                this.notificationService.alertError(msg);
             }
         });
     }

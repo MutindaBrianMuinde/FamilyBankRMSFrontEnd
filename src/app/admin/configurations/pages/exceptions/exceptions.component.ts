@@ -12,7 +12,7 @@ import { ConfigshandlerService } from "../../glconfigs/services/configshandler.s
 import { ReconService } from "../../recon-status/recon.service";
 import { MatchingConfigurationsService } from "../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { HttpParams } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
@@ -112,7 +112,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     private exceptionshandler: ReconService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
   ) {
     this.onboardForm = this.createForm();
     this.dataSource = new MatTableDataSource<ExceptionRecord>([]);
@@ -164,8 +164,8 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -231,7 +231,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
+    this.matchingService.getAllGlMaintenances(0, 1000, 'glName', 'asc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)
@@ -260,6 +260,52 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.glAccounts.length === 0) {
       this.snackbar.alertError('No GL accounts found for this module type');
     }
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;    
+    
+    if (this.currentSearchTerm.trim()) {
+      this.executeSearch(this.currentSearchTerm);
+    } else {
+      this.loadExceptions();
+    }
+  }
+
+  private executeSearch(searchTerm: string): void {
+    this.isLoading = true;
+    const params = new HttpParams()
+      .set('search', searchTerm)
+      .set('page', this.page.toString())
+      .set('size', this.size.toString())
+      .set('sortBy', 'startedAt')
+      .set('direction', this.direction);
+
+    this.exceptionshandler.onboardedExceptionFileSearch(params).subscribe({
+      next: (res: any) => {
+        this.page = res.currentPage ?? res.result?.currentPage ?? this.page;
+        const rawData = res.result?.data || res.data || [];
+        this.exceptions = rawData.map((item: any, index: number) => ({
+          ...item,
+          index: this.page * this.size + index + 1,
+        }));
+        this.totalDataCount = (res as any)?.result?.totalItems ?? this.exceptions.length;
+        this.isLoading = false;
+        if (this.exceptions.length > 0) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
+      },
+      error: (err) => {
+        console.error('Error searching exceptions:', err);
+        this.isLoading = false;
+        const errorMsg =
+          err.error?.message ||
+          err.message ||
+          'Failed to search exceptions';
+        this.snackbar.alertError(errorMsg);
+      }
+    });
   }
 
   loadExceptions(): void {
@@ -326,14 +372,17 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     ).subscribe({
       next: (res: any) => {
         if (!res) return;
-        this.page = res.currentPage ?? this.page;
-        this.exceptions = (res.result.data || []).map((item: any, index: number) => ({
+        this.page = res.currentPage ?? res.result?.currentPage ?? this.page;
+        const rawData = res.result?.data || res.data || [];
+        this.exceptions = rawData.map((item: any, index: number) => ({
           ...item,
           index: this.page * this.size + index + 1,
         }));
-        this.totalDataCount = res.totalItems ?? this.exceptions.length;
+        this.totalDataCount = (res as any)?.result?.totalItems ?? this.exceptions.length;
         this.isLoading = false;
-        if (this.exceptions.length > 0) this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        if (this.exceptions.length > 0) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
       },
       error: (err) => {
         console.error("Error searching exceptions:", err);
@@ -371,7 +420,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           link.click();
           window.URL.revokeObjectURL(url);
           this.loading = false;
-          this.snackbar.showNotification(`${row.fileName} downloaded successfully`, 'snackbar-success');
+          this.snackbar.alertSuccess(`${row.fileName} downloaded successfully`);
         },
         error: (error) => {
           console.error('Failed to download file:', error);
@@ -402,7 +451,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         this.selectedFile = file;
         this.testPassed = false;
         this.testResultMessage = "";
-        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
+        this.snackbar.alertSuccess(`File selected: ${file.name}`);
       } else {
         this.snackbar.alertError("Please select a valid file format");
         event.target.value = "";
@@ -411,6 +460,16 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'startedAt';
+    this.direction = event.direction || 'desc';
+    this.page = 0;
+    if (this.currentSearchTerm.trim()) {
+      this.executeSearch(this.currentSearchTerm);
+    } else {
+      this.loadExceptions();
+    }
+  }
   
   // Template download
   downloadTemplate(): void {
@@ -427,7 +486,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
-        this.snackbar.showNotification('Template downloaded successfully', 'snackbar-success');
+        this.snackbar.alertSuccess('Template downloaded successfully');
       },
       error: (error) => {
         console.error('Failed to download template:', error);
@@ -472,7 +531,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.showSummary = true;
 
-          this.snackbar.showNotification(this.testResultMessage, 'snackbar-success');
+          this.snackbar.alertSuccess(this.testResultMessage);
         },
         error: (error: any) => {
           console.error("Test failed:", error);
@@ -521,7 +580,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.showSummary = true;
 
-          this.snackbar.showNotification(res.message, 'snackbar-success');
+          this.snackbar.alertSuccess(res.message);
 
           this.loadExceptions();
 

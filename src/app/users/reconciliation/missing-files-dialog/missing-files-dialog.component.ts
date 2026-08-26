@@ -1,12 +1,15 @@
 import { Component, Inject, ChangeDetectorRef, OnDestroy } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { DownloadFiles } from './download-files';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 
 export interface MissingFilesDialogData {
   title?: string;
@@ -44,7 +47,13 @@ export interface FileSourceWithStatus {
 
 @Component({
   selector: 'app-missing-files-dialog',
-  standalone: false,
+  standalone: true,
+  imports: [
+    CommonModule,
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule
+  ],
   templateUrl: './missing-files-dialog.component.html',
   styleUrls: ['./missing-files-dialog.component.sass']
 })
@@ -68,7 +77,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   constructor(
     public dialogRef: MatDialogRef<MissingFilesDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: MissingFilesDialogData,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private cdr: ChangeDetectorRef,
     private downloadService: DownloadFiles,
   ) {
@@ -270,10 +279,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     this.updateProgress();
     this.cdr.detectChanges();
     
-    this.snackbar.showNotification(
-      `File downloaded successfully for ${source.glName || source.glNumber}`,
-      'snackbar-success'
-    );
+    this.snackbar.alertSuccess(`File downloaded successfully for ${source.glName || source.glNumber}`);
   }
 
   private handleDownloadError(source: FileSourceWithStatus, err: any): void {

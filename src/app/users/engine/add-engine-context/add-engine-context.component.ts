@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, FormArray, FormControl } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, finalize } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -8,8 +8,6 @@ import { ConfigshandlerService, Columns  } from 'src/app/admin/configurations/gl
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-
-
 
 export enum AmountOperation {
   DIVIDE = 'DIVIDE',
@@ -21,19 +19,6 @@ export enum AmountOperation {
 export enum SourceType {
   SOURCE = 'SOURCE',
   THIRD_PARTY = 'THIRD_PARTY',
-}
-
-interface EngineContextPayload {
-  moduleTypeId: number;
-  sourceType?: string;
-  columnName?: string;
-  operation?: AmountOperation;
-  operationValue?: number;
-  active: boolean;
-  description?: string;
-  engageValueStreaming: boolean;
-  engageMultiPairerResolution: boolean;
-  isControlledGl: boolean;
 }
 
 interface ModuleTypeLookup {
@@ -126,8 +111,8 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -139,7 +124,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true || m.status === undefined)
+          this.moduleTypes = (res?.data || []).filter((m: any) => (m.status === true || m.status === undefined) && m.processType === 'RECONCILIATION')
             .map((m: any) => ({
               id: m.id,
               moduleName: m.moduleName,
@@ -203,65 +188,84 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       });
   }
 
-  // private populateForm(data: any): void {
-  //   const module = this.moduleTypes.find(
-  //     m => m.moduleName === data.moduleTypeName
-  //   );
+  private populateForm(data: any): void {
+    const module = this.moduleTypes.find(
+      m => m.moduleName === data.moduleTypeName
+    );
 
-  //   const column = this.amountColumns.find(
-  //     c => c.columnKey.toLowerCase() === data.columnName?.toLowerCase()
-  //   );
+    this.engineContextForm.patchValue({
+      moduleTypeId: module ? module.id : null,
+      active: data.active ?? true,
+      engageValueStreaming: data.engageValueStreaming ?? false,
+      engageMultiPairerResolution:
+        data.engageMultiPairerResolution ?? false,
+      isControlledGl: data.isControlledGl ?? false
+    });
 
-  //   this.engineContextForm.patchValue({
-  //     moduleTypeId: module ? module.id : null,
-  //     sourceType: data.sourceType,
-  //     columnName: column ? column.columnKey : null,
-  //     operation: data.operation,
-  //     operationValue: data.operationValue,
-  //     active: data.active ?? true,
-  //     description: data.description || '',
-  //     engageValueStreaming: data.engageValueStreaming ?? false,
-  //     engageMultiPairerResolution: data.engageMultiPairerResolution ?? false,
-  //     isControlledGl: data.isControlledGl ?? false
-  //   });
-  // }
+    this.amountOperations.clear();
 
-private populateForm(data: any): void {
+    if (
+      data.amountOperations &&
+      Array.isArray(data.amountOperations) &&
+      data.amountOperations.length > 0
+    ) {
 
-  const module = this.moduleTypes.find(
-    m => m.moduleName === data.moduleTypeName
-  );
+      data.amountOperations.forEach((item: any) => {
 
-  this.engineContextForm.patchValue({
-    moduleTypeId: module ? module.id : null,
-    active: data.active ?? true,
-    engageValueStreaming: data.engageValueStreaming ?? false,
-    engageMultiPairerResolution:
-      data.engageMultiPairerResolution ?? false,
-    isControlledGl: data.isControlledGl ?? false
-  });
+        const column = this.amountColumns.find(
+          c =>
+            c.columnKey.toLowerCase() ===
+            item.columnName?.toLowerCase()
+        );
 
-  this.amountOperations.clear();
+        this.amountOperations.push(
+          this.fb.group({
 
-  if (
-    data.amountOperations &&
-    Array.isArray(data.amountOperations) &&
-    data.amountOperations.length > 0
-  ) {
+            sourceType: [
+              item.sourceType || ''
+            ],
 
-    data.amountOperations.forEach((item: any) => {
+            columnName: [
+              column ? column.columnKey : null
+            ],
+
+            operation: [
+              item.operation || ''
+            ],
+
+            operationValue: [
+              item.operationValue || null
+            ],
+
+            description: [
+              item.description || ''
+            ]
+
+          })
+        );
+
+      });
+
+    }
+
+    else if (
+      data.sourceType ||
+      data.columnName ||
+      data.operation ||
+      data.operationValue
+    ) {
 
       const column = this.amountColumns.find(
         c =>
           c.columnKey.toLowerCase() ===
-          item.columnName?.toLowerCase()
+          data.columnName?.toLowerCase()
       );
 
       this.amountOperations.push(
         this.fb.group({
 
           sourceType: [
-            item.sourceType || ''
+            data.sourceType || ''
           ],
 
           columnName: [
@@ -269,66 +273,23 @@ private populateForm(data: any): void {
           ],
 
           operation: [
-            item.operation || ''
+            data.operation || ''
           ],
 
           operationValue: [
-            item.operationValue || null
+            data.operationValue || null
           ],
 
           description: [
-            item.description || ''
+            data.description || ''
           ]
 
         })
       );
 
-    });
+    }
 
   }
-
-  else if (
-    data.sourceType ||
-    data.columnName ||
-    data.operation ||
-    data.operationValue
-  ) {
-
-    const column = this.amountColumns.find(
-      c =>
-        c.columnKey.toLowerCase() ===
-        data.columnName?.toLowerCase()
-    );
-
-    this.amountOperations.push(
-      this.fb.group({
-
-        sourceType: [
-          data.sourceType || ''
-        ],
-
-        columnName: [
-          column ? column.columnKey : null
-        ],
-
-        operation: [
-          data.operation || ''
-        ],
-
-        operationValue: [
-          data.operationValue || null
-        ],
-
-        description: [
-          data.description || ''
-        ]
-
-      })
-    );
-
-  }
-
-}
 
   onSubmit(): void {
     if (this.engineContextForm.invalid) {

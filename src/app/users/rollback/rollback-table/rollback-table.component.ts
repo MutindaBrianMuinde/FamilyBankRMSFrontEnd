@@ -13,6 +13,14 @@ export interface ModuleTypeOption {
   name: string;
 }
 
+export interface RollbackTableColumn {
+  field: string;
+  label: string;
+  type?: 'badge' | 'date' | string;
+  width?: string;
+  sortable?: boolean;
+}
+
 @Component({
   selector: 'app-rollback-table',
   standalone: false,
@@ -39,7 +47,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Output() search = new EventEmitter<string>();
   @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
 
-  @Input() columns: any[] = [];
+  @Input() columns: RollbackTableColumn[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
@@ -73,6 +81,16 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
   filteredData: any[] = [];
   pagedData: any[] = [];
+  private originalData: any[] = [];
+
+  sortColumn = '';
+  sortDirection: 'asc' | 'desc' | null = null;
+
+  // Add these outputs to the component
+  @Output() sortChange = new EventEmitter<{ field: string; direction: 'asc' | 'desc' }>();
+
+  // Add a new input for server-side sorting
+  @Input() serverSideSort = false;
 
   rowsPerPage = 10;
   rowsPerPageOptions: number[] = [5, 10, 20, 50, 100];
@@ -83,7 +101,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnInit(): void {
-      console.log('totalPages:', this.totalPages);
+    console.log('totalPages:', this.totalPages);
 
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
@@ -156,15 +174,18 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   syncDisplayData(): void {
-    this.filteredData = [...(this.data || [])];
-    if (this.isServerPaginated) {
-      // Server already returned the right page — show as-is
-      this.pagedData = [...this.filteredData];
-    } else {
-      // Client-side: slice the full dataset
-      this.updatePagedData();
-    }
+  this.originalData = [...(this.data || [])];
+
+  this.filteredData = [...(this.data || [])];
+
+  this.applyCurrentSorting();
+
+  if (this.isServerPaginated) {
+    this.pagedData = [...this.filteredData];
+  } else {
+    this.updatePagedData();
   }
+}
 
   displayModuleType(option: any): string {
     return option && typeof option === 'object' ? option.name : (option || '');
@@ -258,21 +279,25 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   applyFilter(): void {
-    const term = this.searchText?.trim().toLowerCase();
+  const term = this.searchText?.trim().toLowerCase();
 
-    if (term) {
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
-    } else {
-      this.filteredData = [...this.data];
-    }
-
-    this.pageIndex = 0;
-    this.updatePagedData();
+  if (term) {
+    this.filteredData = this.data.filter(row =>
+      Object.values(row).some(value =>
+        String(value).toLowerCase().includes(term)
+      )
+    );
+  } else {
+    this.filteredData = [...this.data];
   }
+
+  if (this.sortDirection) {
+    this.applyCurrentSorting();
+  }
+
+  this.pageIndex = 0;
+  this.updatePagedData();
+}
 
   pageChangeEvent(): void {
     console.log("pagenumber", this.pageIndex)
@@ -281,11 +306,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   updatePagedData(): void {
-    // if (this.totalDataCount > this.filteredData.length) {
-    //   this.pagedData = [...this.filteredData];
-    //   return;
-    // }
-
     const start = this.pageIndex * this.pageSize;
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }
@@ -518,4 +538,182 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
     doc.save(`${this.pageTitle || 'export'}.pdf`);
   }
+
+  // Update onSort method to emit server-side sort events
+  onSort(column: RollbackTableColumn): void {
+    if (
+      column.sortable === false ||
+      !column.field ||
+      column.field === 'index'
+    ) {
+      return;
+    }
+
+    // Different column → ASC
+    if (this.sortColumn !== column.field) {
+      this.sortColumn = column.field;
+      this.sortDirection = 'asc';
+    }
+    // Same column → ASC → DESC → null (clear sorting)
+    else if (this.sortDirection === 'asc') {
+      this.sortDirection = 'desc';
+    }
+    else if (this.sortDirection === 'desc') {
+      this.sortDirection = null;
+    }
+    else {
+      this.sortDirection = 'asc';
+    }
+
+    // If server-side sorting is enabled, emit the sort event
+    if (this.isServerPaginated || this.serverSideSort) {
+      this.sortChange.emit({ 
+        field: this.sortColumn || '', 
+        direction: this.sortDirection || 'asc' 
+      });
+    } else {
+      // Client-side sorting (existing logic)
+      if (this.sortDirection === null) {
+        this.filteredData = [...this.originalData];
+        const term = this.searchText?.trim().toLowerCase();
+        if (term) {
+          this.filteredData = this.originalData.filter(row =>
+            Object.values(row).some(value =>
+              String(value).toLowerCase().includes(term)
+            )
+          );
+        }
+      } else {
+        this.applyCurrentSorting();
+      }
+      this.pageIndex = 0;
+      this.updatePagedData();
+    }
+  }
+
+applyCurrentSorting(): void {
+  if (!this.sortColumn || !this.sortDirection) {
+    return;
+  }
+
+  const column = this.columns.find(
+    col => col.field === this.sortColumn
+  );
+
+  if (!column || column.sortable === false) {
+    return;
+  }
+
+  this.filteredData.sort((a, b) => {
+    const valueA = this.getSortableValue(
+      a?.[this.sortColumn],
+      column
+    );
+
+    const valueB = this.getSortableValue(
+      b?.[this.sortColumn],
+      column
+    );
+
+    let comparison = 0;
+
+    if (valueA === null && valueB === null) {
+      comparison = 0;
+    } else if (valueA === null) {
+      comparison = 1;
+    } else if (valueB === null) {
+      comparison = -1;
+    } else if (
+      typeof valueA === 'number' &&
+      typeof valueB === 'number'
+    ) {
+      comparison = valueA - valueB;
+    } else {
+      comparison = String(valueA).localeCompare(
+        String(valueB),
+        undefined,
+        {
+          numeric: true,
+          sensitivity: 'base'
+        }
+      );
+    }
+
+    return this.sortDirection === 'asc'
+      ? comparison
+      : -comparison;
+  });
+}
+
+  getSortIcon(column: RollbackTableColumn): string {
+  if (
+    column.sortable === false ||
+    column.field === 'index'
+  ) {
+    return '';
+  }
+
+  if (this.sortColumn !== column.field) {
+    return '';
+  }
+
+  if (this.sortDirection === 'asc') {
+    return 'arrow_upward';
+  }
+
+  if (this.sortDirection === 'desc') {
+    return 'arrow_downward';
+  }
+
+  return '';
+}
+
+getSortableValue(
+  value: any,
+  column: RollbackTableColumn
+): string | number | null {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ''
+  ) {
+    return null;
+  }
+
+  if (column.type === 'date') {
+    const date = this.formatBackendDate(value);
+
+    if (date && !isNaN(date.getTime())) {
+      return date.getTime();
+    }
+
+    return null;
+  }
+
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  if (
+    typeof value === 'boolean'
+  ) {
+    return value ? 1 : 0;
+  }
+
+  const numericValue = Number(value);
+
+  if (
+    typeof value === 'string' &&
+    value.trim() !== '' &&
+    !isNaN(numericValue)
+  ) {
+    return numericValue;
+  }
+
+  return String(value).trim().toLowerCase();
+}
+
+isSorted(column: RollbackTableColumn): boolean {
+  return this.sortColumn === column.field;
+}
 }

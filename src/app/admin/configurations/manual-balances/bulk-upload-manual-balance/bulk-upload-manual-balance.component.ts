@@ -84,8 +84,8 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -97,7 +97,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true).map((m: any) => ({
+          this.moduleTypes = (res?.data || []).filter((m: any) => m.status === true && m.processType === 'RECONCILIATION').map((m: any) => ({
             id: m.id,
             name: m.moduleName,
           }));
@@ -142,7 +142,7 @@ export class BulkUploadManualBalanceComponent implements OnInit, OnDestroy {
 
   private loadGLAccounts(): void {
     this.loadingGlAccounts = true;
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc')
+    this.matchingService.getAllGlMaintenances(0, 1000, 'glName', 'asc')
       .pipe(
         finalize(() => (this.loadingGlAccounts = false)),
         takeUntil(this.destroy$)

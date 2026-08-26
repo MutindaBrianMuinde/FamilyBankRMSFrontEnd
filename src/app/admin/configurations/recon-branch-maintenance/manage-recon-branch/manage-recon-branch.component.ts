@@ -6,7 +6,7 @@ import { ConfigshandlerService } from '../../glconfigs/services/configshandler.s
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { MatSelectChange } from '@angular/material/select';
 import { DialogRef } from '@angular/cdk/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { ReconBranch } from '../recon-branch-service/recon-branch';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,8 +35,8 @@ export class ManageReconBranchComponent {
   page: number = 0
   size: number = 1000
   searchValue: string = ''
-  sortBy: string = 'id'
-  direction: string = 'desc'
+  sortBy: string = 'glName'
+  direction: string = 'asc'
 
   uploadingFile = false;
   downloadingTemplate = false;
@@ -53,7 +53,7 @@ export class ManageReconBranchComponent {
     private formBuilder: FormBuilder,
     private configService: ConfigshandlerService,
     private dialog: MatDialog,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private reconBranchService: ReconBranch
   ) {
     this.branchForm = this.formBuilder.group({

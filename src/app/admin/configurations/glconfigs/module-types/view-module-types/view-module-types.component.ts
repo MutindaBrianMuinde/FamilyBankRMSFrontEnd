@@ -4,7 +4,7 @@ import { ViewTab } from 'src/app/shared/components/view-details/view-details.com
 import { ConfigshandlerService } from '../../services/configshandler.service';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { MatchingConfigurationsService } from '../../../matching-configurations.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ReconService } from '../../../recon-status/recon.service';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -59,7 +59,7 @@ export class ViewModuleTypesComponent {
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private statusService: ReconService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog
   ) { }
 
@@ -93,6 +93,8 @@ export class ViewModuleTypesComponent {
               { label: 'Many-to-Many (Manual)', value: module.hasManyToManyManualMatching ? 'True' : 'False' },
               { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
               { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},
+              { label: 'Auto Balance Matching', value: module.autoBalanceMatching ? 'True' : 'False' },
+              { label: 'Disable Balance Carry Forward', value: module.skipBalanceCarryForward ? 'True' : 'False' },
             ],
             rightColumn: [
               { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
@@ -101,6 +103,8 @@ export class ViewModuleTypesComponent {
               { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
               { label: 'Posting File', value: module.postingFile ? 'True' : 'False' },
               { label: 'Has Sessions', value: module.hasSessions ? 'True' : 'False' },
+              { label: 'Auto Clean Duplicates', value: module.autoCleanDuplicates ? 'True' : 'False' },
+              { label: 'Credit Amortization', value: module.creditAmortizationEnabled ? 'True' : 'False' },
             ]
           };
 
@@ -235,8 +239,6 @@ export class ViewModuleTypesComponent {
     this.subject.next();
     this.subject.complete();
   }
-
-
 
   editModuleType(moduleTypeId: number): void {
     // Navigate to the existing edit route for module types

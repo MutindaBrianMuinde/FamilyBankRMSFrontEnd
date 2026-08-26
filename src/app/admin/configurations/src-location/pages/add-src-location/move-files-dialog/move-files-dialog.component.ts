@@ -3,7 +3,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -57,7 +57,7 @@ export class MoveFilesDialogComponent implements OnDestroy {
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private reconService: ReconService,
     @Inject(MAT_DIALOG_DATA) public data: MoveFilesDialogData
   ) {}

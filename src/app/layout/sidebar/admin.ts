@@ -262,7 +262,7 @@ const admin = [
   {
     path: "/admin/configurations/global-files-reader/view",
     title: "Global File Reader",
-    moduleName: "gfr-management",
+    moduleName: "global-file-reader-management",
     iconType: "feather",
     icon: "database",
     class: "",
@@ -361,7 +361,7 @@ const admin = [
       {
         path: "/admin/configurations/recon-branch-maintenance",
         title: "Recon Branches",
-        moduleName: "branch-maintenance",
+        moduleName: "recon-branches",
         iconType: "feather",
         icon: "",
         class: "",
@@ -382,7 +382,7 @@ const admin = [
       {
         path: "/admin/configurations/branch-maintenance",
         title: "Float Branches",
-        moduleName: "branch-maintenance",
+        moduleName: "float-branches",
         iconType: "feather",
         icon: "",
         class: "",

@@ -3,11 +3,17 @@
 >
   <div class="flex items-center justify-center px-6 lg:px-16 h-full">
     <div class="w-full max-w-[439px]">
-      <img
+      <!-- <img
         src="assets/images/family-logo.svg"
         alt="Reconmaster Logo"
         class="mb-4"
         style="width: 230.51px; height: 60.6px"
+      /> -->
+      <img
+        src="assets/images/EmTechHouse.png"
+        alt="Reconmaster Logo"
+        class="mb-4"
+        style="min-width: 140.51px; min-height: 150.6px"
       />
       <!-- <img
         src="assets/images/dropdown (2).png"
@@ -56,25 +62,23 @@
 
           <div class="flex flex-row justify-between mt-1">
             <button
-            type="button"
-            (click)="resendOtp()"
-            [disabled]="loading || resendTimer > 0"
-            class="text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
-          >
-            {{ resendText }}
-          </button>
+              type="button"
+              (click)="resendOtp()"
+              [disabled]="loading || resendTimer > 0"
+              class="text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
+            >
+              {{ resendText }}
+            </button>
 
-          <!-- Back to Login Button -->
-           <button
-            type="button"
-            (click)="backToLogin()"
-            class="text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
-           >
-          ← Back To Login
-           </button>
-
+            <!-- Back to Login Button -->
+            <button
+              type="button"
+              (click)="backToLogin()"
+              class="text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
+            >
+              ← Back To Login
+            </button>
           </div>
-          
         </form>
       </div>
 
@@ -111,7 +115,8 @@
   <div class="hidden lg:flex items-center justify-center h-full px-6 relative">
     <div class="relative w-full max-w-[920px] aspect-[940/878]">
       <img
-        src="assets/images/OTP.png"
+        src="assets/images/OTP.webp"
+        loading="lazy"
         alt="Signin Illustration"
         class="absolute inset-0 w-full h-full object-cover rounded-[20px] shadow-lg"
       />

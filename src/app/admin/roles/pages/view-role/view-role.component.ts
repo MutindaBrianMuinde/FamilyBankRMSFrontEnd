@@ -2,10 +2,9 @@ import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { RoleService } from '../../data/services/role.service';
 import { MatDialog } from '@angular/material/dialog';
-import { UpdateRoleComponent } from '../update-role/update-role.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
@@ -34,7 +33,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private roleService: RoleService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog
   ) { }
 

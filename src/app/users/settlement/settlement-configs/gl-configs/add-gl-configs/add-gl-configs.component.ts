@@ -14,7 +14,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 interface LookupItem {
   id: number;
@@ -89,7 +89,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
     private dialog: MatDialog,
@@ -265,7 +265,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
     this.configService
-      .getAllCurrencies(0, 100, "currencyName", "desc")
+      .getAllCurrencies(0, 100, "currencyName", "asc")
       .pipe(
         finalize(() => (this.loadingCurrencies = false)),
         takeUntil(this.destroy$),
@@ -290,7 +290,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
     this.reconService
-      .getAllModuleTypes(0, 1000, "id", "desc")
+      .getAllModuleTypes(0, 1000, "moduleName", "asc")
       .pipe(
         finalize(() => (this.loadingModuleTypes = false)),
         takeUntil(this.destroy$),
@@ -311,7 +311,7 @@ export class AddGlConfigsComponent implements OnInit, OnDestroy {
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
     this.configService
-      .getAllSubsidiaries(0, 100, "subsidiaryName", "desc")
+      .getAllSubsidiaries(0, 100, "subsidiaryName", "asc")
       .pipe(takeUntil(this.destroy$), 
     
         finalize(() => (this.loadingSubsidiaries = false)))

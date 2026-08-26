@@ -7,7 +7,8 @@ import { ConfigshandlerService } from "../../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -16,7 +17,7 @@ export enum ReconType {
   ATM = 'ATM',
   CONTROLLED = 'CONTROLLED',
   PESALINK = 'PESALINK',
-  FLOAT = 'FLOAT',
+  FLOAT = 'MPESA_FLOAT',
   BRANCH = 'BRANCH',
   FINANCE = 'FINANCE',
   UTILITIES = 'UTILITIES',
@@ -24,7 +25,7 @@ export enum ReconType {
   VISASETTLEMENTS="VISA SETTLEMENTS",
   HR = 'HR',
   CREDIT = 'CREDIT',
-  MPESA_FLOAT = 'MPESA_FLOAT',
+  DEAL_MATCHING = 'DEAL_MATCHING'
 }
 
 interface LookupItem {
@@ -98,7 +99,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog
   ) {
     this.moduleForm = this.createModuleForm();
@@ -199,7 +200,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.sessions[index] = numeric;
   }
 
-
   private fetchModuleType(): void {
     this.loading = true;
 
@@ -256,7 +256,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       finalize(() => this.loadingSubsidiaries = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -278,34 +278,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       error: (error) => {
         console.error('Error loading subsidiaries:', error);
         this.snackbar.alertError('Failed to load subsidiaries');
-      }
-    });
-  }
-
-  // private loadModuleType(id: number): void {
-  //   this.loading = true;
-  //   this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-  //     next: (moduleType) => {
-  //       this.populateForm(moduleType);
-  //       this.loading = false;
-  //     },
-  //     error: (err) => {
-  //       this.loading = false;
-  //       this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
-  //     }
-  //   });
-  // }
-
-  private loadModuleType(id: number): void {
-    this.loading = true;
-    this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (moduleType) => {
-        this.populateForm(moduleType);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.loading = false;
-        this.snackbar.alertError('Failed to load Module Type');
       }
     });
   }
@@ -399,7 +371,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
     // Guard: if hasSessions is true, at least one non-empty session must exist
     if (hasSessions && this.sessions.value.filter((s: any) => s.sessionName?.trim()).length === 0) {
-      this.snackbar.showNotification('Please add at least one session when "Has Sessions" is enabled', 'snackbar-success');
+      this.snackbar.alertSuccess('Please add at least one session when "Has Sessions" is enabled');
       return;
     }
 
@@ -445,7 +417,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
         const successMessage = this.mode === 'edit'
           ? 'Module Type updated successfully!'
           : 'Module Type added successfully!';
-        this.snackbar.showNotification(successMessage, 'snackbar-success');
+        this.snackbar.alertSuccess(successMessage);
         this.router.navigate(['/admin/configurations/module-types']);
       },
       error: (error: any) => {

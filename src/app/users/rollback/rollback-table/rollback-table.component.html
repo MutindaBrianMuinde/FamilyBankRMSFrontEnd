@@ -85,16 +85,38 @@
       <table class="w-full border-collapse">
         <thead>
           <tr class="!border-b border-gray-400">
-            <th *ngFor="let col of columns"
-              class="!border-b-2 cursor-pointer px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
-              <div class="flex" [ngClass]="{
-                'justify-center': col.type === 'badge' || col.type === 'date',
-                'justify-start': col.type !== 'badge' && col.type !== 'date'}">
-                {{ col.label }}
+            <th
+              *ngFor="let col of columns"
+              (click)="onSort(col)"
+              class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
+              [ngClass]="{
+                'cursor-pointer select-none':
+                  col.sortable !== false && col.field !== 'index',
+                'cursor-default':
+                  col.sortable === false || col.field === 'index'
+              }">
+              <div
+                class="flex items-center gap-1"
+                [ngClass]="{
+                  'justify-center':
+                    col.type === 'badge' || col.type === 'date',
+                  'justify-start':
+                    col.type !== 'badge' && col.type !== 'date'
+                }">
+                <span>{{ col.label }}</span>
+
+                <mat-icon
+                  *ngIf="getSortIcon(col)"
+                  class="!text-[16px] leading-none">
+                  {{ getSortIcon(col) }}
+                </mat-icon>
               </div>
             </th>
 
-            <th *ngIf="actions.length > 0" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+            <!-- Actions -->
+            <th
+              *ngIf="actions.length > 0"
+              class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
               <div class="flex justify-center">
                 Actions
               </div>

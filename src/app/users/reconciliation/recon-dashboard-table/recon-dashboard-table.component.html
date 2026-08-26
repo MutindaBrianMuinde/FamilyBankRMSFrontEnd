@@ -45,36 +45,6 @@
         </mat-autocomplete>
     </div>
 
-    <ng-container>
-        <button (click)="validateSelectedExceptions()" *ngIf="activeTab === 'Exceptions' || 
-            activeTab === 'Exception' || activeTab === 'EXCEPTIONS' || activeTab === 'EXCEPTION'" 
-            [hidden]="!selection.hasValue()"
-            class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-            style="font-family: Inter, Helvetica, Arial, sans-serif;
-            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-
-            <span
-                class="text-[14px] leading-none tracking-tight text-white">
-                Validate
-            </span>
-        </button>
-    </ng-container>
-
-    <ng-container>
-        <button 
-            (click)="verifySelectedPendingExceptions()" *ngIf="activeTab === 'Pending Verification'" 
-            [hidden]="!selection.hasValue()"
-            class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-            style="font-family: Inter, Helvetica, Arial, sans-serif;
-            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-
-            <span
-                class="text-[14px] leading-none tracking-tight text-white">
-                Verify
-            </span>
-        </button>
-    </ng-container>
-
     <ng-container *appHasPermission="[PermissionsReference.VALIDATE_HTTUM]; warnUser: true">
         <button (click)="validateHTTUM()" *ngIf="activeTab === 'Validate Upload File'" [hidden]="!selection.hasValue()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
@@ -114,7 +84,6 @@
                     </h4>
                     <div class="icon-container  rounded flex items-center justify-center w-6 h-6 cursor-pointer"
                         (click)="openSettings()">
-                        <!-- <img src="assets/images/icons/columns.png" alt="Table Settings" class="w-[20px] h-[20px] object-contain" /> -->
                         <span class="icon-settings material-symbols-outlined !text-[16px]">view_column</span>
                     </div>
                 </div>
@@ -152,8 +121,17 @@
             <table class="w-full border-collapse">
                 <thead>
                     <tr class="!border-b border-gray-400">
-                        <th *ngFor="let col of columns"
-                            class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
+                        <th
+                            *ngFor="let col of columns"
+                            class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
+                            [class.cursor-pointer]="isSortable(col)"
+                            [class.select-none]="isSortable(col)"
+                            [class.hover:bg-gray-50]="isSortable(col)"
+                            [attr.aria-sort]="sortField === col.field
+                                ? (sortDirection === 'asc' ? 'ascending' : 'descending')
+                                : 'none'
+                            "
+                            (click)="onSort(col)">
                             <ng-container [ngSwitch]="col.type">
                                 <!-- SELECT ALL CHECKBOX -->
                                 <ng-container *ngSwitchCase="'checkbox'">
@@ -166,9 +144,21 @@
                                     />
                                 </ng-container>
 
-                                <!-- NORMAL HEADER -->
+                                <!-- NORMAL / SORTABLE HEADER -->
                                 <ng-container *ngSwitchDefault>
-                                    {{ col.label }}
+                                    <div class="flex items-center gap-1"
+                                        [class.justify-center]="col.align === 'center'">
+
+                                        <span>
+                                            {{ col.label }}
+                                        </span>
+
+                                        <mat-icon
+                                            *ngIf="isSortable(col) && sortField === col.field"
+                                            class="!text-[16px] !w-4 !h-4 !leading-none !text-[#1f4aa8]">
+                                            {{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+                                        </mat-icon>
+                                    </div>
                                 </ng-container>
                             </ng-container>
                         </th>

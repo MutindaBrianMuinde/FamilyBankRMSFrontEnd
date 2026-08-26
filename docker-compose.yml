@@ -1,0 +1,11 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "4200:4200"
+      - "4443:4443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+    restart: unless-stopped

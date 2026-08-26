@@ -8,7 +8,7 @@ import { SettlementService } from '../../../services/settlement-service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 interface LookupItem {
   id: number;
@@ -52,7 +52,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
   ) {}
@@ -115,8 +115,8 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
-      sortBy: 'id',
+      direction: 'asc',
+      sortBy: 'moduleName',
       keyword: searchTerm ? searchTerm : ''
     };
 
@@ -141,7 +141,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
 
   private loadCurrencies(): void {
   this.loadingCurrencies = true;
-  this.configService.getAllCurrencies(0, 100, 'currencyName', 'desc').pipe(
+  this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
     finalize(() => this.loadingCurrencies = false),
     takeUntil(this.destroy$)
   ).subscribe({
@@ -157,7 +157,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
-    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'desc').pipe(
+    this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       finalize(() => this.loadingSubsidiaries = false),
       takeUntil(this.destroy$)
     ).subscribe({

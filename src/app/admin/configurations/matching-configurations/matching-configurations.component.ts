@@ -7,7 +7,6 @@ import {
   MatchingConfigSearchResult,
 } from "../matching-configurations.service";
 import { MatDialog } from "@angular/material/dialog";
-import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ViewMatchingConfigDialogComponent } from "../add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component";
 import { Subject, Observable } from "rxjs";
@@ -39,13 +38,20 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   sortDirection = "desc";
   columns = [
     { label: "#", field: "index", width: "5ch" },
-    { label: "Rule Name", field: "matchingConfigName" },
+    // { label: "Rule Name", field: "matchingConfigName" },
     {
       label: "Module Type",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A"
     },
-  
+    {
+      label: 'Pair Identifiers',
+      field: 'pairIdentifiersCount'
+    },
+    {
+      label: 'Rules',
+      field: 'rulesCount'
+    },
     {
       label: "Status",
       field: "status",
@@ -145,6 +151,13 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   }
 
   refresh(): void {
+    this.loadMatchingConfigs();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }): void {
+    this.sortBy = event.field || 'id';
+    this.sortDirection = event.direction || 'desc';
+    this.currentPage = 0;
     this.loadMatchingConfigs();
   }
 

@@ -1,5 +1,13 @@
 // @use '@angular/material' as mat;
 /* You can add global styles to this file, and also import other style files */
+
+// Inter self-hosted via @fontsource — eliminates the Google Fonts external request.
+// Only import the weights actually used in the app (400/500/600/700).
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
 @import "material-icons-font/sass/variables";
 @import "material-icons-font/sass/mixins";
 $MaterialIcons_FontPath: "material-icons-font/fonts";
@@ -20,70 +28,6 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
   --red: rgba(237, 29, 36, 1);
 }
 
-
-// /* ===== Autocomplete Container ===== */
-// .gl-autocomplete-panel {
-//   margin-top: 8px;                 /* space from input */
-//   border-radius: 0.5em !important;             /* smooth rounded corners */
-//   padding: 6px !important;                    /* space between panel & options */
-//   // border: 1px solid #e5e7eb;       /* subtle gray border */
-//   // box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
-//   background-color: #ffffff;
-// }
-
-// .mat-mdc-option.mdc-list-item{
-//   border-radius: 0.5em !important;
-//   margin-bottom: 0.25em !important;
-//   min-height: 30px !important;
-//   max-height: 30px !important;
-//   font-size: 12px !important;
-//   font-family: 'Inter';
-// }
-
-// .mat-mdc-option .mdc-list-item__primary-text{
-//   font-size: 12px !important;
-//   font-family: 'Inter';
-// }
-// /* ===== Individual Options ===== */
-// .gl-autocomplete-panel .mat-option {
-//   border-radius: 0.5em !important;
-//   padding: 10px 12px;
-//   font-size: 12px !important;
-//   color: #374151;                  /* gray-700 */
-//   transition: background-color 0.15s ease, color 0.15s ease;
-// }
-
-// /* Hover state */
-// .gl-autocomplete-panel .mat-option:hover {
-//   background-color: #f3f4f6;       /* gray-100 */
-//   border-radius: 0.5em !important;
-  
-// }
-
-// /* Active / keyboard focused */
-// .gl-autocomplete-panel .mat-option.mat-active {
-//   background-color: #e0ecff;       /* subtle blue */
-//   border-radius: 0.5em !important;
-//    font-size: 12px !important;
-//   font-family: 'Inter';
-//   font-weight: 500;
-// }
-
-// /* ===== Selected Option Tick ===== */
-// .gl-autocomplete-panel .mat-option .mat-pseudo-checkbox-checked {
-//   background-color: var(--dark-blue) !important; /* blue-600 */
-// }
-
-// .gl-autocomplete-panel
-//   .mat-option
-//   .mat-pseudo-checkbox-checked::after {
-//   color: white;
-// }
-
-// /* Optional: tighten option height */
-// .gl-autocomplete-panel .mat-option-text {
-//   line-height: 1.4;
-// }
 
 
 /* Default light mode styles */
@@ -317,24 +261,118 @@ section.content .content-block {
   }
 }
 
-// The custom realtime toast supplies its own card and slide animations.
-.mat-mdc-snack-bar-container.realtime-notification-alert {
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-  animation: none !important;
+// ngx-toastr notifications (rendered by AppToastComponent) — compact rounded
+// card with a coloured type icon, a light (~10%) tint of the type colour as the
+// background and the full type colour as the border.
+// The doubled `.ngx-toastr.ngx-toastr` raises specificity so these rules beat
+// ngx-toastr's own toastr.css (loaded after this file in angular.json), which
+// otherwise forces a 50px left padding for its default background-image icon.
+.toast-container .ngx-toastr.ngx-toastr {
+  // The active theme colour for this toast; each type sets it below and every
+  // colour-dependent property (border, tint, text and the border radius) reads
+  // from it so the whole card stays in sync with the theme in use.
+  --toast-accent: var(--dark-blue);
+  --toast-radius: 0.5rem;
 
-  &.mat-snack-bar-container-animations-enabled {
-    animation: none !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 25rem;
+  min-height: 2.5rem;
+  padding: 0.7rem 0.75rem 0.7rem 0.4rem;  // tighter left gutter to the icon
+  background-image: none;                 // no default white type icon
+  border: 1px solid transparent;
+  border-color: var(--toast-accent);
+  border-radius: var(--toast-radius);     // theme-driven, responsive radius
+  box-shadow: 0 0.5rem 1.375rem rgba(0, 0, 0, 0.10);
+  color: #1f2937;                         // dark, neutral text
+  font-family: "Inter", sans-serif;
+  overflow: hidden;
+
+  // Entrance motion, moved out of the component's @angular/animations trigger:
+  // the toast eases down and fades in when it first renders. Longer, softer
+  // easing keeps the entry gentler than the exit.
+  animation: app-toast-fly-in 750ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  &:hover { box-shadow: 0 0.625rem 1.625rem rgba(0, 0, 0, 0.14); }
+
+  // Exit motion: the component adds this class (see AppToastComponent.remove)
+  // just before removal, so the card accelerates out to the right. Shorter and
+  // snappier than the entrance. `forwards` holds it off-screen until removed.
+  &.app-toast--leaving {
+    animation: app-toast-fly-out 400ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 
-  .mdc-snackbar__surface {
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
+  .app-toast__icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    line-height: 0;
+    color: var(--toast-accent);
+
+    svg { display: block; width: 1.25rem; height: 1.25rem; }
+  }
+
+  .app-toast__body { flex: 1; min-width: 0; }
+  .app-toast__title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    margin-bottom: 0.125rem;
+    color: var(--toast-accent);
+  }
+  .app-toast__message {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    color: var(--toast-accent);
+
+    // Entity name rendered inline within the single-line message but carrying
+    // the bolder "title" weight so it stands out (see NotificationService.prepend).
+    .toast-entity {
+      font-weight: 700;
+    }
+  }
+
+  // Each type just swaps the accent colour; background is a 10% tint of it and a
+  // slightly larger radius on the error toast shows the radius is theme-driven.
+  &.toast-success {
+    --toast-accent: var(--green);
+    background-color: #e6f7ea;                                   // fallback
+    background-color: color-mix(in srgb, var(--toast-accent) 10%, #fff);
+  }
+
+  &.toast-warning {
+    --toast-accent: var(--orange);
+    background-color: #fef1e6;                                   // fallback
+    background-color: color-mix(in srgb, var(--toast-accent) 10%, #fff);
+  }
+
+  &.toast-error {
+    --toast-accent: var(--red);
+    background-color: #fdeaea;                                   // fallback
+    background-color: color-mix(in srgb, var(--toast-accent) 10%, #fff);
+  }
+
+  &.toast-info {
+    --toast-accent: var(--dark-blue);
+    background-color: rgb(42, 92, 170,0.1);                                   // fallback
+    background-color: color-mix(in srgb, var(--toast-accent) 10%, #fff);
   }
 }
 
+// Entry/exit keyframes for the ngx-toastr card (replaces the old flyInOut trigger).
+@keyframes app-toast-fly-in {
+  from { opacity: 0; transform: translateY(-1.5rem); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes app-toast-fly-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 1; transform: translateX(115%); }
+}
 
 .truncate-cell {
   max-width: 140px;       
@@ -623,6 +661,10 @@ section.content .content-block {
     color: #6b7280;
     margin-bottom: 4px;
   }
+
+
+
+  
 
   input.mat-mdc-input-element {
     border: 1px solid #d1d5db;

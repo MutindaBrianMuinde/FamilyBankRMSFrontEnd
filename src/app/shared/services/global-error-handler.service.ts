@@ -2,13 +2,13 @@ import { ErrorHandler, Injectable, NgZone } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { NotificationDialogComponent } from "../components/notification-dialog/notification-dialog.component";
 import { NotificationDialogData } from "../data/notification-dialog-data";
-import { SnackbarService } from "./snackbar.service";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
 @Injectable({
   providedIn: "root",
 })
 export class GlobalErrorHandlerService extends ErrorHandler {
-  constructor(private dialog: MatDialog, private ngZone: NgZone, private snackBarService: SnackbarService) {
+  constructor(private dialog: MatDialog, private ngZone: NgZone, private snackBarService: NotificationToastService) {
     super();
   }
 

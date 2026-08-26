@@ -9,7 +9,7 @@ import { ServiceService } from "../../services/service.service";
 import { finalize, map, Observable, startWith, Subject, takeUntil } from "rxjs";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { DynamicTablesComponent } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
 import { MatDialog } from "@angular/material/dialog";
 import { RejectReasonDialogComponent } from "../view-transaction/reject-reason-dialog.component";
@@ -155,7 +155,7 @@ export class InitiateReconComponent {
     private notificationService: NotificationService,
     private router: Router,
     private reconService: ServiceService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
   ) {
   }
@@ -248,15 +248,15 @@ export class InitiateReconComponent {
   const params = new HttpParams()
     .set('page', 0)
     .set('size', 1000)
-    .set('sortBy', 'id')
-    .set('direction', 'desc');
+    .set('sortBy', 'moduleName')
+    .set('direction', 'asc');
   this.reconService.fetchModules(params, true).pipe(
     finalize(() => this.loadingModuleTypes = false),
     takeUntil(this.destroy$)
   ).subscribe({
     next: (response) => {
       const data = response?.result?.data || response?.data || response;
-      this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true)
+      this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true && module.processType === 'RECONCILIATION')
         .map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name,

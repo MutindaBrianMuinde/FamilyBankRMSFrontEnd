@@ -1,5 +1,8 @@
 {
     "editor.fontSize": 12,
     "editor.fontFamily": "'Quicksand Regular'",
-    "angular.enable-strict-mode-prompt": false
+    "angular.enable-strict-mode-prompt": false,
+    "i18n-ally.localesPaths": [
+        "src/assets/i18n"
+    ]
 }

@@ -7,7 +7,6 @@ import {
   Renderer2,
   AfterViewInit,
   OnDestroy,
-  ViewChild,
 } from "@angular/core";
 import { Router, NavigationEnd } from "@angular/router";
 import { ConfigService } from "src/app/config/config.service";
@@ -17,12 +16,12 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
-import { SidebarComponent } from "../sidebar/sidebar.component";
 import { NotificationService } from "src/app/core/service/notification.service";
 import { Notification } from "src/app/core/models/notification.model";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 import { TourService } from "src/app/core/service/tour.service";
 import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
+import { SidebarStateService } from "src/app/core/service/sidebar-state.service";
 
 const document: any = window.document;
 
@@ -71,8 +70,6 @@ export class HeaderComponent
     { lang: "fr", text: "French", short: "FR" },
   ];
 
-  @ViewChild('sidebar') sidebar!: SidebarComponent;
-
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
@@ -84,7 +81,8 @@ export class HeaderComponent
     private tokenStorage: TokenStorageService,
     public notificationService: NotificationService,
     public notificationToast: NotificationToastService,
-    private tourService: TourService
+    private tourService: TourService,
+    public sidebarStateService: SidebarStateService
   ) {
     super();
   }
@@ -105,7 +103,6 @@ export class HeaderComponent
       return JSON.parse(cookieValue) || null;
     };
     this.subsidiary = getReceivedSubsidiary();
-    this.showLanguageSwitcher = this.subsidiary === "DRC";
 
     this.config = this.configService.configData;
 
@@ -234,9 +231,7 @@ export class HeaderComponent
   }
 
   callSidemenuCollapse() {
-    if (this.sidebar) {
-      this.sidebar.toggleSidebar();
-    }
+    this.sidebarStateService.toggle();
   }
 
   toggleNavbar(): void {
@@ -274,8 +269,18 @@ export class HeaderComponent
     this.selectedNotification = null;
   }
 
-  enableNotificationSound(): void {
-    this.notificationToast.enableSound();
+  toggleNotificationSound(): void {
+    if (this.notificationToast.isSoundEnabled) {
+      // Disable sound
+      this.notificationToast.disableSound();
+      // Update the service's internal state to reflect the change
+      // Note: The service reads from localStorage each time, so we just need to update localStorage
+    } else {
+      // Enable sound
+      this.notificationToast.enableSound();
+      // Test the sound to confirm it works
+      this.notificationToast.playSound();
+    }
   }
 
   closePanel(): void {
@@ -318,19 +323,22 @@ export class HeaderComponent
   downloadUserGuide(): void {
     this.closeProfileMenu();
     const link = document.createElement('a');
-    link.href = 'assets/docs/user-guide.pdf';
-    link.download = 'User-Guide.pdf';
+    link.href = 'assets/docs/user-Manual.pdf';
+    link.download = 'user-Manual.pdf';
     link.click();
   }
 
-startConfigTour(): void {
-  this.closeProfileMenu();
-  this.tourService.start(CONFIG_TOUR_STEPS);
-}
+  startConfigTour(): void {
+    this.closeProfileMenu();
 
+    // Emit reset request through tour service (sidebar subscribes to this)
+    this.tourService.requestTourReset();
 
-  private attachDocClickListener(): void {}
-  private removeDocClickListener(): void {}
+    // Small delay to ensure sidebar reset completes before tour starts
+    setTimeout(() => {
+      this.tourService.start(CONFIG_TOUR_STEPS);
+    }, 100);
+  }
 
   resolveRoute(n: Notification | null): string | null {
     if (!n?.navigation) return null;
@@ -338,11 +346,12 @@ startConfigTour(): void {
     const id = n.entityId;
     if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
     if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
-    if (nav.includes('POLICY'))         return '/admin/access-policies/view';
-    if (nav.includes('ROLLBACK'))       return id ? `/users/rollback/view/${id}` : '/users/rollback';
+    if (nav.includes('POLICY'))         return id ? `/admin/access-policies/view/${id}` : '/admin/access-policies';
+    if (nav.includes('ROLLBACK'))       return '/users/rollback';
     if (nav.includes('MANUAL_MATCH'))   return '/users/manual-triggers';
-    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations';
-    if (nav.includes('STATUS_CLASS') || nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
+    if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations/gl-maintenance';
+    if (nav.includes('STATUS_CLASS'))   return '/admin/configurations/recon-status/status-classification';
+    if (nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
     return null;
   }
 

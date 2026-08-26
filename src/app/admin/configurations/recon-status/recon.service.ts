@@ -35,6 +35,8 @@ export interface ReconMgtSearchResult {
 export interface ModuleType {
   id: number;
   name: string;
+  processType?: string;
+  glNumberMatchWithStatementAccount?: boolean;
 }
 
 export enum OperationType {
@@ -319,6 +321,7 @@ getReconStatusByModuleType(
             .map(item => ({
               id: item.id,
               name: item.moduleName || item.name,
+              processType: item.processType,
               glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
             }))
           : [];

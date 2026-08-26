@@ -2,7 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from '../../services/configshandler.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ReconService } from '../../../recon-status/recon.service';
 import { ServiceService } from 'src/app/users/services/service.service';
@@ -41,7 +41,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
     private glService: ConfigshandlerService,
     private rollbackService: ServiceService,
     private reconService: ReconService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {
@@ -117,7 +117,8 @@ export class ViewGlMaintenanceComponent implements OnInit {
             .filter((rollback: any) => rollback.glMaintenanceId.includes(glId))
             .map((rollback: any) => ({
               ...rollback,
-              reconDate: rollback.reconDate, 
+              reconDate: rollback.reconDate,
+              startDate: rollback.startDate || null,
               rollbackDateFormatted: this.formatReconDateTime(rollback.createdAt),
               requestedBy: rollback.requestedBy,
               requestStatus: rollback.requestStatus,
@@ -133,6 +134,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           const rollbackTab = this.tabs.find(tab => tab.label === 'Rollbacks');
           if (rollbackTab) {
             rollbackTab.data = this.rollbacks;
+            rollbackTab.columns = this.getRollbackTabColumns(this.rollbacks);
           }
 
           this.loading = false;
@@ -174,17 +176,42 @@ export class ViewGlMaintenanceComponent implements OnInit {
     }
   }
 
+  getRollbackTabColumns(rollbacks: any[]): any[] {
+    const hasStartDate = rollbacks.some((rollback: any) => Boolean(rollback?.startDate));
+
+    if (hasStartDate) {
+      return [
+        { label: 'Start Date', field: 'startDate' },
+        { label: 'End Date', field: 'reconDate' },
+        { label: 'Rollback Date', field: 'rollbackDateFormatted' },
+        { label: 'Requested By', field: 'requestedBy' },
+        { label: 'Reason', field: 'reason' },
+        { label: 'Status', field: 'requestStatus', type: 'badge' },
+      ];
+    }
+
+    return [
+      { label: 'Recon Date', field: 'reconDate' },
+      { label: 'Rollback Date', field: 'rollbackDateFormatted' },
+      { label: 'Requested By', field: 'requestedBy' },
+      { label: 'Reason', field: 'reason' },
+      { label: 'Status', field: 'requestStatus', type: 'badge' },
+    ];
+  }
+
   buildView(data: any, files: any[] = [], recons: any, glId: number): void {
     console.log('Building view with data:', { data, files, recons, glId });
 
     this.leftColumnFields = [
       { label: 'GL Name', value: data.glName },
       { label: 'GL Number', value: data.glNumber },
+      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-') },
     ];
 
     this.rightColumnFields = [
       { label: 'Module Type', value: data.moduleTypeName },
-      { label: 'Currency', value: Array.isArray(data.currencyNames) ? data.currencyNames.join(', ') : (data.currencyName || '-') },
+      { label: 'Allow Missing Files', value: data.allowFileMiss ? 'Yes' : 'No' },
+      { label: 'Flag Variance As Charge', value: data.flagVarianceAsCharge ? 'Yes' : 'No' },
     ];
 
     this.entityActions = [
@@ -300,13 +327,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
         label: 'Rollbacks',
         icon: 'rollback_icon.svg',
         data: [], // will be updated by getRollbacks()
-        columns: [
-          { label: 'Recon Date', field: 'reconDate' },
-          { label: 'Rollback Date', field: 'rollbackDateFormatted' },
-          { label: 'Requested By', field: 'requestedBy' },
-          { label: 'Reason', field: 'reason' },
-          { label: 'Status', field: 'requestStatus', type: 'badge' },
-        ],
+        columns: this.getRollbackTabColumns([]),
         actions: [
           {
             label: 'View',

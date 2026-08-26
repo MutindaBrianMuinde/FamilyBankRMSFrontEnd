@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FormGroup, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfigshandlerService } from '../../services/configshandler.service';
 import { NotificationToastService as NotificationService } from 'src/app/data/services/notification-toast.service';
@@ -131,7 +131,7 @@ export class AddSchedulerComponent {
     const params = {
       page: 0,
       size: 1000,
-      direction: 'desc',
+      direction: 'asc',
       sortBy: 'id',
       searchValue: this.fileSourceSearchTerm
     };
@@ -187,11 +187,11 @@ export class AddSchedulerComponent {
 
   onSubmit(): void {
     console.log('FORM VALUE:', this.mainForm.value);
-  console.log('VALID:', this.mainForm.valid);
-  console.log('scheduleType errors:', this.mainForm.get('scheduleType')?.errors);
-  console.log('sourceLocationId errors:', this.mainForm.get('sourceLocationId')?.errors);
-  console.log('frequency errors:', this.mainForm.get('frequency')?.errors);
-  console.log('inputTime errors:', this.mainForm.get('inputTime')?.errors);
+    console.log('VALID:', this.mainForm.valid);
+    console.log('scheduleType errors:', this.mainForm.get('scheduleType')?.errors);
+    console.log('sourceLocationId errors:', this.mainForm.get('sourceLocationId')?.errors);
+    console.log('frequency errors:', this.mainForm.get('frequency')?.errors);
+    console.log('inputTime errors:', this.mainForm.get('inputTime')?.errors);
     if (this.mainForm.invalid) {
       this.mainForm.markAllAsTouched();
       return;

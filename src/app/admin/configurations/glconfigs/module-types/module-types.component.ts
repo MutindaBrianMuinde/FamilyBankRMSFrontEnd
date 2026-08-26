@@ -5,7 +5,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService, ModuleType } from "../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
@@ -95,7 +95,7 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
   ) { }
 
@@ -188,6 +188,17 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
+    if (this.currentSearchTerm) {
+      this.onSearch();
+    } else {
+      this.getModules();
+    }
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.direction = event.direction || 'asc';
+    this.page = 0;
     if (this.currentSearchTerm) {
       this.onSearch();
     } else {

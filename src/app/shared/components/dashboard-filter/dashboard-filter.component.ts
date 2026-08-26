@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
 import { DateRangePickerComponent } from "../date-range-picker/date-range-picker.component";
-import { SnackbarService } from "../../services/snackbar.service";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatTableDataSource } from "@angular/material/table";
 import { MatPaginator } from "@angular/material/paginator";
@@ -62,8 +62,7 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
-    private notificationService: NotificationService,
+    private snackbar: NotificationToastService,
   ) {
     this.filterForm = this.formBuilder.group({
       subsidiary: [""],
@@ -217,8 +216,8 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
   loadSubsidiaries(
     page: number = 0,
     size: number = 50,
-    sortBy: string = "",
-    direction: string = "desc",
+    sortBy: string = "subsidiaryName",
+    direction: string = "asc",
   ) {
     this.isLoading = true;
 
@@ -305,7 +304,7 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
 
     this.isLoading = true;
     this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .getAllModuleTypes(this.page, this.size, 'moduleName', 'asc')
       .subscribe({
         next: (res: any) => {
           this.allModules = res?.result?.data || res || [];
@@ -331,7 +330,7 @@ export class DashboardFilterComponent implements OnInit, OnChanges {
   loadGLAccounts(): void {
     this.isLoading = true;
 
-    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'desc').subscribe({
+    this.matchingService.getAllGlMaintenances(0, 1000, 'glName', 'asc').subscribe({
       next: (res) => {
         const allGLAccounts = res || [];
         const activeGlAccounts = allGLAccounts.filter((sub: any) => sub.status === true);

@@ -52,7 +52,6 @@ import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/g
 import { VarianceProfileComponent } from './reconciliation/variance-profile/variance-profile.component';
 import { SummaryPreviewDialogComponent } from "./reconciliation/summary-preview-dialog/summary-preview-dialog.component";
 import { NgxMatSelectSearchModule } from "ngx-mat-select-search";
-import { MissingFilesDialogComponent } from "./reconciliation/missing-files-dialog/missing-files-dialog.component";
 
 @NgModule({
   declarations: [
@@ -77,7 +76,6 @@ import { MissingFilesDialogComponent } from "./reconciliation/missing-files-dial
     ViewEngineContextComponent,
     VarianceProfileComponent,
     SummaryPreviewDialogComponent,
-    MissingFilesDialogComponent
   ],
   imports: [
     DragDropModule,

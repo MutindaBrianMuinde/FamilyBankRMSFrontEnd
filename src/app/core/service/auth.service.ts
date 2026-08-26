@@ -6,7 +6,7 @@ import { environment } from "src/environments/environment";
 import { TokenStorageService } from "./token-storage.service";
 import { switchMap } from "rxjs/operators";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
-
+import { Router } from "@angular/router";
 
 const PASSWORD_RESET_API = `${environment.apiUrl}/api/v1/reset/`;
 const USERS_API = `${environment.apiUrl}/api/v1/users/`;
@@ -25,17 +25,25 @@ export class AuthService {
     public currentUser: Observable<User>;
     headers = new HttpHeaders().set('Content-Type', 'application/json');
 
-
     private tokenRefreshSubscription: Subscription | null = null;
     private readonly TOKEN_REFRESH_INTERVAL = 4 * 60 * 1000;
+
+    // Declared before the constructor so it is initialized before the constructor body runs.
+    // The constructor restores it to true on hard-refresh if a token already exists in storage.
+    isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
 
     constructor(
         private http: HttpClient,
         private _tokenStorage: TokenStorageService,
         private accessPolicyService: AccessPolicy,
+        private router: Router
     ) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
         this.currentUser = this.currentUserSubject.asObservable();
+        // Restore auth state for users who hard-refresh while already logged in.
+        if (this._tokenStorage.isLoggedIn()) {
+            this.isAuthenticated$.next(true);
+        }
     }
 
     login(user: any): Observable<any> {
@@ -83,14 +91,13 @@ export class AuthService {
 
     clearStoragethenRedirect() {
         this.isAuthenticated$.next(false);
-        sessionStorage.clear();
+        this._tokenStorage.clearSession();
         localStorage.clear();
         window.location.href = '/authentication/signin';
+
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
         return this.http.post<any>(AUTH_API + "resend-otp", otp).pipe(this.accessPolicyService.handleResponse({ showSuccess: true }))
     }
-
-    isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
-    }
+}
