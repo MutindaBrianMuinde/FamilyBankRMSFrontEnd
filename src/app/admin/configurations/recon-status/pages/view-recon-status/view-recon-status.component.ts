@@ -2,7 +2,7 @@ import { Component, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ReconService, StatusCondition } from '../../recon.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
@@ -38,7 +38,7 @@ export class ViewReconStatusComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private configService: ReconService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
  // view-recon-status.component.ts  — ngOnInit

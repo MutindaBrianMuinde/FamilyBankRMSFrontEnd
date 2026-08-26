@@ -4,7 +4,7 @@ import { ViewTab } from 'src/app/shared/components/view-details/view-details.com
 import { ConfigshandlerService } from '../../services/configshandler.service';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { MatchingConfigurationsService } from '../../../matching-configurations.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ReconService } from '../../../recon-status/recon.service';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -59,7 +59,7 @@ export class ViewModuleTypesComponent {
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private statusService: ReconService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog
   ) { }
 

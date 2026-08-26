@@ -6,7 +6,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { RoleService } from "../../data/services/role.service";
 import { UserError } from "../../../../shared/data/error";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -144,7 +144,7 @@ export class RolesComponent implements OnInit {
     private router: Router,
     private roleService: RoleService,
     private userService: UserService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private notificationService: NotificationService,
   ) { }

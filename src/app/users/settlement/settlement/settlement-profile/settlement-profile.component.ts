@@ -1,6 +1,6 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 export interface SettlementTransaction {
   id: number;
@@ -30,7 +30,7 @@ export class SettlementProfileComponent implements OnInit {
 
   constructor(
     public dialogRef: MatDialogRef<SettlementProfileComponent>,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     @Inject(MAT_DIALOG_DATA) public data: SettlementTransaction
   ) {}
 

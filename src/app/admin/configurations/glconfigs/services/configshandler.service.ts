@@ -678,6 +678,24 @@ hasVarianceChargeFlag(moduleTypeId: number): Observable<boolean> {
     return this.http.get(`${this.filescheduler_url}`, { params });
   }
 
+  searchAllSchedulerConfigs(params: {
+    search: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<any> {
+    return this.http.get<any>(`${this.filescheduler_url}/search`, { params }).pipe(
+      map(response => ({
+        data: response.result?.data || response.result?.content || [],
+        currentPage: response.result?.currentPage ?? 0,
+        totalItems: response.result?.totalItems ?? 0,
+        totalPages: response.result?.totalPages ?? 0,
+        message: response.message || '',
+      }))
+    );
+  }
+
   createSchedulerConfig(payload: any): Observable<any> {
     return this.http.post(`${this.filescheduler_url}`, payload);
   }

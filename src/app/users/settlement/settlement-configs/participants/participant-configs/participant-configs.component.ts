@@ -15,7 +15,7 @@ import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { SettlementService } from '../../../services/settlement-service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -195,7 +195,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     public dialog: MatDialog,
     private router: Router,
     private settlementService: SettlementService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
   ) { }
 
   // =========================

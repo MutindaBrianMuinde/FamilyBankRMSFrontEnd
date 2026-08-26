@@ -10,7 +10,7 @@ import {
 import { takeUntil } from "rxjs";
 import { BaseComponent } from "../../../../shared/components/base/base.component";
 import { NotificationToastService as NotificationService } from "../../../../data/services/notification-toast.service";
-import { SnackbarService } from "../../../../shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "../../../../core/service/auth.service";
 import { TokenStorageService } from "../../../../core/service/token-storage.service";
@@ -38,7 +38,7 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
     private router: Router,
     // private authService: AuthService,
     private authService: AuthService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private notificationAPI: NotificationService,
     private accessPolicyService: AccessPolicy,
     private tokenStorage: TokenStorageService
@@ -77,7 +77,7 @@ onSubmit() {
       (res) => {
         console.log(res);
         if (res.statusCode == 200) {
-          this.snackbar.showNotification(res.message, "snackbar-success");
+          this.snackbar.alertSuccess(res.message);
           const currentUser = this.tokenStorage.getUser();
           this.tokenStorage.saveUser(currentUser);
           this.getRolePolicies(currentUser.roles.id);
@@ -87,7 +87,7 @@ onSubmit() {
         }
       },
       (err) => {
-        this.snackbar.showNotification(err.error.error, "snackbar-danger");
+        this.snackbar.alertError(err.error.error);
         this.loading = false;
         throw new UserError(err.message);
 

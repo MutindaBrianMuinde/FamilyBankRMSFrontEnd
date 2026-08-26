@@ -3,7 +3,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
@@ -77,7 +77,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {}
 
   ngOnInit(): void {

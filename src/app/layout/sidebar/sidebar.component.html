@@ -59,7 +59,10 @@
       </div>
 
       <ul class="space-y-0.5">
-        <li *ngFor="let sidebarItem of filteredSidebarItems">
+        <li *ngFor="let sidebarItem of filteredSidebarItems; trackBy: trackByItem" 
+            animate.enter="sidebar-item-enter"
+            animate.leave="sidebar-item-leave"
+        >
           <div
             *ngIf="sidebarItem.groupTitle"
             class="mt-6 mb-1 px-3 text-[11px] font-semibold text-gray-400 capitalize tracking-widest"
