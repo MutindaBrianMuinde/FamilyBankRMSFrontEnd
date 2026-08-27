@@ -1,84 +1,78 @@
 <section
-  class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col overflow-y-auto"
+  class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col"
+  style="font-family: Inter, Helvetica, Arial, sans-serif"
 >
   <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
-    <!-- PAGE HEADER — matches system pattern: title top-left, action top-right -->
-    <div class="flex items-center justify-between mb-3">
+    <!-- PAGE HEADER -->
+    <div class="mb-4 flex items-start justify-between">
       <div>
-        <h2
-          class="text-lg font-semibold !text-[#2A5CAA]"
-          style="font-family: Inter, Helvetica, Arial, sans-serif"
-        >
-          Data Sources
-        </h2>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Data Sources</h4>
         <p class="text-sm text-gray-500">
-          Configure and manage data connectors
+          Configure connectors that pull data into the reconciliation engine
         </p>
       </div>
     </div>
 
-    <!-- COMPACT STAT STRIP — display only -->
-    <div class="flex items-center gap-4 mb-3 px-3 py-2 bg-white rounded-lg border border-gray-200">
-      <span class="text-xs text-gray-400">Connectors:</span>
+    <!-- STAT STRIP — display only -->
+    <div
+      class="flex items-center gap-6 mb-4 px-4 py-2 bg-white border border-[#2A5CAA] rounded-lg flex-wrap"
+    >
       <ng-container *ngFor="let card of stubCards; let last = last">
-        <div class="flex items-center gap-1.5">
-          <mat-icon class="!text-xs !w-3.5 !h-3.5" [style.color]="card.color">{{ card.icon }}</mat-icon>
-          <span class="text-xs text-gray-600">{{ card.label }}</span>
-          <span class="text-xs font-bold" [style.color]="card.color">{{ getCountByType(card.type) }}</span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-normal text-gray-500">{{
+            card.label
+          }}</span>
+          <span class="text-sm font-bold !text-[#2A5CAA]">{{
+            getCountByType(card.type)
+          }}</span>
         </div>
-        <span *ngIf="!last" class="text-gray-200 text-xs select-none">|</span>
+        <span *ngIf="!last" class="text-gray-300 text-xs select-none">|</span>
       </ng-container>
-      <div class="flex items-center gap-1 ml-auto">
-        <span class="text-xs text-gray-400">Total:</span>
-        <span class="text-xs font-bold text-[#2A5CAA]">{{ stubs.length }}</span>
-      </div>
+      <span class="ml-auto text-xs text-gray-500">
+        Total: <strong class="!text-[#2A5CAA]">{{ stubs.length }}</strong>
+      </span>
     </div>
-    <!-- MAIN LAYOUT: palette left | canvas right -->
-    <div class="flex gap-3 flex-1 min-h-0">
-      <!-- LEFT PALETTE -->
-      <div class="w-52 flex-shrink-0 flex flex-col gap-2">
+
+    <!-- TWO-COLUMN LAYOUT -->
+    <div class="flex gap-4 flex-1 min-h-0">
+      <!-- LEFT: Connector type list -->
+      <div class="w-56 flex-shrink-0">
         <div
-          class="bg-white rounded-xl border border-gray-200 overflow-hidden flex-1"
+          class="bg-white border border-[#2A5CAA] rounded-lg h-full flex flex-col overflow-hidden"
         >
-          <div class="px-3 py-2.5 border-b border-gray-100 bg-gray-50">
-            <p
-              class="text-xs font-semibold text-gray-600 uppercase tracking-wide"
-            >
+          <div class="px-4 py-3 border-b border-gray-200">
+            <h4 class="text-[13px] font-semibold !text-[#2A5CAA]">
               Connector Types
-            </p>
-            <p class="text-[10px] text-gray-400 mt-0.5">
+            </h4>
+            <p class="text-xs text-gray-500 mt-0.5">
               Drag onto canvas or click to add
             </p>
           </div>
-          <div class="p-2 space-y-1.5">
+          <div class="p-3 space-y-2 overflow-y-auto flex-1">
             <div
               *ngFor="let card of stubCards"
               draggable="true"
               (dragstart)="onDragStart($event, card.type)"
               (dragend)="onDragEnd()"
               (click)="onStubCardClick(card)"
-              class="flex items-center gap-2.5 p-2.5 rounded-lg border cursor-grab active:cursor-grabbing transition-all hover:shadow-sm select-none"
-              [style.border-color]="card.borderColor + '30'"
-              [style.background]="card.bgColor"
-              [class.ring-2]="draggedStubType === card.type"
+              class="flex items-center gap-3 px-3 py-2.5 rounded border border-gray-200 cursor-grab active:cursor-grabbing hover:border-[#2A5CAA] hover:bg-gray-50 transition-all select-none"
+              [class.border-[#00A5E4]!]="draggedStubType === card.type"
+              [class.bg-blue-50]="draggedStubType === card.type"
             >
-              <div
-                class="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
-                [style.background]="card.color + '18'"
+              <mat-icon
+                class="!text-[18px] !w-5 !h-5 flex-shrink-0"
+                [style.color]="card.color"
+                >{{ card.icon }}</mat-icon
               >
-                <mat-icon [style.color]="card.color" class="!text-sm">{{
-                  card.icon
-                }}</mat-icon>
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold text-gray-700 truncate">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-gray-700">
                   {{ card.label }}
                 </p>
-                <p class="text-[9px] text-gray-400 truncate leading-tight">
+                <p class="text-[10px] text-gray-400 truncate">
                   {{ card.description }}
                 </p>
               </div>
-              <mat-icon class="!text-xs text-gray-300 flex-shrink-0"
+              <mat-icon class="!text-xs text-gray-300 ml-auto flex-shrink-0"
                 >drag_indicator</mat-icon
               >
             </div>
@@ -86,14 +80,14 @@
         </div>
       </div>
 
-      <!-- RIGHT CANVAS -->
+      <!-- RIGHT: Canvas / configured stubs -->
       <div class="flex-1 min-w-0 flex flex-col">
         <div
-          class="flex-1 rounded-xl border-2 border-dashed transition-all duration-200 flex flex-col min-h-0"
+          class="flex-1 bg-white border-2 rounded-lg flex flex-col min-h-0 transition-all duration-150"
           [ngClass]="
             isDraggingOver
-              ? 'border-[#2A5CAA] bg-[#2A5CAA]/5 shadow-inner'
-              : 'border-gray-300 bg-white'
+              ? 'border-[#00A5E4] border-dashed bg-blue-50'
+              : 'border-[#2A5CAA] border-dashed'
           "
           (dragover)="onDropZoneDragOver($event)"
           (dragleave)="onDropZoneDragLeave()"
@@ -104,32 +98,24 @@
             *ngIf="!isDraggingOver && filteredStubs.length === 0 && !isLoading"
             class="flex-1 flex flex-col items-center justify-center text-center px-8 pointer-events-none"
           >
-            <div
-              class="w-14 h-14 rounded-full bg-[#2A5CAA]/8 flex items-center justify-center mb-3"
-            >
-              <mat-icon class="!text-2xl text-[#2A5CAA]/50"
-                >add_circle_outline</mat-icon
-              >
-            </div>
-            <p class="text-sm font-medium text-gray-400">
-              Drop a connector type here to configure it
-            </p>
+            <mat-icon class="!text-5xl text-gray-300 mb-3">cable</mat-icon>
+            <p class="text-sm text-gray-400">No connectors configured yet</p>
             <p class="text-xs text-gray-300 mt-1">
-              Or click any connector type in the left panel
+              Drag a connector type from the left panel, or click one to start
             </p>
           </div>
 
-          <!-- Drag-over overlay -->
+          <!-- Drag-over hint -->
           <div
             *ngIf="isDraggingOver"
             class="flex-1 flex items-center justify-center pointer-events-none"
           >
             <div class="text-center">
-              <mat-icon class="!text-4xl text-[#2A5CAA] animate-bounce"
-                >add_circle</mat-icon
+              <mat-icon class="!text-4xl text-[#00A5E4]"
+                >add_circle_outline</mat-icon
               >
-              <p class="text-sm font-semibold text-[#2A5CAA] mt-2">
-                Release to configure connector
+              <p class="text-sm font-medium text-[#2A5CAA] mt-2">
+                Release to configure this connector
               </p>
             </div>
           </div>
@@ -137,42 +123,74 @@
           <!-- Loading -->
           <div
             *ngIf="isLoading"
-            class="flex-1 flex items-center justify-center"
+            class="flex-1 flex flex-col items-center justify-center"
           >
-            <mat-spinner diameter="36"></mat-spinner>
+            <svg
+              class="animate-spin h-8 w-8 text-[#2A5CAA] mb-2"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                class="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="4"
+              ></circle>
+              <path
+                class="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              ></path>
+            </svg>
+            <span class="text-sm text-gray-500">Loading connectors...</span>
           </div>
 
-          <!-- Stubs grid -->
+          <!-- Stubs table view -->
           <div
             *ngIf="!isLoading && filteredStubs.length > 0"
             class="flex flex-col h-full"
           >
-            <!-- Canvas toolbar: search + type pills -->
+            <!-- Toolbar: search + filter -->
             <div
-              class="flex items-center gap-2 px-3 pt-3 pb-2 border-b border-gray-100 flex-shrink-0"
+              class="flex items-center gap-3 px-4 py-3 border-b border-gray-200 flex-shrink-0"
             >
-              <div class="relative flex-1 max-w-xs">
-                <mat-icon
-                  class="absolute left-2.5 top-1/2 -translate-y-1/2 !text-sm text-gray-400"
-                  >search</mat-icon
-                >
+              <div class="relative max-w-xs w-full">
                 <input
                   type="text"
                   [value]="searchTerm"
                   (input)="onSearch($any($event.target).value)"
                   placeholder="Search connectors..."
-                  class="w-full h-8 pl-8 pr-3 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA] bg-gray-50"
+                  class="w-full pl-9 pr-8 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400"
                 />
+                <div
+                  class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
+                >
+                  <mat-icon class="!text-gray-400 text-base leading-none"
+                    >search</mat-icon
+                  >
+                </div>
+                <button
+                  *ngIf="searchTerm"
+                  (click)="onSearch('')"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+                >
+                  <mat-icon class="text-base leading-none">close</mat-icon>
+                </button>
               </div>
-              <div class="flex gap-1">
+
+              <!-- Type filter pills -->
+              <div class="flex gap-1.5 flex-wrap">
                 <button
                   *ngFor="let opt of typeFilterOptions"
                   (click)="onTypeFilter($any(opt.value))"
-                  class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+                  class="px-3 py-1 text-xs font-medium rounded-full border transition-all"
                   [ngClass]="
                     selectedTypeFilter === opt.value
-                      ? 'bg-[#2A5CAA] text-white'
-                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                      ? 'bg-[#2A5CAA] text-white border-[#2A5CAA]'
+                      : '!text-[#2A5CAA] border-[#2A5CAA] bg-white hover:bg-[#2A5CAA]/5'
                   "
                 >
                   {{ opt.label }}
@@ -180,183 +198,223 @@
               </div>
             </div>
 
-            <!-- Cards -->
-            <div class="flex-1 overflow-y-auto p-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                <div
-                  *ngFor="let stub of filteredStubs; trackBy: trackById"
-                  class="bg-white rounded-xl border transition-all hover:shadow-md"
-                  [style.border-color]="
-                    getStubCard(stub.stubType).borderColor + '35'
-                  "
-                >
-                  <!-- Card header -->
-                  <div class="px-3 pt-3 pb-2 flex items-start gap-2.5">
-                    <div
-                      class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                      [style.background]="getStubCard(stub.stubType).bgColor"
+            <!-- Table -->
+            <div class="flex-1 overflow-y-auto overflow-x-auto">
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="border-b border-gray-300">
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
                     >
-                      <mat-icon
-                        [style.color]="getStubCard(stub.stubType).color"
-                        class="!text-lg"
+                      Name
+                    </th>
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Type
+                    </th>
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      GL Account
+                    </th>
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      File Config
+                    </th>
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Source Type
+                    </th>
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Connection
+                    </th>
+                    <th
+                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Output
+                    </th>
+                    <th
+                      class="px-3 py-2 text-center text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Status
+                    </th>
+                    <th
+                      class="px-3 py-2 text-center text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    *ngFor="let stub of filteredStubs; trackBy: trackById"
+                    class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100 border-b border-gray-100"
+                  >
+                    <!-- Name + description -->
+                    <td class="px-3 py-2 text-sm text-gray-900">
+                      <span class="font-medium">{{ stub.name }}</span>
+                      <p
+                        class="text-[11px] text-gray-400 truncate max-w-[18ch]"
                       >
-                        {{ getStubCard(stub.stubType).icon }}
-                      </mat-icon>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm font-semibold text-gray-800 truncate">
-                        {{ stub.name }}
+                        {{ stub.description }}
                       </p>
-                      <p class="text-[10px] text-gray-400 truncate">
-                        {{
-                          stub.description || getStubCard(stub.stubType).label
-                        }}
-                      </p>
-                    </div>
-                    <span
-                      class="flex-shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide"
-                      [ngClass]="getStatusBadgeClass(stub.status)"
-                    >
-                      {{ stub.status }}
-                    </span>
-                  </div>
+                    </td>
 
-                  <!-- Meta row -->
-                  <div class="px-3 pb-2 space-y-1">
-                    <div
-                      class="flex items-center gap-1.5 text-xs text-gray-500"
-                      *ngIf="stub.glName"
-                    >
-                      <mat-icon class="!text-[11px] text-gray-400"
-                        >account_balance</mat-icon
-                      >
-                      <span class="truncate">{{ stub.glName }}</span>
-                    </div>
-                    <div
-                      class="flex items-center gap-1.5 text-xs text-gray-500"
-                      *ngIf="stub.fileConfigName"
-                    >
-                      <mat-icon class="!text-[11px] text-gray-400"
-                        >description</mat-icon
-                      >
-                      <span class="truncate">{{ stub.fileConfigName }}</span>
-                    </div>
-                    <div
-                      class="flex items-center gap-1.5"
-                      *ngIf="stub.sourceType"
-                    >
+                    <!-- Type chip -->
+                    <td class="px-3 py-2">
                       <span
-                        class="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase"
+                        class="flex items-center gap-1 text-xs font-semibold w-max"
+                        [style.color]="getStubCard(stub.stubType).color"
+                      >
+                        <mat-icon class="!text-[13px]">{{
+                          getStubCard(stub.stubType).icon
+                        }}</mat-icon>
+                        {{ stub.stubType }}
+                      </span>
+                    </td>
+
+                    <!-- GL Account -->
+                    <td class="px-3 py-2 text-sm text-gray-700">
+                      {{ stub.glName || "—" }}
+                    </td>
+
+                    <!-- File Config -->
+                    <td class="px-3 py-2 text-sm text-gray-700">
+                      {{ stub.fileConfigName || "—" }}
+                    </td>
+
+                    <!-- Source Type -->
+                    <td class="px-3 py-2">
+                      <span
+                        *ngIf="stub.sourceType"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                         [ngClass]="{
-                          'bg-blue-100 text-blue-700':
+                          'text-[#2A5CAA] bg-[#2A5CAA]/10':
                             stub.sourceType === 'SOURCE',
-                          'bg-purple-100 text-purple-700':
+                          'text-white bg-[#2A5CAA]':
                             stub.sourceType === 'DESTINATION',
-                          'bg-orange-100 text-orange-700':
+                          'text-red-400 bg-[#2A5CAA]/10':
                             stub.sourceType === 'BRIDGE',
                         }"
-                        >{{ stub.sourceType }}</span
                       >
-                      <span
-                        class="px-1.5 py-0.5 rounded text-[9px] font-medium bg-gray-100 text-gray-500"
-                      >
-                        {{ stub.outputFormat }}
+                        {{ stub.sourceType }}
                       </span>
-                    </div>
-                  </div>
+                    </td>
 
-                  <!-- Type-specific detail chip -->
-                  <div class="px-3 pb-2">
-                    <ng-container *ngIf="stub.stubType === 'DATABASE'">
-                      <div class="flex items-center gap-1.5">
-                        <span
-                          class="text-[9px] font-bold px-1.5 py-0.5 rounded border"
-                          [style.color]="getStubCard('DATABASE').color"
-                          [style.border-color]="
-                            getStubCard('DATABASE').color + '40'
-                          "
-                          [style.background]="
-                            getStubCard('DATABASE').color + '0D'
-                          "
-                        >
-                          {{ $any(stub).dbEngine }}
-                        </span>
-                        <span
-                          class="text-[10px] text-gray-400 font-mono truncate"
-                        >
-                          {{ $any(stub).host }}:{{ $any(stub).port }}
-                        </span>
-                      </div>
-                    </ng-container>
-                    <ng-container *ngIf="stub.stubType === 'SFTP'">
-                      <div
-                        class="flex items-center gap-1 text-[10px] text-gray-400 font-mono truncate"
-                      >
-                        <mat-icon class="!text-[10px]">folder</mat-icon>
-                        {{ $any(stub).remotePath }}
-                      </div>
-                    </ng-container>
-                    <ng-container *ngIf="stub.stubType === 'EMAIL'">
-                      <div
-                        class="flex items-center gap-1 text-[10px] text-gray-400 truncate"
-                      >
-                        <mat-icon class="!text-[10px]">dns</mat-icon>
-                        {{ $any(stub).host }}:{{ $any(stub).port }}
-                        <span
-                          class="text-[9px] font-medium px-1 py-0.5 rounded bg-gray-100 text-gray-500 ml-1"
-                        >
-                          {{ $any(stub).protocol }}
-                        </span>
-                      </div>
-                    </ng-container>
-                    <ng-container *ngIf="stub.stubType === 'API'">
-                      <div class="flex items-center gap-1.5">
-                        <span
-                          class="text-[9px] font-bold px-1.5 py-0.5 rounded border"
-                          [style.color]="getStubCard('API').color"
-                          [style.border-color]="getStubCard('API').color + '40'"
-                          [style.background]="getStubCard('API').color + '0D'"
-                        >
-                          {{ $any(stub).httpMethod }}
-                        </span>
-                        <span class="text-[10px] text-gray-400 truncate">{{
-                          $any(stub).authType
+                    <!-- Connection detail -->
+                    <td class="px-3 py-2 text-[11px] text-gray-500 font-mono">
+                      <ng-container *ngIf="stub.stubType === 'DATABASE'">
+                        <span class="font-semibold text-[#2A5CAA]">{{
+                          $any(stub).dbEngine
                         }}</span>
-                      </div>
-                    </ng-container>
-                  </div>
+                        · {{ $any(stub).host }}:{{ $any(stub).port }}
+                      </ng-container>
+                      <ng-container *ngIf="stub.stubType === 'SFTP'">
+                        {{ $any(stub).host }}:{{ $any(stub).port }}
+                        <p class="text-[10px] text-gray-400">
+                          {{ $any(stub).remotePath }}
+                        </p>
+                      </ng-container>
+                      <ng-container *ngIf="stub.stubType === 'EMAIL'">
+                        <span class="font-semibold text-[#2A5CAA]">{{
+                          $any(stub).protocol
+                        }}</span>
+                        · {{ $any(stub).host }}:{{ $any(stub).port }}
+                      </ng-container>
+                      <ng-container *ngIf="stub.stubType === 'API'">
+                        <span class="font-semibold text-[#2A5CAA]">{{
+                          $any(stub).httpMethod
+                        }}</span>
+                        · {{ $any(stub).authType }}
+                      </ng-container>
+                    </td>
 
-                  <!-- Actions footer -->
-                  <div
-                    class="px-3 pb-3 pt-1 border-t border-gray-100 flex items-center gap-1.5"
-                  >
-                    <button
-                      (click)="onTestConnection(stub)"
-                      class="flex-1 h-7 text-[11px] font-medium rounded-lg border transition flex items-center justify-center gap-1"
-                      [style.border-color]="
-                        getStubCard(stub.stubType).color + '40'
-                      "
-                      [style.color]="getStubCard(stub.stubType).color"
-                    >
-                      <mat-icon class="!text-[11px]">wifi_tethering</mat-icon>
-                      Test
-                    </button>
-                    <button
-                      (click)="onEdit(stub)"
-                      class="flex-1 h-7 text-[11px] font-medium rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition flex items-center justify-center gap-1"
-                    >
-                      <mat-icon class="!text-[11px]">edit</mat-icon>
-                      Edit
-                    </button>
-                    <button
-                      (click)="onDelete(stub)"
-                      class="w-7 h-7 flex items-center justify-center rounded-lg border border-red-100 text-red-400 hover:bg-red-50 transition"
-                    >
-                      <mat-icon class="!text-sm">delete_outline</mat-icon>
-                    </button>
-                  </div>
-                </div>
-              </div>
+                    <!-- Output format -->
+                    <td class="px-3 py-2 text-xs text-gray-600">
+                      {{ stub.outputFormat }}
+                    </td>
+
+                    <!-- Status badge -->
+                    <td class="px-3 py-2 text-center">
+                      <span
+                        class="px-3 py-1 rounded-full text-[10px] font-bold"
+                        [ngClass]="getStatusBadgeClass(stub.status)"
+                      >
+                        {{ stub.status }}
+                      </span>
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="px-3 py-2">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <button
+                          (click)="onTestConnection(stub)"
+                          matTooltip="Test Connection"
+                          class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                        >
+                          <mat-icon class="!text-[14px] leading-none text-black"
+                            >wifi_tethering</mat-icon
+                          >
+                          <span
+                            class="text-[11px] leading-none tracking-tight ml-0.5"
+                            >Test</span
+                          >
+                        </button>
+                        <button
+                          (click)="onEdit(stub)"
+                          matTooltip="Edit"
+                          class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                        >
+                          <mat-icon class="!text-[14px] leading-none text-black"
+                            >edit</mat-icon
+                          >
+                          <span
+                            class="text-[11px] leading-none tracking-tight ml-0.5"
+                            >Edit</span
+                          >
+                        </button>
+                        <button
+                          (click)="onDelete(stub)"
+                          matTooltip="Delete"
+                          class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                        >
+                          <mat-icon class="!text-[14px] leading-none text-black"
+                            >delete</mat-icon
+                          >
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Table footer -->
+            <div
+              class="flex items-center justify-between px-4 py-2 border-t border-gray-200 bg-white flex-shrink-0"
+            >
+              <span class="text-sm text-gray-500">
+                {{ filteredStubs.length }} connector{{
+                  filteredStubs.length !== 1 ? "s" : ""
+                }}
+                <span
+                  *ngIf="selectedTypeFilter !== 'ALL'"
+                  class="text-[#2A5CAA] font-medium"
+                >
+                  (filtered: {{ selectedTypeFilter }})
+                </span>
+              </span>
+              <button
+                (click)="onStubCardClick(stubCards[0])"
+                class="flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition"
+              >
+                + Add Connector
+              </button>
             </div>
           </div>
         </div>

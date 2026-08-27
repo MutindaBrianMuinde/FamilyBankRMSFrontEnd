@@ -1,14 +1,18 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
+import { Subject } from "rxjs";
+import { takeUntil } from "rxjs/operators";
 
-import { DatabridgeService, DataStub, StubType } from '../../databridge.service';
-import { DbStubDialogComponent } from '../../dialogs/db-stub-dialog/db-stub-dialog.component';
-import { SftpStubDialogComponent } from '../../dialogs/sftp-stub-dialog/sftp-stub-dialog.component';
-import { EmailStubDialogComponent } from '../../dialogs/email-stub-dialog/email-stub-dialog.component';
-import { ApiStubDialogComponent } from '../../dialogs/api-stub-dialog/api-stub-dialog.component';
-import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import {
+  DatabridgeService,
+  DataStub,
+  StubType,
+} from "../../databridge.service";
+import { DbStubDialogComponent } from "../../dialogs/db-stub-dialog/db-stub-dialog.component";
+import { SftpStubDialogComponent } from "../../dialogs/sftp-stub-dialog/sftp-stub-dialog.component";
+import { EmailStubDialogComponent } from "../../dialogs/email-stub-dialog/email-stub-dialog.component";
+import { ApiStubDialogComponent } from "../../dialogs/api-stub-dialog/api-stub-dialog.component";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
 interface StubCard {
   type: StubType;
@@ -22,17 +26,16 @@ interface StubCard {
 
 @Component({
   standalone: false,
-  selector: 'app-data-sources',
-  templateUrl: './data-sources.component.html',
-  styleUrls: ['./data-sources.component.scss'],
+  selector: "app-data-sources",
+  templateUrl: "./data-sources.component.html",
+  styleUrls: ["./data-sources.component.scss"],
 })
 export class DataSourcesComponent implements OnInit, OnDestroy {
-
   private destroy$ = new Subject<void>();
 
   isLoading = false;
-  searchTerm = '';
-  selectedTypeFilter: StubType | 'ALL' = 'ALL';
+  searchTerm = "";
+  selectedTypeFilter: StubType | "ALL" = "ALL";
 
   stubs: DataStub[] = [];
   filteredStubs: DataStub[] = [];
@@ -43,49 +46,50 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
   /** Palette of connector types available for drag-and-drop */
   stubCards: StubCard[] = [
     {
-      type: 'DATABASE',
-      label: 'Database Stub',
-      icon: 'storage',
-      description: 'MySQL · PostgreSQL · Oracle · MSSQL · MongoDB',
-      color: '#2A5CAA',
-      bgColor: '#EEF3FB',
-      borderColor: '#2A5CAA',
+      type: "DATABASE",
+      label: "Database Stub",
+      icon: "storage",
+      description: "MySQL · PostgreSQL · Oracle · MSSQL · MongoDB",
+      color: "#2A5CAA",
+      bgColor: "#EEF3FB",
+      borderColor: "#2A5CAA",
     },
     {
-      type: 'SFTP',
-      label: 'SFTP Stub',
-      icon: 'folder_open',
-      description: 'Pull files from SFTP / FTP servers with checksum validation',
-      color: '#00A5E4',
-      bgColor: '#E6F6FD',
-      borderColor: '#00A5E4',
+      type: "SFTP",
+      label: "SFTP Stub",
+      icon: "folder_open",
+      description:
+        "Pull files from SFTP / FTP servers with checksum validation",
+      color: "#00A5E4",
+      bgColor: "#E6F6FD",
+      borderColor: "#00A5E4",
     },
     {
-      type: 'EMAIL',
-      label: 'Email Stub',
-      icon: 'mail_outline',
-      description: 'IMAP · POP3 · Exchange — pull attachments from mailboxes',
-      color: '#6C48C0',
-      bgColor: '#F2EEF9',
-      borderColor: '#6C48C0',
+      type: "EMAIL",
+      label: "Email Stub",
+      icon: "mail_outline",
+      description: "IMAP · POP3 · Exchange — pull attachments from mailboxes",
+      color: "#6C48C0",
+      bgColor: "#F2EEF9",
+      borderColor: "#6C48C0",
     },
     {
-      type: 'API',
-      label: 'API Stub',
-      icon: 'api',
-      description: 'REST & SOAP endpoints with OAuth2 · API Key · Basic Auth',
-      color: '#0F9B6E',
-      bgColor: '#E8F7F3',
-      borderColor: '#0F9B6E',
+      type: "API",
+      label: "API Stub",
+      icon: "api",
+      description: "REST & SOAP endpoints with OAuth2 · API Key · Basic Auth",
+      color: "#0F9B6E",
+      bgColor: "#E8F7F3",
+      borderColor: "#0F9B6E",
     },
   ];
 
   typeFilterOptions = [
-    { value: 'ALL', label: 'All Types' },
-    { value: 'DATABASE', label: 'Database' },
-    { value: 'SFTP', label: 'SFTP' },
-    { value: 'EMAIL', label: 'Email' },
-    { value: 'API', label: 'API' },
+    { value: "ALL", label: "All Types" },
+    { value: "DATABASE", label: "Database" },
+    { value: "SFTP", label: "SFTP" },
+    { value: "EMAIL", label: "Email" },
+    { value: "API", label: "API" },
   ];
 
   constructor(
@@ -105,30 +109,34 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
 
   loadStubs(): void {
     this.isLoading = true;
-    this.svc.getStubs().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (stubs) => {
-        this.stubs = stubs;
-        this.applyFilters();
-        this.isLoading = false;
-      },
-      error: () => {
-        this.toast.alertError('Failed to load data sources');
-        this.isLoading = false;
-      },
-    });
+    this.svc
+      .getStubs()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (stubs) => {
+          this.stubs = stubs;
+          this.applyFilters();
+          this.isLoading = false;
+        },
+        error: () => {
+          this.toast.alertError("Failed to load data sources");
+          this.isLoading = false;
+        },
+      });
   }
 
   applyFilters(): void {
     let result = [...this.stubs];
-    if (this.selectedTypeFilter !== 'ALL') {
-      result = result.filter(s => s.stubType === this.selectedTypeFilter);
+    if (this.selectedTypeFilter !== "ALL") {
+      result = result.filter((s) => s.stubType === this.selectedTypeFilter);
     }
     if (this.searchTerm.trim()) {
       const term = this.searchTerm.trim().toLowerCase();
-      result = result.filter(s =>
-        s.name.toLowerCase().includes(term) ||
-        (s.glName ?? '').toLowerCase().includes(term) ||
-        (s.description ?? '').toLowerCase().includes(term)
+      result = result.filter(
+        (s) =>
+          s.name.toLowerCase().includes(term) ||
+          (s.glName ?? "").toLowerCase().includes(term) ||
+          (s.description ?? "").toLowerCase().includes(term),
       );
     }
     this.filteredStubs = result;
@@ -139,7 +147,7 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  onTypeFilter(type: StubType | 'ALL'): void {
+  onTypeFilter(type: StubType | "ALL"): void {
     this.selectedTypeFilter = type;
     this.applyFilters();
   }
@@ -148,8 +156,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
 
   onDragStart(event: DragEvent, stubType: StubType): void {
     this.draggedStubType = stubType;
-    event.dataTransfer?.setData('stubType', stubType);
-    event.dataTransfer!.effectAllowed = 'copy';
+    event.dataTransfer?.setData("stubType", stubType);
+    event.dataTransfer!.effectAllowed = "copy";
   }
 
   onDragEnd(): void {
@@ -158,7 +166,7 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
 
   onDropZoneDragOver(event: DragEvent): void {
     event.preventDefault();
-    event.dataTransfer!.dropEffect = 'copy';
+    event.dataTransfer!.dropEffect = "copy";
     this.isDraggingOver = true;
   }
 
@@ -169,7 +177,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
   onDrop(event: DragEvent): void {
     event.preventDefault();
     this.isDraggingOver = false;
-    const stubType = (event.dataTransfer?.getData('stubType') ?? this.draggedStubType) as StubType;
+    const stubType = (event.dataTransfer?.getData("stubType") ??
+      this.draggedStubType) as StubType;
     if (stubType) {
       this.openStubDialog(stubType);
     }
@@ -193,26 +202,38 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
     if (!component) return;
 
     const dialogRef = this.dialog.open(component, {
-      width: '760px',
-      maxWidth: '95vw',
-      maxHeight: '92vh',
-      panelClass: 'app-databridge-dialog',
+      width: "760px",
+      maxWidth: "95vw",
+      maxHeight: "92vh",
+      panelClass: "app-databridge-dialog",
       disableClose: true,
-      data: { stub: existingStub ?? null, mode: existingStub ? 'edit' : 'add' },
+      data: { stub: existingStub ?? null, mode: existingStub ? "edit" : "add" },
     });
 
     dialogRef.afterClosed().subscribe((result: DataStub | null) => {
       if (!result) return;
       if (existingStub) {
-        this.svc.updateStub(existingStub.id, result).pipe(takeUntil(this.destroy$)).subscribe({
-          next: () => { this.toast.alertSuccess('Data source updated'); this.loadStubs(); },
-          error: () => this.toast.alertError('Failed to update data source'),
-        });
+        this.svc
+          .updateStub(existingStub.id, result)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.toast.alertSuccess("Data source updated");
+              this.loadStubs();
+            },
+            error: () => this.toast.alertError("Failed to update data source"),
+          });
       } else {
-        this.svc.createStub(result).pipe(takeUntil(this.destroy$)).subscribe({
-          next: () => { this.toast.alertSuccess('Data source created'); this.loadStubs(); },
-          error: () => this.toast.alertError('Failed to create data source'),
-        });
+        this.svc
+          .createStub(result)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.toast.alertSuccess("Data source created");
+              this.loadStubs();
+            },
+            error: () => this.toast.alertError("Failed to create data source"),
+          });
       }
     });
   }
@@ -223,44 +244,54 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
 
   onDelete(stub: DataStub): void {
     if (!confirm(`Delete "${stub.name}"? This cannot be undone.`)) return;
-    this.svc.deleteStub(stub.id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => { this.toast.alertSuccess('Data source deleted'); this.loadStubs(); },
-      error: () => this.toast.alertError('Failed to delete data source'),
-    });
+    this.svc
+      .deleteStub(stub.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.toast.alertSuccess("Data source deleted");
+          this.loadStubs();
+        },
+        error: () => this.toast.alertError("Failed to delete data source"),
+      });
   }
 
   onTestConnection(stub: DataStub): void {
-    this.toast.alertInfo('Testing connection...');
-    this.svc.testConnection(stub.id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (res) => {
-        if (res.success) {
-          this.toast.alertSuccess(`Connected in ${res.durationMs}ms`);
-        } else {
-          this.toast.alertError(res.message);
-        }
-      },
-      error: () => this.toast.alertError('Connection test failed'),
-    });
+    this.toast.alertInfo("Testing connection...");
+    this.svc
+      .testConnection(stub.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.toast.alertSuccess(`Connected in ${res.durationMs}ms`);
+          } else {
+            this.toast.alertError(res.message);
+          }
+        },
+        error: () => this.toast.alertError("Connection test failed"),
+      });
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   getStubCard(type: StubType): StubCard {
-    return this.stubCards.find(c => c.type === type) ?? this.stubCards[0];
+    return this.stubCards.find((c) => c.type === type) ?? this.stubCards[0];
   }
 
   getStatusBadgeClass(status: string): string {
-    const map: Record<string, string> = {
-      ACTIVE: 'bg-green-100 text-green-700',
-      INACTIVE: 'bg-gray-100 text-gray-500',
-      DRAFT: 'bg-yellow-100 text-yellow-700',
-    };
-    return map[status] ?? 'bg-gray-100 text-gray-500';
+    const s = String(status).toLowerCase();
+    if (s === "active") return "text-[#2A5CAA] bg-[#2A5CAA]/10";
+    if (s === "inactive") return "text-white bg-[#2A5CAA]";
+    if (s === "draft") return "text-red-400 bg-[#2A5CAA]/10";
+    return "text-gray-600 bg-gray-200";
   }
 
   getCountByType(type: StubType): number {
-    return this.stubs.filter(s => s.stubType === type).length;
+    return this.stubs.filter((s) => s.stubType === type).length;
   }
 
-  trackById(_: number, item: DataStub): string { return item.id; }
+  trackById(_: number, item: DataStub): string {
+    return item.id;
+  }
 }
