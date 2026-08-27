@@ -1,185 +1,191 @@
-<section class="min-h-screen bg-gray-50 pt-4 px-4 pb-8">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h2 class="text-[17px] font-bold text-[#2A5CAA]">Hosted Queries</h2>
-      <p class="text-sm text-gray-500 mt-0.5">
-        Manage SQL queries linked to database stubs. Write, parameterise, and
-        test queries before scheduling.
-      </p>
-    </div>
-    <button
-      (click)="openEditor(null, 'add')"
-      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition"
-    >
-      <mat-icon class="!text-base">add</mat-icon>
-      New Query
-    </button>
-  </div>
-
-  <!-- Summary stats -->
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-    <div class="bg-white rounded-xl border border-gray-100 p-4">
-      <p class="text-xs text-gray-500">Total Queries</p>
-      <p class="text-2xl font-bold text-[#2A5CAA]">{{ queries.length }}</p>
-    </div>
-    <div class="bg-white rounded-xl border border-gray-100 p-4">
-      <p class="text-xs text-gray-500">Active</p>
-      <p class="text-2xl font-bold text-green-600">{{ queries.length }}</p>
-    </div>
-    <div class="bg-white rounded-xl border border-gray-100 p-4">
-      <p class="text-xs text-gray-500">Draft</p>
-      <p class="text-2xl font-bold text-yellow-600">0</p>
-    </div>
-    <div class="bg-white rounded-xl border border-gray-100 p-4">
-      <p class="text-xs text-gray-500">Last Run Failed</p>
-      <p class="text-2xl font-bold text-red-500">0</p>
-    </div>
-  </div>
-
-  <!-- Table -->
-  <div class="bg-white rounded-xl border border-gray-200">
-    <!-- Table header bar -->
-    <div class="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
-      <div class="relative flex-1 max-w-xs">
-        <mat-icon
-          class="absolute left-3 top-1/2 -translate-y-1/2 !text-base text-gray-400"
-          >search</mat-icon
-        >
-        <input
-          type="text"
-          [(ngModel)]="searchTerm"
-          (ngModelChange)="applyFilter()"
-          placeholder="Search queries..."
-          class="w-full h-9 pl-9 pr-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
-        />
+<section
+  class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col overflow-y-auto"
+>
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
+    <div class="mb-5 flex items-center justify-between">
+      <div>
+        <h2 class="text-[17px] font-bold text-[#2A5CAA]">Hosted Queries</h2>
+        <p class="text-sm text-gray-500 mt-0.5">
+          Manage SQL queries linked to database stubs. Write, parameterise, and
+          test queries before scheduling.
+        </p>
       </div>
-      <p class="text-xs text-gray-400 ml-auto">
-        {{ filteredQueries.length }} result{{
-          filteredQueries.length !== 1 ? "s" : ""
-        }}
-      </p>
+      <button
+        (click)="openEditor(null, 'add')"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition"
+      >
+        <mat-icon class="!text-base">add</mat-icon>
+        New Query
+      </button>
     </div>
 
-    <div *ngIf="isLoading" class="flex items-center justify-center py-16">
-      <mat-spinner diameter="36"></mat-spinner>
+    <!-- Summary stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="bg-white rounded-xl border border-gray-100 p-4">
+        <p class="text-xs text-gray-500">Total Queries</p>
+        <p class="text-2xl font-bold text-[#2A5CAA]">{{ queries.length }}</p>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-100 p-4">
+        <p class="text-xs text-gray-500">Active</p>
+        <p class="text-2xl font-bold text-green-600">{{ queries.length }}</p>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-100 p-4">
+        <p class="text-xs text-gray-500">Draft</p>
+        <p class="text-2xl font-bold text-yellow-600">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-100 p-4">
+        <p class="text-xs text-gray-500">Last Run Failed</p>
+        <p class="text-2xl font-bold text-red-500">0</p>
+      </div>
     </div>
 
-    <div
-      *ngIf="!isLoading && filteredQueries.length === 0"
-      class="flex flex-col items-center justify-center py-16 text-gray-400"
-    >
-      <mat-icon class="!text-5xl mb-3">code</mat-icon>
-      <p class="text-sm">No hosted queries yet. Create one to get started.</p>
-    </div>
-
-    <div
-      *ngIf="!isLoading && filteredQueries.length > 0"
-      class="overflow-x-auto"
-    >
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="bg-[#2A5CAA]/5 text-xs">
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">#</th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Query Name
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              GL Account
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Source
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Stub
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Last Run
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Rows
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Status
-            </th>
-            <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let q of filteredQueries; let i = index"
-            class="border-t border-gray-50 hover:bg-[#2A5CAA]/2 transition-colors"
-            [ngClass]="i % 2 === 0 ? '' : 'bg-gray-50/30'"
+    <!-- Table -->
+    <div class="bg-white rounded-xl border border-gray-200">
+      <!-- Table header bar -->
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
+        <div class="relative flex-1 max-w-xs">
+          <mat-icon
+            class="absolute left-3 top-1/2 -translate-y-1/2 !text-base text-gray-400"
+            >search</mat-icon
           >
-            <td class="px-4 py-3 text-gray-400 text-xs">{{ i + 1 }}</td>
-            <td class="px-4 py-3">
-              <p class="font-medium text-gray-800 text-xs">{{ q.name }}</p>
-              <p class="text-[10px] text-gray-400 font-mono mt-0.5">
-                {{ q.parameters?.length ?? 0 }} param{{
-                  q.parameters?.length !== 1 ? "s" : ""
+          <input
+            type="text"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="applyFilter()"
+            placeholder="Search queries..."
+            class="w-full h-9 pl-9 pr-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+          />
+        </div>
+        <p class="text-xs text-gray-400 ml-auto">
+          {{ filteredQueries.length }} result{{
+            filteredQueries.length !== 1 ? "s" : ""
+          }}
+        </p>
+      </div>
+
+      <div *ngIf="isLoading" class="flex items-center justify-center py-16">
+        <mat-spinner diameter="36"></mat-spinner>
+      </div>
+
+      <div
+        *ngIf="!isLoading && filteredQueries.length === 0"
+        class="flex flex-col items-center justify-center py-16 text-gray-400"
+      >
+        <mat-icon class="!text-5xl mb-3">code</mat-icon>
+        <p class="text-sm">No hosted queries yet. Create one to get started.</p>
+      </div>
+
+      <div
+        *ngIf="!isLoading && filteredQueries.length > 0"
+        class="overflow-x-auto"
+      >
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-[#2A5CAA]/5 text-xs">
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                #
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Query Name
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                GL Account
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Source
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Stub
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Last Run
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Rows
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Status
+              </th>
+              <th class="px-4 py-3 text-left font-semibold text-[#2A5CAA]">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let q of filteredQueries; let i = index"
+              class="border-t border-gray-50 hover:bg-[#2A5CAA]/2 transition-colors"
+              [ngClass]="i % 2 === 0 ? '' : 'bg-gray-50/30'"
+            >
+              <td class="px-4 py-3 text-gray-400 text-xs">{{ i + 1 }}</td>
+              <td class="px-4 py-3">
+                <p class="font-medium text-gray-800 text-xs">{{ q.name }}</p>
+                <p class="text-[10px] text-gray-400 font-mono mt-0.5">
+                  {{ q.parameters?.length ?? 0 }} param{{
+                    q.parameters?.length !== 1 ? "s" : ""
+                  }}
+                </p>
+              </td>
+              <td class="px-4 py-3 text-xs text-gray-600">{{ q.glName }}</td>
+              <td class="px-4 py-3">
+                <span
+                  class="text-[10px] font-medium px-2 py-0.5 rounded"
+                  [ngClass]="{
+                    'bg-blue-100 text-blue-700': q.sourceType === 'SOURCE',
+                    'bg-purple-100 text-purple-700':
+                      q.sourceType === 'DESTINATION',
+                    'bg-orange-100 text-orange-700': q.sourceType === 'BRIDGE',
+                  }"
+                  >{{ q.sourceType }}</span
+                >
+              </td>
+              <td class="px-4 py-3 text-xs text-gray-500">{{ q.stubName }}</td>
+              <td class="px-4 py-3 text-xs text-gray-500">
+                {{ q.lastRunAt ? (q.lastRunAt | date: "dd/MM/yy HH:mm") : "—" }}
+              </td>
+              <td class="px-4 py-3 text-xs font-mono text-gray-600">
+                {{
+                  q.lastRunRowCount != null ? (q.lastRunRowCount | number) : "—"
                 }}
-              </p>
-            </td>
-            <td class="px-4 py-3 text-xs text-gray-600">{{ q.glName }}</td>
-            <td class="px-4 py-3">
-              <span
-                class="text-[10px] font-medium px-2 py-0.5 rounded"
-                [ngClass]="{
-                  'bg-blue-100 text-blue-700': q.sourceType === 'SOURCE',
-                  'bg-purple-100 text-purple-700':
-                    q.sourceType === 'DESTINATION',
-                  'bg-orange-100 text-orange-700': q.sourceType === 'BRIDGE',
-                }"
-                >{{ q.sourceType }}</span
-              >
-            </td>
-            <td class="px-4 py-3 text-xs text-gray-500">{{ q.stubName }}</td>
-            <td class="px-4 py-3 text-xs text-gray-500">
-              {{ q.lastRunAt ? (q.lastRunAt | date: "dd/MM/yy HH:mm") : "—" }}
-            </td>
-            <td class="px-4 py-3 text-xs font-mono text-gray-600">
-              {{
-                q.lastRunRowCount != null ? (q.lastRunRowCount | number) : "—"
-              }}
-              <span
-                *ngIf="q.lastRunDurationMs"
-                class="text-[10px] text-gray-400 ml-1"
-                >({{ q.lastRunDurationMs }}ms)</span
-              >
-            </td>
-            <td class="px-4 py-3">
-              <span
-                *ngIf="q.lastRunStatus"
-                class="text-[10px] font-medium px-2 py-0.5 rounded"
-                [ngClass]="getStatusClass(q.lastRunStatus!)"
-                >{{ q.lastRunStatus }}</span
-              >
-              <span *ngIf="!q.lastRunStatus" class="text-[10px] text-gray-400"
-                >Not run</span
-              >
-            </td>
-            <td class="px-4 py-3">
-              <div class="flex items-center gap-1">
-                <button
-                  (click)="openEditor(q, 'edit')"
-                  class="p-1.5 rounded hover:bg-[#2A5CAA]/10 text-[#2A5CAA] transition"
-                  matTooltip="Edit Query"
+                <span
+                  *ngIf="q.lastRunDurationMs"
+                  class="text-[10px] text-gray-400 ml-1"
+                  >({{ q.lastRunDurationMs }}ms)</span
                 >
-                  <mat-icon class="!text-sm">edit</mat-icon>
-                </button>
-                <button
-                  (click)="openEditorToRun(q)"
-                  class="p-1.5 rounded hover:bg-green-50 text-green-600 transition"
-                  matTooltip="Run Query"
+              </td>
+              <td class="px-4 py-3">
+                <span
+                  *ngIf="q.lastRunStatus"
+                  class="text-[10px] font-medium px-2 py-0.5 rounded"
+                  [ngClass]="getStatusClass(q.lastRunStatus!)"
+                  >{{ q.lastRunStatus }}</span
                 >
-                  <mat-icon class="!text-sm">play_arrow</mat-icon>
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                <span *ngIf="!q.lastRunStatus" class="text-[10px] text-gray-400"
+                  >Not run</span
+                >
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-1">
+                  <button
+                    (click)="openEditor(q, 'edit')"
+                    class="p-1.5 rounded hover:bg-[#2A5CAA]/10 text-[#2A5CAA] transition"
+                    matTooltip="Edit Query"
+                  >
+                    <mat-icon class="!text-sm">edit</mat-icon>
+                  </button>
+                  <button
+                    (click)="openEditorToRun(q)"
+                    class="p-1.5 rounded hover:bg-green-50 text-green-600 transition"
+                    matTooltip="Run Query"
+                  >
+                    <mat-icon class="!text-sm">play_arrow</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </section>
