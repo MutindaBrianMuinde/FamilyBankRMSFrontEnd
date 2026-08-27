@@ -47,11 +47,11 @@
           class="bg-white border border-gray-200 rounded-lg h-full flex flex-col overflow-hidden shadow-sm"
         >
           <div class="px-3 py-2 border-b border-gray-100">
-            <h4
-              class="text-[10px] font-semibold !text-[#2A5CAA] whitespace-nowrap"
+            <span
+              class="text-lg font-semibold !text-[#2A5CAA] whitespace-nowrap"
             >
-              Connector Types
-            </h4>
+              Connectors
+            </span>
             <p class="text-[10px] text-gray-400">Click or drag to configure</p>
           </div>
           <div class="p-2 space-y-1.5 overflow-y-auto flex-1">
@@ -72,15 +72,15 @@
                 [style.color]="card.color"
                 >{{ card.icon }}</mat-icon
               >
-              <div class="flex-1 min-w-0">
-                <p
+              <div class="flex min-w-0 flex-col">
+                <span
                   class="text-[11px] font-semibold text-gray-700 whitespace-nowrap"
                 >
                   {{ card.label }}
-                </p>
-                <p class="text-[9px] text-gray-400 truncate">
+                </span>
+                <span class="text-[9px] text-gray-400 truncate">
                   {{ card.shortDesc }}
-                </p>
+                </span>
               </div>
               <mat-icon
                 class="!text-[10px] !leading-none text-gray-300 flex-shrink-0"
