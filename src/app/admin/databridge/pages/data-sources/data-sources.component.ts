@@ -39,6 +39,10 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
 
   stubs: DataStub[] = [];
   filteredStubs: DataStub[] = [];
+  pagedStubs: DataStub[] = [];
+
+  pageIndex = 0;
+  readonly pageSize = 10;
 
   isDraggingOver = false;
   draggedStubType: StubType | null = null;
@@ -140,6 +144,31 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       );
     }
     this.filteredStubs = result;
+    this.pageIndex = 0;
+    this.updatePage();
+  }
+
+  updatePage(): void {
+    const start = this.pageIndex * this.pageSize;
+    this.pagedStubs = this.filteredStubs.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredStubs.length / this.pageSize));
+  }
+
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
+      this.updatePage();
+    }
+  }
+
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages - 1) {
+      this.pageIndex++;
+      this.updatePage();
+    }
   }
 
   onSearch(term: string): void {
