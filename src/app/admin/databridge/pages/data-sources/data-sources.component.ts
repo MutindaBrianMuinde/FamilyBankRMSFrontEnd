@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, HostListener } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
@@ -37,7 +37,6 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
   isLoading = false;
   searchTerm = "";
   selectedTypeFilter: StubType | "ALL" = "ALL";
-
 
   stubs: DataStub[] = [];
   filteredStubs: DataStub[] = [];
@@ -292,6 +291,27 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
         },
         error: () => this.toast.alertError("Failed to delete data source"),
       });
+  }
+
+  onToggleStatus(stub: DataStub): void {
+    const newStatus: any = stub.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    this.svc
+      .updateStub(stub.id, { status: newStatus } as any)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.toast.alertSuccess(
+            `Connector ${newStatus === "ACTIVE" ? "activated" : "deactivated"}`,
+          );
+          this.loadStubs();
+        },
+        error: () => this.toast.alertError("Failed to update status"),
+      });
+  }
+
+  @HostListener("document:click")
+  closeAllMenus(): void {
+    this.pagedStubs.forEach((s: any) => (s.showMoreActions = false));
   }
 
   onTestConnection(stub: DataStub): void {

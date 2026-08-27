@@ -356,43 +356,100 @@
                     </td>
 
                     <!-- Actions -->
-                    <td class="px-3 py-2">
-                      <div class="flex items-center justify-center gap-1.5">
+                    <td class="px-2 py-2 align-middle">
+                      <div
+                        class="flex items-center justify-center gap-1.5 relative"
+                      >
+                        <!-- Test -->
                         <button
                           (click)="onTestConnection(stub)"
                           matTooltip="Test Connection"
+                          matTooltipPosition="below"
                           class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                          style="
+                            font-family: Inter, Helvetica, Arial, sans-serif;
+                          "
                         >
                           <mat-icon class="!text-[14px] leading-none text-black"
                             >wifi_tethering</mat-icon
                           >
                           <span
-                            class="text-[11px] leading-none tracking-tight ml-0.5"
+                            class="text-[11px] leading-none tracking-tight text-black ml-0.5"
                             >Test</span
                           >
                         </button>
+                        <!-- Edit -->
                         <button
                           (click)="onEdit(stub)"
                           matTooltip="Edit"
+                          matTooltipPosition="below"
                           class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                          style="
+                            font-family: Inter, Helvetica, Arial, sans-serif;
+                          "
                         >
                           <mat-icon class="!text-[14px] leading-none text-black"
                             >edit</mat-icon
                           >
                           <span
-                            class="text-[11px] leading-none tracking-tight ml-0.5"
+                            class="text-[11px] leading-none tracking-tight text-black ml-0.5"
                             >Edit</span
                           >
                         </button>
-                        <button
-                          (click)="onDelete(stub)"
-                          matTooltip="Delete"
-                          class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
-                        >
-                          <mat-icon class="!text-[14px] leading-none text-black"
-                            >delete</mat-icon
+                        <!-- ⋮ overflow menu -->
+                        <div class="relative">
+                          <button
+                            class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
+                            (click)="
+                              stub.showMoreActions = !stub.showMoreActions;
+                              $event.stopPropagation()
+                            "
                           >
-                        </button>
+                            ⋮
+                          </button>
+                          <div
+                            *ngIf="stub.showMoreActions"
+                            class="absolute right-0 z-[10000] w-44 bg-white border border-gray-300 rounded shadow-lg overflow-hidden"
+                            style="top: 100%; margin-top: 4px"
+                          >
+                            <!-- Activate / Reactivate -->
+                            <button
+                              (click)="
+                                onToggleStatus(stub);
+                                stub.showMoreActions = false;
+                                $event.stopPropagation()
+                              "
+                              class="flex items-center gap-1 px-2 py-1.5 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 transition-colors"
+                              style="font-family: &quot;Inter&quot;, sans-serif"
+                            >
+                              <mat-icon class="!text-[14px]">{{
+                                stub.status === "ACTIVE"
+                                  ? "pause_circle"
+                                  : "play_circle"
+                              }}</mat-icon>
+                              <span class="text-[12px]">{{
+                                stub.status === "ACTIVE"
+                                  ? "Deactivate"
+                                  : "Activate"
+                              }}</span>
+                            </button>
+                            <!-- Delete -->
+                            <button
+                              (click)="
+                                onDelete(stub);
+                                stub.showMoreActions = false;
+                                $event.stopPropagation()
+                              "
+                              class="flex items-center gap-1 px-2 py-1.5 w-full text-left text-sm text-red-600 font-normal hover:bg-red-50 transition-colors"
+                              style="font-family: &quot;Inter&quot;, sans-serif"
+                            >
+                              <mat-icon class="!text-[14px] text-red-500"
+                                >delete</mat-icon
+                              >
+                              <span class="text-[12px]">Delete</span>
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </td>
                   </tr>
