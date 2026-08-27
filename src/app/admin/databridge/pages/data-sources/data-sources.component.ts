@@ -19,6 +19,7 @@ interface StubCard {
   label: string;
   icon: string;
   description: string;
+  shortDesc: string;
   color: string;
   bgColor: string;
   borderColor: string;
@@ -37,6 +38,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
   searchTerm = "";
   selectedTypeFilter: StubType | "ALL" = "ALL";
 
+  viewMode: "list" | "grid" = "list";
+
   stubs: DataStub[] = [];
   filteredStubs: DataStub[] = [];
   pagedStubs: DataStub[] = [];
@@ -53,7 +56,9 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       type: "DATABASE",
       label: "Database Stub",
       icon: "storage",
-      description: "MySQL · PostgreSQL · Oracle · MSSQL · MongoDB",
+      shortDesc: "MySQL · PG · Oracle · MSSQL",
+      description:
+        "Connect directly to a source database and run a parameterised query — MySQL, PostgreSQL, Oracle, MSSQL or MongoDB.",
       color: "#2A5CAA",
       bgColor: "#EEF3FB",
       borderColor: "#2A5CAA",
@@ -62,8 +67,9 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       type: "SFTP",
       label: "SFTP Stub",
       icon: "folder_open",
+      shortDesc: "SFTP / FTP file pull",
       description:
-        "Pull files from SFTP / FTP servers with checksum validation",
+        "Pull files from an SFTP or FTP server with optional checksum validation at source and destination.",
       color: "#00A5E4",
       bgColor: "#E6F6FD",
       borderColor: "#00A5E4",
@@ -72,7 +78,9 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       type: "EMAIL",
       label: "Email Stub",
       icon: "mail_outline",
-      description: "IMAP · POP3 · Exchange — pull attachments from mailboxes",
+      shortDesc: "IMAP · POP3 · Exchange",
+      description:
+        "Connect to a mailbox (IMAP, POP3, Exchange) and pull attachment files matching a subject or sender filter.",
       color: "#6C48C0",
       bgColor: "#F2EEF9",
       borderColor: "#6C48C0",
@@ -81,7 +89,9 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       type: "API",
       label: "API Stub",
       icon: "api",
-      description: "REST & SOAP endpoints with OAuth2 · API Key · Basic Auth",
+      shortDesc: "REST · SOAP endpoints",
+      description:
+        "Call a REST or SOAP endpoint with configurable auth (OAuth2, API Key, Basic), pagination, and response mapping.",
       color: "#0F9B6E",
       bgColor: "#E8F7F3",
       borderColor: "#0F9B6E",
