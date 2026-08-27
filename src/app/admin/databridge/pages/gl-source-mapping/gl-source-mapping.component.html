@@ -1,0 +1,114 @@
+<section class="min-h-screen bg-gray-50 pt-4 px-4 pb-8">
+
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h2 class="text-[17px] font-bold text-[#2A5CAA]">GL Source Mapping</h2>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Wire each GL account + file configuration to its data source stub. This tells the reconciliation engine where each GL's data comes from.
+      </p>
+    </div>
+    <button (click)="openDialog()"
+      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition">
+      <mat-icon class="!text-base">add</mat-icon>
+      Add Mapping
+    </button>
+  </div>
+
+  <!-- Search -->
+  <div class="flex items-center gap-3 mb-4">
+    <div class="relative max-w-xs">
+      <mat-icon class="absolute left-3 top-1/2 -translate-y-1/2 !text-base text-gray-400">search</mat-icon>
+      <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()" placeholder="Search mappings..."
+        class="w-full h-9 pl-9 pr-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+    </div>
+    <p class="text-xs text-gray-400">{{ filteredMappings.length }} mapping{{ filteredMappings.length !== 1 ? 's' : '' }}</p>
+  </div>
+
+  <div *ngIf="isLoading" class="flex items-center justify-center py-16">
+    <mat-spinner diameter="36"></mat-spinner>
+  </div>
+
+  <!-- Mapping Cards -->
+  <div *ngIf="!isLoading && filteredMappings.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
+    <mat-icon class="!text-5xl mb-3">device_hub</mat-icon>
+    <p class="text-sm">No GL mappings configured yet.</p>
+    <button (click)="openDialog()"
+      class="mt-4 px-4 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition">
+      Add First Mapping
+    </button>
+  </div>
+
+  <div *ngIf="!isLoading && filteredMappings.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div *ngFor="let m of filteredMappings"
+      class="bg-white rounded-xl border border-gray-200 hover:shadow-md transition overflow-hidden">
+
+      <!-- Card top: GL info -->
+      <div class="px-5 pt-4 pb-3 border-b border-gray-50">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-[#2A5CAA]/10 flex items-center justify-center flex-shrink-0">
+              <mat-icon class="text-[#2A5CAA] !text-base">account_balance</mat-icon>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-gray-800">{{ m.glName }}</p>
+              <p class="text-[10px] text-gray-400 font-mono">{{ m.glNumber }}</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full"
+            [ngClass]="{
+              'bg-blue-100 text-blue-700': m.sourceType === 'SOURCE',
+              'bg-purple-100 text-purple-700': m.sourceType === 'DESTINATION',
+              'bg-orange-100 text-orange-700': m.sourceType === 'BRIDGE'
+            }">{{ m.sourceType }}</span>
+        </div>
+        <p class="text-xs text-gray-500 mt-1.5 flex items-center gap-1">
+          <mat-icon class="!text-xs">description</mat-icon>
+          {{ m.fileConfigName }}
+        </p>
+      </div>
+
+      <!-- Arrow connector -->
+      <div class="flex items-center justify-center py-2 bg-gray-50">
+        <div class="flex items-center gap-2 text-xs text-gray-400">
+          <span class="w-16 border-t border-dashed border-gray-300"></span>
+          <mat-icon class="!text-sm text-[#2A5CAA]">arrow_forward</mat-icon>
+          <span class="w-16 border-t border-dashed border-gray-300"></span>
+        </div>
+      </div>
+
+      <!-- Card bottom: Stub info -->
+      <div class="px-5 pt-3 pb-4">
+        <div class="flex items-start gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+            [style.background]="getStubColor(m.stubType) + '20'">
+            <mat-icon [style.color]="getStubColor(m.stubType)" class="!text-base">{{ getStubIcon(m.stubType) }}</mat-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-gray-700 truncate">{{ m.stubName }}</p>
+            <p class="text-[10px] font-medium" [style.color]="getStubColor(m.stubType)">{{ m.stubType }}</p>
+          </div>
+        </div>
+        <div *ngIf="m.hostedQueryName" class="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
+          <mat-icon class="!text-xs text-gray-400">terminal</mat-icon>
+          <span class="truncate">{{ m.hostedQueryName }}</span>
+        </div>
+      </div>
+
+      <!-- Footer actions -->
+      <div class="px-4 pb-3 flex items-center justify-between border-t border-gray-50">
+        <p class="text-[10px] text-gray-400">Added {{ m.createdAt | date:'dd/MM/yyyy' }}</p>
+        <div class="flex items-center gap-1">
+          <button (click)="openDialog(m)"
+            class="p-1.5 rounded hover:bg-[#2A5CAA]/10 text-[#2A5CAA] transition" matTooltip="Edit">
+            <mat-icon class="!text-sm">edit</mat-icon>
+          </button>
+          <button (click)="onDelete(m)"
+            class="p-1.5 rounded hover:bg-red-50 text-red-400 transition" matTooltip="Remove mapping">
+            <mat-icon class="!text-sm">delete_outline</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>

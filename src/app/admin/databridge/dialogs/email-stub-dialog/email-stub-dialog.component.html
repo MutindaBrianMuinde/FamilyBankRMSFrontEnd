@@ -1,0 +1,172 @@
+<div class="flex flex-col max-h-[88vh]">
+  <div class="flex items-center justify-between px-6 py-4 border-b bg-[#6C48C0] rounded-t-xl flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center">
+        <mat-icon class="text-white !text-xl">mail_outline</mat-icon>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-white">{{ mode === 'add' ? 'New Email Stub' : 'Edit Email Stub' }}</h3>
+        <p class="text-xs text-white/70">Pull attachment files from mailboxes (IMAP / POP3 / Exchange)</p>
+      </div>
+    </div>
+    <button (click)="onCancel()" class="text-white/70 hover:text-white"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <div class="flex-1 overflow-y-auto px-6 py-5">
+    <form [formGroup]="form" class="space-y-5">
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Stub Name *</label>
+          <input formControlName="name" type="text" placeholder="e.g. NOSTRO Statement Inbox"
+            class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none"
+            [ngClass]="isInvalid('name') ? 'border-red-400' : 'border-gray-300'" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+          <input formControlName="description" type="text" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="bg-blue-50 rounded-xl p-4 border border-blue-100">
+        <p class="text-xs font-semibold text-[#2A5CAA] uppercase tracking-wide mb-3">GL & File Mapping</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">GL Account *</label>
+            <mat-select formControlName="glMaintenanceId" placeholder="Select GL">
+              <mat-option *ngFor="let gl of gls" [value]="gl.id">{{ gl.glName }}</mat-option>
+            </mat-select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">File Configuration *</label>
+            <mat-select formControlName="fileConfigId" placeholder="Select file config">
+              <mat-option *ngFor="let f of fileConfigs" [value]="f.id">{{ f.fileName }}</mat-option>
+            </mat-select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
+            <mat-select formControlName="sourceType">
+              <mat-option *ngFor="let st of sourceTypes" [value]="st">{{ st }}</mat-option>
+            </mat-select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Output Format *</label>
+            <mat-select formControlName="outputFormat">
+              <mat-option *ngFor="let fmt of outputFormats" [value]="fmt">{{ fmt }}</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Mail Server</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Protocol *</label>
+            <mat-select formControlName="protocol">
+              <mat-option value="IMAP">IMAP</mat-option>
+              <mat-option value="POP3">POP3</mat-option>
+              <mat-option value="EXCHANGE">Exchange</mat-option>
+            </mat-select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Host *</label>
+            <input formControlName="host" type="text" placeholder="mail.bank.ke"
+              class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none"
+              [ngClass]="isInvalid('host') ? 'border-red-400' : 'border-gray-300'" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Port *</label>
+            <input formControlName="port" type="number" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-amber-50 rounded-xl p-4 border border-amber-100">
+        <div class="flex items-center gap-2 mb-3">
+          <mat-icon class="!text-base text-amber-600">lock</mat-icon>
+          <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Credentials</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Email Address *</label>
+            <input formControlName="username" type="email" placeholder="recon.inbox@bank.ke"
+              class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none"
+              [ngClass]="isInvalid('username') ? 'border-red-400' : 'border-gray-300'" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Password</label>
+            <input formControlName="password" type="password" placeholder="••••••••"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <mat-slide-toggle formControlName="useSSL" color="primary"></mat-slide-toggle>
+            <span class="text-xs font-medium text-gray-600">Use SSL / TLS</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Mail Filters & Handling</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Mailbox *</label>
+            <input formControlName="mailbox" type="text" placeholder="INBOX"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Subject Filter (contains)</label>
+            <input formControlName="subjectFilter" type="text" placeholder="e.g. NOSTRO STATEMENT"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Sender Filter</label>
+            <input formControlName="senderFilter" type="text" placeholder="e.g. statements@bank.com"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Attachment Pattern</label>
+            <input formControlName="attachmentPattern" type="text" placeholder="e.g. *.xlsx or STMT_{date}.csv"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex gap-6 mt-3">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <mat-slide-toggle formControlName="markAsRead" color="primary"></mat-slide-toggle>
+            <span class="text-xs font-medium text-gray-600">Mark as read after pull</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <mat-slide-toggle formControlName="deleteAfterPull" color="warn"></mat-slide-toggle>
+            <span class="text-xs font-medium text-gray-600">Delete after pull</span>
+          </label>
+        </div>
+      </div>
+
+      <div *ngIf="connectionTestResult" class="rounded-xl border p-3 flex items-center gap-3"
+        [ngClass]="connectionTestResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'">
+        <mat-icon [ngClass]="connectionTestResult.success ? 'text-green-600' : 'text-red-500'" class="!text-base">
+          {{ connectionTestResult.success ? 'check_circle' : 'error_outline' }}
+        </mat-icon>
+        <p class="text-xs" [ngClass]="connectionTestResult.success ? 'text-green-700' : 'text-red-600'">{{ connectionTestResult.message }}</p>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl flex-shrink-0">
+    <button (click)="onTestConnection()" [disabled]="isTesting"
+      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[#6C48C0] text-[#6C48C0] hover:bg-[#6C48C0]/5 disabled:opacity-50">
+      <mat-spinner *ngIf="isTesting" diameter="14"></mat-spinner>
+      <mat-icon *ngIf="!isTesting" class="!text-sm">wifi_tethering</mat-icon>
+      {{ isTesting ? 'Testing...' : 'Test Connection' }}
+    </button>
+    <div class="flex gap-3">
+      <button (click)="onCancel()" class="px-4 py-2 rounded-lg text-sm border border-gray-300 text-gray-600 hover:bg-gray-100">Cancel</button>
+      <button (click)="onSubmit()" class="px-6 py-2 rounded-lg text-sm font-medium text-white bg-[#6C48C0] hover:bg-[#5a3aaa]">
+        {{ mode === 'add' ? 'Create Stub' : 'Update Stub' }}
+      </button>
+    </div>
+  </div>
+</div>

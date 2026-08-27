@@ -6,7 +6,7 @@ const routes: Routes = [
     path: "dashboard",
     loadChildren: () =>
       import("./dashboard/dashboard.module").then(
-        (m) => m.AdminDashboardModule
+        (m) => m.AdminDashboardModule,
       ),
   },
   {
@@ -22,19 +22,30 @@ const routes: Routes = [
   {
     path: "configurations",
     loadChildren: () =>
-      import("./configurations/configurations.module").then((m) => m.ConfigurationsModule),
-  }, 
+      import("./configurations/configurations.module").then(
+        (m) => m.ConfigurationsModule,
+      ),
+  },
 
   //Access Policy Module
   {
-    path: 'access-policies',
-    loadChildren: () => 
-      import('./access-policy/access-policy.module').then(m => m.AccessPolicyModule)
-  }
+    path: "access-policies",
+    loadChildren: () =>
+      import("./access-policy/access-policy.module").then(
+        (m) => m.AccessPolicyModule,
+      ),
+  },
+
+  // DataBridge — Data Extraction, Staging & ETL Framework
+  {
+    path: "databridge",
+    loadChildren: () =>
+      import("./databridge/databridge.module").then((m) => m.DatabridgeModule),
+  },
 ];
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
   exports: [RouterModule],
 })
-export class AdminRoutingModule { }
+export class AdminRoutingModule {}

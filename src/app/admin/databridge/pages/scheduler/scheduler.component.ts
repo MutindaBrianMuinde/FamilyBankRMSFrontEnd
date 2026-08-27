@@ -1,0 +1,170 @@
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
+import { Subject } from "rxjs";
+import { takeUntil } from "rxjs/operators";
+
+import {
+  DatabridgeService,
+  SchedulerConfig,
+  SchedulerRun,
+} from "../../databridge.service";
+import { AddSchedulerDialogComponent } from "../../dialogs/add-scheduler-dialog/add-scheduler-dialog.component";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
+
+@Component({
+  standalone: false,
+  selector: "app-scheduler",
+  templateUrl: "./scheduler.component.html",
+  styleUrls: ["./scheduler.component.scss"],
+})
+export class SchedulerComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
+
+  isLoading = false;
+  isLoadingRuns = false;
+  schedulers: SchedulerConfig[] = [];
+  runs: SchedulerRun[] = [];
+  selectedSchedulerId: string | null = null;
+  activeTab: "schedulers" | "runs" = "schedulers";
+
+  constructor(
+    private svc: DatabridgeService,
+    private dialog: MatDialog,
+    private toast: NotificationToastService,
+  ) {}
+
+  ngOnInit(): void {
+    this.loadSchedulers();
+    this.loadRuns();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadSchedulers(): void {
+    this.isLoading = true;
+    this.svc
+      .getSchedulers()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (s) => {
+          this.schedulers = s;
+          this.isLoading = false;
+        },
+        error: () => {
+          this.toast.alertError("Failed to load schedulers");
+          this.isLoading = false;
+        },
+      });
+  }
+
+  loadRuns(schedulerId?: string): void {
+    this.isLoadingRuns = true;
+    this.svc
+      .getSchedulerRuns(schedulerId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (r) => {
+          this.runs = r;
+          this.isLoadingRuns = false;
+        },
+        error: () => {
+          this.isLoadingRuns = false;
+        },
+      });
+  }
+
+  openAddDialog(scheduler?: SchedulerConfig): void {
+    const ref = this.dialog.open(AddSchedulerDialogComponent, {
+      width: "720px",
+      maxWidth: "95vw",
+      maxHeight: "92vh",
+      panelClass: "app-databridge-dialog",
+      disableClose: true,
+      data: { scheduler: scheduler ?? null, mode: scheduler ? "edit" : "add" },
+    });
+
+    ref.afterClosed().subscribe((result: Partial<SchedulerConfig> | null) => {
+      if (!result) return;
+      if (scheduler) {
+        this.svc
+          .updateScheduler(scheduler.id, result)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.toast.alertSuccess("Scheduler updated");
+              this.loadSchedulers();
+            },
+            error: () => this.toast.alertError("Failed to update scheduler"),
+          });
+      } else {
+        this.svc
+          .createScheduler(result)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.toast.alertSuccess("Scheduler created");
+              this.loadSchedulers();
+            },
+            error: () => this.toast.alertError("Failed to create scheduler"),
+          });
+      }
+    });
+  }
+
+  onToggle(scheduler: SchedulerConfig): void {
+    this.svc
+      .toggleScheduler(scheduler.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (updated) => {
+          const idx = this.schedulers.findIndex((s) => s.id === scheduler.id);
+          if (idx > -1) this.schedulers[idx] = updated;
+          this.toast.alertSuccess(
+            updated.enabled ? "Scheduler enabled" : "Scheduler paused",
+          );
+        },
+        error: () => this.toast.alertError("Failed to toggle scheduler"),
+      });
+  }
+
+  viewRuns(scheduler: SchedulerConfig): void {
+    this.selectedSchedulerId = scheduler.id;
+    this.activeTab = "runs";
+    this.loadRuns(scheduler.id);
+  }
+
+  clearRunFilter(): void {
+    this.selectedSchedulerId = null;
+    this.loadRuns();
+  }
+
+  getStatusClass(status: string): string {
+    const map: Record<string, string> = {
+      SUCCESS: "bg-green-100 text-green-700",
+      RUNNING: "bg-blue-100 text-blue-700",
+      PENDING: "bg-yellow-100 text-yellow-700",
+      FAILED: "bg-red-100 text-red-600",
+      PAUSED: "bg-gray-100 text-gray-500",
+    };
+    return map[status] ?? "bg-gray-100 text-gray-500";
+  }
+
+  getStubIcon(type: string): string {
+    const map: Record<string, string> = {
+      DATABASE: "storage",
+      SFTP: "folder_open",
+      EMAIL: "mail_outline",
+      API: "api",
+    };
+    return map[type] ?? "device_hub";
+  }
+
+  get selectedSchedulerName(): string {
+    return (
+      this.schedulers.find((s) => s.id === this.selectedSchedulerId)?.name ?? ""
+    );
+  }
+}

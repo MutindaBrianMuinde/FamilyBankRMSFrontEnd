@@ -75,7 +75,7 @@ const admin = [
           permissions.VIEW_SUBSIDIARY,
           permissions.DELETE_SUBSIDIARY,
           permissions.APPROVE_SUBSIDIARY,
-          permissions.REJECT_SUBSIDIARY
+          permissions.REJECT_SUBSIDIARY,
         ],
         submenu: [],
       },
@@ -96,7 +96,7 @@ const admin = [
           permissions.VIEW_CURRENCY,
           permissions.DELETE_CURRENCY,
           permissions.REJECT_CURRENCY,
-          permissions.APPROVE_CURRENCY
+          permissions.APPROVE_CURRENCY,
         ],
 
         submenu: [],
@@ -118,7 +118,7 @@ const admin = [
           permissions.VIEW_MODULE_TYPE,
           permissions.DELETE_MODULE_TYPE,
           permissions.APPROVE_MODULE_TYPE,
-          permissions.REJECT_MODULE_TYPE
+          permissions.REJECT_MODULE_TYPE,
         ],
 
         submenu: [],
@@ -161,7 +161,7 @@ const admin = [
           permissions.VIEW_FILE_CONFIGURATION,
           permissions.DELETE_FILE_CONFIGURATION,
           permissions.REJECT_FILE_CONFIGURATION,
-          permissions.APPROVE_FILE_CONFIGURATION
+          permissions.APPROVE_FILE_CONFIGURATION,
         ],
 
         submenu: [],
@@ -187,7 +187,7 @@ const admin = [
       permissions.DELETE_FILE_SOURCE,
       permissions.APPROVE_FILE_SOURCE,
       permissions.REJECT_FILE_SOURCE,
-      permissions.DOWNLOAD_FILE_SOURCE
+      permissions.DOWNLOAD_FILE_SOURCE,
     ],
 
     submenu: [],
@@ -209,7 +209,7 @@ const admin = [
       permissions.VIEW_MATCHING_CONFIGURATION,
       permissions.DELETE_MATCHING_CONFIGURATION,
       permissions.APPROVE_MATCHING_CONFIGURATION,
-      permissions.REJECT_MATCHING_CONFIGURATION
+      permissions.REJECT_MATCHING_CONFIGURATION,
     ],
 
     submenu: [],
@@ -231,7 +231,7 @@ const admin = [
       permissions.VIEW_MANUAL_BALANCE,
       permissions.DELETE_MANUAL_BALANCE,
       permissions.APPROVE_MANUAL_BALANCE,
-      permissions.REJECT_MANUAL_BALANCE
+      permissions.REJECT_MANUAL_BALANCE,
     ],
 
     submenu: [],
@@ -253,7 +253,7 @@ const admin = [
       permissions.VIEW_STATUS_CLASSIFICATION,
       // permissions.DEACTIVATE_STATUS_CLASSIFICATION,
       permissions.DELETE_STATUS_CLASSIFICATION,
-      permissions.APPROVE_STATUS_CLASSIFICATION
+      permissions.APPROVE_STATUS_CLASSIFICATION,
     ],
 
     submenu: [],
@@ -276,7 +276,7 @@ const admin = [
       permissions.VIEW_GLOBAL_FILE_READER,
       permissions.DELETE_GLOBAL_FILE_READER,
       permissions.REJECT_GLOBAL_FILE_READER,
-      permissions.APPROVE_GLOBAL_FILE_READER
+      permissions.APPROVE_GLOBAL_FILE_READER,
     ],
 
     submenu: [],
@@ -292,7 +292,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
+    permissions: [
+      "CREATE_FILE_CONFIGURATION",
+      "EDIT_FILE_CONFIGURATION",
+      "VIEW_FILE_CONFIGURATION",
+      "DELETE_FILE_CONFIGURATION",
+    ],
 
     submenu: [],
   },
@@ -312,7 +317,7 @@ const admin = [
       permissions.EDIT_HTTUM_CONFIGURATION,
       permissions.VIEW_HTTUM_CONFIGURATION,
       permissions.DELETE_HTTUM_CONFIGURATION,
-      permissions.APPROVE_HTTUM_CONFIGURATION
+      permissions.APPROVE_HTTUM_CONFIGURATION,
     ],
 
     submenu: [],
@@ -328,12 +333,98 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [
-      permissions.VIEW_SUMMARY_CONFIGURATION
-    ],
+    permissions: [permissions.VIEW_SUMMARY_CONFIGURATION],
 
     submenu: [],
   },
+
+  // ─── DataBridge ────────────────────────────────────────────────────────────
+  {
+    path: "",
+    title: "DataBridge",
+    moduleName: "",
+    iconType: "",
+    icon: "",
+    class: "",
+    groupTitle: true,
+    badge: "",
+    badgeClass: "",
+    role: [""],
+    permissions: [],
+    submenu: [],
+  },
+  {
+    path: "/admin/databridge",
+    title: "DataBridge",
+    moduleName: "databridge",
+    iconType: "feather",
+    icon: "hard-drive",
+    class: "menu-toggle",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: [],
+    submenu: [
+      {
+        path: "/admin/databridge/data-sources",
+        title: "Data Sources",
+        moduleName: "databridge-data-sources",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: [],
+        submenu: [],
+      },
+      {
+        path: "/admin/databridge/scheduler",
+        title: "Scheduler",
+        moduleName: "databridge-staging-configs",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: [],
+        submenu: [],
+      },
+      {
+        path: "/admin/databridge/hosted-queries",
+        title: "Hosted Queries",
+        moduleName: "databridge-hosted-queries",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: [],
+        submenu: [],
+      },
+      {
+        path: "/admin/databridge/gl-source-mapping",
+        title: "GL Source Mapping",
+        moduleName: "databridge-gl-source-mapping",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: [],
+        submenu: [],
+      },
+    ],
+  },
+  // ─── End DataBridge ─────────────────────────────────────────────────────────
 
   {
     path: "/admin/configurations/recon-branch-maintenance",
@@ -375,9 +466,7 @@ const admin = [
           permissions.READ_RECON_BRANCH,
           permissions.DELETE_RECON_BRANCH,
         ],
-        submenu: [
-
-        ],
+        submenu: [],
       },
       {
         path: "/admin/configurations/branch-maintenance",

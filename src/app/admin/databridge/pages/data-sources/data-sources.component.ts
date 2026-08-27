@@ -1,0 +1,266 @@
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+
+import { DatabridgeService, DataStub, StubType } from '../../databridge.service';
+import { DbStubDialogComponent } from '../../dialogs/db-stub-dialog/db-stub-dialog.component';
+import { SftpStubDialogComponent } from '../../dialogs/sftp-stub-dialog/sftp-stub-dialog.component';
+import { EmailStubDialogComponent } from '../../dialogs/email-stub-dialog/email-stub-dialog.component';
+import { ApiStubDialogComponent } from '../../dialogs/api-stub-dialog/api-stub-dialog.component';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+
+interface StubCard {
+  type: StubType;
+  label: string;
+  icon: string;
+  description: string;
+  color: string;
+  bgColor: string;
+  borderColor: string;
+}
+
+@Component({
+  standalone: false,
+  selector: 'app-data-sources',
+  templateUrl: './data-sources.component.html',
+  styleUrls: ['./data-sources.component.scss'],
+})
+export class DataSourcesComponent implements OnInit, OnDestroy {
+
+  private destroy$ = new Subject<void>();
+
+  isLoading = false;
+  searchTerm = '';
+  selectedTypeFilter: StubType | 'ALL' = 'ALL';
+
+  stubs: DataStub[] = [];
+  filteredStubs: DataStub[] = [];
+
+  isDraggingOver = false;
+  draggedStubType: StubType | null = null;
+
+  /** Palette of connector types available for drag-and-drop */
+  stubCards: StubCard[] = [
+    {
+      type: 'DATABASE',
+      label: 'Database Stub',
+      icon: 'storage',
+      description: 'MySQL · PostgreSQL · Oracle · MSSQL · MongoDB',
+      color: '#2A5CAA',
+      bgColor: '#EEF3FB',
+      borderColor: '#2A5CAA',
+    },
+    {
+      type: 'SFTP',
+      label: 'SFTP Stub',
+      icon: 'folder_open',
+      description: 'Pull files from SFTP / FTP servers with checksum validation',
+      color: '#00A5E4',
+      bgColor: '#E6F6FD',
+      borderColor: '#00A5E4',
+    },
+    {
+      type: 'EMAIL',
+      label: 'Email Stub',
+      icon: 'mail_outline',
+      description: 'IMAP · POP3 · Exchange — pull attachments from mailboxes',
+      color: '#6C48C0',
+      bgColor: '#F2EEF9',
+      borderColor: '#6C48C0',
+    },
+    {
+      type: 'API',
+      label: 'API Stub',
+      icon: 'api',
+      description: 'REST & SOAP endpoints with OAuth2 · API Key · Basic Auth',
+      color: '#0F9B6E',
+      bgColor: '#E8F7F3',
+      borderColor: '#0F9B6E',
+    },
+  ];
+
+  typeFilterOptions = [
+    { value: 'ALL', label: 'All Types' },
+    { value: 'DATABASE', label: 'Database' },
+    { value: 'SFTP', label: 'SFTP' },
+    { value: 'EMAIL', label: 'Email' },
+    { value: 'API', label: 'API' },
+  ];
+
+  constructor(
+    private svc: DatabridgeService,
+    private dialog: MatDialog,
+    private toast: NotificationToastService,
+  ) {}
+
+  ngOnInit(): void {
+    this.loadStubs();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadStubs(): void {
+    this.isLoading = true;
+    this.svc.getStubs().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (stubs) => {
+        this.stubs = stubs;
+        this.applyFilters();
+        this.isLoading = false;
+      },
+      error: () => {
+        this.toast.alertError('Failed to load data sources');
+        this.isLoading = false;
+      },
+    });
+  }
+
+  applyFilters(): void {
+    let result = [...this.stubs];
+    if (this.selectedTypeFilter !== 'ALL') {
+      result = result.filter(s => s.stubType === this.selectedTypeFilter);
+    }
+    if (this.searchTerm.trim()) {
+      const term = this.searchTerm.trim().toLowerCase();
+      result = result.filter(s =>
+        s.name.toLowerCase().includes(term) ||
+        (s.glName ?? '').toLowerCase().includes(term) ||
+        (s.description ?? '').toLowerCase().includes(term)
+      );
+    }
+    this.filteredStubs = result;
+  }
+
+  onSearch(term: string): void {
+    this.searchTerm = term;
+    this.applyFilters();
+  }
+
+  onTypeFilter(type: StubType | 'ALL'): void {
+    this.selectedTypeFilter = type;
+    this.applyFilters();
+  }
+
+  // ── Drag & Drop ──────────────────────────────────────────────────────────
+
+  onDragStart(event: DragEvent, stubType: StubType): void {
+    this.draggedStubType = stubType;
+    event.dataTransfer?.setData('stubType', stubType);
+    event.dataTransfer!.effectAllowed = 'copy';
+  }
+
+  onDragEnd(): void {
+    this.draggedStubType = null;
+  }
+
+  onDropZoneDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.dataTransfer!.dropEffect = 'copy';
+    this.isDraggingOver = true;
+  }
+
+  onDropZoneDragLeave(): void {
+    this.isDraggingOver = false;
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDraggingOver = false;
+    const stubType = (event.dataTransfer?.getData('stubType') ?? this.draggedStubType) as StubType;
+    if (stubType) {
+      this.openStubDialog(stubType);
+    }
+    this.draggedStubType = null;
+  }
+
+  // ── Click to add (fallback to drag) ─────────────────────────────────────
+
+  onStubCardClick(card: StubCard): void {
+    this.openStubDialog(card.type);
+  }
+
+  openStubDialog(stubType: StubType, existingStub?: DataStub): void {
+    const dialogMap: Record<StubType, any> = {
+      DATABASE: DbStubDialogComponent,
+      SFTP: SftpStubDialogComponent,
+      EMAIL: EmailStubDialogComponent,
+      API: ApiStubDialogComponent,
+    };
+    const component = dialogMap[stubType];
+    if (!component) return;
+
+    const dialogRef = this.dialog.open(component, {
+      width: '760px',
+      maxWidth: '95vw',
+      maxHeight: '92vh',
+      panelClass: 'app-databridge-dialog',
+      disableClose: true,
+      data: { stub: existingStub ?? null, mode: existingStub ? 'edit' : 'add' },
+    });
+
+    dialogRef.afterClosed().subscribe((result: DataStub | null) => {
+      if (!result) return;
+      if (existingStub) {
+        this.svc.updateStub(existingStub.id, result).pipe(takeUntil(this.destroy$)).subscribe({
+          next: () => { this.toast.alertSuccess('Data source updated'); this.loadStubs(); },
+          error: () => this.toast.alertError('Failed to update data source'),
+        });
+      } else {
+        this.svc.createStub(result).pipe(takeUntil(this.destroy$)).subscribe({
+          next: () => { this.toast.alertSuccess('Data source created'); this.loadStubs(); },
+          error: () => this.toast.alertError('Failed to create data source'),
+        });
+      }
+    });
+  }
+
+  onEdit(stub: DataStub): void {
+    this.openStubDialog(stub.stubType, stub);
+  }
+
+  onDelete(stub: DataStub): void {
+    if (!confirm(`Delete "${stub.name}"? This cannot be undone.`)) return;
+    this.svc.deleteStub(stub.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => { this.toast.alertSuccess('Data source deleted'); this.loadStubs(); },
+      error: () => this.toast.alertError('Failed to delete data source'),
+    });
+  }
+
+  onTestConnection(stub: DataStub): void {
+    this.toast.alertInfo('Testing connection...');
+    this.svc.testConnection(stub.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (res) => {
+        if (res.success) {
+          this.toast.alertSuccess(`Connected in ${res.durationMs}ms`);
+        } else {
+          this.toast.alertError(res.message);
+        }
+      },
+      error: () => this.toast.alertError('Connection test failed'),
+    });
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  getStubCard(type: StubType): StubCard {
+    return this.stubCards.find(c => c.type === type) ?? this.stubCards[0];
+  }
+
+  getStatusBadgeClass(status: string): string {
+    const map: Record<string, string> = {
+      ACTIVE: 'bg-green-100 text-green-700',
+      INACTIVE: 'bg-gray-100 text-gray-500',
+      DRAFT: 'bg-yellow-100 text-yellow-700',
+    };
+    return map[status] ?? 'bg-gray-100 text-gray-500';
+  }
+
+  getCountByType(type: StubType): number {
+    return this.stubs.filter(s => s.stubType === type).length;
+  }
+
+  trackById(_: number, item: DataStub): string { return item.id; }
+}

@@ -1,0 +1,181 @@
+<div class="flex flex-col max-h-[90vh]">
+  <div class="flex items-center justify-between px-6 py-4 bg-[#2A5CAA] rounded-t-xl flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center">
+        <mat-icon class="text-white !text-xl">schedule</mat-icon>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-white">{{ mode === 'add' ? 'New Scheduler' : 'Edit Scheduler' }}</h3>
+        <p class="text-xs text-white/70">Configure when and how a data source is pulled</p>
+      </div>
+    </div>
+    <button (click)="onCancel()" class="text-white/70 hover:text-white"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <div class="flex-1 overflow-y-auto px-6 py-5">
+    <form [formGroup]="form" class="space-y-5">
+
+      <!-- Identity -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Scheduler Name *</label>
+          <input formControlName="name" type="text" placeholder="e.g. Core Banking EOD Pull"
+            class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            [ngClass]="isInvalid('name') ? 'border-red-400' : 'border-gray-300'" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Data Source (Stub) *</label>
+          <mat-select formControlName="stubId" placeholder="Select a configured stub">
+            <mat-option *ngIf="loadingStubs" disabled>Loading...</mat-option>
+            <mat-option *ngFor="let stub of stubs" [value]="stub.id">
+              <div class="flex items-center gap-2">
+                <mat-icon class="!text-sm">{{ getStubIcon(stub) }}</mat-icon>
+                {{ stub.name }}
+                <span class="text-gray-400 text-xs">— {{ stub.glName }}</span>
+              </div>
+            </mat-option>
+          </mat-select>
+          <p *ngIf="isInvalid('stubId')" class="text-xs text-red-500 mt-1">Select a stub</p>
+        </div>
+      </div>
+
+      <!-- Trigger -->
+      <div class="bg-blue-50 rounded-xl p-4 border border-blue-100">
+        <p class="text-xs font-semibold text-[#2A5CAA] uppercase tracking-wide mb-3">Trigger Schedule</p>
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <button type="button" (click)="form.patchValue({triggerMode: 'CRON'})"
+            class="flex items-center gap-3 p-3 rounded-xl border-2 transition"
+            [ngClass]="isCron ? 'border-[#2A5CAA] bg-white' : 'border-gray-200 bg-white/50 hover:border-gray-300'">
+            <mat-icon [ngClass]="isCron ? 'text-[#2A5CAA]' : 'text-gray-400'" class="!text-xl">event_repeat</mat-icon>
+            <div class="text-left">
+              <p class="text-xs font-semibold" [ngClass]="isCron ? 'text-[#2A5CAA]' : 'text-gray-500'">Cron Expression</p>
+              <p class="text-[10px] text-gray-400">Batch / scheduled runs</p>
+            </div>
+          </button>
+          <button type="button" (click)="form.patchValue({triggerMode: 'INTERVAL'})"
+            class="flex items-center gap-3 p-3 rounded-xl border-2 transition"
+            [ngClass]="isInterval ? 'border-[#2A5CAA] bg-white' : 'border-gray-200 bg-white/50 hover:border-gray-300'">
+            <mat-icon [ngClass]="isInterval ? 'text-[#2A5CAA]' : 'text-gray-400'" class="!text-xl">timer</mat-icon>
+            <div class="text-left">
+              <p class="text-xs font-semibold" [ngClass]="isInterval ? 'text-[#2A5CAA]' : 'text-gray-500'">Fixed Interval</p>
+              <p class="text-[10px] text-gray-400">Near real-time polling</p>
+            </div>
+          </button>
+        </div>
+
+        <ng-container *ngIf="isCron">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Cron Expression *</label>
+            <input formControlName="cronExpression" type="text" placeholder="0 30 23 * * ?"
+              class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+          </div>
+          <div class="flex flex-wrap gap-2 mt-2">
+            <button *ngFor="let c of commonCrons" type="button" (click)="setCron(c.value)"
+              class="text-[10px] px-2 py-1 rounded border border-[#2A5CAA]/30 text-[#2A5CAA] hover:bg-[#2A5CAA]/5 transition font-mono">
+              {{ c.value }} <span class="text-gray-400 ml-1">{{ c.label }}</span>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="isInterval">
+          <div class="flex items-center gap-3">
+            <div class="flex-1">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Interval (minutes) *</label>
+              <input formControlName="intervalMinutes" type="number" min="1"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+            </div>
+            <div class="pt-5 text-xs text-gray-500">
+              <span *ngIf="form.get('intervalMinutes')?.value < 1">—</span>
+              <span *ngIf="form.get('intervalMinutes')?.value >= 1">
+                Runs every {{ form.get('intervalMinutes')?.value }} min
+                ({{ (1440 / form.get('intervalMinutes')?.value) | number:'1.0-0' }}x / day)
+              </span>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Output -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Staging Path *</label>
+          <input formControlName="stagingPath" type="text" placeholder="/data/staging/module/"
+            class="w-full h-10 px-3 text-sm font-mono border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            [ngClass]="isInvalid('stagingPath') ? 'border-red-400' : 'border-gray-300'" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Output Format *</label>
+          <mat-select formControlName="outputFormat">
+            <mat-option *ngFor="let fmt of outputFormats" [value]="fmt">{{ fmt }}</mat-option>
+          </mat-select>
+        </div>
+      </div>
+
+      <!-- Retry -->
+      <div>
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Retry & Backoff Policy</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Max Retries</label>
+            <input formControlName="maxRetries" type="number" min="0"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Backoff Policy</label>
+            <mat-select formControlName="backoffPolicy">
+              <mat-option value="FIXED">Fixed — wait same delay each retry</mat-option>
+              <mat-option value="LINEAR">Linear — delay increases by fixed step</mat-option>
+              <mat-option value="EXPONENTIAL">Exponential — delay doubles each retry</mat-option>
+            </mat-select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Initial Delay (s)</label>
+            <input formControlName="backoffDelaySeconds" type="number" min="5"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Escalation -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Escalation Matrix (on failure)</p>
+          <button type="button" (click)="addEmail()"
+            class="text-xs text-[#2A5CAA] flex items-center gap-1 hover:underline">
+            <mat-icon class="!text-xs">add</mat-icon> Add email
+          </button>
+        </div>
+        <div formArrayName="escalationEmails" class="space-y-2">
+          <div *ngFor="let ctrl of escalationEmails.controls; let i = index"
+            class="flex items-center gap-2">
+            <input [formControlName]="i" type="email" placeholder="email@bank.ke"
+              class="flex-1 h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+            <button type="button" (click)="removeEmail(i)"
+              class="p-1.5 text-red-400 hover:bg-red-50 rounded transition">
+              <mat-icon class="!text-sm">close</mat-icon>
+            </button>
+          </div>
+          <p *ngIf="escalationEmails.length === 0" class="text-xs text-gray-400">
+            No escalation emails. Failed runs will only be logged.
+          </p>
+        </div>
+      </div>
+
+      <!-- Status toggle -->
+      <div class="flex items-center gap-3">
+        <mat-slide-toggle formControlName="enabled" color="primary"></mat-slide-toggle>
+        <label class="text-sm font-medium text-gray-600">
+          {{ form.get('enabled')?.value ? 'Scheduler Enabled' : 'Scheduler Disabled (paused)' }}
+        </label>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl flex-shrink-0">
+    <button (click)="onCancel()" class="px-4 py-2 rounded-lg text-sm border border-gray-300 text-gray-600 hover:bg-gray-100">Cancel</button>
+    <button (click)="onSubmit()" class="px-6 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition">
+      {{ mode === 'add' ? 'Create Scheduler' : 'Update Scheduler' }}
+    </button>
+  </div>
+</div>
