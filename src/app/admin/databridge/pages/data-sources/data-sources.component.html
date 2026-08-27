@@ -17,53 +17,22 @@
       </div>
     </div>
 
-    <!-- COMPACT STAT STRIP — one line, no card dominance -->
-    <div
-      class="flex items-center gap-4 mb-3 px-3 py-2 bg-white rounded-lg border border-gray-200"
-    >
-      <span class="text-xs text-gray-400 mr-1">Connectors:</span>
-      <ng-container *ngFor="let card of stubCards">
-        <button
-          (click)="onTypeFilter(card.type)"
-          class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all"
-          [ngClass]="
-            selectedTypeFilter === card.type
-              ? 'text-white'
-              : 'text-gray-600 hover:bg-gray-100'
-          "
-          [style.background]="
-            selectedTypeFilter === card.type ? card.color : 'transparent'
-          "
-        >
-          <mat-icon class="!text-xs !w-3.5 !h-3.5">{{ card.icon }}</mat-icon>
-          <span>{{ card.label }}</span>
-          <span
-            class="font-bold ml-0.5"
-            [style.color]="
-              selectedTypeFilter === card.type
-                ? 'rgba(255,255,255,0.85)'
-                : card.color
-            "
-          >
-            {{ getCountByType(card.type) }}
-          </span>
-        </button>
-        <span class="text-gray-200 text-xs">|</span>
+    <!-- COMPACT STAT STRIP — display only -->
+    <div class="flex items-center gap-4 mb-3 px-3 py-2 bg-white rounded-lg border border-gray-200">
+      <span class="text-xs text-gray-400">Connectors:</span>
+      <ng-container *ngFor="let card of stubCards; let last = last">
+        <div class="flex items-center gap-1.5">
+          <mat-icon class="!text-xs !w-3.5 !h-3.5" [style.color]="card.color">{{ card.icon }}</mat-icon>
+          <span class="text-xs text-gray-600">{{ card.label }}</span>
+          <span class="text-xs font-bold" [style.color]="card.color">{{ getCountByType(card.type) }}</span>
+        </div>
+        <span *ngIf="!last" class="text-gray-200 text-xs select-none">|</span>
       </ng-container>
-      <button
-        (click)="onTypeFilter('ALL')"
-        class="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all ml-auto"
-        [ngClass]="
-          selectedTypeFilter === 'ALL'
-            ? 'bg-[#2A5CAA] text-white'
-            : 'text-gray-500 hover:bg-gray-100'
-        "
-      >
-        All
-        <span class="font-bold">{{ stubs.length }}</span>
-      </button>
+      <div class="flex items-center gap-1 ml-auto">
+        <span class="text-xs text-gray-400">Total:</span>
+        <span class="text-xs font-bold text-[#2A5CAA]">{{ stubs.length }}</span>
+      </div>
     </div>
-
     <!-- MAIN LAYOUT: palette left | canvas right -->
     <div class="flex gap-3 flex-1 min-h-0">
       <!-- LEFT PALETTE -->
