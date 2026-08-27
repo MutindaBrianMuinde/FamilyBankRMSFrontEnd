@@ -1068,7 +1068,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       message.includes('file missing') ||
       message.includes('files missing') ||
       message.includes('missing file') ||
-      message.includes('missing files');
+      message.includes('missing files') ||
+      message.includes('File not found') ||
+      message.includes('file not found') ||
+      message.includes('File') ||
+      message.includes('file');
 
     const containsReconDate =
       message.includes('recon date') ||
@@ -1151,7 +1155,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         `${type}: FILE MISSING`,
         `${type}: FILES MISSING`,
         `${type} FILE NOT FOUND`,
-        `${type} FILES NOT FOUND`
+        `${type} FILES NOT FOUND`,
+        `${type} Files not found`,
+        `${type} files not found`,
+        `${type} File not found`,
+        `${type} file not found`,
       ];
       
       if (patterns.some(pattern => message.toUpperCase().includes(pattern))) {
