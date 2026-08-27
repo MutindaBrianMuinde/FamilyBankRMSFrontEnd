@@ -38,7 +38,6 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
   searchTerm = "";
   selectedTypeFilter: StubType | "ALL" = "ALL";
 
-  viewMode: "list" | "grid" = "list";
 
   stubs: DataStub[] = [];
   filteredStubs: DataStub[] = [];

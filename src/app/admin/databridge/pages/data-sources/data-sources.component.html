@@ -42,13 +42,13 @@
     <!-- TWO-COLUMN LAYOUT -->
     <div class="flex gap-4 flex-1 min-h-0">
       <!-- LEFT: Connector type list -->
-      <div class="w-48 flex-shrink-0">
+      <div class="w-44 flex-shrink-0">
         <div
           class="bg-white border border-gray-200 rounded-lg h-full flex flex-col overflow-hidden shadow-sm"
         >
           <div class="px-3 py-2 border-b border-gray-100">
             <h4
-              class="text-[11px] font-semibold !text-[#2A5CAA] whitespace-nowrap"
+              class="text-[10px] font-semibold !text-[#2A5CAA] whitespace-nowrap"
             >
               Connector Types
             </h4>
@@ -94,12 +94,7 @@
       <!-- RIGHT: Canvas / configured stubs -->
       <div class="flex-1 min-w-0 flex flex-col">
         <div
-          class="flex-1 bg-white border-2 rounded-lg flex flex-col min-h-0 transition-all duration-150"
-          [ngClass]="
-            isDraggingOver
-              ? 'border-[#00A5E4] border-dashed bg-blue-50'
-              : 'border-[#2A5CAA] border-dashed'
-          "
+          class="flex-1 bg-white border border-gray-300 rounded-lg flex flex-col min-h-0 transition-all duration-150"
           (dragover)="onDropZoneDragOver($event)"
           (dragleave)="onDropZoneDragLeave()"
           (drop)="onDrop($event)"
@@ -207,92 +202,55 @@
                   {{ opt.label }}
                 </button>
               </div>
-
-              <!-- List / Grid toggle -->
-              <div
-                class="ml-auto flex items-center border border-gray-300 rounded overflow-hidden flex-shrink-0"
-              >
-                <button
-                  (click)="viewMode = 'list'"
-                  matTooltip="List view"
-                  class="flex items-center justify-center w-7 h-7 transition"
-                  [ngClass]="
-                    viewMode === 'list'
-                      ? 'bg-[#2A5CAA] text-white'
-                      : 'bg-white text-gray-400 hover:bg-gray-50'
-                  "
-                >
-                  <mat-icon class="!text-[14px] !leading-none"
-                    >view_list</mat-icon
-                  >
-                </button>
-                <button
-                  (click)="viewMode = 'grid'"
-                  matTooltip="Grid view"
-                  class="flex items-center justify-center w-7 h-7 transition"
-                  [ngClass]="
-                    viewMode === 'grid'
-                      ? 'bg-[#2A5CAA] text-white'
-                      : 'bg-white text-gray-400 hover:bg-gray-50'
-                  "
-                >
-                  <mat-icon class="!text-[14px] !leading-none"
-                    >grid_view</mat-icon
-                  >
-                </button>
-              </div>
             </div>
 
             <!-- LIST VIEW -->
-            <div
-              *ngIf="viewMode === 'list'"
-              class="flex-1 overflow-y-auto overflow-x-auto"
-            >
+            <div class="flex-1 overflow-y-auto overflow-x-auto">
               <table class="w-full border-collapse">
                 <thead>
-                  <tr class="border-b border-gray-300">
+                  <tr class="!border-b border-gray-400">
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Name
                     </th>
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Type
                     </th>
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       GL Account
                     </th>
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       File Config
                     </th>
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Source Type
                     </th>
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Connection
                     </th>
                     <th
-                      class="px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Output
                     </th>
                     <th
-                      class="px-3 py-2 text-center text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Status
                     </th>
                     <th
-                      class="px-3 py-2 text-center text-sm font-semibold text-[#1f4aa8]"
+                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
                       Actions
                     </th>
@@ -440,167 +398,6 @@
                   </tr>
                 </tbody>
               </table>
-            </div>
-
-            <!-- GRID VIEW -->
-            <div *ngIf="viewMode === 'grid'" class="flex-1 overflow-y-auto p-3">
-              <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
-                <div
-                  *ngFor="let stub of pagedStubs; trackBy: trackById"
-                  class="bg-white rounded-lg border border-gray-200 shadow-sm hover:border-[#2A5CAA] hover:shadow-md transition-all flex flex-col overflow-hidden"
-                >
-                  <!-- top colour band -->
-                  <div
-                    class="h-0.5 w-full"
-                    [style.background]="getStubCard(stub.stubType).color"
-                  ></div>
-                  <div class="px-3 pt-2.5 pb-2 flex-1 flex flex-col gap-1.5">
-                    <!-- header row -->
-                    <div class="flex items-start gap-2">
-                      <div
-                        class="w-7 h-7 rounded flex items-center justify-center bg-gray-100 flex-shrink-0"
-                      >
-                        <mat-icon
-                          class="!text-[15px] !leading-none"
-                          [style.color]="getStubCard(stub.stubType).color"
-                          >{{ getStubCard(stub.stubType).icon }}</mat-icon
-                        >
-                      </div>
-                      <div class="flex-1 min-w-0">
-                        <p
-                          class="text-[11px] font-semibold text-gray-800 truncate"
-                        >
-                          {{ stub.name }}
-                        </p>
-                        <p
-                          class="text-[10px] font-medium"
-                          [style.color]="getStubCard(stub.stubType).color"
-                        >
-                          {{ stub.stubType }}
-                        </p>
-                      </div>
-                      <span
-                        class="px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0"
-                        [ngClass]="getStatusBadgeClass(stub.status)"
-                        >{{ stub.status }}</span
-                      >
-                    </div>
-                    <!-- field rows -->
-                    <div class="space-y-1 text-[10px]">
-                      <div
-                        class="flex justify-between border-b border-gray-100 pb-1"
-                        *ngIf="stub.glName"
-                      >
-                        <span class="text-gray-400">GL Account</span>
-                        <span
-                          class="text-gray-700 font-medium truncate max-w-[12ch] text-right"
-                          >{{ stub.glName }}</span
-                        >
-                      </div>
-                      <div
-                        class="flex justify-between border-b border-gray-100 pb-1"
-                        *ngIf="stub.fileConfigName"
-                      >
-                        <span class="text-gray-400">File Config</span>
-                        <span
-                          class="text-gray-700 font-medium truncate max-w-[12ch] text-right"
-                          >{{ stub.fileConfigName }}</span
-                        >
-                      </div>
-                      <div
-                        class="flex justify-between border-b border-gray-100 pb-1"
-                      >
-                        <span class="text-gray-400">Source</span>
-                        <span
-                          *ngIf="stub.sourceType"
-                          class="px-1.5 py-0.5 rounded-full text-[9px] font-bold"
-                          [ngClass]="{
-                            'text-[#2A5CAA] bg-[#2A5CAA]/10':
-                              stub.sourceType === 'SOURCE',
-                            'text-white bg-[#2A5CAA]':
-                              stub.sourceType === 'DESTINATION',
-                            'text-red-400 bg-[#2A5CAA]/10':
-                              stub.sourceType === 'BRIDGE',
-                          }"
-                          >{{ stub.sourceType }}</span
-                        >
-                      </div>
-                      <div class="flex justify-between">
-                        <span class="text-gray-400">Output</span>
-                        <span class="text-gray-700 font-medium">{{
-                          stub.outputFormat
-                        }}</span>
-                      </div>
-                    </div>
-                    <!-- connection line -->
-                    <div
-                      class="pt-1 border-t border-gray-100 text-[9px] text-gray-400 font-mono truncate"
-                    >
-                      <ng-container *ngIf="stub.stubType === 'DATABASE'"
-                        ><span class="font-bold text-[#2A5CAA]">{{
-                          $any(stub).dbEngine
-                        }}</span>
-                        {{ $any(stub).host }}:{{
-                          $any(stub).port
-                        }}</ng-container
-                      >
-                      <ng-container *ngIf="stub.stubType === 'SFTP'"
-                        >{{ $any(stub).host }}:{{
-                          $any(stub).port
-                        }}</ng-container
-                      >
-                      <ng-container *ngIf="stub.stubType === 'EMAIL'"
-                        ><span class="font-bold text-[#2A5CAA]">{{
-                          $any(stub).protocol
-                        }}</span>
-                        {{ $any(stub).host }}:{{
-                          $any(stub).port
-                        }}</ng-container
-                      >
-                      <ng-container *ngIf="stub.stubType === 'API'"
-                        ><span class="font-bold text-[#2A5CAA]">{{
-                          $any(stub).httpMethod
-                        }}</span>
-                        {{ $any(stub).authType }}</ng-container
-                      >
-                    </div>
-                  </div>
-                  <!-- actions -->
-                  <div
-                    class="px-3 py-1.5 border-t border-gray-100 bg-gray-50 flex items-center gap-1"
-                  >
-                    <button
-                      (click)="onTestConnection(stub)"
-                      matTooltip="Test Connection"
-                      class="border !border-[#2a5caa] inline-flex items-center px-1.5 py-[1px] rounded text-black hover:bg-white transition text-xs leading-none"
-                    >
-                      <mat-icon class="!text-[13px] leading-none"
-                        >wifi_tethering</mat-icon
-                      >
-                      <span class="text-[11px] ml-0.5">Test</span>
-                    </button>
-                    <button
-                      (click)="onEdit(stub)"
-                      matTooltip="Edit"
-                      class="border !border-[#2a5caa] inline-flex items-center px-1.5 py-[1px] rounded text-black hover:bg-white transition text-xs leading-none"
-                    >
-                      <mat-icon class="!text-[13px] leading-none"
-                        >edit</mat-icon
-                      >
-                      <span class="text-[11px] ml-0.5">Edit</span>
-                    </button>
-                    <button
-                      (click)="onDelete(stub)"
-                      matTooltip="Delete"
-                      class="ml-auto border !border-[#2a5caa] inline-flex items-center px-1.5 py-[1px] rounded text-black hover:bg-white transition text-xs leading-none"
-                    >
-                      <mat-icon class="!text-[13px] leading-none"
-                        >delete</mat-icon
-                      >
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <!-- Table footer: count left, pagination right -->
