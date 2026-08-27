@@ -861,9 +861,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: async (response: any) => {
         this.stopProgressTracking();
 
-        if (this.handleMissingFileResponse(response)) {
+        if (this.shouldPromptForFileDownload(response)) {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(response);
+          return;
+        }
+
+        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
+        if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openFileMissingDialog(response);
           return;
         }
 
@@ -885,7 +894,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
-        if (this.handleMissingFileResponse(errBody)) {
+        if (this.shouldPromptForFileDownload(errBody)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(errBody);
+          return;
+        }
+
+        if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.openFileMissingDialog(errBody);
           return;
         }
 
@@ -1070,54 +1087,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return containsFileMissing || (containsReconDate && containsNotFound) || containsSourceType;
   }
 
-  private handleMissingFileResponse(responseBody: any): boolean {
-    const isMissingFileResponse =
-      this.shouldPromptForFileDownload(responseBody) ||
-      responseBody?.status === 'FILE_MISSING_ACTION_REQUIRED';
-
-    if (!isMissingFileResponse) {
-      return false;
-    }
-
-    const glMaintenances = this.selectedModuleType?.glMaintenances || [];
-
-    if (!glMaintenances.length) {
-      console.warn(
-        'No GL maintenance configuration found for selected module:',
-        this.selectedModuleType
-      );
-
-      this.openMissingFilesDownloadDialog(responseBody);
-      return true;
-    }
-
-    // Prefer the active/approved GL configuration.
-    const activeGl =
-      glMaintenances.find(
-        (gl: any) =>
-          gl.status === true &&
-          gl.approvalStatus === 'APPROVED'
-      ) ||
-      glMaintenances.find(
-        (gl: any) => gl.status === true
-      ) ||
-      glMaintenances[0];
-
-    const allowFileMiss = activeGl?.allowFileMiss === true;
-
-    console.log('Selected Module:', this.selectedModuleType?.name);
-    console.log('Selected GL:', activeGl);
-    console.log('allowFileMiss:', allowFileMiss);
-
-    if (allowFileMiss) {
-      this.openFileMissingDialog(responseBody);
-    } else {
-      this.openMissingFilesDownloadDialog(responseBody);
-    }
-
-    return true;
-  }
-
   // Modify the openMissingFilesDownloadDialog method
   private openMissingFilesDownloadDialog(responseBody: any): void {
     const sourceType = this.resolveMoveFilesSourceType(responseBody);
@@ -1255,46 +1224,66 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
+    // Extract source types from the error message
+    const filterSourceTypes = this.extractSourceTypesFromError(responseBody);
+    
+    // Get matching file sources for the current module
+    const matchingSources = this.getMatchingFileSources(filterSourceTypes);
+
+    // If we have matching sources, use the MissingFilesDialogComponent
+    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
+      disableClose: true,
+      width: '700px',
+      maxWidth: '90vw',
+      panelClass: 'missing-files-dialog',
+      data: {
+        title: 'Missing Reconciliation File',
+        message: this.buildMissingFilesMessage(responseBody, missingFiles, missingCount),
+        defaultDate: this.selectedProcessingDate,
+        sourceType: filterSourceTypes[0] || 'SFTP',
+        sourceLocationId: responseBody?.sourceLocationId || responseBody?.sourceLocation || responseBody?.sourceId,
+        matchingSources: matchingSources,
+        moduleName: this.selectedModuleType?.name,
+        canInitiate: false,
+        filterSourceTypes: filterSourceTypes
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (result && result.confirmed === true) {
+        // User proceeded after downloading files
+        this.initReconDate(true);
+      } else if (result && result.confirmed === false) {
+        // User clicked Investigate (Cancel)
+        this.router.navigate(['/users/reconciliation-dashboard']);
+      }
+    });
+  }
+
+  /**
+   * Builds the HTML message for the missing files dialog
+   */
+  private buildMissingFilesMessage(responseBody: any, missingFiles: any[], missingCount: number): string {
     const filesListHtml = missingFiles
       .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
       .join('');
 
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      disableClose: true,
-      width: 'clamp(500px, 70vw, 700px)',
-      maxWidth: '95vw',
-      maxHeight: '85vh',
-      panelClass: 'app-confirm-dialog',
-      data: {
-        title: 'Missing Reconciliation File',
-        message: `
-        <div class="space-y-3 mt-2">
-          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
-            ${(responseBody.status as string).replace(/_/g, ' ')}
-          </span>
-          <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
-          <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
-              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
-            </p>
-            <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
-              ${filesListHtml}
-            </ul>
-          </div>
-        </div>`,
-        confirmText: 'Proceed',
-        cancelText: 'Investigate',
-        isWarning: false,
-      }
-    });
-
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
-        this.initReconDate(true);
-      } else {
-        this.router.navigate(['/users/reconciliation-dashboard']);
-      }
-    });
+    return `
+      <div class="space-y-3 mt-2">
+        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+          ${(responseBody.status || '').replace(/_/g, ' ')}
+        </span>
+        <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
+        <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
+            Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
+          </p>
+          <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
+            ${filesListHtml}
+          </ul>
+        </div>
+      </div>
+    `;
   }
 
   async getCheckedExists(): Promise<boolean> {
