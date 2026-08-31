@@ -4,9 +4,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { DatabridgeService, DbStub, DbEngine, OutputFormat, SourceType } from '../../databridge.service';
+import { DatabridgeService, DbStub, DbEngine } from '../../databridge.service';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
   standalone: false,
@@ -24,10 +23,6 @@ export class DbStubDialogComponent implements OnInit, OnDestroy {
   isTesting = false;
   connectionTestResult: { success: boolean; message: string; durationMs?: number } | null = null;
 
-  gls: any[] = [];
-  fileConfigs: any[] = [];
-  loadingGLs = false;
-  loadingFiles = false;
 
   dbEngines: { value: DbEngine; label: string; defaultPort: number }[] = [
     { value: 'POSTGRESQL', label: 'PostgreSQL', defaultPort: 5432 },
@@ -37,25 +32,18 @@ export class DbStubDialogComponent implements OnInit, OnDestroy {
     { value: 'MONGODB', label: 'MongoDB', defaultPort: 27017 },
   ];
 
-  outputFormats: OutputFormat[] = ['CSV', 'TXT', 'XLSX'];
-  sourceTypes: SourceType[] = ['SOURCE', 'DESTINATION', 'BRIDGE'];
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { stub: DbStub | null; mode: 'add' | 'edit' },
     private dialogRef: MatDialogRef<DbStubDialogComponent>,
     private fb: FormBuilder,
     private svc: DatabridgeService,
-    private configSvc: ConfigshandlerService,
     private toast: NotificationToastService,
   ) {
     this.mode = data.mode;
     this.form = this.fb.group({
       name: [data.stub?.name ?? '', [Validators.required, Validators.minLength(3)]],
       description: [data.stub?.description ?? ''],
-      glMaintenanceId: [data.stub?.glMaintenanceId ?? null, Validators.required],
-      fileConfigId: [data.stub?.fileConfigId ?? null, Validators.required],
-      sourceType: [data.stub?.sourceType ?? 'SOURCE', Validators.required],
-      outputFormat: [data.stub?.outputFormat ?? 'CSV', Validators.required],
       dbEngine: [data.stub?.dbEngine ?? 'POSTGRESQL', Validators.required],
       host: [data.stub?.host ?? '', Validators.required],
       port: [data.stub?.port ?? 5432, [Validators.required, Validators.min(1), Validators.max(65535)]],
@@ -70,8 +58,6 @@ export class DbStubDialogComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadGLs();
-    this.loadFileConfigs();
 
     // Auto-update port when engine changes
     this.form.get('dbEngine')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((engine: DbEngine) => {
@@ -87,31 +73,7 @@ export class DbStubDialogComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  loadGLs(): void {
-    this.loadingGLs = true;
-    this.configSvc.getGLAccountsByApprovalStatus('APPROVED', 0, 1000, 'glName', 'asc')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          this.gls = res.result?.data || res.result?.content || res || [];
-          this.loadingGLs = false;
-        },
-        error: () => { this.loadingGLs = false; },
-      });
-  }
 
-  loadFileConfigs(): void {
-    this.loadingFiles = true;
-    this.configSvc.getAllFileConfigurations(0, 1000, 'fileName', 'asc')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          this.fileConfigs = res.result?.data || res.result?.content || res || [];
-          this.loadingFiles = false;
-        },
-        error: () => { this.loadingFiles = false; },
-      });
-  }
 
   onTestConnection(): void {
     if (this.form.invalid) {
@@ -145,13 +107,9 @@ export class DbStubDialogComponent implements OnInit, OnDestroy {
       this.form.markAllAsTouched();
       return;
     }
-    const glRecord = this.gls.find(g => g.id === this.form.value.glMaintenanceId);
-    const fileRecord = this.fileConfigs.find(f => f.id === this.form.value.fileConfigId);
     const result: Partial<DbStub> = {
       ...this.form.value,
       stubType: 'DATABASE',
-      glName: glRecord?.glName,
-      fileConfigName: fileRecord?.fileName,
     };
     // Don't send empty password on edit
     if (this.mode === 'edit' && !result.password) {

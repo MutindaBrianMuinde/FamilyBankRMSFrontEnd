@@ -11,6 +11,7 @@ import {
   QueryRunResult,
   DataStub,
   SourceType,
+  OutputFormat,
 } from "../../databridge.service";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
@@ -40,6 +41,7 @@ export class QueryEditorDialogComponent implements OnInit, OnDestroy {
   runError: string | null = null;
 
   sourceTypes: SourceType[] = ["SOURCE", "DESTINATION", "BRIDGE"];
+  outputFormats: OutputFormat[] = ["CSV", "TXT", "XLSX"];
   paramTypes = ["DATE", "DATE_RANGE", "STRING", "NUMBER", "GL_CODE"];
 
   // Runtime parameter test values (for Run button)
@@ -72,6 +74,7 @@ export class QueryEditorDialogComponent implements OnInit, OnDestroy {
       glMaintenanceId: [q?.glMaintenanceId ?? null, Validators.required],
       fileConfigId: [q?.fileConfigId ?? null],
       sourceType: [q?.sourceType ?? "SOURCE", Validators.required],
+      outputFormat: [(q as any)?.outputFormat ?? "CSV", Validators.required],
       queryText: [q?.queryText ?? "", Validators.required],
       parameters: this.fb.array(
         (q?.parameters ?? []).map((p) => this.buildParamGroup(p)),

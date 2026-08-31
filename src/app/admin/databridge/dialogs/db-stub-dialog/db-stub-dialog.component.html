@@ -1,19 +1,33 @@
 <div class="flex flex-col h-full max-h-[88vh]">
-
   <!-- DIALOG HEADER -->
-  <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-[#2A5CAA] rounded-t-xl flex-shrink-0">
+  <div
+    class="flex items-center justify-between px-6 py-3 border-b border-gray-100 bg-[#2A5CAA] flex-shrink-0"
+    style="
+      margin: -1px;
+      border-radius: inherit;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    "
+  >
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center">
+      <div
+        class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center"
+      >
         <mat-icon class="text-white !text-xl">storage</mat-icon>
       </div>
       <div>
         <h3 class="text-base font-bold text-white">
-          {{ mode === 'add' ? 'New Database Stub' : 'Edit Database Stub' }}
+          {{ mode === "add" ? "New Database Stub" : "Edit Database Stub" }}
         </h3>
-        <p class="text-xs text-white/70">Configure a direct database connection for data pooling</p>
+        <p class="text-xs text-white/70">
+          Configure a direct database connection for data pooling
+        </p>
       </div>
     </div>
-    <button (click)="onCancel()" class="text-white/70 hover:text-white transition">
+    <button
+      (click)="onCancel()"
+      class="text-white/70 hover:text-white transition"
+    >
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -21,71 +35,57 @@
   <!-- FORM BODY -->
   <div class="flex-1 overflow-y-auto px-6 py-5">
     <form [formGroup]="form" class="space-y-5">
-
       <!-- SECTION: Identity -->
       <div>
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Stub Identity</p>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Stub Identity
+        </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Stub Name *</label>
-            <input formControlName="name" type="text" placeholder="e.g. Core Banking Oracle"
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Stub Name *</label
+            >
+            <input
+              formControlName="name"
+              type="text"
+              placeholder="e.g. Core Banking Oracle"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
-              [ngClass]="isInvalid('name') ? 'border-red-400' : 'border-gray-300'" />
-            <p *ngIf="isInvalid('name')" class="text-xs text-red-500 mt-1">Name is required (min 3 characters)</p>
+              [ngClass]="
+                isInvalid('name') ? 'border-red-400' : 'border-gray-300'
+              "
+            />
+            <p *ngIf="isInvalid('name')" class="text-xs text-red-500 mt-1">
+              Name is required (min 3 characters)
+            </p>
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
-            <input formControlName="description" type="text" placeholder="Optional description"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
-          </div>
-        </div>
-      </div>
-
-      <!-- SECTION: GL & File Mapping -->
-      <div class="bg-blue-50 rounded-xl p-4 border border-blue-100">
-        <p class="text-xs font-semibold text-[#2A5CAA] uppercase tracking-wide mb-3">GL & File Mapping</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">GL Account *</label>
-            <mat-select formControlName="glMaintenanceId" placeholder="Select GL account"
-              [ngClass]="isInvalid('glMaintenanceId') ? 'border border-red-400 rounded-lg' : ''">
-              <mat-option *ngIf="loadingGLs" disabled>Loading...</mat-option>
-              <mat-option *ngFor="let gl of gls" [value]="gl.id">
-                {{ gl.glName }}<span *ngIf="gl.glNumber"> — {{ gl.glNumber }}</span>
-              </mat-option>
-            </mat-select>
-            <p *ngIf="isInvalid('glMaintenanceId')" class="text-xs text-red-500 mt-1">GL Account is required</p>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">File Configuration *</label>
-            <mat-select formControlName="fileConfigId" placeholder="Select file config"
-              [ngClass]="isInvalid('fileConfigId') ? 'border border-red-400 rounded-lg' : ''">
-              <mat-option *ngIf="loadingFiles" disabled>Loading...</mat-option>
-              <mat-option *ngFor="let f of fileConfigs" [value]="f.id">{{ f.fileName }}</mat-option>
-            </mat-select>
-            <p *ngIf="isInvalid('fileConfigId')" class="text-xs text-red-500 mt-1">File config is required</p>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
-            <mat-select formControlName="sourceType">
-              <mat-option *ngFor="let st of sourceTypes" [value]="st">{{ st }}</mat-option>
-            </mat-select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Output Format *</label>
-            <mat-select formControlName="outputFormat">
-              <mat-option *ngFor="let fmt of outputFormats" [value]="fmt">{{ fmt }}</mat-option>
-            </mat-select>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Description</label
+            >
+            <input
+              formControlName="description"
+              type="text"
+              placeholder="Optional description"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
           </div>
         </div>
       </div>
 
       <!-- SECTION: Connection -->
       <div>
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Database Connection</p>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Database Connection
+        </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Database Engine *</label>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Database Engine *</label
+            >
             <mat-select formControlName="dbEngine">
               <mat-option *ngFor="let eng of dbEngines" [value]="eng.value">
                 {{ eng.label }}
@@ -93,27 +93,57 @@
             </mat-select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Database Name *</label>
-            <input formControlName="databaseName" type="text" placeholder="e.g. coredb"
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Database Name *</label
+            >
+            <input
+              formControlName="databaseName"
+              type="text"
+              placeholder="e.g. coredb"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
-              [ngClass]="isInvalid('databaseName') ? 'border-red-400' : 'border-gray-300'" />
+              [ngClass]="
+                isInvalid('databaseName') ? 'border-red-400' : 'border-gray-300'
+              "
+            />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Host *</label>
-            <input formControlName="host" type="text" placeholder="e.g. 10.0.1.50 or db.example.com"
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Host *</label
+            >
+            <input
+              formControlName="host"
+              type="text"
+              placeholder="e.g. 10.0.1.50 or db.example.com"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
-              [ngClass]="isInvalid('host') ? 'border-red-400' : 'border-gray-300'" />
+              [ngClass]="
+                isInvalid('host') ? 'border-red-400' : 'border-gray-300'
+              "
+            />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Port *</label>
-            <input formControlName="port" type="number" placeholder="e.g. 5432"
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Port *</label
+            >
+            <input
+              formControlName="port"
+              type="number"
+              placeholder="e.g. 5432"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
-              [ngClass]="isInvalid('port') ? 'border-red-400' : 'border-gray-300'" />
+              [ngClass]="
+                isInvalid('port') ? 'border-red-400' : 'border-gray-300'
+              "
+            />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Schema / Owner (optional)</label>
-            <input formControlName="schema" type="text" placeholder="e.g. public, T24, dbo"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Schema / Owner (optional)</label
+            >
+            <input
+              formControlName="schema"
+              type="text"
+              placeholder="e.g. public, T24, dbo"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
           </div>
         </div>
       </div>
@@ -122,83 +152,147 @@
       <div class="bg-amber-50 rounded-xl p-4 border border-amber-100">
         <div class="flex items-center gap-2 mb-3">
           <mat-icon class="!text-base text-amber-600">lock</mat-icon>
-          <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Credentials</p>
+          <p
+            class="text-xs font-semibold text-amber-700 uppercase tracking-wide"
+          >
+            Credentials
+          </p>
         </div>
-        <p class="text-xs text-amber-600 mb-3">Credentials are stored encrypted. Password is write-only — it will not be displayed after saving.</p>
+        <p class="text-xs text-amber-600 mb-3">
+          Credentials are stored encrypted. Password is write-only — it will not
+          be displayed after saving.
+        </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Username *</label>
-            <input formControlName="username" type="text" autocomplete="new-password"
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Username *</label
+            >
+            <input
+              formControlName="username"
+              type="text"
+              autocomplete="new-password"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
-              [ngClass]="isInvalid('username') ? 'border-red-400' : 'border-gray-300'" />
+              [ngClass]="
+                isInvalid('username') ? 'border-red-400' : 'border-gray-300'
+              "
+            />
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">
-              Password {{ mode === 'edit' ? '(leave blank to keep current)' : '*' }}
+              Password
+              {{ mode === "edit" ? "(leave blank to keep current)" : "*" }}
             </label>
-            <input formControlName="password" type="password" autocomplete="new-password"
+            <input
+              formControlName="password"
+              type="password"
+              autocomplete="new-password"
               [placeholder]="mode === 'edit' ? '••••••••' : 'Enter password'"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
           </div>
         </div>
       </div>
 
       <!-- SECTION: Advanced -->
       <div>
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Advanced</p>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Advanced
+        </p>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Connection Timeout (s)</label>
-            <input formControlName="connectionTimeout" type="number"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Connection Timeout (s)</label
+            >
+            <input
+              formControlName="connectionTimeout"
+              type="number"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Query Timeout (s)</label>
-            <input formControlName="queryTimeout" type="number"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]" />
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Query Timeout (s)</label
+            >
+            <input
+              formControlName="queryTimeout"
+              type="number"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
           </div>
           <div class="flex items-center gap-3 pt-5">
-            <mat-slide-toggle formControlName="useSSL" color="primary"></mat-slide-toggle>
-            <label class="text-xs font-medium text-gray-600">Use SSL / TLS</label>
+            <mat-slide-toggle
+              formControlName="useSSL"
+              color="primary"
+            ></mat-slide-toggle>
+            <label class="text-xs font-medium text-gray-600"
+              >Use SSL / TLS</label
+            >
           </div>
         </div>
       </div>
 
       <!-- Connection Test Result -->
-      <div *ngIf="connectionTestResult" class="rounded-xl border p-3 flex items-center gap-3"
-        [ngClass]="connectionTestResult.success
-          ? 'border-green-200 bg-green-50'
-          : 'border-red-200 bg-red-50'">
-        <mat-icon class="!text-base" [ngClass]="connectionTestResult.success ? 'text-green-600' : 'text-red-500'">
-          {{ connectionTestResult.success ? 'check_circle' : 'error_outline' }}
+      <div
+        *ngIf="connectionTestResult"
+        class="rounded-xl border p-3 flex items-center gap-3"
+        [ngClass]="
+          connectionTestResult.success
+            ? 'border-green-200 bg-green-50'
+            : 'border-red-200 bg-red-50'
+        "
+      >
+        <mat-icon
+          class="!text-base"
+          [ngClass]="
+            connectionTestResult.success ? 'text-green-600' : 'text-red-500'
+          "
+        >
+          {{ connectionTestResult.success ? "check_circle" : "error_outline" }}
         </mat-icon>
-        <p class="text-xs" [ngClass]="connectionTestResult.success ? 'text-green-700' : 'text-red-600'">
+        <p
+          class="text-xs"
+          [ngClass]="
+            connectionTestResult.success ? 'text-green-700' : 'text-red-600'
+          "
+        >
           {{ connectionTestResult.message }}
-          <span *ngIf="connectionTestResult.durationMs"> — {{ connectionTestResult.durationMs }}ms</span>
+          <span *ngIf="connectionTestResult.durationMs">
+            — {{ connectionTestResult.durationMs }}ms</span
+          >
         </p>
       </div>
-
     </form>
   </div>
 
   <!-- DIALOG FOOTER -->
-  <div class="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl flex-shrink-0">
-    <button (click)="onTestConnection()" [disabled]="isTesting || form.invalid"
-      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[#2A5CAA] text-[#2A5CAA] hover:bg-[#2A5CAA]/5 transition disabled:opacity-50">
+  <div
+    class="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50 flex-shrink-0"
+  >
+    <button
+      (click)="onTestConnection()"
+      [disabled]="isTesting || form.invalid"
+      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[#2A5CAA] text-[#2A5CAA] hover:bg-[#2A5CAA]/5 transition disabled:opacity-50"
+    >
       <mat-spinner *ngIf="isTesting" diameter="14"></mat-spinner>
       <mat-icon *ngIf="!isTesting" class="!text-sm">wifi_tethering</mat-icon>
-      {{ isTesting ? 'Testing...' : 'Test Connection' }}
+      {{ isTesting ? "Testing..." : "Test Connection" }}
     </button>
     <div class="flex gap-3">
-      <button (click)="onCancel()"
-        class="px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-600 hover:bg-gray-100 transition">
+      <button
+        (click)="onCancel()"
+        class="px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-600 hover:bg-gray-100 transition"
+      >
         Cancel
       </button>
-      <button (click)="onSubmit()" [disabled]="isLoading"
-        class="px-6 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition disabled:opacity-50">
-        {{ mode === 'add' ? 'Create Stub' : 'Update Stub' }}
+      <button
+        (click)="onSubmit()"
+        [disabled]="isLoading"
+        class="px-6 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition disabled:opacity-50"
+      >
+        {{ mode === "add" ? "Create Stub" : "Update Stub" }}
       </button>
     </div>
   </div>
-
 </div>
