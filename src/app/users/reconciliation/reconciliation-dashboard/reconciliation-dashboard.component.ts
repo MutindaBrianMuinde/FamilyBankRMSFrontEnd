@@ -24,6 +24,7 @@ import { AccessControlService } from 'src/app/data/services/_AccessControlServic
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
 import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
 import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
+import { MissingFilesSftpComponent } from '../missing-files-sftp/missing-files-sftp.component';
 
 const Permissions = PermissionsReference;
 
@@ -1204,7 +1205,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Extract the source type to filter by
     const filterSourceType = this.extractSourceTypesFromError(responseBody);
     
-    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
+    const dialogRef = this.dialog.open(MissingFilesSftpComponent, {
       disableClose: true,
       width: '700px',
       maxWidth: '90vw',
@@ -1239,6 +1240,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Get matching file sources for the current module
     const matchingSources = this.getMatchingFileSources(filterSourceTypes);
 
+    // Build a more detailed missing files list with file info
+    const missingFilesWithDetails = missingFiles.map((file: any) => {
+      // Try to extract file name and source type from the missing file string
+      const filePath = file.missingFile || file.fileName || file.path || '';
+      const fileName = filePath.split('/').pop() || filePath;
+      const fileExt = fileName.split('.').pop()?.toLowerCase() || '';
+      
+      // Determine if this is likely a file or folder based on extension
+      const isFile = ['txt', 'csv', 'xlsx', 'xls', 'pdf', 'zip'].includes(fileExt) || 
+                    filePath.includes('.') || 
+                    file.isFile === true;
+      
+      return {
+        fileName: fileName,
+        fullPath: filePath,
+        isFile: isFile,
+        sourceType: file.sourceType || filterSourceTypes[0] || 'SFTP',
+        size: file.size || null,
+        modifiedDate: file.modifiedDate || null
+      };
+    });
+
     // If we have matching sources, use the MissingFilesDialogComponent
     const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
       disableClose: true,
@@ -1247,14 +1270,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       panelClass: 'missing-files-dialog',
       data: {
         title: 'Missing Reconciliation File',
-        message: this.buildMissingFilesMessage(responseBody, missingFiles, missingCount),
+        message: this.buildMissingFilesMessage(responseBody, missingFilesWithDetails, missingCount),
         defaultDate: this.selectedProcessingDate,
         sourceType: filterSourceTypes[0] || 'SFTP',
         sourceLocationId: responseBody?.sourceLocationId || responseBody?.sourceLocation || responseBody?.sourceId,
         matchingSources: matchingSources,
         moduleName: this.selectedModuleType?.name,
         canInitiate: false,
-        filterSourceTypes: filterSourceTypes
+        filterSourceTypes: filterSourceTypes,
+        missingFiles: missingFilesWithDetails // Pass the detailed missing files
       }
     });
 
@@ -1273,9 +1297,27 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
    * Builds the HTML message for the missing files dialog
    */
   private buildMissingFilesMessage(responseBody: any, missingFiles: any[], missingCount: number): string {
-    const filesListHtml = missingFiles
-      .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
-      .join('');
+    let filesListHtml = '';
+    
+    if (missingFiles && missingFiles.length > 0) {
+      // Create a detailed table-like list with file info
+      filesListHtml = missingFiles.map(f => `
+        <li class="missing-file-item" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid #f3f4f6; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+            <span style="font-size: 14px; color: #dc2626;">📄</span>
+            <span style="font-weight: 500; color: #1f2937; word-break: break-all; font-size: 13px;">${f.fileName || f.fullPath}</span>
+            ${f.isFile ? '<span style="font-size: 10px; background: #dbeafe; color: #1e40af; padding: 1px 8px; border-radius: 12px; white-space: nowrap;">FILE</span>' : ''}
+            ${f.sourceType ? `<span style="font-size: 10px; background: #fef3c7; color: #92400e; padding: 1px 8px; border-radius: 12px; white-space: nowrap;">${f.sourceType}</span>` : ''}
+            ${f.size ? `<span style="font-size: 11px; color: #6b7280; white-space: nowrap;">${this.formatFileSize(f.size)}</span>` : ''}
+          </div>
+          <div style="display: flex; gap: 6px; flex-shrink: 0;">
+            <span style="font-size: 10px; color: #ef4444; background: #fee2e2; padding: 1px 10px; border-radius: 12px; white-space: nowrap;">MISSING</span>
+          </div>
+        </li>
+      `).join('');
+    } else {
+      filesListHtml = '<li style="color: #6b7280; font-size: 13px; padding: 8px 0;">No specific files listed</li>';
+    }
 
     return `
       <div class="space-y-3 mt-2">
@@ -1283,16 +1325,34 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           ${(responseBody.status || '').replace(/_/g, ' ')}
         </span>
         <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
+        
+        <!-- Missing Files List with Download Options -->
         <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
-            Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
-          </p>
-          <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500">
+              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
+            </p>
+            ${missingFiles.length > 0 ? `
+              <div style="display: flex; gap: 8px;">
+                <span style="font-size: 10px; background: #e5e7eb; color: #4b5563; padding: 1px 10px; border-radius: 12px;">
+                  ${missingFiles.filter(f => f.isFile).length} Files
+                </span>
+              </div>
+            ` : ''}
+          </div>
+          <ul style="margin: 0; padding-left: 0; list-style: none; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
             ${filesListHtml}
           </ul>
         </div>
       </div>
     `;
+  }
+
+  private formatFileSize(bytes: number | null): string {
+    if (!bytes) return '';
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+    return parseFloat((bytes / Math.pow(1024, i)).toFixed(1)) + ' ' + sizes[i];
   }
 
   async getCheckedExists(): Promise<boolean> {
