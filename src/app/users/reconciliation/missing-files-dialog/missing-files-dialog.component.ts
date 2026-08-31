@@ -21,6 +21,14 @@ export interface MissingFilesDialogData {
   moduleName?: string;
   canInitiate?: boolean;
   filterSourceTypes?: string[];
+  missingFiles?: { 
+    fileName: string; 
+    fullPath: string; 
+    isFile: boolean; 
+    sourceType: string; 
+    size: number | null; 
+    modifiedDate: string | null;
+  }[];
 }
 
 export interface FileSourceWithStatus {
@@ -69,6 +77,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   totalFiles = 0;
   downloadedFiles = 0;
   failedFilesCount = 0;
+  missingFilesCount = 0;
   private isDownloading = false;
   private destroy$ = new Subject<void>();
   private progressClients: Map<number, Client> = new Map();
@@ -82,6 +91,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     private downloadService: DownloadFiles,
   ) {
     this.selectedDate = this.normalizeDate(data.defaultDate) || this.formatDateForInput(new Date());
+    this.missingFilesCount = (data.missingFiles || []).length;
     
     this.matchingSources = (data.matchingSources || []).map((source: any) => ({
       ...source,
