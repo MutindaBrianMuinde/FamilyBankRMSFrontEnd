@@ -1,6 +1,5 @@
 import { Component, Inject, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { Client, IMessage } from '@stomp/stompjs';
@@ -10,6 +9,7 @@ import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { DownloadFiles } from '../missing-files-dialog/download-files';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 export interface MissingFilesDialogData {
   title?: string;
@@ -77,7 +77,7 @@ export class MissingFilesSftpComponent implements OnDestroy {
   constructor(
     public dialogRef: MatDialogRef<MissingFilesSftpComponent>,
     @Inject(MAT_DIALOG_DATA) public data: MissingFilesDialogData,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private cdr: ChangeDetectorRef,
     private downloadService: DownloadFiles,
   ) {
@@ -279,9 +279,8 @@ export class MissingFilesSftpComponent implements OnDestroy {
     this.updateProgress();
     this.cdr.detectChanges();
     
-    this.snackbar.showNotification(
-      `File downloaded successfully for ${source.glName || source.glNumber}`,
-      'snackbar-success'
+    this.snackbar.alertSuccess(
+      `File downloaded successfully for ${source.glName || source.glNumber}`
     );
   }
 
