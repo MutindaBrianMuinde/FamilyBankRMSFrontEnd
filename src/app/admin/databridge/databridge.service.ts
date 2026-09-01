@@ -17,7 +17,7 @@ export type ScheduleStatus =
 export type TriggerMode = "CRON" | "INTERVAL";
 export type BackoffPolicy = "FIXED" | "LINEAR" | "EXPONENTIAL";
 export type AuthType = "API_KEY" | "OAUTH2" | "BASIC" | "BEARER" | "MUTUAL_TLS";
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type EmailProtocol =
   | "IMAP"
   | "POP3"
@@ -142,24 +142,74 @@ export interface EmailStub extends StubBase {
   targetFolder?: string; // used when postAction === MOVE
 }
 
+export type ApiKeyLocation = "HEADER" | "QUERY_PARAM";
+
+export interface KeyValuePair {
+  key: string;
+  value: string;
+}
+
 export interface ApiStub extends StubBase {
   stubType: "API";
+  // Endpoint
   baseUrl: string;
   endpoint: string;
   httpMethod: HttpMethod;
+  contentType?: string; // application/json | application/xml | application/x-www-form-urlencoded
+  connectionTimeout?: number;
+  // Auth
   authType: AuthType;
+  // API_KEY
   apiKey?: string;
+  apiKeyName?: string; // e.g. X-API-Key, apikey
+  apiKeyLocation?: ApiKeyLocation; // HEADER | QUERY_PARAM
+  // BEARER
   bearerToken?: string;
+  // OAUTH2 (Client Credentials)
   clientId?: string;
   clientSecret?: string;
   tokenUrl?: string;
-  requestBodyTemplate?: string; // JSON template with {{params}}
-  responseMapping?: Record<string, string>; // target_field -> json_path
-  paginationType?: "PAGE_NUMBER" | "CURSOR" | "OFFSET" | "NONE";
+  scope?: string;
+  audience?: string;
+  // BASIC
+  basicUsername?: string;
+  basicPassword?: string;
+  // MUTUAL_TLS
+  clientCertPath?: string;
+  clientKeyPath?: string;
+  clientKeyPassphrase?: string;
+  caCertPath?: string;
+  // Static headers & params
+  staticHeaders?: KeyValuePair[];
+  staticQueryParams?: KeyValuePair[];
+  // Request body (POST/PUT/PATCH)
+  requestBodyTemplate?: string;
+  // Response
+  responseRootPath?: string; // JSONPath to records array, e.g. data.items
+  // Pagination
+  paginationType?: "NONE" | "PAGE_NUMBER" | "OFFSET" | "CURSOR";
+  // PAGE_NUMBER
   pageParamName?: string;
   pageSizeParamName?: string;
   pageSize?: number;
+  startPage?: number; // 0 or 1
+  // OFFSET
+  offsetParamName?: string;
+  limitParamName?: string;
+  // CURSOR
+  cursorParamName?: string;
+  nextCursorResponsePath?: string; // JSONPath where next cursor lives in response
+  // Stop condition
+  stopConditionField?: string; // e.g. has_more or meta.next
+  stopConditionValue?: string; // e.g. false or null
+  // Rate limiting & retry
   rateLimitPerMinute?: number;
+  honorRetryAfterHeader?: boolean;
+  maxRetries?: number;
+  retryOnStatusCodes?: string; // comma-separated e.g. 429,502,503
+  // SSL
+  verifySsl?: boolean;
+  // Incremental / date filter
   dateParamName?: string;
   dateFormat?: string;
 }

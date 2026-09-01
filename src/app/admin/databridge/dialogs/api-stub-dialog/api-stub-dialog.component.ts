@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit, OnDestroy } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { FormBuilder, FormGroup, FormArray, Validators } from "@angular/forms";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
@@ -9,11 +9,8 @@ import {
   ApiStub,
   AuthType,
   HttpMethod,
-  OutputFormat,
-  SourceType,
 } from "../../databridge.service";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
-import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 
 @Component({
   standalone: false,
@@ -23,28 +20,34 @@ import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/se
 })
 export class ApiStubDialogComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
   form: FormGroup;
   mode: "add" | "edit";
   isTesting = false;
-  connectionTestResult: { success: boolean; message: string } | null = null;
-  gls: any[] = [];
-  fileConfigs: any[] = [];
-  loadingGLs = false;
-  loadingFiles = false;
+  connectionTestResult: {
+    success: boolean;
+    message: string;
+    durationMs?: number;
+  } | null = null;
 
-  httpMethods: HttpMethod[] = ["GET", "POST", "PUT", "PATCH"];
-  authTypes: AuthType[] = [
-    "API_KEY",
-    "BEARER",
-    "OAUTH2",
-    "BASIC",
-    "MUTUAL_TLS",
+  httpMethods: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+  authTypes: { value: AuthType; label: string }[] = [
+    { value: "API_KEY", label: "API Key" },
+    { value: "BEARER", label: "Bearer Token" },
+    { value: "OAUTH2", label: "OAuth2 (Client Credentials)" },
+    { value: "BASIC", label: "Basic Auth" },
+    { value: "MUTUAL_TLS", label: "Mutual TLS" },
   ];
-  outputFormats: OutputFormat[] = ["CSV", "TXT", "XLSX"];
-  sourceTypes: SourceType[] = ["SOURCE", "DESTINATION", "BRIDGE"];
-  paginationTypes = ["NONE", "PAGE_NUMBER", "CURSOR", "OFFSET"];
 
-  readonly bodyTemplatePlaceholder =
+  contentTypes = [
+    "application/json",
+    "application/xml",
+    "application/x-www-form-urlencoded",
+  ];
+
+  paginationTypes = ["NONE", "PAGE_NUMBER", "OFFSET", "CURSOR"];
+
+  readonly bodyPlaceholder =
     '{ "fromDate": "{{start_date}}", "toDate": "{{end_date}}", "glCode": "{{gl_code}}" }';
 
   constructor(
@@ -53,81 +56,123 @@ export class ApiStubDialogComponent implements OnInit, OnDestroy {
     private dialogRef: MatDialogRef<ApiStubDialogComponent>,
     private fb: FormBuilder,
     private svc: DatabridgeService,
-    private configSvc: ConfigshandlerService,
     private toast: NotificationToastService,
   ) {
     this.mode = data.mode;
-    const s = data.stub;
+    const s = data.stub as any;
+
+    const toKvArray = (pairs: any[]) =>
+      (pairs ?? []).map((p) =>
+        this.fb.group({ key: [p.key ?? ""], value: [p.value ?? ""] }),
+      );
+
     this.form = this.fb.group({
+      // Identity
       name: [s?.name ?? "", [Validators.required, Validators.minLength(3)]],
       description: [s?.description ?? ""],
-      glMaintenanceId: [s?.glMaintenanceId ?? null, Validators.required],
-      fileConfigId: [s?.fileConfigId ?? null, Validators.required],
-      sourceType: [s?.sourceType ?? "SOURCE", Validators.required],
-      outputFormat: [s?.outputFormat ?? "CSV", Validators.required],
+      // Endpoint
       baseUrl: [
         s?.baseUrl ?? "",
         [Validators.required, Validators.pattern(/^https?:\/\/.+/)],
       ],
       endpoint: [s?.endpoint ?? "", Validators.required],
       httpMethod: [s?.httpMethod ?? "GET", Validators.required],
+      contentType: [s?.contentType ?? "application/json"],
+      connectionTimeout: [s?.connectionTimeout ?? 30],
+      // Auth
       authType: [s?.authType ?? "API_KEY", Validators.required],
-      apiKey: [s?.apiKey ?? ""],
-      bearerToken: [s?.bearerToken ?? ""],
+      // API_KEY
+      apiKey: [""],
+      apiKeyName: [s?.apiKeyName ?? "X-API-Key"],
+      apiKeyLocation: [s?.apiKeyLocation ?? "HEADER"],
+      // BEARER
+      bearerToken: [""],
+      // OAUTH2
       clientId: [s?.clientId ?? ""],
       clientSecret: [""],
       tokenUrl: [s?.tokenUrl ?? ""],
+      scope: [s?.scope ?? ""],
+      audience: [s?.audience ?? ""],
+      // BASIC
+      basicUsername: [s?.basicUsername ?? ""],
+      basicPassword: [""],
+      // MUTUAL_TLS
+      clientCertPath: [s?.clientCertPath ?? ""],
+      clientKeyPath: [s?.clientKeyPath ?? ""],
+      clientKeyPassphrase: [""],
+      caCertPath: [s?.caCertPath ?? ""],
+      // Static headers / params
+      staticHeaders: this.fb.array(toKvArray(s?.staticHeaders ?? [])),
+      staticQueryParams: this.fb.array(toKvArray(s?.staticQueryParams ?? [])),
+      // Request body
       requestBodyTemplate: [s?.requestBodyTemplate ?? ""],
+      // Response
+      responseRootPath: [s?.responseRootPath ?? ""],
+      // Pagination
       paginationType: [s?.paginationType ?? "NONE"],
       pageParamName: [s?.pageParamName ?? "page"],
       pageSizeParamName: [s?.pageSizeParamName ?? "size"],
       pageSize: [s?.pageSize ?? 100],
+      startPage: [s?.startPage ?? 0],
+      offsetParamName: [s?.offsetParamName ?? "offset"],
+      limitParamName: [s?.limitParamName ?? "limit"],
+      cursorParamName: [s?.cursorParamName ?? "cursor"],
+      nextCursorResponsePath: [s?.nextCursorResponsePath ?? ""],
+      stopConditionField: [s?.stopConditionField ?? ""],
+      stopConditionValue: [s?.stopConditionValue ?? ""],
+      // Rate limiting & retry
       rateLimitPerMinute: [s?.rateLimitPerMinute ?? 60],
+      honorRetryAfterHeader: [s?.honorRetryAfterHeader ?? true],
+      maxRetries: [s?.maxRetries ?? 3],
+      retryOnStatusCodes: [s?.retryOnStatusCodes ?? "429,502,503"],
+      // SSL
+      verifySsl: [s?.verifySsl ?? true],
+      // Date filter
       dateParamName: [s?.dateParamName ?? ""],
       dateFormat: [s?.dateFormat ?? "yyyy-MM-dd"],
     });
   }
 
-  ngOnInit(): void {
-    this.loadGLs();
-    this.loadFileConfigs();
-  }
+  ngOnInit(): void {}
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  loadGLs(): void {
-    this.loadingGLs = true;
-    this.configSvc
-      .getGLAccountsByApprovalStatus("APPROVED", 0, 1000, "glName", "asc")
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          this.gls = res.result?.data || res.result?.content || res || [];
-          this.loadingGLs = false;
-        },
-        error: () => (this.loadingGLs = false),
-      });
+  // FormArrays
+  get staticHeaders(): FormArray {
+    return this.form.get("staticHeaders") as FormArray;
+  }
+  get staticQueryParams(): FormArray {
+    return this.form.get("staticQueryParams") as FormArray;
   }
 
-  loadFileConfigs(): void {
-    this.loadingFiles = true;
-    this.configSvc
-      .getAllFileConfigurations(0, 1000, "fileName", "asc")
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          this.fileConfigs =
-            res.result?.data || res.result?.content || res || [];
-          this.loadingFiles = false;
-        },
-        error: () => (this.loadingFiles = false),
-      });
+  addHeader(): void {
+    this.staticHeaders.push(this.fb.group({ key: [""], value: [""] }));
+  }
+  removeHeader(i: number): void {
+    this.staticHeaders.removeAt(i);
+  }
+  addQueryParam(): void {
+    this.staticQueryParams.push(this.fb.group({ key: [""], value: [""] }));
+  }
+  removeQueryParam(i: number): void {
+    this.staticQueryParams.removeAt(i);
   }
 
+  // Conditional getters
   get authType(): string {
     return this.form.get("authType")?.value ?? "";
+  }
+  get httpMethod(): string {
+    return this.form.get("httpMethod")?.value ?? "GET";
+  }
+  get pagination(): string {
+    return this.form.get("paginationType")?.value ?? "NONE";
+  }
+
+  get showBody(): boolean {
+    return ["POST", "PUT", "PATCH"].includes(this.httpMethod);
   }
   get showApiKey(): boolean {
     return this.authType === "API_KEY";
@@ -141,8 +186,20 @@ export class ApiStubDialogComponent implements OnInit, OnDestroy {
   get showBasic(): boolean {
     return this.authType === "BASIC";
   }
+  get showMutualTls(): boolean {
+    return this.authType === "MUTUAL_TLS";
+  }
   get showPagination(): boolean {
-    return this.form.get("paginationType")?.value !== "NONE";
+    return this.pagination !== "NONE";
+  }
+  get isPageNumber(): boolean {
+    return this.pagination === "PAGE_NUMBER";
+  }
+  get isOffset(): boolean {
+    return this.pagination === "OFFSET";
+  }
+  get isCursor(): boolean {
+    return this.pagination === "CURSOR";
   }
 
   onTestConnection(): void {
@@ -155,11 +212,14 @@ export class ApiStubDialogComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.connectionTestResult = res;
           this.isTesting = false;
+          res.success
+            ? this.toast.alertSuccess(`Connected in ${res.durationMs}ms`)
+            : this.toast.alertError(res.message);
         },
         error: () => {
           this.connectionTestResult = {
             success: false,
-            message: "Connection failed",
+            message: "Connection test failed",
           };
           this.isTesting = false;
         },
@@ -171,18 +231,7 @@ export class ApiStubDialogComponent implements OnInit, OnDestroy {
       this.form.markAllAsTouched();
       return;
     }
-    const glRecord = this.gls.find(
-      (g) => g.id === this.form.value.glMaintenanceId,
-    );
-    const fileRecord = this.fileConfigs.find(
-      (f) => f.id === this.form.value.fileConfigId,
-    );
-    this.dialogRef.close({
-      ...this.form.value,
-      stubType: "API",
-      glName: glRecord?.glName,
-      fileConfigName: fileRecord?.fileName,
-    });
+    this.dialogRef.close({ ...this.form.value, stubType: "API" });
   }
 
   onCancel(): void {

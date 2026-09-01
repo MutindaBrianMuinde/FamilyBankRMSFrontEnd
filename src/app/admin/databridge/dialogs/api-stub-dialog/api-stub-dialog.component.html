@@ -1,6 +1,13 @@
-<div class="flex flex-col max-h-[88vh]">
+<div class="flex flex-col h-full max-h-[88vh]">
+  <!-- DIALOG HEADER -->
   <div
-    class="flex items-center justify-between px-6 py-4 border-b bg-[#0F9B6E] rounded-t-xl flex-shrink-0"
+    class="flex items-center justify-between px-6 py-3 border-b border-gray-100 bg-[#2A5CAA] flex-shrink-0"
+    style="
+      margin: -1px;
+      border-radius: inherit;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    "
   >
     <div class="flex items-center gap-3">
       <div
@@ -17,94 +24,57 @@
         </p>
       </div>
     </div>
-    <button (click)="onCancel()" class="text-white/70 hover:text-white">
+    <button
+      (click)="onCancel()"
+      class="text-white/70 hover:text-white transition"
+    >
       <mat-icon>close</mat-icon>
     </button>
   </div>
 
+  <!-- FORM BODY -->
   <div class="flex-1 overflow-y-auto px-6 py-5">
     <form [formGroup]="form" class="space-y-5">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1"
-            >Stub Name *</label
-          >
-          <input
-            formControlName="name"
-            type="text"
-            placeholder="e.g. ATM Switch API"
-            class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none"
-            [ngClass]="isInvalid('name') ? 'border-red-400' : 'border-gray-300'"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1"
-            >Description</label
-          >
-          <input
-            formControlName="description"
-            type="text"
-            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <div class="bg-blue-50 rounded-xl p-4 border border-blue-100">
+      <!-- SECTION: Identity -->
+      <div>
         <p
-          class="text-xs font-semibold text-[#2A5CAA] uppercase tracking-wide mb-3"
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
         >
-          GL & File Mapping
+          Stub Identity
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
-              >GL Account *</label
+              >Stub Name *</label
             >
-            <mat-select
-              formControlName="glMaintenanceId"
-              placeholder="Select GL"
-            >
-              <mat-option *ngFor="let gl of gls" [value]="gl.id">{{
-                gl.glName
-              }}</mat-option>
-            </mat-select>
+            <input
+              formControlName="name"
+              type="text"
+              placeholder="e.g. ATM Switch API"
+              class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              [ngClass]="
+                isInvalid('name') ? 'border-red-400' : 'border-gray-300'
+              "
+            />
+            <p *ngIf="isInvalid('name')" class="text-xs text-red-500 mt-1">
+              Name is required (min 3 characters)
+            </p>
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
-              >File Configuration *</label
+              >Description</label
             >
-            <mat-select
-              formControlName="fileConfigId"
-              placeholder="Select file config"
-            >
-              <mat-option *ngFor="let f of fileConfigs" [value]="f.id">{{
-                f.fileName
-              }}</mat-option>
-            </mat-select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Source Type *</label
-            >
-            <mat-select formControlName="sourceType">
-              <mat-option *ngFor="let st of sourceTypes" [value]="st">{{
-                st
-              }}</mat-option>
-            </mat-select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Output Format *</label
-            >
-            <mat-select formControlName="outputFormat">
-              <mat-option *ngFor="let fmt of outputFormats" [value]="fmt">{{
-                fmt
-              }}</mat-option>
-            </mat-select>
+            <input
+              formControlName="description"
+              type="text"
+              placeholder="Optional description"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
           </div>
         </div>
       </div>
 
+      <!-- SECTION: Endpoint -->
       <div>
         <p
           class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
@@ -120,13 +90,13 @@
               formControlName="baseUrl"
               type="text"
               placeholder="https://api.provider.com"
-              class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none"
+              class="w-full h-10 px-3 text-sm border rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('baseUrl') ? 'border-red-400' : 'border-gray-300'
               "
             />
             <p *ngIf="isInvalid('baseUrl')" class="text-xs text-red-500 mt-1">
-              Must be a valid URL starting with http(s)://
+              Must start with http:// or https://
             </p>
           </div>
           <div>
@@ -137,7 +107,7 @@
               formControlName="endpoint"
               type="text"
               placeholder="/v2/transactions"
-              class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none"
+              class="w-full h-10 px-3 text-sm border rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('endpoint') ? 'border-red-400' : 'border-gray-300'
               "
@@ -153,9 +123,44 @@
               }}</mat-option>
             </mat-select>
           </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Content-Type</label
+            >
+            <mat-select formControlName="contentType">
+              <mat-option *ngFor="let ct of contentTypes" [value]="ct">{{
+                ct
+              }}</mat-option>
+            </mat-select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Connection Timeout (s)</label
+            >
+            <input
+              formControlName="connectionTimeout"
+              type="number"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+          </div>
+          <div class="flex items-center gap-3 pt-4">
+            <mat-slide-toggle
+              formControlName="verifySsl"
+              color="primary"
+            ></mat-slide-toggle>
+            <div>
+              <label class="text-xs font-medium text-gray-600"
+                >Verify SSL Certificate</label
+              >
+              <p class="text-[10px] text-gray-400">
+                Disable only for internal APIs with self-signed certs
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
+      <!-- SECTION: Authentication -->
       <div class="bg-amber-50 rounded-xl p-4 border border-amber-100">
         <div class="flex items-center gap-2 mb-3">
           <mat-icon class="!text-base text-amber-600">lock</mat-icon>
@@ -165,113 +170,388 @@
             Authentication
           </p>
         </div>
+        <p class="text-xs text-amber-600 mb-3">
+          All credentials are stored encrypted and write-only -- not displayed
+          after saving.
+        </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
+          <div class="md:col-span-2">
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Auth Type *</label
             >
             <mat-select formControlName="authType">
-              <mat-option *ngFor="let at of authTypes" [value]="at">{{
-                at
+              <mat-option *ngFor="let at of authTypes" [value]="at.value">{{
+                at.label
               }}</mat-option>
             </mat-select>
           </div>
 
-          <!-- API Key -->
+          <!-- API KEY -->
           <ng-container *ngIf="showApiKey">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >API Key</label
+                >Key Name *</label
+              >
+              <input
+                formControlName="apiKeyName"
+                type="text"
+                placeholder="X-API-Key"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Header or param name the API expects
+              </p>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Location *</label
+              >
+              <mat-select formControlName="apiKeyLocation">
+                <mat-option value="HEADER">Header</mat-option>
+                <mat-option value="QUERY_PARAM">Query Parameter</mat-option>
+              </mat-select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >API Key Value
+                {{
+                  mode === "edit" ? "(leave blank to keep current)" : "*"
+                }}</label
               >
               <input
                 formControlName="apiKey"
                 type="password"
-                placeholder="Enter API key"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                [placeholder]="mode === 'edit' ? '••••••••' : 'Enter API key'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
           </ng-container>
 
-          <!-- Bearer Token -->
+          <!-- BEARER -->
           <ng-container *ngIf="showBearer">
-            <div>
+            <div class="md:col-span-2">
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >Bearer Token</label
+                >Bearer Token
+                {{
+                  mode === "edit" ? "(leave blank to keep current)" : "*"
+                }}</label
               >
               <input
                 formControlName="bearerToken"
                 type="password"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                [placeholder]="
+                  mode === 'edit' ? '••••••••' : 'Enter bearer token'
+                "
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
           </ng-container>
 
-          <!-- OAuth2 -->
+          <!-- OAUTH2 Client Credentials -->
           <ng-container *ngIf="showOAuth">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >Client ID</label
+                >Client ID *</label
               >
               <input
                 formControlName="clientId"
                 type="text"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >Client Secret</label
+                >Client Secret
+                {{ mode === "edit" ? "(leave blank to keep)" : "*" }}</label
               >
               <input
                 formControlName="clientSecret"
                 type="password"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                [placeholder]="
+                  mode === 'edit' ? '••••••••' : 'Enter client secret'
+                "
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
             <div class="md:col-span-2">
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >Token URL</label
+                >Token URL *</label
               >
               <input
                 formControlName="tokenUrl"
                 type="text"
-                placeholder="https://auth.provider.com/token"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                placeholder="https://auth.provider.com/oauth/token"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Client Credentials grant -- fully automated, no user interaction
+                required
+              </p>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Scope</label
+              >
+              <input
+                formControlName="scope"
+                type="text"
+                placeholder="read:transactions api:access"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Audience</label
+              >
+              <input
+                formControlName="audience"
+                type="text"
+                placeholder="https://api.provider.com"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Required by some providers (e.g. Auth0)
+              </p>
+            </div>
+          </ng-container>
+
+          <!-- BASIC -->
+          <ng-container *ngIf="showBasic">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Username *</label
+              >
+              <input
+                formControlName="basicUsername"
+                type="text"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Password
+                {{ mode === "edit" ? "(leave blank to keep)" : "*" }}</label
+              >
+              <input
+                formControlName="basicPassword"
+                type="password"
+                [placeholder]="mode === 'edit' ? '••••••••' : 'Enter password'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
           </ng-container>
 
-          <!-- Basic Auth -->
-          <ng-container *ngIf="showBasic">
+          <!-- MUTUAL TLS -->
+          <ng-container *ngIf="showMutualTls">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >Username</label
+                >Client Certificate Path *</label
               >
               <input
-                formControlName="clientId"
+                formControlName="clientCertPath"
                 type="text"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                placeholder="/certs/client.crt"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1"
-                >Password</label
+                >Client Key Path *</label
               >
               <input
-                formControlName="clientSecret"
-                type="password"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                formControlName="clientKeyPath"
+                type="text"
+                placeholder="/certs/client.key"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Key Passphrase</label
+              >
+              <input
+                formControlName="clientKeyPassphrase"
+                type="password"
+                placeholder="Leave blank if key has no passphrase"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >CA Certificate Path</label
+              >
+              <input
+                formControlName="caCertPath"
+                type="text"
+                placeholder="/certs/ca.crt"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Required for private / internal CA servers
+              </p>
             </div>
           </ng-container>
         </div>
       </div>
 
+      <!-- SECTION: Static Headers & Query Params -->
       <div>
         <p
           class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
         >
-          Request & Pagination
+          Static Headers & Query Parameters
+        </p>
+
+        <!-- Static Headers -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-gray-600"
+              >Static Headers</label
+            >
+            <button
+              type="button"
+              (click)="addHeader()"
+              class="text-xs text-[#2A5CAA] hover:underline flex items-center gap-1"
+            >
+              <mat-icon class="!text-xs">add</mat-icon> Add Header
+            </button>
+          </div>
+          <div formArrayName="staticHeaders" class="space-y-2">
+            <div
+              *ngFor="let h of staticHeaders.controls; let i = index"
+              [formGroupName]="i"
+              class="flex items-center gap-2"
+            >
+              <input
+                formControlName="key"
+                type="text"
+                placeholder="Header name (e.g. Accept)"
+                class="flex-1 h-9 px-3 text-xs border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <input
+                formControlName="value"
+                type="text"
+                placeholder="Value"
+                class="flex-1 h-9 px-3 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <button
+                type="button"
+                (click)="removeHeader(i)"
+                class="p-1.5 text-red-400 hover:bg-red-50 rounded transition flex-shrink-0"
+              >
+                <mat-icon class="!text-sm">close</mat-icon>
+              </button>
+            </div>
+            <p
+              *ngIf="staticHeaders.length === 0"
+              class="text-[10px] text-gray-400"
+            >
+              No static headers. Common examples: Accept: application/json,
+              X-Client-Id, X-Tenant
+            </p>
+          </div>
+        </div>
+
+        <!-- Static Query Params -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-gray-600"
+              >Static Query Parameters</label
+            >
+            <button
+              type="button"
+              (click)="addQueryParam()"
+              class="text-xs text-[#2A5CAA] hover:underline flex items-center gap-1"
+            >
+              <mat-icon class="!text-xs">add</mat-icon> Add Parameter
+            </button>
+          </div>
+          <div formArrayName="staticQueryParams" class="space-y-2">
+            <div
+              *ngFor="let p of staticQueryParams.controls; let i = index"
+              [formGroupName]="i"
+              class="flex items-center gap-2"
+            >
+              <input
+                formControlName="key"
+                type="text"
+                placeholder="Param name"
+                class="flex-1 h-9 px-3 text-xs border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <input
+                formControlName="value"
+                type="text"
+                placeholder="Value"
+                class="flex-1 h-9 px-3 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <button
+                type="button"
+                (click)="removeQueryParam(i)"
+                class="p-1.5 text-red-400 hover:bg-red-50 rounded transition flex-shrink-0"
+              >
+                <mat-icon class="!text-sm">close</mat-icon>
+              </button>
+            </div>
+            <p
+              *ngIf="staticQueryParams.length === 0"
+              class="text-[10px] text-gray-400"
+            >
+              No static query params. These are appended to every request.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Request Body (POST/PUT/PATCH only) -->
+      <div *ngIf="showBody">
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Request Body
+        </p>
+        <textarea
+          formControlName="requestBodyTemplate"
+          rows="4"
+          [attr.placeholder]="bodyPlaceholder"
+          class="w-full px-3 py-2 text-sm font-mono border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA] resize-y"
+        ></textarea>
+        <p class="text-[10px] text-gray-400 mt-1">
+          Use double-brace placeholders: start_date, end_date, gl_code
+        </p>
+      </div>
+
+      <!-- SECTION: Response -->
+      <div>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Response
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Response Root Path</label
+            >
+            <input
+              formControlName="responseRootPath"
+              type="text"
+              placeholder="data.records or $.results[*]"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+            <p class="text-[10px] text-gray-400 mt-1">
+              JSONPath to the records array in the response envelope. Leave
+              blank if the response is a top-level array.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Pagination -->
+      <div>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Pagination
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -279,12 +559,15 @@
               >Pagination Type</label
             >
             <mat-select formControlName="paginationType">
-              <mat-option *ngFor="let p of paginationTypes" [value]="p">{{
-                p
-              }}</mat-option>
+              <mat-option value="NONE">None -- single-page response</mat-option>
+              <mat-option value="PAGE_NUMBER">Page Number</mat-option>
+              <mat-option value="OFFSET">Offset / Limit</mat-option>
+              <mat-option value="CURSOR">Cursor</mat-option>
             </mat-select>
           </div>
-          <ng-container *ngIf="showPagination">
+
+          <!-- PAGE_NUMBER -->
+          <ng-container *ngIf="isPageNumber">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1"
                 >Page Param Name</label
@@ -292,7 +575,7 @@
               <input
                 formControlName="pageParamName"
                 type="text"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
             <div>
@@ -302,7 +585,7 @@
               <input
                 formControlName="pageSizeParamName"
                 type="text"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
             <div>
@@ -312,10 +595,130 @@
               <input
                 formControlName="pageSize"
                 type="number"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Start Page</label
+              >
+              <input
+                formControlName="startPage"
+                type="number"
+                placeholder="0 or 1"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                First page number -- 0 or 1 depending on API
+              </p>
+            </div>
+          </ng-container>
+
+          <!-- OFFSET -->
+          <ng-container *ngIf="isOffset">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Offset Param Name</label
+              >
+              <input
+                formControlName="offsetParamName"
+                type="text"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Limit Param Name</label
+              >
+              <input
+                formControlName="limitParamName"
+                type="text"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Page Size</label
+              >
+              <input
+                formControlName="pageSize"
+                type="number"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
           </ng-container>
+
+          <!-- CURSOR -->
+          <ng-container *ngIf="isCursor">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Cursor Param Name</label
+              >
+              <input
+                formControlName="cursorParamName"
+                type="text"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Query param to pass the cursor value in each request
+              </p>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Next Cursor Response Path</label
+              >
+              <input
+                formControlName="nextCursorResponsePath"
+                type="text"
+                placeholder="meta.next_cursor or pagination.cursor"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                JSONPath where the next page cursor lives in the response
+              </p>
+            </div>
+          </ng-container>
+
+          <!-- Stop condition (all pagination types) -->
+          <ng-container *ngIf="showPagination">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Stop Condition Field</label
+              >
+              <input
+                formControlName="stopConditionField"
+                type="text"
+                placeholder="has_more or meta.next"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Stop When Value Equals</label
+              >
+              <input
+                formControlName="stopConditionValue"
+                type="text"
+                placeholder="false or null"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Stop paging when this field equals this value -- prevents
+                infinite loops
+              </p>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- SECTION: Rate Limiting & Retry -->
+      <div>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Rate Limiting & Retry
+        </p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Rate Limit (req/min)</label
@@ -323,9 +726,55 @@
             <input
               formControlName="rateLimitPerMinute"
               type="number"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Max Retries</label
+            >
+            <input
+              formControlName="maxRetries"
+              type="number"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Retry on Status Codes</label
+            >
+            <input
+              formControlName="retryOnStatusCodes"
+              type="text"
+              placeholder="429,502,503"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+          </div>
+        </div>
+        <div class="mt-3 flex items-center gap-3">
+          <mat-slide-toggle
+            formControlName="honorRetryAfterHeader"
+            color="primary"
+          ></mat-slide-toggle>
+          <div>
+            <label class="text-xs font-medium text-gray-600"
+              >Honor Retry-After Header</label
+            >
+            <p class="text-[10px] text-gray-400">
+              Respect server-specified wait time on 429 responses
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: Date Filter -->
+      <div>
+        <p
+          class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+        >
+          Incremental Date Filter
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Date Param Name</label
@@ -333,9 +782,12 @@
             <input
               formControlName="dateParamName"
               type="text"
-              placeholder="e.g. txn_date"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+              placeholder="e.g. txn_date, from_date"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
+            <p class="text-[10px] text-gray-400 mt-1">
+              Leave blank if this API does not support date filtering
+            </p>
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
@@ -345,29 +797,13 @@
               formControlName="dateFormat"
               type="text"
               placeholder="yyyy-MM-dd"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
         </div>
-
-        <!-- Request body template -->
-        <div class="mt-4">
-          <label class="block text-xs font-medium text-gray-600 mb-1">
-            Request Body Template
-            <span class="ml-1 text-gray-400"
-              >(use double-brace placeholders, e.g. start_date, end_date,
-              gl_code)</span
-            >
-          </label>
-          <textarea
-            formControlName="requestBodyTemplate"
-            rows="4"
-            [attr.placeholder]="bodyTemplatePlaceholder"
-            class="w-full px-3 py-2 text-sm font-mono border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0F9B6E] resize-y"
-          ></textarea>
-        </div>
       </div>
 
+      <!-- Test Result -->
       <div
         *ngIf="connectionTestResult"
         class="rounded-xl border p-3 flex items-center gap-3"
@@ -378,10 +814,10 @@
         "
       >
         <mat-icon
+          class="!text-base"
           [ngClass]="
             connectionTestResult.success ? 'text-green-600' : 'text-red-500'
           "
-          class="!text-base"
         >
           {{ connectionTestResult.success ? "check_circle" : "error_outline" }}
         </mat-icon>
@@ -397,13 +833,14 @@
     </form>
   </div>
 
+  <!-- DIALOG FOOTER -->
   <div
-    class="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl flex-shrink-0"
+    class="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50 flex-shrink-0"
   >
     <button
       (click)="onTestConnection()"
       [disabled]="isTesting"
-      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[#0F9B6E] text-[#0F9B6E] hover:bg-[#0F9B6E]/5 disabled:opacity-50"
+      class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[#2A5CAA] text-[#2A5CAA] hover:bg-[#2A5CAA]/5 transition disabled:opacity-50"
     >
       <mat-spinner *ngIf="isTesting" diameter="14"></mat-spinner>
       <mat-icon *ngIf="!isTesting" class="!text-sm">wifi_tethering</mat-icon>
@@ -412,13 +849,13 @@
     <div class="flex gap-3">
       <button
         (click)="onCancel()"
-        class="px-4 py-2 rounded-lg text-sm border border-gray-300 text-gray-600 hover:bg-gray-100"
+        class="px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-600 hover:bg-gray-100 transition"
       >
         Cancel
       </button>
       <button
         (click)="onSubmit()"
-        class="px-6 py-2 rounded-lg text-sm font-medium text-white bg-[#0F9B6E] hover:bg-[#0d8560]"
+        class="px-6 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1e4589] transition"
       >
         {{ mode === "add" ? "Create Stub" : "Update Stub" }}
       </button>
