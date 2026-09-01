@@ -20,6 +20,7 @@ interface StubCard {
   icon: string;
   description: string;
   shortDesc: string;
+  tags: string[];
   color: string;
   bgColor: string;
   borderColor: string;
@@ -52,44 +53,44 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
   stubCards: StubCard[] = [
     {
       type: "DATABASE",
-      label: "Database Stub",
-      icon: "storage",
-      shortDesc: "MySQL · PG · Oracle · MSSQL",
-      description:
-        "Connect directly to a source database and run a parameterised query — MySQL, PostgreSQL, Oracle, MSSQL or MongoDB.",
+      label: "Database stub",
+      icon: "dns",
+      tags: ["MySQL", "Postgres", "Oracle", "+2"],
+      shortDesc: "MySQL -- PG -- Oracle -- MSSQL",
+      description: "Connect directly to a source database and run a parameterised query. MySQL, PostgreSQL, Oracle, MSSQL or MongoDB.",
       color: "#2A5CAA",
       bgColor: "#EEF3FB",
       borderColor: "#2A5CAA",
     },
     {
       type: "SFTP",
-      label: "SFTP Stub",
-      icon: "folder_open",
-      shortDesc: "SFTP / FTP file pull",
-      description:
-        "Pull files from an SFTP or FTP server with optional checksum validation at source and destination.",
+      label: "SFTP stub",
+      icon: "folder",
+      tags: ["SFTP", "FTP"],
+      shortDesc: "SFTP -- FTP file pull",
+      description: "Pull files from an SFTP or FTP server with optional checksum validation at source and destination.",
       color: "#00A5E4",
       bgColor: "#E6F6FD",
       borderColor: "#00A5E4",
     },
     {
       type: "EMAIL",
-      label: "Email Stub",
-      icon: "mail_outline",
-      shortDesc: "IMAP · POP3 · Exchange",
-      description:
-        "Connect to a mailbox (IMAP, POP3, Exchange) and pull attachment files matching a subject or sender filter.",
+      label: "Email stub",
+      icon: "mail",
+      tags: ["IMAP", "POP3", "Exchange"],
+      shortDesc: "IMAP -- POP3 -- Exchange",
+      description: "Connect to a mailbox and pull attachment files matching a subject or sender filter.",
       color: "#6C48C0",
       bgColor: "#F2EEF9",
       borderColor: "#6C48C0",
     },
     {
       type: "API",
-      label: "API Stub",
-      icon: "api",
-      shortDesc: "REST · SOAP endpoints",
-      description:
-        "Call a REST or SOAP endpoint with configurable auth (OAuth2, API Key, Basic), pagination, and response mapping.",
+      label: "API stub",
+      icon: "settings_ethernet",
+      tags: ["REST", "SOAP"],
+      shortDesc: "REST -- SOAP endpoints",
+      description: "Call a REST or SOAP endpoint with configurable auth, pagination, and response mapping.",
       color: "#0F9B6E",
       bgColor: "#E8F7F3",
       borderColor: "#0F9B6E",
@@ -147,7 +148,7 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       result = result.filter(
         (s) =>
           s.name.toLowerCase().includes(term) ||
-          (s.glName ?? "").toLowerCase().includes(term) ||
+          // glName removed from stub
           (s.description ?? "").toLowerCase().includes(term),
       );
     }

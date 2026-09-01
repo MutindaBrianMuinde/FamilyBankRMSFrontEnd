@@ -40,8 +40,6 @@ export interface StubBase {
   name: string;
   stubType: StubType;
   description?: string;
-  glMaintenanceId?: number;
-  glName?: string;
   fileConfigId?: number;
   fileConfigName?: string;
   sourceType?: SourceType;
@@ -266,7 +264,6 @@ export interface SchedulerConfig {
   stubId: string;
   stubName: string;
   stubType: StubType;
-  glName?: string;
   triggerMode: TriggerMode;
   cronExpression?: string; // for CRON mode
   intervalMinutes?: number; // for INTERVAL mode
@@ -323,8 +320,6 @@ const MOCK_STUBS: DataStub[] = [
     name: "Core Banking DB - Oracle",
     stubType: "DATABASE",
     description: "Direct Oracle connection to core banking T24 database",
-    glName: "Mobile Money Clearing",
-    glMaintenanceId: 1,
     fileConfigName: "CORE_MMONEY_FILE",
     fileConfigId: 10,
     sourceType: "SOURCE",
@@ -347,8 +342,6 @@ const MOCK_STUBS: DataStub[] = [
     name: "Pesalink PostgreSQL",
     stubType: "DATABASE",
     description: "PostgreSQL data warehouse — Pesalink settlement data",
-    glName: "Pesalink Settlement GL",
-    glMaintenanceId: 2,
     fileConfigName: "PESALINK_TXN_FILE",
     fileConfigId: 11,
     sourceType: "DESTINATION",
@@ -370,8 +363,6 @@ const MOCK_STUBS: DataStub[] = [
     name: "Card Scheme SFTP - Visa",
     stubType: "SFTP",
     description: "SFTP pull from Visa card scheme settlement files",
-    glName: "Visa Cards Clearing",
-    glMaintenanceId: 3,
     fileConfigName: "VISA_SETTLE_FILE",
     fileConfigId: 12,
     sourceType: "DESTINATION",
@@ -402,8 +393,6 @@ const MOCK_STUBS: DataStub[] = [
     stubType: "API",
     description:
       "REST API pull from Intermac ATM switch — transaction settlement",
-    glName: "ATM Settlement GL",
-    glMaintenanceId: 4,
     fileConfigName: "ATM_TXN_FILE",
     fileConfigId: 13,
     sourceType: "SOURCE",
@@ -431,8 +420,6 @@ const MOCK_STUBS: DataStub[] = [
     stubType: "EMAIL",
     description:
       "IMAP pull of NOSTRO statement attachments from correspondent bank",
-    glName: "NOSTRO Account USD",
-    glMaintenanceId: 5,
     fileConfigName: "NOSTRO_STMT_FILE",
     fileConfigId: 14,
     sourceType: "SOURCE",
@@ -462,8 +449,6 @@ const MOCK_STUBS: DataStub[] = [
     name: "M-Pesa C2B MySQL",
     stubType: "DATABASE",
     description: "MySQL pull from M-Pesa C2B integration middleware",
-    glName: "Mobile Money Float",
-    glMaintenanceId: 6,
     fileConfigName: "MPESA_C2B_FILE",
     fileConfigId: 15,
     sourceType: "DESTINATION",
@@ -619,7 +604,6 @@ const MOCK_SCHEDULERS: SchedulerConfig[] = [
     stubId: "stub-001",
     stubName: "Core Banking DB - Oracle",
     stubType: "DATABASE",
-    glName: "Mobile Money Clearing",
     triggerMode: "CRON",
     cronExpression: "0 30 23 * * ?",
     stagingPath: "/data/staging/core-banking/mmoney/",
@@ -640,7 +624,6 @@ const MOCK_SCHEDULERS: SchedulerConfig[] = [
     stubId: "stub-002",
     stubName: "Pesalink PostgreSQL",
     stubType: "DATABASE",
-    glName: "Pesalink Settlement GL",
     triggerMode: "INTERVAL",
     intervalMinutes: 5,
     stagingPath: "/data/staging/pesalink/",
@@ -661,7 +644,6 @@ const MOCK_SCHEDULERS: SchedulerConfig[] = [
     stubId: "stub-003",
     stubName: "Card Scheme SFTP - Visa",
     stubType: "SFTP",
-    glName: "Visa Cards Clearing",
     triggerMode: "CRON",
     cronExpression: "0 0 6 * * ?",
     stagingPath: "/data/staging/visa/",
@@ -682,7 +664,6 @@ const MOCK_SCHEDULERS: SchedulerConfig[] = [
     stubId: "stub-004",
     stubName: "ATM Switch API - Intermac",
     stubType: "API",
-    glName: "ATM Settlement GL",
     triggerMode: "INTERVAL",
     intervalMinutes: 15,
     stagingPath: "/data/staging/atm/",

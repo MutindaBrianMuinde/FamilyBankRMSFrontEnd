@@ -97,7 +97,7 @@ export class AddSchedulerDialogComponent implements OnInit, OnDestroy {
       ...this.form.value,
       stubName: stub?.name,
       stubType: stub?.stubType,
-      glName: stub?.glName,
+      glName: stub?.name,
       escalationEmails: this.escalationEmails.value.filter((e: string) => e?.trim()),
     });
   }
