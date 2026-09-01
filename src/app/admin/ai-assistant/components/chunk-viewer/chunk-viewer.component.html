@@ -1,0 +1,84 @@
+<div *ngIf="expanded" @slideDown class="bg-gray-50 border-t border-gray-100 py-3 px-4">
+  
+  <!-- Loading state -->
+  <div *ngIf="loading" class="flex items-center justify-center py-6 text-gray-400">
+    <svg class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+    </svg>
+    <span class="text-sm">Loading sections...</span>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="error && !loading" class="py-4 text-center">
+    <p class="text-sm text-red-500">{{ error }}</p>
+    <button (click)="loadChunks()" 
+      class="mt-2 text-xs text-[#00A5E4] hover:underline">
+      Retry
+    </button>
+  </div>
+
+  <!-- Chunks list -->
+  <div *ngIf="!loading && !error && chunks.length" class="space-y-1">
+    <!-- Header info -->
+    <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-200">
+      <div class="flex items-center gap-2">
+        <i-feather name="layers" class="w-4 h-4 text-gray-400"></i-feather>
+        <span class="text-xs font-medium text-gray-600">
+          {{ docInfo?.activeChunks }} active section{{ docInfo?.activeChunks !== 1 ? 's' : '' }}
+        </span>
+        <span *ngIf="docInfo && docInfo.totalChunks > docInfo.activeChunks" 
+          class="text-xs text-gray-400">
+          ({{ docInfo.totalChunks - docInfo.activeChunks }} inactive)
+        </span>
+      </div>
+      <span class="text-[10px] text-gray-400 uppercase tracking-wide">{{ docInfo?.docType }}</span>
+    </div>
+
+    <!-- Chunk rows -->
+    <div *ngFor="let chunk of chunks; trackBy: trackByChunk" 
+      class="flex items-center gap-3 py-2 px-3 rounded-md bg-white border border-gray-100 hover:border-gray-200 transition-colors">
+      
+      <!-- Status indicator -->
+      <div class="w-2 h-2 rounded-full shrink-0"
+        [ngClass]="chunk.active ? 'bg-emerald-400' : 'bg-gray-300'"></div>
+      
+      <!-- Section name -->
+      <div class="flex-1 min-w-0">
+        <span class="text-sm text-gray-800 truncate block">{{ chunk.section }}</span>
+        <span class="text-[10px] text-gray-400">
+          Last ingested: {{ chunk.lastIngested }}
+        </span>
+      </div>
+
+      <!-- Hash preview (truncated) -->
+      <span class="hidden md:block text-[10px] font-mono text-gray-400 w-16 truncate" 
+        title="{{ chunk.contentHash }}">
+        {{ chunk.contentHash | slice:0:8 }}...
+      </span>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1 shrink-0">
+        <!-- View button -->
+        <button (click)="onViewChunk(chunk)" 
+          class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-[#00A5E4] hover:bg-gray-100 transition-colors"
+          title="View section content">
+          <i-feather name="eye" class="w-3.5 h-3.5"></i-feather>
+        </button>
+        
+        <!-- Delete button -->
+        <button (click)="onDeleteChunk(chunk)"
+          class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+          title="Delete section">
+          <i-feather name="trash-2" class="w-3.5 h-3.5"></i-feather>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!loading && !error && !chunks.length" class="py-6 text-center">
+    <i-feather name="inbox" class="w-6 h-6 text-gray-300 mx-auto mb-2"></i-feather>
+    <p class="text-sm text-gray-400">No sections found for this document</p>
+  </div>
+</div>

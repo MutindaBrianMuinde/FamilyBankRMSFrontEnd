@@ -1,0 +1,64 @@
+<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col">
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col min-h-0">
+    <!-- Page Header -->
+    <div class="mb-6 flex items-start justify-between">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">AI Assistant</h4>
+        <p class="text-sm text-gray-500">Configuration layer — per client deployment, no re-code</p>
+      </div>
+    </div>
+
+    <!-- Main Layout: Sub-menu + Content -->
+    <div class="flex gap-4 flex-1 min-h-0">
+      <!-- LEFT SUB-MENU (Section 10.10 tree) -->
+      <div class="w-64 flex-shrink-0 hidden md:block">
+        <div class="bg-white rounded-lg border border-blue-200 p-4 sticky top-0">
+          <h3 class="text-sm font-semibold !text-gray-700 mb-4 uppercase tracking-wide">Sections</h3>
+
+          <nav class="space-y-3">
+            <div *ngFor="let group of groups">
+              <p *ngIf="group.title"
+                class="px-1 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                {{ group.title }}
+              </p>
+              <a *ngFor="let item of group.items" [routerLink]="item.path" routerLinkActive="nav-active"
+                class="nav-link block w-full text-left px-3 py-2.5 mb-1 rounded-lg transition-all duration-200 bg-gray-100 text-gray-700 hover:!bg-gray-50">
+                <div class="font-medium text-[12px] flex items-center gap-1.5">
+                  <span class="truncate">{{ item.label }}</span>
+                  <span *ngIf="item.tone === 'destructive'" title="Ingest-time — build & swap"
+                    class="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0"></span>
+                  <span *ngIf="item.tone === 'safe'" title="Query-time — saves instantly"
+                    class="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+                </div>
+                <div class="text-[11px] opacity-75 truncate">{{ item.sub }}</div>
+              </a>
+            </div>
+          </nav>
+
+          <div class="mt-4 pt-3 border-t border-gray-100 space-y-1.5">
+            <div class="flex items-center gap-2 text-[11px] text-gray-500">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Ingest-time · rebuilds vectors
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-gray-500">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Query-time · saves instantly
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENT -->
+      <div class="flex-1 min-w-0 overflow-y-auto">
+        <!-- Mobile sub-nav fallback -->
+        <div class="md:hidden mb-4">
+          <label class="block text-[11px] font-medium text-gray-500 mb-1">AI Assistant · section</label>
+          <select [value]="currentPath" (change)="goTo($any($event.target).value)"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-700 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+            <option *ngFor="let item of flatItems" [value]="item.path">{{ item.label }}</option>
+          </select>
+        </div>
+
+        <router-outlet></router-outlet>
+      </div>
+    </div>
+  </div>
+</section>

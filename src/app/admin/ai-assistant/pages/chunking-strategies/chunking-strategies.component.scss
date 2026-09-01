@@ -1,0 +1,15 @@
+/* Hide the scrollbar on the chunk preview viewport while keeping it scrollable —
+   gives the "infinite scroll" feel without a visible track. */
+:host ::ng-deep .chunk-preview-viewport {
+  /* Firefox */
+  scrollbar-width: none;
+  /* IE / legacy Edge */
+  -ms-overflow-style: none;
+}
+
+:host ::ng-deep .chunk-preview-viewport::-webkit-scrollbar {
+  /* Chrome, Safari, new Edge */
+  width: 0;
+  height: 0;
+  display: none;
+}

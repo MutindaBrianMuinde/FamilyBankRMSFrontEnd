@@ -1,0 +1,135 @@
+<div class="p-6 space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-xl font-semibold text-[#2A5CAA]">Chunking strategy</h1>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 flex items-center gap-1">
+          <i-feather name="alert-triangle" class="w-3 h-3"></i-feather> Ingest-time · affects rebuilds
+        </span>
+      </div>
+      <p class="text-sm text-gray-500">Define how documents are split into chunks. Preview the result, then save — it is stored as a draft index profile.</p>
+    </div>
+  </div>
+
+  <!-- Strategy configuration -->
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-5">
+    <!-- Strategy picker -->
+    <div class="max-w-md">
+      <label class="block text-xs font-medium text-gray-600 mb-1">Strategy *</label>
+      <div class="relative flex items-center">
+        <mat-select [(ngModel)]="strategy" (selectionChange)="ran = false" placeholder="Select chunking strategy">
+          <mat-option *ngFor="let s of strategies" [value]="s.value">{{ s.label }}</mat-option>
+        </mat-select>
+      </div>
+      <p class="text-[11px] text-gray-400 mt-1 leading-snug">
+        {{ currentStrategy?.desc }}
+      </p>
+    </div>
+
+    <div class="border-t border-gray-100 pt-5">
+      <!-- FIXED LENGTH -->
+      <div *ngIf="strategy === 'FIXED_LENGTH'" class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Chunk size (characters)</label>
+          <input type="number" min="50" step="50" [(ngModel)]="fixedSize" placeholder="e.g. 200, 300, 400"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Overlap (characters)</label>
+          <input type="number" min="0" [(ngModel)]="overlap"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+          <p class="text-[11px] text-gray-400 mt-1">Characters repeated between consecutive chunks to preserve context.</p>
+        </div>
+      </div>
+
+      <!-- HEADING -->
+      <div *ngIf="strategy === 'HEADING'" class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Split at heading level *</label>
+          <div class="relative flex items-center">
+            <mat-select [(ngModel)]="headingLevel" placeholder="Select heading level">
+              <mat-option *ngFor="let l of headingLevels" [value]="l">H{{ l }}</mat-option>
+            </mat-select>
+          </div>
+        </div>
+        <div class="flex items-end">
+          <div class="w-full rounded-lg bg-blue-50 border border-blue-100 px-3 py-2">
+            <p class="text-[11px] text-blue-700">
+              In markdown, H{{ headingLevel }} is written as
+              <code class="font-mono font-semibold">{{ markdownHint }}</code> before the heading text.
+              Splits occur at this level and above.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- REGEX -->
+      <div *ngIf="strategy === 'REGEX'" class="space-y-4 max-w-2xl">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Regex / delimiter pattern</label>
+          <input type="text" [(ngModel)]="regex" placeholder="e.g. \n#{1,6}\s or ^-----$"
+            class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+          <p class="text-[11px] text-gray-400 mt-1">The document is split wherever this pattern matches. Runs with a timeout to guard against pathological patterns.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" [(ngModel)]="keepDelimiter" class="w-4 h-4 accent-[#2A5CAA]" />
+          <span class="text-sm text-gray-700">Keep the delimiter in the chunk</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Preview against a sample document -->
+    <div class="border-t border-gray-100 pt-5 flex flex-wrap items-end gap-4">
+      <div class="w-72 max-w-full">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Preview against document</label>
+        <div class="relative flex items-center">
+          <mat-select [(ngModel)]="selectedDoc" placeholder="Select document">
+            <mat-option *ngFor="let d of documents" [value]="d.id">{{ d.fileName }}</mat-option>
+          </mat-select>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 ml-auto">
+        <button (click)="run()" [disabled]="loading"
+          class="h-10 px-4 text-sm font-medium text-[#2A5CAA] border border-[#2A5CAA] rounded-md hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+          {{ loading ? 'Splitting…' : 'Preview split' }}
+        </button>
+        <button (click)="save()" [disabled]="saving"
+          class="h-10 px-5 text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+          {{ saving ? 'Saving…' : 'Save strategy' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview result -->
+  <div *ngIf="loading" class="text-center py-16 text-gray-400 text-sm">Splitting…</div>
+
+  <div *ngIf="ran && !loading" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+      <p class="text-sm font-semibold text-gray-700">{{ preview.length }} chunks</p>
+      <p class="text-xs text-gray-400">{{ strategyLabel }} · {{ paramsSummary }} · avg {{ avgTokens }} tokens/chunk</p>
+    </div>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
+          <th class="px-5 py-2 font-medium">Chunk</th>
+          <th class="px-5 py-2 font-medium">Detail</th>
+          <th class="px-5 py-2 font-medium text-right">Chars</th>
+          <th class="px-5 py-2 font-medium text-right">Tokens</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        <tr *ngFor="let c of preview" class="hover:bg-gray-50">
+          <td class="px-5 py-2.5 text-gray-800 font-mono text-xs">{{ c.section }}</td>
+          <td class="px-5 py-2.5 text-gray-400 text-xs">{{ c.breadcrumb }}</td>
+          <td class="px-5 py-2.5 text-right text-gray-600">{{ c.chars }}</td>
+          <td class="px-5 py-2.5 text-right text-gray-600">{{ c.tokens }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="!ran && !loading" class="text-center py-16 text-gray-400 text-sm">
+    Configure a strategy, then Preview split. Save stores it as a draft index profile.
+  </div>
+</div>

@@ -1,0 +1,74 @@
+<!-- Backdrop -->
+<div *ngIf="isOpen" @fadeIn
+  class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+  (click)="close()">
+
+  <!-- Modal panel -->
+  <div @slideUp
+    class="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+    (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[#00A5E4]/10 flex items-center justify-center shrink-0">
+          <i-feather name="file-text" class="w-4 h-4 text-[#00A5E4]"></i-feather>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-gray-800 truncate">
+            {{ chunk?.section || 'Chunk' }}
+          </h3>
+          <p *ngIf="chunk" class="text-xs text-gray-400 truncate">
+            #{{ chunk.index }} · {{ chunk.breadcrumb }}
+          </p>
+        </div>
+      </div>
+      <button (click)="close()"
+        class="w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+        <i-feather name="x" class="w-5 h-5"></i-feather>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-auto p-5">
+      <!-- Loading -->
+      <div *ngIf="loading" class="flex items-center justify-center py-16 text-gray-400">
+        <svg class="animate-spin h-6 w-6 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <span>Loading content…</span>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="error && !loading" class="py-12 text-center">
+        <i-feather name="alert-circle" class="w-8 h-8 text-red-400 mx-auto mb-3"></i-feather>
+        <p class="text-sm text-red-500 mb-3">{{ error }}</p>
+        <button (click)="loadDetail()" class="text-sm text-[#00A5E4] hover:underline">Retry</button>
+      </div>
+
+      <!-- Content -->
+      <div *ngIf="detail && !loading && !error" class="space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[10px] font-medium px-2 py-1 rounded-full bg-blue-100 text-blue-700">
+            {{ detail.chars | number }} chars
+          </span>
+          <span class="text-[10px] font-medium px-2 py-1 rounded-full bg-gray-100 text-gray-600">
+            ~{{ detail.tokens | number }} tokens
+          </span>
+        </div>
+        <div class="bg-gray-50 rounded-lg border border-gray-200 p-4 max-h-[60vh] overflow-auto">
+          <pre class="text-sm text-gray-700 whitespace-pre-wrap font-sans leading-relaxed">{{ detail.content || '(empty chunk)' }}</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="flex items-center justify-end px-5 py-4 border-t border-gray-100 bg-gray-50">
+      <button (click)="close()"
+        class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+        Close
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,274 @@
+<div class="p-6 space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-xl font-semibold text-[#2A5CAA]">Chunking strategies</h1>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 flex items-center gap-1">
+          <i-feather name="scissors" class="w-3 h-3"></i-feather> Reusable
+        </span>
+      </div>
+      <p class="text-sm text-gray-500">
+        Name and describe how documents are split into chunks. Preview before saving — a RAG profile picks one when it is built.
+      </p>
+    </div>
+    <button (click)="add()" [class.invisible]="showForm"
+      class="h-10 px-4 inline-flex items-center gap-2 text-sm font-medium text-white rounded-md hover:opacity-90 transition"
+      style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+      <i-feather name="plus" class="w-4 h-4"></i-feather> New strategy
+    </button>
+  </div>
+
+  <!-- Sliding viewport: table slides out as the form/preview slides in -->
+  <div class="relative overflow-hidden">
+    <div class="flex w-full transition-transform duration-500 ease-in-out"
+      [style.transform]="showForm ? 'translateX(-100%)' : 'translateX(0)'">
+
+      <!-- Panel 1: strategies table -->
+      <div class="w-full shrink-0 overflow-hidden transition-[max-height] duration-500"
+        [ngClass]="showForm ? 'max-h-0 invisible' : 'max-h-[4000px]'" [attr.aria-hidden]="showForm">
+
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead>
+                <tr class="bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
+                  <th class="px-4 py-3 font-semibold">Name</th>
+                  <th class="px-4 py-3 font-semibold">Type</th>
+                  <th class="px-4 py-3 font-semibold">Parameters</th>
+                  <th class="px-4 py-3 font-semibold">Updated</th>
+                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr *ngFor="let s of strategies; trackBy: trackById">
+                  <td class="px-4 py-3 align-top">
+                    <div class="font-medium text-gray-800">{{ s.name }}</div>
+                    <div class="text-[11px] text-gray-400 mt-0.5 max-w-[320px] truncate">{{ s.description || '—' }}</div>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full" [ngClass]="typeClass(s.type)">
+                      {{ typeLabel(s.type) }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 align-top text-gray-700 font-mono text-[12px]">{{ paramsSummary(s) }}</td>
+                  <td class="px-4 py-3 align-top text-gray-500 text-[12px]">{{ s.updatedAt }}</td>
+                  <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1">
+                      <button (click)="edit(s)" title="Edit"
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2A5CAA] hover:bg-blue-50 transition-colors">
+                        <i-feather name="edit-2" class="w-4 h-4"></i-feather>
+                      </button>
+                      <button (click)="remove(s)" title="Delete"
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <i-feather name="trash-2" class="w-4 h-4"></i-feather>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="loading" class="text-center py-12 text-gray-400 text-sm">Loading chunking strategies…</div>
+          <div *ngIf="!loading && !strategies.length" class="text-center py-12 text-gray-400 text-sm">
+            No chunking strategies yet. Create one to get started.
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: form + preview -->
+      <div class="w-full shrink-0 pl-1 overflow-hidden transition-[max-height] duration-500"
+        [ngClass]="showForm ? 'max-h-[4000px]' : 'max-h-0 invisible'" [attr.aria-hidden]="!showForm">
+
+        <div class="bg-white rounded-xl border border-blue-200 shadow-sm">
+          <!-- Header -->
+          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+            <div class="flex items-center gap-3">
+              <button (click)="closeForm()"
+                class="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:bg-gray-100" title="Back">
+                <i-feather name="arrow-left" class="w-5 h-5"></i-feather>
+              </button>
+              <div>
+                <h3 class="text-sm font-semibold text-[#2A5CAA]">{{ editingId ? 'Edit strategy' : 'New strategy' }}</h3>
+                <p class="text-xs text-gray-500">Configure, preview against a document, then save.</p>
+              </div>
+            </div>
+            <button (click)="closeForm()" class="text-gray-400 hover:text-gray-600">
+              <i-feather name="x" class="w-5 h-5"></i-feather>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-gray-100">
+            <!-- Left: configuration -->
+            <div class="p-5 space-y-4">
+              <!-- Name -->
+              <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Name <span class="text-red-400">*</span></label>
+                <input [(ngModel)]="form.name" type="text" placeholder="e.g. Heading split (H2)"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+
+              <!-- Description -->
+              <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Description</label>
+                <textarea [(ngModel)]="form.description" rows="2" placeholder="What this strategy is good for…"
+                  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"></textarea>
+              </div>
+
+              <!-- Type -->
+              <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Type</label>
+                <select [(ngModel)]="form.type" (ngModelChange)="onConfigChange()"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  <option *ngFor="let t of types" [value]="t.value">{{ t.label }}</option>
+                </select>
+                <p class="text-[11px] text-gray-400 mt-1">
+                  {{ (form.type === 'HEADING') ? 'Split on Markdown headings.' :
+                    (form.type === 'FIXED_LENGTH') ? 'Equal-size chunks with overlap.' :
+                    (form.type === 'RECURSIVE') ? 'Split on a hierarchy of separators.' :
+                    (form.type === 'DELIMITER') ? 'Split on a literal separator string.' :
+                    'Split on a custom regular expression.' }}
+                </p>
+              </div>
+
+              <!-- Params: HEADING -->
+              <div *ngIf="form.type === 'HEADING'">
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Heading level</label>
+                <select [(ngModel)]="form.headingLevel" (ngModelChange)="onConfigChange()"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                  <option [ngValue]="1">H1</option>
+                  <option [ngValue]="2">H2</option>
+                  <option [ngValue]="3">H3</option>
+                  <option [ngValue]="4">H4</option>
+                  <option [ngValue]="5">H5</option>
+                  <option [ngValue]="6">H6</option>
+                </select>
+              </div>
+
+              <!-- Params: FIXED_LENGTH / RECURSIVE -->
+              <div *ngIf="form.type === 'FIXED_LENGTH' || form.type === 'RECURSIVE'" class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[12px] font-medium text-gray-600 mb-1">Chunk size (chars)</label>
+                  <input [(ngModel)]="form.fixedSize" (ngModelChange)="onConfigChange()" type="number" min="50"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[12px] font-medium text-gray-600 mb-1">Overlap (chars)</label>
+                  <input [(ngModel)]="form.overlap" (ngModelChange)="onConfigChange()" type="number" min="0"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+              </div>
+
+              <!-- Params: DELIMITER -->
+              <div *ngIf="form.type === 'DELIMITER'" class="space-y-3">
+                <div>
+                  <label class="block text-[12px] font-medium text-gray-600 mb-1">Delimiter</label>
+                  <input [(ngModel)]="form.delimiter" (ngModelChange)="onConfigChange()" type="text" placeholder="e.g. \n\n"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                  <input [(ngModel)]="form.keepDelimiter" (ngModelChange)="onConfigChange()" type="checkbox" class="rounded border-gray-300" /> Keep delimiter in chunk
+                </label>
+              </div>
+
+              <!-- Params: REGEX -->
+              <div *ngIf="form.type === 'REGEX'" class="space-y-3">
+                <div>
+                  <label class="block text-[12px] font-medium text-gray-600 mb-1">Pattern</label>
+                  <input [(ngModel)]="form.regex" (ngModelChange)="onConfigChange()" type="text"
+                    class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                  <input [(ngModel)]="form.keepDelimiter" (ngModelChange)="onConfigChange()" type="checkbox" class="rounded border-gray-300" /> Keep delimiter in chunk
+                </label>
+              </div>
+            </div>
+
+            <!-- Right: preview -->
+            <div class="p-5 space-y-3 bg-gray-50/50">
+              <!-- Upload -->
+              <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Upload a document to preview</label>
+                <div class="flex items-center gap-2">
+                  <label
+                    class="flex-1 h-10 px-3 inline-flex items-center gap-2 text-sm text-gray-600 border border-dashed border-gray-300 rounded-md cursor-pointer hover:border-[#00A5E4] hover:bg-blue-50/30 transition">
+                    <i-feather name="upload-cloud" class="w-4 h-4 text-gray-400"></i-feather>
+                    <span class="truncate">{{ selectedFile ? selectedFile.name : 'Choose .md / .txt file…' }}</span>
+                    <input type="file" accept=".md,.markdown,.txt" class="hidden" (change)="onFileSelected($event)" />
+                  </label>
+                  <button (click)="runPreview()" [disabled]="previewing || !selectedFile"
+                    class="h-10 px-4 text-sm font-medium text-[#2A5CAA] border border-[#2A5CAA] rounded-md hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ previewing ? 'Previewing…' : 'Preview' }}
+                  </button>
+                </div>
+                <p class="text-[11px] text-gray-400 mt-1">The document is sent to the server for chunking; only chunk summaries load here.</p>
+              </div>
+
+              <!-- Preview required hint -->
+              <div *ngIf="!previewed" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-700 flex items-center gap-2">
+                <i-feather name="eye" class="w-4 h-4"></i-feather>
+                Upload a document and preview this strategy before you can save it.
+              </div>
+
+              <!-- Preview results -->
+              <div *ngIf="previewed && previewResult">
+                <div class="flex items-center justify-between text-[12px] text-gray-500 mb-2">
+                  <span>{{ previewResult.totalChunks | number }} chunk(s) · {{ previewResult.summary }}</span>
+                  <span>{{ previewResult.totalChars | number }} chars · ~{{ previewResult.totalTokens | number }} tokens</span>
+                </div>
+
+                <!-- Virtual scroll keeps the DOM light for thousands of chunks -->
+                <cdk-virtual-scroll-viewport itemSize="60" class="chunk-preview-viewport h-[440px] rounded-lg border border-gray-200 bg-white !px-1">
+                  <div *cdkVirtualFor="let c of previewResult.chunks; trackBy: trackByChunk"
+                    class="flex items-center gap-3 py-2 px-3 mb-2 rounded-md bg-white border border-gray-100 hover:border-gray-200 transition-colors">
+
+                    <!-- Status dot -->
+                    <div class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
+
+                    <!-- Section name + meta (flex-1 min-w-0 so actions never get pushed off-screen) -->
+                    <div class="flex-1 min-w-0">
+                      <span class="text-sm text-gray-800 truncate block">{{ c.section }}</span>
+                      <span class="text-[10px] text-gray-400">{{ c.chars | number }} chars · {{ c.tokens | number }} tokens</span>
+                    </div>
+
+                    <!-- View action (pinned right, never scrolls out of view) -->
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button (click)="viewChunk(c)" title="View chunk content"
+                        class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-[#00A5E4] hover:bg-gray-100 transition-colors">
+                        <i-feather name="eye" class="w-3.5 h-3.5"></i-feather>
+                      </button>
+                    </div>
+                  </div>
+                  <div *ngIf="!previewResult.chunks.length" class="text-[12px] text-gray-400 text-center py-8">No chunks produced.</div>
+                </cdk-virtual-scroll-viewport>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-2">
+            <button (click)="closeForm()"
+              class="h-10 px-4 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition">
+              Cancel
+            </button>
+            <button (click)="save()" [disabled]="saving || !previewed"
+              title="{{ !previewed ? 'Preview before saving' : '' }}"
+              class="h-10 px-4 text-sm font-medium text-white rounded-md hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+              {{ saving ? 'Saving…' : (editingId ? 'Save changes' : 'Create strategy') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Preview chunk detail modal -->
+<app-preview-chunk-modal
+  [previewId]="previewResult?.previewId || null"
+  [chunk]="selectedChunk"
+  [isOpen]="modalOpen"
+  (closed)="closeModal()">
+</app-preview-chunk-modal>

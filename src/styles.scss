@@ -416,7 +416,7 @@ section.content .content-block {
   padding: 6px !important;                 
   background-color: #ffffff;
   border-radius: 0.5em !important;
-  min-width: 400px !important;
+  // min-width: 400px !important;
 }
 
 .mat-mdc-option.mdc-list-item{
@@ -797,4 +797,59 @@ section.content .content-block {
     padding: 6px !important;
     border-radius: 0.5em !important;
   }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AI Assistant Module — Force proper text colors on form inputs
+// These override any dark theme styles that bleed into the AI admin area.
+// The AI module uses mostly Tailwind classes which can be overridden by global
+// dark theme rules, so we need to be specific here.
+// ═══════════════════════════════════════════════════════════════════════════════
+app-ai-assistant-shell {
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="email"],
+  input[type="url"],
+  input:not([type]),
+  textarea,
+  select {
+    color: #374151 !important; // gray-700
+    background-color: #ffffff !important;
+    
+    &::placeholder {
+      color: #9ca3af !important; // gray-400
+    }
+    
+    &:disabled {
+      background-color: #f3f4f6 !important; // gray-100
+      color: #9ca3af !important; // gray-400
+    }
+  }
+  
+  pre {
+    color: #374151 !important;
+  }
+}
+
+// Also apply to chunk detail modal which is rendered at document root level
+app-chunk-detail-modal {
+  textarea,
+  input {
+    color: #374151 !important;
+    background-color: #ffffff !important;
+    
+    &::placeholder {
+      color: #9ca3af !important;
+    }
+  }
+  
+  pre {
+    color: #374151 !important;
+  }
+}
+
+.cdk-virtual-scroll-content-wrapper{
+  padding: 0.3rem !important;
 }

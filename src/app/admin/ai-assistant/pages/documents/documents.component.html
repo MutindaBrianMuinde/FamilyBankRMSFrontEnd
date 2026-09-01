@@ -1,0 +1,265 @@
+<div class="p-6 space-y-4">
+
+  <!-- Delete confirmation modal -->
+  <div *ngIf="deleteConfirmDoc" 
+    class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+          <i-feather name="alert-triangle" class="w-5 h-5 text-red-500"></i-feather>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-800">Delete Document</h3>
+          <p class="text-xs text-gray-500">This action cannot be undone.</p>
+        </div>
+      </div>
+      <p class="text-sm text-gray-600">
+        Are you sure you want to delete <strong>{{ deleteConfirmDoc.fileName }}</strong> and all its 
+        <strong>{{ deleteConfirmDoc.chunkCount }}</strong> section(s) from the knowledge base?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button (click)="cancelDelete()" [disabled]="deletingDoc"
+          class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+          Cancel
+        </button>
+        <button (click)="confirmDeleteDoc()" [disabled]="deletingDoc"
+          class="px-4 py-2 text-xs font-medium text-white bg-red-500 rounded-md hover:bg-red-600 disabled:opacity-50 flex items-center gap-1.5">
+          <svg *ngIf="deletingDoc" class="animate-spin h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          {{ deletingDoc ? 'Deleting...' : 'Delete Document' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chunk detail modal -->
+  <app-chunk-detail-modal
+    [chunk]="selectedChunk"
+    [isOpen]="chunkModalOpen"
+    (closed)="closeChunkModal()"
+    (updated)="onChunkUpdated($event)"
+    (deleted)="onChunkDeleted($event)">
+  </app-chunk-detail-modal>
+
+  <!-- Sliding viewport: table panel slides out to the left as the upload panel slides in from the right -->
+  <div class="relative overflow-hidden">
+    <div class="flex w-full transition-transform duration-500 ease-in-out"
+      [style.transform]="showUpload ? 'translateX(-100%)' : 'translateX(0)'">
+      
+      <!-- Panel 1: documents table -->
+      <div class="w-full shrink-0 overflow-hidden transition-[max-height] duration-500"
+        [ngClass]="showUpload ? 'max-h-0 invisible' : 'max-h-[4000px]'" [attr.aria-hidden]="showUpload">
+        
+        <!-- Custom document table with expansion -->
+        <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+          <!-- Header -->
+          <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div>
+              <h2 class="text-sm font-semibold text-[#2A5CAA]">Documents</h2>
+              <p class="text-xs text-gray-500">Product and client knowledge base documents.</p>
+            </div>
+            <button (click)="openUpload()" 
+              class="h-9 px-4 text-xs font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition flex items-center gap-2">
+              <i-feather name="upload-cloud" class="w-4 h-4"></i-feather>
+              Bulk upload
+            </button>
+          </div>
+
+          <!-- Loading state -->
+          <div *ngIf="isLoading" class="flex items-center justify-center py-16 text-gray-400">
+            <svg class="animate-spin h-6 w-6 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span>Loading documents...</span>
+          </div>
+
+          <!-- Empty state -->
+          <div *ngIf="!isLoading && !documents.length" class="py-16 text-center">
+            <i-feather name="inbox" class="w-10 h-10 text-gray-300 mx-auto mb-3"></i-feather>
+            <p class="text-sm text-gray-500 mb-2">No documents in the knowledge base yet</p>
+            <p class="text-xs text-gray-400">Use "Bulk upload" to add documents</p>
+          </div>
+
+          <!-- Table -->
+          <div *ngIf="!isLoading && documents.length" class="overflow-x-auto">
+            <!-- Table header -->
+            <div class="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+              <span class="w-7"></span>
+              <span class="w-10 text-center">#</span>
+              <span class="flex-1 min-w-[150px]">File</span>
+              <span class="w-40 hidden md:block">Module / Feature</span>
+              <span class="w-24">Type</span>
+              <span class="w-20 text-center">Source</span>
+              <span class="w-12 text-center">Ver</span>
+              <span class="w-16 text-center">Chunks</span>
+              <span class="w-32 hidden lg:block">Last ingested</span>
+              <span class="w-20 text-center">Status</span>
+              <span class="w-24 text-center">Actions</span>
+            </div>
+
+            <!-- Table rows -->
+            <ng-container *ngFor="let doc of documents; let i = index; trackBy: trackByDoc">
+              <!-- Main row -->
+              <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-50 hover:bg-gray-50/50 transition-colors"
+                [class.bg-blue-50/30]="isExpanded(doc)">
+                
+                <!-- Expand toggle -->
+                <button (click)="toggleChunkViewer(doc)" 
+                  class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-[#00A5E4] hover:bg-gray-100 transition-colors"
+                  title="View sections">
+                  <i-feather [name]="isExpanded(doc) ? 'chevron-down' : 'chevron-right'" class="w-4 h-4"></i-feather>
+                </button>
+                
+                <!-- Index -->
+                <span class="w-10 text-center text-xs text-gray-400">{{ doc.index }}</span>
+                
+                <!-- File name -->
+                <div class="flex-1 min-w-[150px] flex items-center gap-2 min-w-0">
+                  <i-feather name="file-text" class="w-4 h-4 text-gray-400 shrink-0"></i-feather>
+                  <span class="text-sm text-gray-800 truncate">{{ doc.fileName }}</span>
+                </div>
+                
+                <!-- Module / Feature -->
+                <span class="w-40 hidden md:block text-xs text-gray-500 truncate">{{ doc.moduleFeature }}</span>
+                
+                <!-- Doc Type -->
+                <span class="w-24 text-xs text-gray-600">{{ doc.docType }}</span>
+                
+                <!-- Source badge -->
+                <div class="w-20 flex justify-center">
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full" [ngClass]="getBadgeClass(doc.source)">
+                    {{ doc.source }}
+                  </span>
+                </div>
+                
+                <!-- Version -->
+                <span class="w-12 text-center text-xs text-gray-500">v{{ doc.version }}</span>
+                
+                <!-- Chunk count -->
+                <span class="w-16 text-center text-xs text-gray-600 font-medium">{{ doc.chunkCount }}</span>
+                
+                <!-- Last ingested -->
+                <span class="w-32 hidden lg:block text-xs text-gray-400">{{ doc.lastIngested }}</span>
+                
+                <!-- Status badge -->
+                <div class="w-20 flex justify-center">
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full" [ngClass]="getBadgeClass(doc.status)">
+                    {{ doc.status }}
+                  </span>
+                </div>
+                
+                <!-- Actions -->
+                <div class="w-24 flex items-center justify-center gap-1">
+                  <!-- <button (click)="viewSections(doc)"
+                    class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-[#00A5E4] hover:bg-gray-100 transition-colors"
+                    title="View sections">
+                    <i-feather name="layers" class="w-3.5 h-3.5"></i-feather>
+                  </button> -->
+                  <!-- <button (click)="resync(doc)"
+                    class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-amber-500 hover:bg-amber-50 transition-colors"
+                    title="Re-sync">
+                    <i-feather name="refresh-cw" class="w-3.5 h-3.5"></i-feather>
+                  </button> -->
+                  <button (click)="remove(doc)"
+                    class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    title="Delete">
+                    <i-feather name="trash-2" class="w-3.5 h-3.5"></i-feather>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Chunk viewer expansion -->
+              <app-chunk-viewer 
+                [docId]="doc.docId || doc.id"
+                [expanded]="isExpanded(doc)"
+                (viewChunk)="onViewChunk($event, doc.docId || doc.id)"
+                (deleteChunk)="onDeleteChunk($event, doc.docId || doc.id)">
+              </app-chunk-viewer>
+            </ng-container>
+          </div>
+
+          <!-- Footer with count -->
+          <div *ngIf="!isLoading && documents.length" 
+            class="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
+            {{ documents.length }} document{{ documents.length !== 1 ? 's' : '' }} in knowledge base
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: bulk upload screen -->
+      <div class="w-full shrink-0 pl-1 overflow-hidden transition-[max-height] duration-500"
+        [ngClass]="showUpload ? 'max-h-[4000px]' : 'max-h-0 invisible'" [attr.aria-hidden]="!showUpload">
+        <div class="bg-white rounded-xl border border-blue-200 shadow-sm">
+          <!-- Header -->
+          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+            <div class="flex items-center gap-3">
+              <button (click)="closeUpload()" [disabled]="running"
+                class="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                title="Back to documents">
+                <i-feather name="arrow-left" class="w-5 h-5"></i-feather>
+              </button>
+              <div>
+                <h3 class="text-sm font-semibold text-[#2A5CAA]">Bulk upload &amp; ingest</h3>
+                <p class="text-xs text-gray-500">
+                  Files are chunked and embedded into the knowledge base. Set the type per row —
+                  new rows default to <strong>Client KB</strong>. Accepts .md, .markdown, .txt.
+                </p>
+              </div>
+            </div>
+            <button (click)="closeUpload()" [disabled]="running"
+              class="text-gray-400 hover:text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed">
+              <i-feather name="x" class="w-5 h-5"></i-feather>
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Overall progress (once a job is live) -->
+            <div *ngIf="job" class="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-gray-700">Overall ingestion</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                    [ngClass]="job.status === 'RUNNING' ? 'bg-amber-100 text-amber-700' : (job.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : (job.status === 'FAILED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'))">
+                    {{ job.status }}
+                  </span>
+                </div>
+                <span class="text-xs text-gray-500">
+                  {{ job.filesDone }}/{{ job.filesTotal }} files · {{ job.chunksDone }}/{{ job.chunksTotal }} chunks
+                </span>
+              </div>
+              <div class="h-2.5 rounded-full bg-gray-200 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300"
+                  [ngClass]="job.status === 'FAILED' ? 'bg-red-500' : 'bg-[#00A5E4]'"
+                  [style.width.%]="job.overallPercent"></div>
+              </div>
+            </div>
+
+            <!-- The shared upload table: per-row type + per-row live status -->
+            <app-shared-document-upload-table 
+              [documentsFormArray]="documentsFormArray" 
+              [disabled]="running"
+              [job]="job"
+              [plan]="plan"
+              [planning]="planning"
+              [confirming]="confirming"
+              (analyzeRequested)="startPlan()"
+              (confirmRequested)="confirmIngestion()"
+              (uploadRequested)="startIngestion()">
+            </app-shared-document-upload-table>
+
+            <!-- Footer -->
+            <div class="flex justify-end gap-3 pt-1">
+              <button (click)="closeUpload()" [disabled]="running"
+                class="h-10 px-4 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                {{ running ? 'Processing…' : 'Done' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

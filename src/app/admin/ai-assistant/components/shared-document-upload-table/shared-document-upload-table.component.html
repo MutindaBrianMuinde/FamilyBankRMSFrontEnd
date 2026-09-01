@@ -1,0 +1,181 @@
+<div class="space-y-4">
+  <!-- Hidden native file input, triggered by the Select button -->
+  <input #fileInput type="file" multiple [accept]="acceptString" [disabled]="disabled"
+    (change)="onFilesSelected($event)" class="hidden" />
+
+  <!-- Actions: pick files, then analyze/proceed. Hidden once a job is live. -->
+  <div *ngIf="!job" class="buttons-section flex justify-between gap-3">
+    <!-- Select documents (always visible when no job) -->
+    <button type="button" (click)="triggerFileInput()" [disabled]="disabled || busy"
+      class="h-10 px-5 text-sm font-medium rounded-md transition inline-flex items-center gap-2 border border-[#00A5E4] text-[#00A5E4] hover:bg-[#00A5E4]/5 disabled:opacity-50 disabled:cursor-not-allowed">
+      <i-feather name="upload-cloud" class="w-4 h-4"></i-feather>
+      {{ documentsFormArray.length ? 'Add more documents' : 'Select documents' }}
+    </button>
+
+    <!-- Right side: either "Ingest X Documents" OR "Proceed" depending on plan state -->
+    <div class="flex items-center gap-3">
+      <!-- Plan summary (after analysis is complete) -->
+      <div *ngIf="plan && !planning" class="text-xs text-gray-500">
+        <span *ngIf="plan.chunksToEmbed > 0" class="text-blue-600 font-medium">{{ plan.chunksToEmbed }} to embed</span>
+        <span *ngIf="plan.chunksToEmbed > 0 && plan.chunksToSkip > 0">, </span>
+        <span *ngIf="plan.chunksToSkip > 0" class="text-gray-400">{{ plan.chunksToSkip }} unchanged</span>
+        <span *ngIf="plan.estimatedTokensSaved > 0" class="ml-2 text-emerald-600">
+          (~{{ plan.estimatedTokensSaved.toLocaleString() }} tokens saved)
+        </span>
+      </div>
+
+      <!-- Phase 1: "Ingest X Documents" - shown before plan is ready -->
+      <button *ngIf="hasPending && !hasPlanReady" type="button" (click)="requestAnalyze()" 
+        [disabled]="disabled || busy"
+        class="h-10 px-5 text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2">
+        <ng-container *ngIf="!planning">
+          <i-feather name="upload-cloud" class="w-4 h-4"></i-feather>
+          Ingest {{ totalDocuments }} Document{{ totalDocuments > 1 ? 's' : '' }}
+        </ng-container>
+        <ng-container *ngIf="planning">
+          <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Analyzing...
+        </ng-container>
+      </button>
+
+      <!-- Phase 2: "Proceed" - shown after plan is ready with documents to process -->
+      <button *ngIf="hasPlanReady" type="button" (click)="requestConfirm()" 
+        [disabled]="disabled || busy"
+        class="h-10 px-5 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2">
+        <ng-container *ngIf="!confirming">
+          <i-feather name="check-circle" class="w-4 h-4"></i-feather>
+          Proceed
+        </ng-container>
+        <ng-container *ngIf="confirming">
+          <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Starting...
+        </ng-container>
+      </button>
+
+      <!-- All unchanged - nothing to do -->
+      <span *ngIf="plan && !hasPlanReady && !planning" 
+        class="text-sm text-gray-500 italic">
+        All documents unchanged — nothing to ingest
+      </span>
+    </div>
+  </div>
+
+  <!-- Validation errors -->
+  <div *ngIf="validationErrors.length" class="rounded-lg bg-red-50 border border-red-100 px-3 py-2 space-y-0.5">
+    <p *ngFor="let err of validationErrors" class="text-xs text-red-600">{{ err }}</p>
+  </div>
+
+  <!-- Rows: the table skeleton (header) is always visible -->
+  <div class="border border-gray-100 rounded-lg overflow-hidden">
+    <!-- header -->
+    <div
+      class="flex items-center gap-3 px-4 py-2 bg-gray-50 border-b border-gray-100 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+      <span class="w-6"></span>
+      <span class="flex-1">File</span>
+      <span class="w-20 text-right">Size</span>
+      <span class="w-32">Type <span class="text-red-400">*</span></span>
+      <span class="w-48">Status</span>
+      <span class="w-8"></span>
+    </div>
+
+    <!-- empty state -->
+    <div *ngIf="!documentsFormArray.length"
+      class="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
+      <i-feather name="inbox" class="w-8 h-8 text-gray-300"></i-feather>
+      <p class="text-sm text-gray-400">No documents selected yet</p>
+      <p class="text-[11px] text-gray-400">
+        Use "Select documents" to add {{ acceptedExtensions.join(', ') }} files (up to {{ maxFileSizeMB }}MB each)
+      </p>
+    </div>
+
+    <ng-container *ngFor="let doc of documentsFormArray.controls; let i = index">
+      <!-- Main row -->
+      <div [formGroup]="$any(doc)"
+        class="flex flex-row items-center gap-2 md:gap-3 px-4 py-3 border-b border-gray-50"
+        [class.bg-gray-50]="isExpanded(i)">
+        
+        <!-- expand toggle -->
+        <button type="button" class="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600"
+          [class.invisible]="!canExpand(doc.get('status')?.value)"
+          (click)="toggleExpand(i)">
+          <i-feather [name]="isExpanded(i) ? 'chevron-down' : 'chevron-right'" class="w-4 h-4"></i-feather>
+        </button>
+
+        <!-- file -->
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <i-feather name="file-text" class="w-4 h-4 text-gray-400 shrink-0"></i-feather>
+          <span class="text-sm text-gray-800 truncate">{{ doc.get('file')?.value?.name }}</span>
+        </div>
+
+        <!-- size -->
+        <span class="w-20 text-[11px] text-gray-400 text-right">
+          {{ formatFileSize(doc.get('file')?.value?.size) }}
+        </span>
+
+        <!-- docType (classification: User Guide or Technical) -->
+        <div class="w-32">
+          <select formControlName="docType" [disabled]="isPlanStatus(doc.get('status')?.value) || isActive(doc.get('status')?.value)"
+            class="w-full text-sm border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:outline-none focus:border-[#00A5E4] disabled:bg-gray-50 disabled:text-gray-500">
+            <option *ngFor="let opt of docTypeOptions" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
+
+        <!-- status + mini progress -->
+        <div class="w-48 space-y-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full"
+              [ngClass]="statusChipClass(doc.get('status')?.value)">
+              {{ statusLabel(doc.get('status')?.value) }}
+            </span>
+            <span *ngIf="doc.get('chunksTotal')?.value && !isPlanStatus(doc.get('status')?.value)" 
+              class="text-[10px] text-gray-400">
+              {{ doc.get('chunksDone')?.value }}/{{ doc.get('chunksTotal')?.value }}
+            </span>
+          </div>
+          <div *ngIf="!isPlanStatus(doc.get('status')?.value) && doc.get('status')?.value !== 'PENDING'" 
+            class="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300" [ngClass]="barClass(doc.get('status')?.value)"
+              [style.width.%]="doc.get('percent')?.value"></div>
+          </div>
+          <p *ngIf="doc.get('message')?.value" class="text-[10px] leading-tight"
+            [ngClass]="(doc.get('status')?.value === 'FAILED' || doc.get('status')?.value === 'PLAN_ERROR') ? 'text-red-500' : 'text-gray-400'">
+            {{ doc.get('message')?.value }}
+          </p>
+        </div>
+
+        <!-- remove -->
+        <button type="button"
+          class="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-red-500 disabled:opacity-30 disabled:hover:text-gray-300"
+          [disabled]="disabled || isActive(doc.get('status')?.value)" (click)="removeDocument(i)" title="Remove">
+          <i-feather name="x" class="w-4 h-4"></i-feather>
+        </button>
+      </div>
+
+      <!-- Expanded chunk details -->
+      <div *ngIf="isExpanded(i) && getPlanData(i)" 
+        class="bg-gray-50 border-b border-gray-100 px-4 py-3 ml-10">
+        <div class="text-[11px] font-medium text-gray-500 mb-2">Chunk-level changes:</div>
+        <div class="space-y-1 max-h-48 overflow-y-auto">
+          <div *ngFor="let chunk of getPlanData(i)?.chunks" 
+            class="flex items-center gap-3 text-[11px] py-1 px-2 rounded bg-white">
+            <span class="font-medium" [ngClass]="chunkActionClass(chunk.action)">
+              {{ chunkActionLabel(chunk.action) }}
+            </span>
+            <span class="text-gray-700 truncate flex-1">{{ chunk.section }}</span>
+            <span class="text-gray-400 text-[10px]">{{ chunk.reason }}</span>
+          </div>
+        </div>
+        <div *ngIf="getPlanData(i)?.tokensSaved" class="mt-2 text-[10px] text-emerald-600">
+          ~{{ getPlanData(i)?.tokensSaved?.toLocaleString() }} tokens saved by skipping unchanged chunks
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+</div>

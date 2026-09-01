@@ -1,0 +1,68 @@
+<div class="p-6 space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold text-[#2A5CAA]">Golden set</h1>
+      <p class="text-sm text-gray-500">Per-client validation. This gates promotion of an index profile and is the artifact handed to a bank before go-live.</p>
+    </div>
+    <div class="flex gap-2">
+      <button (click)="importQuestions()"
+        class="h-10 px-4 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition">
+        Import questions
+      </button>
+      <button (click)="run()" [disabled]="running"
+        class="h-10 px-4 text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+        {{ running ? 'Running…' : 'Run against active profile' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Score cards -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+      <p class="text-xs text-gray-500">Set</p>
+      <p class="text-base font-semibold text-gray-800 mt-1">{{ g.name }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+      <p class="text-xs text-gray-500">Questions</p>
+      <p class="text-2xl font-semibold text-gray-800 mt-1">{{ g.questionCount }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+      <p class="text-xs text-gray-500">Recall@k</p>
+      <p class="text-2xl font-semibold text-emerald-600 mt-1">{{ g.recallAtK }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+      <p class="text-xs text-gray-500">MRR</p>
+      <p class="text-2xl font-semibold text-emerald-600 mt-1">{{ g.mrr }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+      <p class="text-sm font-semibold text-gray-700">Questions</p>
+      <p class="text-xs text-gray-400">Last run {{ g.lastRun }}</p>
+    </div>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
+          <th class="px-5 py-2 font-medium">Question</th>
+          <th class="px-5 py-2 font-medium">Expected section</th>
+          <th class="px-5 py-2 font-medium text-center">Rank</th>
+          <th class="px-5 py-2 font-medium text-center">Recall</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        <tr *ngFor="let q of g.questions" class="hover:bg-gray-50">
+          <td class="px-5 py-2.5 text-gray-800">{{ q.question }}</td>
+          <td class="px-5 py-2.5 text-gray-500 text-xs">{{ q.expected }}</td>
+          <td class="px-5 py-2.5 text-center text-gray-600">{{ q.rank ?? '—' }}</td>
+          <td class="px-5 py-2.5 text-center">
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full"
+              [ngClass]="q.recall ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'">
+              {{ q.recall ? 'hit' : 'miss' }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

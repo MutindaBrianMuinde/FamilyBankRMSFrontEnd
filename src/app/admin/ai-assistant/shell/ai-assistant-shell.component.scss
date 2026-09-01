@@ -1,0 +1,54 @@
+// Sub-menu items — matches the Global File Reader "Configuration Steps" pattern.
+// Force an explicit text colour so the label/subtitle don't inherit white from
+// ancestors (they render on a white card) — otherwise items look blank until active.
+.nav-link {
+  color: #374151 !important; // gray-700
+
+}
+
+.nav-link.nav-active {
+  background-color: rgba(0, 165, 228, 0.1) !important; // #00A5E4 @ 10%
+  color: #1f2937 !important; // gray-800
+
+  .font-medium {
+    font-weight: 600;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AI Module — Force proper text colors on form inputs
+// These override any dark theme styles that may bleed into the AI admin area.
+// ═══════════════════════════════════════════════════════════════════════════════
+:host ::ng-deep {
+  // All text inputs and textareas in the AI module
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="email"],
+  input[type="url"],
+  input:not([type]),
+  textarea,
+  select {
+    color: #374151 !important; // gray-700
+    background-color: #ffffff !important;
+    
+    &::placeholder {
+      color: #9ca3af !important; // gray-400
+    }
+    
+    &:disabled {
+      background-color: #f3f4f6 !important; // gray-100
+      color: #9ca3af !important; // gray-400
+    }
+  }
+  
+  // Ensure labels are also visible
+  label {
+    color: #4b5563; // gray-600 (don't force, let specific styles win)
+  }
+  
+  // Pre-formatted text (chunk content viewer)
+  pre {
+    color: #374151 !important;
+  }
+}

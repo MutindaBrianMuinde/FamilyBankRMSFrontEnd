@@ -1,0 +1,153 @@
+<div class="p-6 space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-xl font-semibold text-[#2A5CAA]">Index profiles</h1>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 flex items-center gap-1">
+          <i-feather name="alert-triangle" class="w-3 h-3"></i-feather> Ingest-time · build &amp; swap
+        </span>
+      </div>
+      <p class="text-sm text-gray-500">
+        Embedding model, dimension and chunking. Changing any of these re-embeds every vector — so profiles are
+        replaced, never edited in place. Retired profiles are deleted automatically after 30 days.
+      </p>
+    </div>
+    <button (click)="newFromActive()"
+      class="h-10 px-4 inline-flex items-center gap-2 text-sm font-medium text-white rounded-md hover:opacity-90 transition"
+      style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+      <i-feather name="copy" class="w-4 h-4"></i-feather> New profile from active
+    </button>
+  </div>
+
+  <!-- Blue/green explainer -->
+  <div class="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Build &amp; swap lifecycle</p>
+    <div class="flex items-center gap-2 text-xs flex-wrap">
+      <span class="px-2.5 py-1 rounded-md bg-gray-100 text-gray-600">DRAFT</span>
+      <i-feather name="arrow-right" class="w-3.5 h-3.5 text-gray-300"></i-feather>
+      <span class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-700">BUILDING</span>
+      <i-feather name="arrow-right" class="w-3.5 h-3.5 text-gray-300"></i-feather>
+      <span class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-700">VERIFYING</span>
+      <i-feather name="arrow-right" class="w-3.5 h-3.5 text-gray-300"></i-feather>
+      <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-700">ACTIVE</span>
+      <span class="ml-3 text-gray-400">— old profile keeps answering until the swap. No downtime.</span>
+    </div>
+  </div>
+
+  <!-- States -->
+  <div *ngIf="loading" class="text-center py-16 text-gray-400 text-sm">Loading index profiles…</div>
+  <div *ngIf="!loading && !profiles.length" class="text-center py-16 text-gray-400 text-sm">No index profiles yet.</div>
+
+  <!-- Profiles table -->
+  <div *ngIf="!loading && profiles.length" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
+            <th class="px-4 py-3 font-semibold">Profile</th>
+            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3 font-semibold">Provider / Model</th>
+            <th class="px-4 py-3 font-semibold">Dim</th>
+            <th class="px-4 py-3 font-semibold">Chunking</th>
+            <th class="px-4 py-3 font-semibold">Chunks</th>
+            <th class="px-4 py-3 font-semibold text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <ng-container *ngFor="let p of profiles; trackBy: trackById">
+            <tr [ngClass]="p.status === 'ACTIVE' ? 'bg-emerald-50/40' : ''">
+              <!-- Profile -->
+              <td class="px-4 py-3 align-top">
+                <div class="font-medium text-gray-800">{{ p.name }}</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">
+                  Created {{ p.createdAt }} by {{ p.createdBy }}
+                  <span *ngIf="p.promotedAt && p.promotedAt !== '—'"> · promoted {{ p.promotedAt }}</span>
+                  <span *ngIf="p.retiredAt && p.retiredAt !== '—'" class="text-red-400"> · retired {{ p.retiredAt }} (auto-deletes in 30d)</span>
+                </div>
+                <div class="text-[11px] text-gray-400 mt-1 font-mono">{{ p.vectorTable }}</div>
+              </td>
+
+              <!-- Status -->
+              <td class="px-4 py-3 align-top">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full" [ngClass]="statusClass(p.status)">
+                  {{ p.status }}
+                </span>
+              </td>
+
+              <!-- Provider / Model -->
+              <td class="px-4 py-3 align-top">
+                <div class="text-gray-700">{{ p.embeddingProvider }}</div>
+                <div class="text-[11px] text-gray-400 truncate max-w-[220px]">{{ p.embeddingModel }}</div>
+              </td>
+
+              <!-- Dimension -->
+              <td class="px-4 py-3 align-top text-gray-700">{{ p.dimension }}</td>
+
+              <!-- Chunking -->
+              <td class="px-4 py-3 align-top text-gray-700">{{ p.chunkingStrategy }}</td>
+
+              <!-- Chunks -->
+              <td class="px-4 py-3 align-top text-gray-700">{{ p.chunkCount | number }}</td>
+
+              <!-- Actions -->
+              <td class="px-4 py-3 align-top">
+                <div class="flex items-center justify-end gap-2 flex-wrap">
+                  <!-- Build (draft) / Retry (failed) -->
+                  <button *ngIf="p.status === 'DRAFT'" (click)="build(p)" [disabled]="busyId === p.id"
+                    class="h-8 px-3 text-xs font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ busyId === p.id ? 'Working…' : 'Build' }}
+                  </button>
+                  <button *ngIf="p.status === 'FAILED'" (click)="retry(p)" [disabled]="busyId === p.id"
+                    class="h-8 px-3 text-xs font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ busyId === p.id ? 'Working…' : 'Retry build' }}
+                  </button>
+
+                  <!-- Promote (verifying) -->
+                  <button *ngIf="p.status === 'VERIFYING'" (click)="promote(p)" [disabled]="busyId === p.id"
+                    class="h-8 px-3 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ busyId === p.id ? 'Working…' : 'Promote' }}
+                  </button>
+
+                  <!-- Building indicator -->
+                  <span *ngIf="p.status === 'BUILDING'"
+                    class="h-8 px-3 inline-flex items-center text-xs font-medium text-amber-700 bg-amber-100 rounded-md">
+                    Building…
+                  </span>
+
+
+                  <!-- Retire (any non-active, non-building, non-retired profile) -->
+                  <button *ngIf="p.status !== 'ACTIVE' && p.status !== 'BUILDING' && p.status !== 'RETIRED'"
+                    (click)="retire(p)" [disabled]="busyId === p.id"
+                    class="h-8 px-3 text-xs font-medium text-red-500 border border-red-200 rounded-md hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Retire
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Live rebuild progress row -->
+            <tr *ngIf="isBuilding(p) && progressFor(p) as prog" class="bg-amber-50/40">
+              <td colspan="7" class="px-4 py-3">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="inline-flex h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span class="font-medium text-amber-700">{{ phaseLabel(prog.phase) }}</span>
+                    <span class="text-gray-500">— {{ prog.message }}</span>
+                  </div>
+                  <span class="text-xs font-medium text-gray-600">{{ prog.percent }}%</span>
+                </div>
+                <div class="w-full h-2 bg-amber-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-amber-500 transition-all duration-300" [style.width.%]="prog.percent"></div>
+                </div>
+                <div *ngIf="prog.chunksTotal > 0" class="text-[11px] text-gray-400 mt-1">
+                  {{ prog.chunksDone | number }} / {{ prog.chunksTotal | number }} chunks re-embedded
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

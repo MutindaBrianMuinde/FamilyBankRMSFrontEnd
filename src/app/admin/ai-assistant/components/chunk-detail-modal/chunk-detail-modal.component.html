@@ -1,0 +1,195 @@
+<!-- Backdrop -->
+<div *ngIf="isOpen" @fadeIn 
+  class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+  (click)="close()">
+  
+  <!-- Modal panel -->
+  <div @slideUp 
+    class="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+    (click)="$event.stopPropagation()">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[#00A5E4]/10 flex items-center justify-center shrink-0">
+          <i-feather name="file-text" class="w-4 h-4 text-[#00A5E4]"></i-feather>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-gray-800 truncate">
+            {{ chunk?.section || 'Section Details' }}
+          </h3>
+          <p *ngIf="detail" class="text-xs text-gray-400 truncate">
+            {{ detail.docId }}
+          </p>
+        </div>
+      </div>
+      <button (click)="close()" [disabled]="saving || deleting"
+        class="w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50">
+        <i-feather name="x" class="w-5 h-5"></i-feather>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-auto p-5">
+      
+      <!-- Loading -->
+      <div *ngIf="loading" class="flex items-center justify-center py-16 text-gray-400">
+        <svg class="animate-spin h-6 w-6 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span>Loading content...</span>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="error && !loading" class="py-12 text-center">
+        <i-feather name="alert-circle" class="w-8 h-8 text-red-400 mx-auto mb-3"></i-feather>
+        <p class="text-sm text-red-500 mb-3">{{ error }}</p>
+        <button (click)="loadDetails()" 
+          class="text-sm text-[#00A5E4] hover:underline">
+          Retry
+        </button>
+      </div>
+
+      <!-- Content -->
+      <div *ngIf="detail && !loading && !error" class="space-y-4">
+        
+        <!-- Metadata badges -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[10px] font-medium px-2 py-1 rounded-full"
+            [ngClass]="detail.active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'">
+            {{ detail.active ? 'Active' : 'Inactive' }}
+          </span>
+          <span class="text-[10px] font-medium px-2 py-1 rounded-full bg-blue-100 text-blue-700">
+            {{ detail.embeddingModel }}
+          </span>
+          <span class="text-[10px] text-gray-400">
+            {{ detail.embeddingDim }} dims
+          </span>
+          <span class="text-[10px] text-gray-400">|</span>
+          <span class="text-[10px] text-gray-400">
+            Last updated: {{ detail.lastIngested }}
+          </span>
+        </div>
+
+        <!-- Content area -->
+        <div class="relative">
+          <!-- View mode -->
+          <div *ngIf="!editMode" 
+            class="bg-gray-50 rounded-lg border border-gray-200 p-4 max-h-80 overflow-auto">
+            <pre class="text-sm text-gray-700 whitespace-pre-wrap font-sans leading-relaxed">{{ detail.content || '(No content)' }}</pre>
+          </div>
+
+          <!-- Edit mode -->
+          <div *ngIf="editMode" class="space-y-2">
+            <textarea 
+              [(ngModel)]="editContent"
+              [disabled]="saving"
+              class="w-full h-72 p-4 text-sm text-gray-700 bg-white border border-[#00A5E4] rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#00A5E4]/20 disabled:opacity-50"
+              placeholder="Enter chunk content..."></textarea>
+            
+            <div class="flex items-center justify-between text-xs text-gray-400">
+              <span>{{ charCount }} chars · {{ wordCount }} words</span>
+              <span *ngIf="contentChanged" class="text-amber-600">Unsaved changes</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error message -->
+        <div *ngIf="saveError" 
+          class="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 border border-red-100">
+          <i-feather name="alert-circle" class="w-4 h-4 text-red-500 shrink-0"></i-feather>
+          <span class="text-sm text-red-600">{{ saveError }}</span>
+        </div>
+
+        <!-- Delete confirmation -->
+        <div *ngIf="showDeleteConfirm" 
+          class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200">
+          <div class="flex items-center gap-2">
+            <i-feather name="alert-triangle" class="w-4 h-4 text-red-500 shrink-0"></i-feather>
+            <span class="text-sm text-red-700">Delete this section? This cannot be undone.</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button (click)="cancelDelete()" [disabled]="deleting"
+              class="px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+              Cancel
+            </button>
+            <button (click)="executeDelete()" [disabled]="deleting"
+              class="px-3 py-1.5 text-xs font-medium text-white bg-red-500 rounded-md hover:bg-red-600 disabled:opacity-50 flex items-center gap-1">
+              <svg *ngIf="deleting" class="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              {{ deleting ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Vector info (collapsed by default) -->
+        <details class="group">
+          <summary class="text-xs text-gray-400 cursor-pointer hover:text-gray-600 select-none">
+            Technical details
+          </summary>
+          <div class="mt-2 p-3 bg-gray-50 rounded-lg text-xs space-y-1 font-mono">
+            <div class="flex gap-2">
+              <span class="text-gray-400 w-20 shrink-0">Chunk ID:</span>
+              <span class="text-gray-600 break-all">{{ detail.id }}</span>
+            </div>
+            <div class="flex gap-2">
+              <span class="text-gray-400 w-20 shrink-0">Vector ID:</span>
+              <span class="text-gray-600 break-all">{{ detail.vectorId || '—' }}</span>
+            </div>
+            <div class="flex gap-2">
+              <span class="text-gray-400 w-20 shrink-0">Hash:</span>
+              <span class="text-gray-600 break-all">{{ detail.contentHash }}</span>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div *ngIf="detail && !loading && !error" 
+      class="flex items-center justify-between px-5 py-4 border-t border-gray-100 bg-gray-50">
+      
+      <!-- Left: Delete button -->
+      <button *ngIf="!editMode && !showDeleteConfirm" (click)="confirmDelete()"
+        class="px-3 py-2 text-xs font-medium text-red-600 border border-red-200 rounded-md hover:bg-red-50 transition-colors flex items-center gap-1.5">
+        <i-feather name="trash-2" class="w-3.5 h-3.5"></i-feather>
+        Delete Section
+      </button>
+      <div *ngIf="editMode || showDeleteConfirm"></div>
+
+      <!-- Right: Action buttons -->
+      <div class="flex items-center gap-2">
+        <ng-container *ngIf="!editMode">
+          <button (click)="enterEditMode()"
+            class="px-4 py-2 text-xs font-medium text-[#00A5E4] border border-[#00A5E4] rounded-md hover:bg-[#00A5E4]/5 transition-colors flex items-center gap-1.5">
+            <i-feather name="edit-2" class="w-3.5 h-3.5"></i-feather>
+            Edit Content
+          </button>
+          <button (click)="close()"
+            class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+            Close
+          </button>
+        </ng-container>
+
+        <ng-container *ngIf="editMode">
+          <button (click)="cancelEdit()" [disabled]="saving"
+            class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50">
+            Cancel
+          </button>
+          <button (click)="saveChanges()" [disabled]="saving || !contentChanged"
+            class="px-4 py-2 text-xs font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition-colors disabled:opacity-50 flex items-center gap-1.5">
+            <svg *ngIf="saving" class="animate-spin h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <i-feather *ngIf="!saving" name="save" class="w-3.5 h-3.5"></i-feather>
+            {{ saving ? 'Saving & Re-embedding...' : 'Update & Re-embed' }}
+          </button>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

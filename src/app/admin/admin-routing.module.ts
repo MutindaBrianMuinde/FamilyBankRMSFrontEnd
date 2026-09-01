@@ -23,7 +23,12 @@ const routes: Routes = [
     path: "configurations",
     loadChildren: () =>
       import("./configurations/configurations.module").then((m) => m.ConfigurationsModule),
-  }, 
+  },
+  {
+    path: "ai-assistant",
+    loadChildren: () =>
+      import("./ai-assistant/ai-assistant.module").then((m) => m.AiAssistantModule),
+  },
 
   //Access Policy Module
   {

@@ -1,0 +1,267 @@
+<div class="p-6 space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold text-[#2A5CAA]">Models</h1>
+      <p class="text-sm text-gray-500">Register the models used by the pipeline. Each type (LLM, embedding, re-ranker) has a default that the pipeline resolves.</p>
+    </div>
+    <button (click)="addModel()" [class.invisible]="showForm"
+      class="h-10 px-4 inline-flex items-center gap-2 text-sm font-medium text-white rounded-md hover:opacity-90 transition"
+      style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+      <i-feather name="plus" class="w-4 h-4"></i-feather> Add model
+    </button>
+  </div>
+
+  <div *ngIf="localOnly" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 flex items-start gap-3">
+    <i-feather name="lock" class="w-4 h-4 text-red-500 mt-0.5"></i-feather>
+    <p class="text-xs text-red-700"><strong>Data residency: local-only</strong> is on (set in Behaviour). Hosted providers (Gemini, OpenAI, Anthropic, Bedrock, Azure) are blocked when adding/editing models.</p>
+  </div>
+
+  <!-- Sliding viewport: table panel slides out as form panel slides in -->
+  <div class="relative overflow-hidden">
+    <div class="flex w-full transition-transform duration-500 ease-in-out"
+      [style.transform]="showForm ? 'translateX(-100%)' : 'translateX(0)'">
+      
+      <!-- Panel 1: Registry table -->
+      <div class="w-full shrink-0 overflow-hidden transition-[max-height] duration-500"
+        [ngClass]="showForm ? 'max-h-0 invisible' : 'max-h-[4000px]'" [attr.aria-hidden]="showForm">
+        
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
+                <th class="px-5 py-2 font-medium">Type</th>
+                <th class="px-5 py-2 font-medium">Provider</th>
+                <th class="px-5 py-2 font-medium">Name</th>
+                <th class="px-5 py-2 font-medium">Base URL</th>
+                <th class="px-5 py-2 font-medium">Auth</th>
+                <th class="px-5 py-2 font-medium">Params</th>
+                <th class="px-5 py-2 font-medium text-center">Default</th>
+                <th class="px-5 py-2 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              <tr *ngFor="let m of models" class="hover:bg-gray-50">
+                <td class="px-5 py-2.5">
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full" [ngClass]="typeClass(m.modelType)">{{ m.modelType }}</span>
+                </td>
+                <td class="px-5 py-2.5">
+                  <!-- Provider icon badge -->
+                  <ng-container *ngIf="getProviderInfo(m.provider) as info">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full" [ngClass]="info.bgColor + ' ' + info.color">
+                      <i-feather [name]="info.icon" class="w-3.5 h-3.5"></i-feather>
+                      {{ info.label }}
+                    </span>
+                  </ng-container>
+                  <span *ngIf="!getProviderInfo(m.provider)" class="text-gray-500 text-xs">{{ m.provider }}</span>
+                </td>
+                <td class="px-5 py-2.5 text-gray-800 font-medium">{{ m.name }}</td>
+                <td class="px-5 py-2.5 text-gray-400 text-xs font-mono truncate max-w-[180px]">{{ m.baseUrl || '—' }}</td>
+                <td class="px-5 py-2.5 text-gray-400 text-xs">
+                  <span *ngIf="m.apiKey" class="text-emerald-600">●&nbsp;Key</span>
+                  <span *ngIf="m.awsAccessKey" class="text-amber-600">●&nbsp;AWS</span>
+                  <span *ngIf="!m.apiKey && !m.awsAccessKey">—</span>
+                </td>
+                <td class="px-5 py-2.5 text-gray-500 text-xs">
+                  <span *ngIf="m.modelType === 'EMBEDDING'">{{ m.dimension }} dims</span>
+                  <span *ngIf="m.modelType === 'LLM'">temp {{ m.temperature }} · {{ m.maxOutputTokens }} tok</span>
+                  <span *ngIf="m.modelType === 'RERANKER'">top-{{ m.topN }}</span>
+                </td>
+                <td class="px-5 py-2.5 text-center">
+                  <span *ngIf="m.isDefault" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Default</span>
+                  <button *ngIf="!m.isDefault" (click)="makeDefault(m)" class="text-[11px] font-medium text-[#2A5CAA] hover:underline">Set default</button>
+                </td>
+                <td class="px-5 py-2.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-1">
+                    <button (click)="editModel(m)" title="Edit"
+                      class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2A5CAA] hover:bg-blue-50 transition-colors">
+                      <i-feather name="edit-2" class="w-4 h-4"></i-feather>
+                    </button>
+                    <button (click)="remove(m)" [disabled]="m.isDefault"
+                      title="{{ m.isDefault ? 'Set another default first' : 'Delete' }}"
+                      class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:text-gray-200 disabled:hover:bg-transparent disabled:cursor-not-allowed">
+                      <i-feather name="trash-2" class="w-4 h-4"></i-feather>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div *ngIf="loading" class="text-center py-10 text-gray-400 text-sm">Loading models…</div>
+          <div *ngIf="!loading && !models.length" class="text-center py-10 text-gray-400 text-sm">No models configured yet. Add an LLM and an embedding model to get started.</div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Add / edit form -->
+      <div class="w-full shrink-0 pl-1 overflow-hidden transition-[max-height] duration-500"
+        [ngClass]="showForm ? 'max-h-[4000px]' : 'max-h-0 invisible'" [attr.aria-hidden]="!showForm">
+        
+        <div class="bg-white rounded-xl border border-blue-200 shadow-sm">
+          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+            <h3 class="text-sm font-semibold text-[#2A5CAA]">{{ editingId ? 'Edit model' : 'Add model' }}</h3>
+            <button (click)="closeForm()" class="text-gray-400 hover:text-gray-600"><i-feather name="x" class="w-5 h-5"></i-feather></button>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Provider guidance panel -->
+            <div *ngIf="selectedProviderInfo" class="rounded-lg border px-4 py-3 flex items-start gap-3"
+              [ngClass]="selectedProviderInfo.bgColor + ' border-' + selectedProviderInfo.color.replace('text-', '')">
+              <i-feather [name]="selectedProviderInfo.icon" class="w-5 h-5 mt-0.5 shrink-0" [ngClass]="selectedProviderInfo.color"></i-feather>
+              <div>
+                <h4 class="text-sm font-semibold" [ngClass]="selectedProviderInfo.color">{{ selectedProviderInfo.label }}</h4>
+                <p class="text-xs text-gray-600 whitespace-pre-line mt-1">{{ selectedProviderInfo.guide }}</p>
+                <p *ngIf="isEmbeddingBlocked()" class="text-xs text-red-600 font-medium mt-2">
+                  ⚠️ This provider does not support embedding models. Choose a different provider for embeddings.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- TYPE dropdown -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Model type *</label>
+                <div class="relative flex items-center">
+                  <mat-select [(ngModel)]="form.modelType" placeholder="Select type">
+                    <mat-option *ngFor="let t of types" [value]="t.value">{{ t.label }}</mat-option>
+                  </mat-select>
+                </div>
+              </div>
+              <!-- PROVIDER dropdown with icons -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Provider</label>
+                <div class="relative flex items-center">
+                  <mat-select [(ngModel)]="form.provider" placeholder="Select provider">
+                    <mat-option *ngFor="let p of providerInfo" [value]="p.value" [disabled]="isBlocked(p.value)">
+                      <span class="inline-flex items-center gap-2">
+                        <i-feather [name]="p.icon" class="w-4 h-4" [ngClass]="p.color"></i-feather>
+                        {{ p.label }}{{ isBlocked(p.value) ? ' — blocked (residency)' : '' }}
+                      </span>
+                    </mat-option>
+                  </mat-select>
+                </div>
+              </div>
+              <!-- NAME -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Model name *</label>
+                <input [(ngModel)]="form.name" placeholder="e.g. gemini-2.5-flash, llama3.2, gpt-4o"
+                  class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+            </div>
+
+            <!-- Conditional auth fields based on provider -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Base URL (shown for OLLAMA, AZURE_OPENAI, optionally OPENAI) -->
+              <div *ngIf="showBaseUrlField()" class="md:col-span-2">
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Base URL
+                  <span class="text-gray-400 font-normal" *ngIf="form.provider === 'OLLAMA'">(default: http://localhost:11434)</span>
+                  <span class="text-gray-400 font-normal" *ngIf="form.provider === 'OPENAI'">(optional, for compatible servers)</span>
+                  <span class="text-gray-400 font-normal" *ngIf="form.provider === 'AZURE_OPENAI'">*</span>
+                </label>
+                <input [(ngModel)]="form.baseUrl" [placeholder]="form.provider === 'OLLAMA' ? 'http://localhost:11434' : form.provider === 'AZURE_OPENAI' ? 'https://myresource.openai.azure.com' : 'https://api.openai.com/v1'"
+                  class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+              
+              <!-- API Key (shown for GOOGLE, OPENAI, ANTHROPIC, AZURE_OPENAI) -->
+              <div *ngIf="showApiKeyField()" [ngClass]="showBaseUrlField() ? '' : 'md:col-span-2'">
+                <label class="block text-xs font-medium text-gray-600 mb-1">API Key *</label>
+                <input [(ngModel)]="form.apiKey" type="text" placeholder="Paste API key"
+                  class="w-full h-10 px-3 text-sm text-gray-800 font-mono border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+            </div>
+
+            <!-- AWS Credentials (shown for BEDROCK) -->
+            <div *ngIf="showAwsFields()" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">AWS Region *</label>
+                <input [(ngModel)]="form.awsRegion" placeholder="us-east-1"
+                  class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Access Key *</label>
+                <input [(ngModel)]="form.awsAccessKey" type="text" placeholder="AKIA..."
+                  class="w-full h-10 px-3 text-sm text-gray-800 font-mono border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Secret Key *</label>
+                <input [(ngModel)]="form.awsSecretKey" type="text" placeholder="Paste secret key"
+                  class="w-full h-10 px-3 text-sm text-gray-800 font-mono border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Session Token <span class="text-gray-400 font-normal">(optional)</span></label>
+                <input [(ngModel)]="form.awsSessionToken" type="text" placeholder="Paste session token"
+                  class="w-full h-10 px-3 text-sm text-gray-800 font-mono border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+            </div>
+
+            <!-- Type-specific fields -->
+            <div class="border-t border-gray-100 pt-4">
+              <!-- EMBEDDING -->
+              <div *ngIf="form.modelType === 'EMBEDDING'" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Dimension</label>
+                  <input type="number" [(ngModel)]="form.dimension"
+                    class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Batch size</label>
+                  <input type="number" [(ngModel)]="form.batchSize"
+                    class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+              </div>
+              <!-- LLM -->
+              <div *ngIf="form.modelType === 'LLM'" class="space-y-4">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Temperature</label>
+                    <input type="number" step="0.1" [(ngModel)]="form.temperature"
+                      class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Max output tokens</label>
+                    <input type="number" [(ngModel)]="form.maxOutputTokens"
+                      class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Context window</label>
+                    <input type="number" [(ngModel)]="form.contextWindow"
+                      class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-5">
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" [(ngModel)]="form.supportsTools" class="w-4 h-4 accent-[#2A5CAA]" /><span class="text-sm text-gray-700">Tool calling</span></label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" [(ngModel)]="form.supportsJsonSchema" class="w-4 h-4 accent-[#2A5CAA]" /><span class="text-sm text-gray-700">JSON schema</span></label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" [(ngModel)]="form.supportsStreaming" class="w-4 h-4 accent-[#2A5CAA]" /><span class="text-sm text-gray-700">Streaming</span></label>
+                </div>
+              </div>
+              <!-- RERANKER -->
+              <div *ngIf="form.modelType === 'RERANKER'" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Top-N to keep</label>
+                  <input type="number" [(ngModel)]="form.topN"
+                    class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-2 border-t border-gray-100">
+              <button (click)="testConnection()" [disabled]="test.state === 'testing'"
+                class="h-10 px-4 text-sm font-medium text-[#2A5CAA] border border-[#2A5CAA] rounded-md hover:bg-blue-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                {{ test.state === 'testing' ? 'Testing…' : 'Test connection' }}
+              </button>
+              <span *ngIf="test.state === 'ok'" class="text-xs text-emerald-600 flex items-center gap-1">
+                <i-feather name="check-circle" class="w-4 h-4"></i-feather> {{ test.msg }}
+              </span>
+              <div class="ml-auto flex gap-3">
+                <button (click)="closeForm()" class="h-10 px-4 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition">Cancel</button>
+                <button (click)="save()" [disabled]="saving || isEmbeddingBlocked()"
+                  class="h-10 px-5 text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                  {{ saving ? 'Saving…' : (editingId ? 'Update model' : 'Add model') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
