@@ -57,7 +57,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       icon: "dns",
       tags: ["MySQL", "Postgres", "Oracle", "+2"],
       shortDesc: "MySQL -- PG -- Oracle -- MSSQL",
-      description: "Connect directly to a source database and run a parameterised query. MySQL, PostgreSQL, Oracle, MSSQL or MongoDB.",
+      description:
+        "Connect directly to a source database and run a parameterised query. MySQL, PostgreSQL, Oracle, MSSQL or MongoDB.",
       color: "#2A5CAA",
       bgColor: "#EEF3FB",
       borderColor: "#2A5CAA",
@@ -68,7 +69,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       icon: "folder",
       tags: ["SFTP", "FTP"],
       shortDesc: "SFTP -- FTP file pull",
-      description: "Pull files from an SFTP or FTP server with optional checksum validation at source and destination.",
+      description:
+        "Pull files from an SFTP or FTP server with optional checksum validation at source and destination.",
       color: "#00A5E4",
       bgColor: "#E6F6FD",
       borderColor: "#00A5E4",
@@ -79,7 +81,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       icon: "mail",
       tags: ["IMAP", "POP3", "Exchange"],
       shortDesc: "IMAP -- POP3 -- Exchange",
-      description: "Connect to a mailbox and pull attachment files matching a subject or sender filter.",
+      description:
+        "Connect to a mailbox and pull attachment files matching a subject or sender filter.",
       color: "#6C48C0",
       bgColor: "#F2EEF9",
       borderColor: "#6C48C0",
@@ -90,7 +93,8 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
       icon: "settings_ethernet",
       tags: ["REST", "SOAP"],
       shortDesc: "REST -- SOAP endpoints",
-      description: "Call a REST or SOAP endpoint with configurable auth, pagination, and response mapping.",
+      description:
+        "Call a REST or SOAP endpoint with configurable auth, pagination, and response mapping.",
       color: "#0F9B6E",
       bgColor: "#E8F7F3",
       borderColor: "#0F9B6E",
@@ -344,6 +348,39 @@ export class DataSourcesComponent implements OnInit, OnDestroy {
     if (s === "inactive") return "text-white bg-[#2A5CAA]";
     if (s === "draft") return "text-red-400 bg-[#2A5CAA]/10";
     return "text-gray-600 bg-gray-200";
+  }
+
+  getStubAuth(stub: DataStub): { icon: string; type: string; sub: string } | null {
+    const s = stub as any;
+    switch (stub.stubType) {
+      case 'DATABASE':
+        return { icon: 'vpn_key', type: 'Basic', sub: 'Username & password' };
+      case 'SFTP':
+        if (s.authMode === 'PRIVATE_KEY')
+          return { icon: 'badge', type: 'Private key', sub: 'SSH key + passphrase' };
+        return { icon: 'vpn_key', type: 'Basic', sub: 'Username & password' };
+      case 'EMAIL':
+        if (s.authMode === 'APP_PASSWORD')
+          return { icon: 'lock_outline', type: 'App password', sub: 'IMAP + app password' };
+        if (s.authMode === 'OAUTH2_MICROSOFT' || s.authMode === 'OAUTH2_GMAIL' || s.authMode === 'OAUTH2_GMAIL_SA')
+          return { icon: 'refresh', type: 'OAuth2', sub: 'Client credentials' };
+        return { icon: 'vpn_key', type: 'Basic', sub: 'Username & password' };
+      case 'API':
+        if (!s.authType || s.authType === 'NONE') return null;
+        if (s.authType === 'API_KEY')
+          return { icon: 'vpn_key', type: 'API key', sub: s.apiKeyLocation === 'QUERY_PARAM' ? 'Query param' : 'Request header' };
+        if (s.authType === 'BEARER')
+          return { icon: 'https', type: 'Bearer token', sub: 'Static token' };
+        if (s.authType === 'OAUTH2')
+          return { icon: 'refresh', type: 'OAuth2', sub: 'Client credentials' };
+        if (s.authType === 'BASIC')
+          return { icon: 'vpn_key', type: 'Basic', sub: 'Username & password' };
+        if (s.authType === 'MUTUAL_TLS')
+          return { icon: 'shield', type: 'Mutual TLS', sub: 'Client certificate' };
+        return { icon: 'vpn_key', type: s.authType, sub: '' };
+      default:
+        return null;
+    }
   }
 
   getCountByType(type: StubType): number {

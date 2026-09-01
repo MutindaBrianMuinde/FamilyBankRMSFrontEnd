@@ -239,10 +239,15 @@
                     <th
                       class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
-                      Status
+                      Auth
                     </th>
                     <th
                       class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
+                    >
+                      Status
+                    </th>
+                    <th
+                      class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
                     >
                       Actions
                     </th>
@@ -302,6 +307,21 @@
                         }}</span>
                         · {{ $any(stub).authType }}
                       </ng-container>
+                    </td>
+
+                    <!-- Auth -->
+                    <td class="px-3 py-0.5">
+                      <ng-container *ngIf="getStubAuth(stub)">
+                        <div class="flex items-center gap-1.5">
+                          <mat-icon class="!text-[15px] leading-none !text-gray-800 flex-shrink-0"
+                            >{{ getStubAuth(stub).icon }}</mat-icon>
+                          <div>
+                            <span class="text-sm font-semibold text-gray-800 block">{{ getStubAuth(stub).type }}</span>
+                            <span class="text-[11px] text-gray-400 block">{{ getStubAuth(stub).sub }}</span>
+                          </div>
+                        </div>
+                      </ng-container>
+                      <span *ngIf="!getStubAuth(stub)" class="text-[10px] text-gray-300">None</span>
                     </td>
 
                     <!-- Status badge -->
