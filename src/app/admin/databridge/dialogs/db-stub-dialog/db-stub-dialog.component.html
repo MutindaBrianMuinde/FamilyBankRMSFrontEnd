@@ -82,30 +82,35 @@
           Database Connection
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Engine -->
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Database Engine *</label
             >
             <mat-select formControlName="dbEngine">
-              <mat-option *ngFor="let eng of dbEngines" [value]="eng.value">
-                {{ eng.label }}
-              </mat-option>
+              <mat-option *ngFor="let eng of dbEngines" [value]="eng.value">{{
+                eng.label
+              }}</mat-option>
             </mat-select>
           </div>
+
+          <!-- Database Name -- labelled differently for MongoDB -->
           <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Database Name *</label
-            >
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              {{ isMongo ? "Database Name" : "Database Name *" }}
+            </label>
             <input
               formControlName="databaseName"
               type="text"
-              placeholder="e.g. coredb"
+              [placeholder]="isMongo ? 'e.g. transactions_db' : 'e.g. coredb'"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('databaseName') ? 'border-red-400' : 'border-gray-300'
               "
             />
           </div>
+
+          <!-- Host -- MongoDB hint for comma-separated -->
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Host *</label
@@ -113,13 +118,22 @@
             <input
               formControlName="host"
               type="text"
-              placeholder="e.g. 10.0.1.50 or db.example.com"
+              [placeholder]="
+                isMongo
+                  ? 'host1,host2,host3 or single host'
+                  : 'e.g. 10.0.1.50 or db.example.com'
+              "
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('host') ? 'border-red-400' : 'border-gray-300'
               "
             />
+            <p *ngIf="isMongo" class="text-[10px] text-gray-400 mt-1">
+              Comma-separate multiple hosts for replica sets
+            </p>
           </div>
+
+          <!-- Port -->
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Port *</label
@@ -127,16 +141,66 @@
             <input
               formControlName="port"
               type="number"
-              placeholder="e.g. 5432"
               class="w-full h-10 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('port') ? 'border-red-400' : 'border-gray-300'
               "
             />
           </div>
-          <div>
+
+          <!-- Oracle: Connection Type (SID vs Service Name) -->
+          <div *ngIf="isOracle" class="md:col-span-2">
+            <label class="block text-xs font-medium text-gray-600 mb-2"
+              >Connection Type *</label
+            >
+            <div class="flex gap-4">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  formControlName="oracleConnType"
+                  value="SERVICE_NAME"
+                  class="accent-[#2A5CAA] w-4 h-4"
+                />
+                <span class="text-sm text-gray-700">Service Name</span>
+                <span class="text-[10px] text-gray-400"
+                  >(jdbc:oracle:thin:@//host:port/service)</span
+                >
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  formControlName="oracleConnType"
+                  value="SID"
+                  class="accent-[#2A5CAA] w-4 h-4"
+                />
+                <span class="text-sm text-gray-700">SID</span>
+                <span class="text-[10px] text-gray-400"
+                  >(jdbc:oracle:thin:@host:port:SID)</span
+                >
+              </label>
+            </div>
+          </div>
+
+          <!-- MSSQL: Instance Name -->
+          <div *ngIf="isMSSQL">
             <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Schema / Owner (optional)</label
+              >Instance Name</label
+            >
+            <input
+              formControlName="instanceName"
+              type="text"
+              placeholder="e.g. SQLEXPRESS"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+            <p class="text-[10px] text-gray-400 mt-1">
+              For named instances -- leave blank if using a fixed port
+            </p>
+          </div>
+
+          <!-- Schema (hidden for MySQL and MongoDB) -->
+          <div *ngIf="showSchema">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Schema / Owner</label
             >
             <input
               formControlName="schema"
@@ -144,6 +208,38 @@
               placeholder="e.g. public, T24, dbo"
               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
+          </div>
+
+          <!-- MongoDB: Replica Set Name -->
+          <div *ngIf="isMongo">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Replica Set Name</label
+            >
+            <input
+              formControlName="replicaSetName"
+              type="text"
+              placeholder="e.g. rs0"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+            <p class="text-[10px] text-gray-400 mt-1">
+              Leave blank for standalone instances
+            </p>
+          </div>
+
+          <!-- MongoDB: Auth Source -->
+          <div *ngIf="isMongo">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Auth Source</label
+            >
+            <input
+              formControlName="authSource"
+              type="text"
+              placeholder="admin"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            />
+            <p class="text-[10px] text-gray-400 mt-1">
+              Database that holds the user credentials (usually admin)
+            </p>
           </div>
         </div>
       </div>
@@ -159,7 +255,7 @@
           </p>
         </div>
         <p class="text-xs text-amber-600 mb-3">
-          Credentials are stored encrypted. Password is write-only — it will not
+          Credentials are stored encrypted. Password is write-only -- it will not
           be displayed after saving.
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -221,15 +317,36 @@
               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
-          <div class="flex items-center gap-3 pt-5">
-            <mat-slide-toggle
-              formControlName="useSSL"
-              color="primary"
-            ></mat-slide-toggle>
-            <label class="text-xs font-medium text-gray-600"
-              >Use SSL / TLS</label
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >SSL Mode</label
             >
+            <mat-select formControlName="sslMode">
+              <mat-option *ngFor="let m of sslModes" [value]="m.value">
+                {{ m.label }}
+                <span class="text-gray-400 text-xs"> -- {{ m.hint }}</span>
+              </mat-option>
+            </mat-select>
           </div>
+        </div>
+        <!-- Extra connection params -- full width -->
+        <div class="mt-4">
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Extra Connection Parameters
+            <span class="text-gray-400 font-normal ml-1"
+              > key=value pairs, & separated</span
+            >
+          </label>
+          <input
+            formControlName="extraParams"
+            type="text"
+            placeholder="e.g. serverTimezone=UTC&characterEncoding=utf8mb4&currentSchema=public"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA] font-mono"
+          />
+          <p class="text-[10px] text-gray-400 mt-1">
+            Engine-specific driver flags. These are appended to the
+            JDBC/connection URL as-is.
+          </p>
         </div>
       </div>
 
@@ -259,7 +376,7 @@
         >
           {{ connectionTestResult.message }}
           <span *ngIf="connectionTestResult.durationMs">
-            — {{ connectionTestResult.durationMs }}ms</span
+            -- {{ connectionTestResult.durationMs }}ms</span
           >
         </p>
       </div>
