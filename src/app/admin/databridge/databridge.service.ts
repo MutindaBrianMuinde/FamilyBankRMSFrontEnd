@@ -56,26 +56,41 @@ export interface DbStub extends StubBase {
 
 export type PostDownloadAction = "LEAVE" | "DELETE" | "ARCHIVE";
 
+export type FtpProtocol = "SFTP" | "FTP" | "FTPS_EXPLICIT" | "FTPS_IMPLICIT";
+export type FtpTransferMode = "PASSIVE" | "ACTIVE";
+export type TlsVerifyMode = "NONE" | "PEER" | "PEER_AND_HOST";
+
 export interface SftpStub extends StubBase {
   stubType: "SFTP";
+  // Protocol
+  protocol: FtpProtocol; // SFTP | FTP | FTPS_EXPLICIT | FTPS_IMPLICIT
+  // Server
   host: string;
   port: number;
+  connectionTimeout: number;
+  // FTP/FTPS-specific
+  transferMode?: FtpTransferMode; // PASSIVE (default) | ACTIVE -- FTP/FTPS only
+  tlsVerify?: TlsVerifyMode; // FTPS only
+  encoding?: string; // FTP only, e.g. UTF-8
+  // Auth
   username: string;
   authMode: "PASSWORD" | "PRIVATE_KEY";
   password?: string;
-  privateKeyPath?: string;
-  privateKeyPassphrase?: string;
+  privateKeyPath?: string; // SFTP only
+  privateKeyPassphrase?: string; // SFTP only
+  // Paths
   remotePath: string;
   localDestinationPath: string;
-  filePattern: string; // glob, e.g. *.csv
-  postDownloadAction: PostDownloadAction;
-  archivePath?: string; // used when postDownloadAction === ARCHIVE
+  filePattern: string;
+  // Security (SFTP only)
   strictHostKeyChecking: boolean;
   hostKeyFingerprint?: string;
+  // File handling
+  postDownloadAction: PostDownloadAction;
+  archivePath?: string;
   validateChecksum: boolean;
   checksumAlgorithm?: "MD5" | "SHA256";
-  checksumFileSuffix?: string; // e.g. .sha256 for companion file
-  connectionTimeout: number;
+  checksumFileSuffix?: string;
 }
 
 export interface EmailStub extends StubBase {
@@ -283,6 +298,7 @@ const MOCK_STUBS: DataStub[] = [
     createdBy: "admin",
     host: "sftp.visa-partner.com",
     port: 22,
+    protocol: "SFTP" as any,
     username: "bank_recon",
     authMode: "PRIVATE_KEY",
     remotePath: "/outgoing/settlements/",
