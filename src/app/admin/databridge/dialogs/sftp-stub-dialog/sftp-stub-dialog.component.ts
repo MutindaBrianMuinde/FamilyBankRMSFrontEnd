@@ -19,7 +19,11 @@ export class SftpStubDialogComponent implements OnInit, OnDestroy {
   form: FormGroup;
   mode: "add" | "edit";
   isTesting = false;
-  connectionTestResult: { success: boolean; message: string } | null = null;
+  connectionTestResult: {
+    success: boolean;
+    message: string;
+    durationMs?: number;
+  } | null = null;
 
   constructor(
     @Inject(MAT_DIALOG_DATA)
@@ -30,21 +34,39 @@ export class SftpStubDialogComponent implements OnInit, OnDestroy {
     private toast: NotificationToastService,
   ) {
     this.mode = data.mode;
-    const s = data.stub;
+    const s = data.stub as any;
     this.form = this.fb.group({
+      // Identity
       name: [s?.name ?? "", [Validators.required, Validators.minLength(3)]],
       description: [s?.description ?? ""],
+      // Server
       host: [s?.host ?? "", Validators.required],
       port: [s?.port ?? 22, [Validators.required, Validators.min(1)]],
-      username: [s?.username ?? "", Validators.required],
+      remotePath: [s?.remotePath ?? "/", Validators.required],
+      localDestinationPath: [
+        s?.localDestinationPath ?? "",
+        Validators.required,
+      ],
+      filePattern: [s?.filePattern ?? "*.csv", Validators.required],
+      connectionTimeout: [s?.connectionTimeout ?? 30],
+      // Auth
       authMode: [s?.authMode ?? "PASSWORD", Validators.required],
+      username: [s?.username ?? "", Validators.required],
       password: [""],
       privateKeyPath: [s?.privateKeyPath ?? ""],
-      remotePath: [s?.remotePath ?? "/", Validators.required],
-      filePattern: [s?.filePattern ?? "*.csv", Validators.required],
-      deleteAfterPull: [s?.deleteAfterPull ?? false],
-      validateChecksum: [s?.validateChecksum ?? true],
+      privateKeyPassphrase: [""],
+      // Security
+      strictHostKeyChecking: [s?.strictHostKeyChecking ?? true],
+      hostKeyFingerprint: [s?.hostKeyFingerprint ?? ""],
+      // File handling
+      postDownloadAction: [
+        s?.postDownloadAction ?? "LEAVE",
+        Validators.required,
+      ],
+      archivePath: [s?.archivePath ?? ""],
+      validateChecksum: [s?.validateChecksum ?? false],
       checksumAlgorithm: [s?.checksumAlgorithm ?? "SHA256"],
+      checksumFileSuffix: [s?.checksumFileSuffix ?? ".sha256"],
     });
   }
 
@@ -59,6 +81,9 @@ export class SftpStubDialogComponent implements OnInit, OnDestroy {
   }
   get showKeyField(): boolean {
     return this.form.get("authMode")?.value === "PRIVATE_KEY";
+  }
+  get showArchivePath(): boolean {
+    return this.form.get("postDownloadAction")?.value === "ARCHIVE";
   }
 
   onTestConnection(): void {

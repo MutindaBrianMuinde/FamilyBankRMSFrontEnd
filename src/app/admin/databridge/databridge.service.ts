@@ -54,6 +54,8 @@ export interface DbStub extends StubBase {
   hostedQueryId?: string; // linked query
 }
 
+export type PostDownloadAction = "LEAVE" | "DELETE" | "ARCHIVE";
+
 export interface SftpStub extends StubBase {
   stubType: "SFTP";
   host: string;
@@ -62,11 +64,18 @@ export interface SftpStub extends StubBase {
   authMode: "PASSWORD" | "PRIVATE_KEY";
   password?: string;
   privateKeyPath?: string;
+  privateKeyPassphrase?: string;
   remotePath: string;
-  filePattern: string; // e.g. "*.csv" or "TRANS_{date}.txt"
-  deleteAfterPull: boolean;
+  localDestinationPath: string;
+  filePattern: string; // glob, e.g. *.csv
+  postDownloadAction: PostDownloadAction;
+  archivePath?: string; // used when postDownloadAction === ARCHIVE
+  strictHostKeyChecking: boolean;
+  hostKeyFingerprint?: string;
   validateChecksum: boolean;
   checksumAlgorithm?: "MD5" | "SHA256";
+  checksumFileSuffix?: string; // e.g. .sha256 for companion file
+  connectionTimeout: number;
 }
 
 export interface EmailStub extends StubBase {
@@ -277,10 +286,16 @@ const MOCK_STUBS: DataStub[] = [
     username: "bank_recon",
     authMode: "PRIVATE_KEY",
     remotePath: "/outgoing/settlements/",
-    filePattern: "SETTLE_{date}.txt",
-    deleteAfterPull: false,
+    filePattern: "SETTLE_date.txt",
+    postDownloadAction: "ARCHIVE" as any,
+    archivePath: "/data/archive/visa/",
+    localDestinationPath: "/data/incoming/visa/",
+    strictHostKeyChecking: true,
+    hostKeyFingerprint: "SHA256:abc123xyz",
     validateChecksum: true,
-    checksumAlgorithm: "SHA256",
+    checksumAlgorithm: "SHA256" as any,
+    checksumFileSuffix: ".sha256",
+    connectionTimeout: 30,
   } as SftpStub,
   {
     id: "stub-004",
