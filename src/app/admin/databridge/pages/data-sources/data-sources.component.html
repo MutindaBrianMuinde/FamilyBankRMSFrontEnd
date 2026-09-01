@@ -234,16 +234,6 @@
                     <th
                       class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
                     >
-                      File Config
-                    </th>
-                    <th
-                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
-                    >
-                      Source Type
-                    </th>
-                    <th
-                      class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
-                    >
                       Connection
                     </th>
                     <th
@@ -283,29 +273,6 @@
                           getStubCard(stub.stubType).icon
                         }}</mat-icon>
                         {{ stub.stubType }}
-                      </span>
-                    </td>
-
-                    <!-- File Config -->
-                    <td class="px-3 py-2 text-sm text-gray-700">
-                      {{ stub.fileConfigName || "--" }}
-                    </td>
-
-                    <!-- Source Type -->
-                    <td class="px-3 py-2">
-                      <span
-                        *ngIf="stub.sourceType"
-                        class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                        [ngClass]="{
-                          'text-[#2A5CAA] bg-[#2A5CAA]/10':
-                            stub.sourceType === 'SOURCE',
-                          'text-white bg-[#2A5CAA]':
-                            stub.sourceType === 'DESTINATION',
-                          'text-red-400 bg-[#2A5CAA]/10':
-                            stub.sourceType === 'BRIDGE',
-                        }"
-                      >
-                        {{ stub.sourceType }}
                       </span>
                     </td>
 
