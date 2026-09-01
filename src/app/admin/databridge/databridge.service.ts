@@ -18,7 +18,20 @@ export type TriggerMode = "CRON" | "INTERVAL";
 export type BackoffPolicy = "FIXED" | "LINEAR" | "EXPONENTIAL";
 export type AuthType = "API_KEY" | "OAUTH2" | "BASIC" | "BEARER" | "MUTUAL_TLS";
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH";
-export type EmailProtocol = "IMAP" | "POP3" | "EXCHANGE";
+export type EmailProtocol =
+  | "IMAP"
+  | "POP3"
+  | "EXCHANGE_EWS"
+  | "GMAIL_API"
+  | "GRAPH_API";
+export type EmailAuthMode =
+  | "PASSWORD"
+  | "APP_PASSWORD"
+  | "OAUTH2_MICROSOFT"
+  | "OAUTH2_GMAIL"
+  | "OAUTH2_GMAIL_SA";
+export type EmailEncryption = "SSL" | "STARTTLS" | "NONE";
+export type EmailPostAction = "LEAVE" | "MARK_READ" | "MOVE" | "DELETE";
 
 // ─── Stub Interfaces ──────────────────────────────────────────────────────────
 
@@ -95,18 +108,38 @@ export interface SftpStub extends StubBase {
 
 export interface EmailStub extends StubBase {
   stubType: "EMAIL";
-  host: string;
-  port: number;
+  // Protocol
   protocol: EmailProtocol;
-  username: string;
-  password?: string;
-  useSSL: boolean;
-  mailbox: string; // e.g. INBOX
-  subjectFilter?: string; // regex / contains
+  // Server (not used for Graph API / Gmail API)
+  host?: string;
+  port?: number;
+  encryption?: EmailEncryption;
+  connectionTimeout?: number;
+  // Auth
+  authMode: EmailAuthMode;
+  username: string; // email address / UPN
+  password?: string; // PASSWORD / APP_PASSWORD
+  // OAuth2 -- Microsoft (Graph API / Exchange EWS)
+  tenantId?: string;
+  clientId?: string;
+  clientSecret?: string;
+  // OAuth2 -- Gmail (service account JSON key path or inline)
+  serviceAccountKeyPath?: string;
+  impersonatedEmail?: string; // mailbox to impersonate via domain-wide delegation
+  refreshToken?: string; // stored refresh token for personal Gmail OAuth2
+  // Mailbox / filters (IMAP / EWS / Graph)
+  mailbox: string;
+  subjectFilter?: string;
   senderFilter?: string;
-  attachmentPattern?: string; // file pattern for attachments
-  markAsRead: boolean;
-  deleteAfterPull: boolean;
+  attachmentPattern?: string;
+  onlyUnread: boolean;
+  receivedAfterDays?: number; // only fetch emails from last N days
+  noAttachmentAction: "SKIP" | "PROCESS"; // what to do with emails that have no attachments
+  // File destination
+  localDestinationPath: string;
+  // Post-process
+  postAction: EmailPostAction;
+  targetFolder?: string; // used when postAction === MOVE
 }
 
 export interface ApiStub extends StubBase {
@@ -359,15 +392,20 @@ const MOCK_STUBS: DataStub[] = [
     createdBy: "admin",
     host: "mail.bank.ke",
     port: 993,
-    protocol: "IMAP",
+    protocol: "IMAP" as any,
+    encryption: "SSL" as any,
+    authMode: "PASSWORD" as any,
     username: "recon.inbox@bank.ke",
-    useSSL: true,
+    connectionTimeout: 30,
     mailbox: "INBOX",
     subjectFilter: "NOSTRO STATEMENT",
     senderFilter: "statements@correspondent.com",
     attachmentPattern: "*.xlsx",
-    markAsRead: true,
-    deleteAfterPull: false,
+    onlyUnread: true,
+    receivedAfterDays: 7,
+    noAttachmentAction: "SKIP" as any,
+    localDestinationPath: "/data/incoming/nostro/",
+    postAction: "MARK_READ" as any,
   } as EmailStub,
   {
     id: "stub-006",
