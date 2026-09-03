@@ -66,7 +66,7 @@ export class SchedulerComponent implements OnInit, OnDestroy {
     this.applyRunFilters();
   }
 
-  // Log drawer state
+  // Log drawer state (for scheduler list)
   logDrawerOpen = false;
   logDrawerScheduler: SchedulerConfig | null = null;
   logs: SchedulerLog[] = [];
@@ -75,6 +75,12 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   logFilter: LogLevel | "ALL" = "ALL";
   logSearch = "";
   autoScroll = true;
+
+  // Run History log drawer state (separate - dark slate design)
+  runLogDrawerOpen = false;
+  runLogDrawerRun: SchedulerRun | null = null;
+  runLogs: SchedulerLog[] = [];
+  isLoadingRunLogs = false;
 
   readonly logLevels = [
     { value: "ALL", label: "All" },
@@ -369,5 +375,66 @@ export class SchedulerComponent implements OnInit, OnDestroy {
     return (
       this.schedulers.find((s) => s.id === this.selectedSchedulerId)?.name ?? ""
     );
+  }
+
+  // ── Run History Log Drawer (separate dark slate design) ─────────────────────
+
+  openRunLogDrawer(run: SchedulerRun): void {
+    this.runLogDrawerRun = run;
+    this.runLogDrawerOpen = true;
+    this.runLogs = [];
+    this.isLoadingRunLogs = true;
+    this.svc
+      .getLogs(run.schedulerId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (logs) => {
+          this.runLogs = logs;
+          this.isLoadingRunLogs = false;
+        },
+        error: () => {
+          this.isLoadingRunLogs = false;
+        },
+      });
+  }
+
+  closeRunLogDrawer(): void {
+    this.runLogDrawerOpen = false;
+    this.runLogDrawerRun = null;
+  }
+
+  getRunLogCounts(): { info: number; warn: number; error: number } {
+    return {
+      info: this.runLogs.filter((l) => l.level === "INFO").length,
+      warn: this.runLogs.filter((l) => l.level === "WARN").length,
+      error: this.runLogs.filter((l) => l.level === "ERROR").length,
+    };
+  }
+
+  scrollToWarning(): void {
+    const warnElement = document.querySelector(".warn-log-line");
+    if (warnElement) {
+      warnElement.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  downloadRunLogs(): void {
+    if (!this.runLogDrawerRun || this.runLogs.length === 0) return;
+    let content = "";
+    this.runLogs.forEach((log, i) => {
+      content += `${String(i + 1).padStart(3, "0")} [${log.timestamp}] ${log.level} ${log.message}\n`;
+    });
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${this.runLogDrawerRun.schedulerName}-run-${this.runLogDrawerRun.id}-logs.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  copyRunId(): void {
+    if (!this.runLogDrawerRun) return;
+    navigator.clipboard.writeText(this.runLogDrawerRun.id);
   }
 }

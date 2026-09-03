@@ -1007,10 +1007,7 @@
                   <!-- Actions -->
                   <div class="mt-4 flex items-center gap-2">
                     <button
-                      (click)="
-                        openLogs(getSchedulerById(run.schedulerId));
-                        $event.stopPropagation()
-                      "
+                      (click)="openRunLogDrawer(run); $event.stopPropagation()"
                       class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
                       style="color: #374151"
                     >
@@ -1232,10 +1229,7 @@
                       <span class="text-sm">Retry Now</span>
                     </button>
                     <button
-                      (click)="
-                        openLogs(getSchedulerById(run.schedulerId));
-                        $event.stopPropagation()
-                      "
+                      (click)="openRunLogDrawer(run); $event.stopPropagation()"
                       class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
                       style="color: #374151"
                     >
@@ -1322,3 +1316,268 @@
     </div>
   </div>
 </section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Run History Log Drawer - Dark Slate Design (Jenkins/GitLab style) -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- Overlay -->
+<div
+  *ngIf="runLogDrawerOpen"
+  class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40"
+  (click)="closeRunLogDrawer()"
+></div>
+
+<!-- Log Drawer -->
+<div
+  class="fixed top-0 right-0 h-full w-[720px] bg-slate-950 shadow-2xl z-50 flex flex-col transition-transform duration-300"
+  [style.transform]="runLogDrawerOpen ? 'translateX(0)' : 'translateX(100%)'"
+>
+  <!-- Drawer Header -->
+  <div
+    class="border-b border-slate-800 px-6 py-2 flex items-center justify-between bg-slate-900"
+  >
+    <div class="flex items-center gap-3">
+      <div
+        class="w-11 h-11 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center"
+      >
+        <svg
+          class="w-8 h-8"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z"
+          />
+        </svg>
+      </div>
+      <div>
+        <span class="font-semibold text-white text-lg">
+          {{ runLogDrawerRun?.schedulerName }}
+        </span>
+        <p class="text-sm text-slate-400 mt-0.5">
+          Run #{{ runLogDrawerRun?.id }} ·
+          {{ runLogDrawerRun?.startedAt | date: "dd/MM/yy HH:mm:ss" }} ·
+          {{
+            runLogDrawerRun?.completedAt
+              ? getDuration(
+                  runLogDrawerRun!.startedAt,
+                  runLogDrawerRun!.completedAt
+                )
+              : "In progress"
+          }}
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        (click)="downloadRunLogs()"
+        class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-md transition-colors"
+        matTooltip="Download logs"
+      >
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+          />
+        </svg>
+      </button>
+      <button
+        (click)="scrollToWarning()"
+        class="p-2 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-md transition-colors"
+        matTooltip="Jump to warning"
+      >
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+          />
+        </svg>
+      </button>
+      <button
+        (click)="closeRunLogDrawer()"
+        class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-md transition-colors"
+        matTooltip="Close"
+      >
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Log Info Bar -->
+  <div
+    class="border-b border-slate-800 px-6 py-2 bg-slate-900/50 flex items-center justify-between text-xs"
+  >
+    <div class="flex items-center gap-4 text-slate-400">
+      <span class="flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        <span class="text-emerald-400 font-medium">{{
+          getRunLogCounts().info
+        }}</span>
+        INFO
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        <span class="text-amber-400 font-medium">{{
+          getRunLogCounts().warn
+        }}</span>
+        WARN
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        <span class="text-rose-400 font-medium">{{
+          getRunLogCounts().error
+        }}</span>
+        ERROR
+      </span>
+    </div>
+    <div class="text-slate-500 font-mono text-xs">
+      {{ runLogs.length }} lines
+    </div>
+  </div>
+
+  <!-- Log Entries -->
+  <div
+    class="flex-1 overflow-y-auto"
+    style="
+      font-family:
+        &quot;SF Mono&quot;, &quot;JetBrains Mono&quot;, &quot;Consolas&quot;,
+        monospace;
+    "
+  >
+    <!-- Loading -->
+    <div
+      *ngIf="isLoadingRunLogs"
+      class="flex items-center justify-center py-16"
+    >
+      <mat-spinner diameter="32" color="primary"></mat-spinner>
+    </div>
+
+    <!-- Empty -->
+    <div
+      *ngIf="!isLoadingRunLogs && runLogs.length === 0"
+      class="flex flex-col items-center justify-center py-16 text-slate-500"
+    >
+      <svg
+        class="w-12 h-12 mb-3 text-slate-600"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+        />
+      </svg>
+      <p class="text-sm">No logs available for this run</p>
+    </div>
+
+    <!-- Log Lines -->
+    <div
+      *ngIf="!isLoadingRunLogs && runLogs.length > 0"
+      class="p-4 space-y-0.5 text-sm"
+    >
+      <div
+        *ngFor="let log of runLogs; let i = index"
+        class="px-3 py-1 rounded hover:bg-white/[0.03]"
+        [ngClass]="{
+          'bg-amber-500/5 border-l-2 border-amber-500 warn-log-line':
+            log.level === 'WARN',
+          'bg-rose-500/5 border-l-2 border-rose-500': log.level === 'ERROR',
+        }"
+      >
+        <span class="text-slate-500 select-none mr-3">{{
+          (i + 1).toString().padStart(3, "0")
+        }}</span>
+        <span class="text-slate-600"
+          >[{{ log.timestamp | date: "yyyy-MM-dd HH:mm:ss.SSS" }}]</span
+        >
+        <span
+          class="ml-2"
+          [ngClass]="{
+            'text-emerald-400': log.level === 'INFO',
+            'text-amber-400 font-semibold': log.level === 'WARN',
+            'text-rose-400 font-semibold': log.level === 'ERROR',
+            'text-slate-500': log.level === 'DEBUG',
+          }"
+          >{{ log.level }}</span
+        >
+        <span
+          class="ml-3"
+          [ngClass]="{
+            'text-slate-300': log.level === 'INFO',
+            'text-amber-300': log.level === 'WARN',
+            'text-rose-300': log.level === 'ERROR',
+            'text-slate-500': log.level === 'DEBUG',
+          }"
+          >{{ log.message }}</span
+        >
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Footer -->
+  <div
+    class="border-t border-slate-800 px-6 py-3 bg-slate-900 flex items-center justify-between text-sm"
+  >
+    <div class="text-slate-500 text-sm">
+      Run ID:
+      <span class="font-mono text-slate-400">{{ runLogDrawerRun?.id }}</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <button
+        (click)="copyRunId()"
+        class="text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition-colors"
+      >
+        <svg
+          class="w-3.5 h-3.5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+          />
+        </svg>
+        <span class="text-sm">Copy ID</span>
+      </button>
+      <span class="text-slate-700">|</span>
+      <span class="text-slate-500">Esc to close</span>
+    </div>
+  </div>
+</div>
