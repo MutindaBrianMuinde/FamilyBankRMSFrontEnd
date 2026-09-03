@@ -38,6 +38,15 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   isLoadingLogs = false;
   logFilter: LogLevel | "ALL" = "ALL";
   logSearch = "";
+  autoScroll = true;
+
+  readonly logLevels = [
+    { value: "ALL", label: "All" },
+    { value: "INFO", label: "INFO" },
+    { value: "WARN", label: "WARN" },
+    { value: "ERROR", label: "ERROR" },
+    { value: "DEBUG", label: "DEBUG" },
+  ];
 
   // Pagination
   pageIndex = 0;

@@ -460,12 +460,9 @@
               />
             </svg>
             <span class="text-[10px] text-gray-400">Escalation:</span>
-            <span
-              *ngFor="let email of s.escalationEmails"
-              class="px-1.5 py-0.5 bg-white border border-gray-200 text-gray-600 rounded text-[10px] font-mono"
-            >
-              {{ email }}
-            </span>
+            <span class="text-[11px] text-gray-600 font-mono">{{
+              s.escalationEmails.join(", ")
+            }}</span>
           </div>
         </div>
       </div>
@@ -687,16 +684,41 @@
 >
   <!-- Drawer Header -->
   <div
-    class="border-b border-gray-200 px-5 py-3.5 flex items-center justify-between bg-gray-50 flex-shrink-0"
+    class="px-4 py-3 flex items-center justify-between border-b border-gray-100 flex-shrink-0"
   >
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2.5">
       <div
-        class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-        [ngClass]="
-          logDrawerScheduler?.enabled
-            ? 'bg-[#2A5CAA]/10 text-[#2A5CAA]'
-            : 'bg-gray-100 text-gray-400'
-        "
+        class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0"
+      >
+        <mat-icon class="!text-[16px] text-[#2A5CAA]">schedule</mat-icon>
+      </div>
+      <div>
+        <p class="font-semibold text-gray-900 text-[13px] leading-tight">
+          {{ logDrawerScheduler?.name }}
+        </p>
+        <p class="text-[11px] text-gray-500 mt-0.5">
+          <ng-container *ngIf="logDrawerScheduler?.status !== 'RUNNING'">
+            Last run:
+            {{
+              logDrawerScheduler?.lastRunAt
+                ? (logDrawerScheduler?.lastRunAt | date: "dd/MM/yy HH:mm")
+                : "--"
+            }}
+          </ng-container>
+          <span
+            *ngIf="logDrawerScheduler?.status === 'RUNNING'"
+            class="text-blue-600"
+          >
+            Currently running &middot; polling every
+            {{ logDrawerScheduler?.intervalMinutes }} min
+          </span>
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-0.5">
+      <button
+        matTooltip="Download"
+        class="p-1.5 text-gray-400 hover:text-gray-700 rounded transition"
       >
         <svg
           class="w-4 h-4"
@@ -708,61 +730,39 @@
             stroke-linecap="round"
             stroke-linejoin="round"
             stroke-width="2"
-            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
           />
         </svg>
-      </div>
-      <div>
-        <p
-          class="font-semibold text-gray-900 text-sm"
-          style="font-family: Inter, sans-serif"
-        >
-          {{ logDrawerScheduler?.name }}
-        </p>
-        <p
-          class="text-[10px] text-gray-500 mt-0.5"
-          style="font-family: Inter, sans-serif"
-        >
-          Execution logs
-          <span
-            *ngIf="logDrawerScheduler?.status === 'RUNNING'"
-            class="inline-flex items-center gap-1 ml-1.5 text-blue-600"
-          >
-            <span
-              class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse inline-block"
-            ></span>
-            Live
-          </span>
-        </p>
-      </div>
-    </div>
-    <button
-      (click)="closeLogs()"
-      class="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-md transition"
-    >
-      <svg
-        class="w-4 h-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
+      </button>
+      <button
+        (click)="closeLogs()"
+        matTooltip="Close"
+        class="p-1.5 text-gray-400 hover:text-gray-700 rounded transition"
       >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M6 18L18 6M6 6l12 12"
-        />
-      </svg>
-    </button>
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
+    </div>
   </div>
 
   <!-- Filter bar -->
   <div
-    class="border-b border-gray-200 px-5 py-2.5 flex items-center gap-2 flex-shrink-0 bg-white"
+    class="px-4 py-2 flex items-center gap-2 border-b border-gray-100 flex-shrink-0"
   >
-    <div class="relative flex-1">
+    <div class="relative">
       <svg
-        class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+        class="w-3.5 h-3.5 text-gray-400 absolute left-2 top-1/2 -translate-y-1/2"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -779,25 +779,33 @@
         [value]="logSearch"
         (input)="onLogSearch($any($event.target).value)"
         placeholder="Search logs..."
-        class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-md outline-none focus:border-[#2A5CAA]"
-        style="font-family: Inter, sans-serif"
+        class="pl-7 pr-3 py-1 text-xs border border-gray-200 rounded-md outline-none focus:border-gray-400 w-36"
       />
     </div>
     <div class="flex items-center gap-1">
       <button
-        *ngFor="let lvl of ['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG']"
-        (click)="onLogFilter($any(lvl))"
-        class="px-2 py-1 text-[11px] font-semibold rounded transition"
-        style="font-family: Inter, sans-serif"
+        *ngFor="let lvl of logLevels"
+        (click)="onLogFilter($any(lvl.value))"
+        class="px-2.5 py-0.5 text-[11px] font-semibold rounded transition"
         [ngClass]="
-          logFilter === lvl
-            ? 'bg-gray-800 text-white'
-            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          logFilter === lvl.value
+            ? 'bg-gray-900 text-white'
+            : 'text-gray-600 hover:bg-gray-100'
         "
       >
-        {{ lvl }}
+        {{ lvl.label }}
       </button>
     </div>
+    <label
+      class="ml-auto flex items-center gap-1.5 text-[11px] text-gray-500 cursor-pointer select-none"
+    >
+      <input
+        type="checkbox"
+        [(ngModel)]="autoScroll"
+        class="w-3 h-3 accent-gray-800 cursor-pointer"
+      />
+      Auto-scroll
+    </label>
   </div>
 
   <!-- Log entries -->
