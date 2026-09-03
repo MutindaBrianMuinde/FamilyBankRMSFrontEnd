@@ -99,6 +99,7 @@
 
     <!-- SCHEDULERS LIST -->
     <div *ngIf="activeTab === 'schedulers'">
+      <!-- Loading -->
       <div *ngIf="isLoading" class="flex items-center justify-center py-16">
         <svg
           class="animate-spin h-7 w-7 text-[#2A5CAA]"
@@ -122,6 +123,7 @@
         </svg>
       </div>
 
+      <!-- Empty -->
       <div
         *ngIf="!isLoading && schedulers.length === 0"
         class="flex flex-col items-center justify-center py-16 text-gray-400"
@@ -130,124 +132,372 @@
         <p class="text-sm">No schedulers configured yet.</p>
       </div>
 
-      <div *ngIf="!isLoading" class="space-y-2">
+      <!-- Cards -->
+      <div *ngIf="!isLoading && schedulers.length > 0" class="space-y-3">
         <div
-          *ngFor="let s of schedulers"
-          class="bg-white border rounded-lg transition hover:shadow-sm"
+          *ngFor="let s of pagedSchedulers"
+          class="bg-white rounded-xl border transition-colors hover:border-gray-300"
           [ngClass]="
-            s.enabled ? 'border-gray-200' : 'border-gray-100 opacity-70'
+            s.enabled ? 'border-gray-200' : 'border-gray-200 opacity-75'
           "
         >
-          <div class="flex items-start gap-4 px-4 py-3">
-            <!-- Icon -->
-            <div
-              class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-              [ngClass]="s.enabled ? 'bg-[#2A5CAA]/10' : 'bg-gray-100'"
-            >
-              <mat-icon
-                [ngClass]="s.enabled ? 'text-[#2A5CAA]' : 'text-gray-400'"
-                class="!text-lg"
-              >
-                {{ getStubIcon(s.stubType) }}
-              </mat-icon>
-            </div>
-
-            <!-- Main info -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <p class="font-semibold text-gray-800 text-sm">{{ s.name }}</p>
-                <span
-                  class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                  [ngClass]="getStatusClass(s.status)"
-                  >{{ s.status }}</span
-                >
-                <span
-                  *ngIf="!s.enabled"
-                  class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full"
-                  >PAUSED</span
-                >
-              </div>
+          <div class="p-4">
+            <div class="flex items-start gap-4">
+              <!-- Icon -->
               <div
-                class="flex flex-wrap gap-x-4 gap-y-0.5 mt-1 text-xs text-gray-500"
-              >
-                <span class="flex items-center gap-1" *ngIf="s.glName">
-                  <mat-icon class="!text-xs">account_balance</mat-icon
-                  >{{ s.glName }}
-                </span>
-                <span class="flex items-center gap-1">
-                  <mat-icon class="!text-xs">{{
-                    s.triggerMode === "CRON" ? "event_repeat" : "timer"
-                  }}</mat-icon>
-                  <span *ngIf="s.triggerMode === 'CRON'" class="font-mono">{{
-                    s.cronExpression
-                  }}</span>
-                  <span *ngIf="s.triggerMode === 'INTERVAL'"
-                    >Every {{ s.intervalMinutes }} min</span
-                  >
-                </span>
-                <span class="flex items-center gap-1">
-                  <mat-icon class="!text-xs">folder</mat-icon
-                  >{{ s.stagingPath }}
-                </span>
-                <span class="flex items-center gap-1 text-[#2A5CAA]">
-                  <mat-icon class="!text-xs">refresh</mat-icon>Retry:
-                  {{ s.maxRetries }}x ({{ s.backoffPolicy }})
-                </span>
-              </div>
-              <div class="flex gap-4 mt-0.5 text-[10px] text-gray-400">
-                <span *ngIf="s.lastRunAt"
-                  >Last: {{ s.lastRunAt | date: "dd/MM/yy HH:mm" }}</span
-                >
-                <span *ngIf="s.nextRunAt"
-                  >Next: {{ s.nextRunAt | date: "dd/MM/yy HH:mm" }}</span
-                >
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <mat-slide-toggle
-                [checked]="s.enabled"
-                (change)="onToggle(s)"
-                color="primary"
-                [matTooltip]="
-                  s.enabled ? 'Disable scheduler' : 'Enable scheduler'
+                class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                [ngClass]="
+                  s.enabled
+                    ? s.status === 'RUNNING'
+                      ? 'bg-blue-50 text-blue-600'
+                      : s.status === 'FAILED'
+                        ? 'bg-red-50 text-red-500'
+                        : 'bg-[#2A5CAA]/8 text-[#2A5CAA]'
+                    : 'bg-gray-100 text-gray-400'
                 "
-              ></mat-slide-toggle>
-              <button
-                (click)="viewRuns(s)"
-                class="p-1.5 rounded hover:bg-gray-100 text-gray-500 transition"
-                matTooltip="View run history"
               >
-                <mat-icon class="!text-sm">history</mat-icon>
-              </button>
-              <button
-                (click)="openAddDialog(s)"
-                class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
-              >
-                <mat-icon class="!text-[14px] leading-none text-black"
-                  >edit</mat-icon
+                <!-- DATABASE -->
+                <svg
+                  *ngIf="s.stubType === 'DATABASE'"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-                <span
-                  class="text-[11px] leading-none tracking-tight text-black ml-0.5"
-                  >Edit</span
+                  <ellipse cx="12" cy="5" rx="9" ry="3" stroke-width="2" />
+                  <path
+                    stroke-width="2"
+                    d="M3 5v14c0 1.657 4.03 3 9 3s9-1.343 9-3V5"
+                  />
+                  <path
+                    stroke-width="2"
+                    d="M3 12c0 1.657 4.03 3 9 3s9-1.343 9-3"
+                  />
+                </svg>
+                <!-- SFTP / FILE -->
+                <svg
+                  *ngIf="s.stubType === 'SFTP'"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-              </button>
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+                <!-- EMAIL -->
+                <svg
+                  *ngIf="s.stubType === 'EMAIL'"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
+                </svg>
+                <!-- API -->
+                <svg
+                  *ngIf="s.stubType === 'API'"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"
+                  />
+                </svg>
+                <!-- FALLBACK -->
+                <svg
+                  *ngIf="
+                    !['DATABASE', 'SFTP', 'EMAIL', 'API'].includes(s.stubType)
+                  "
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 3v2m6-2v2M9 19v-2m6 2v-2M5 9h14M5 15h14"
+                  />
+                </svg>
+              </div>
+
+              <!-- Main content -->
+              <div class="flex-1 min-w-0">
+                <!-- Name + badges -->
+                <div class="flex items-center gap-2 flex-wrap mb-2">
+                  <h3 class="font-semibold text-gray-900 text-sm">
+                    {{ s.name }}
+                  </h3>
+                  <!-- Status badge with pulse dot -->
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full border"
+                    [ngClass]="{
+                      'bg-green-50 text-green-700 border-green-200':
+                        s.status === 'SUCCESS',
+                      'bg-blue-50 text-blue-700 border-blue-200':
+                        s.status === 'RUNNING',
+                      'bg-yellow-50 text-yellow-700 border-yellow-200':
+                        s.status === 'PENDING',
+                      'bg-red-50 text-red-600 border-red-200':
+                        s.status === 'FAILED',
+                      'bg-gray-100 text-gray-500 border-gray-200':
+                        s.status === 'PAUSED',
+                    }"
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full"
+                      [ngClass]="{
+                        'bg-green-500': s.status === 'SUCCESS',
+                        'bg-blue-500 animate-pulse': s.status === 'RUNNING',
+                        'bg-yellow-500': s.status === 'PENDING',
+                        'bg-red-500': s.status === 'FAILED',
+                        'bg-gray-400': s.status === 'PAUSED',
+                      }"
+                    ></span>
+                    {{ s.status }}
+                  </span>
+                  <span class="text-xs text-gray-400">·</span>
+                  <span class="text-xs text-gray-500">{{ s.stubType }}</span>
+                  <span *ngIf="!s.enabled" class="text-xs text-gray-400 italic"
+                    >disabled</span
+                  >
+                </div>
+
+                <!-- Meta row -->
+                <div class="flex items-center gap-5 flex-wrap">
+                  <!-- Trigger -->
+                  <div class="flex items-center gap-1.5 text-sm">
+                    <svg
+                      class="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <span
+                      *ngIf="s.triggerMode === 'CRON'"
+                      class="font-mono text-xs text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded"
+                      >{{ s.cronExpression }}</span
+                    >
+                    <span
+                      *ngIf="s.triggerMode === 'INTERVAL'"
+                      class="text-xs font-medium text-gray-700"
+                      >Every {{ s.intervalMinutes }} min</span
+                    >
+                  </div>
+
+                  <!-- Staging path -->
+                  <div class="flex items-center gap-1.5 text-xs text-gray-500">
+                    <svg
+                      class="w-3.5 h-3.5 flex-shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                      />
+                    </svg>
+                    <span class="font-mono text-gray-600">{{
+                      s.stagingPath
+                    }}</span>
+                  </div>
+
+                  <!-- Retry -->
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <svg
+                      class="w-3.5 h-3.5 text-amber-500 flex-shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                      />
+                    </svg>
+                    <span class="text-gray-600"
+                      >Retry: {{ s.maxRetries }}&times;
+                      <span class="font-medium text-amber-700">{{
+                        s.backoffPolicy
+                      }}</span>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Last / Next run -->
+                <div class="flex items-center gap-6 mt-2 text-xs">
+                  <div *ngIf="s.lastRunAt">
+                    <span class="text-gray-400">Last:</span>
+                    <span class="text-gray-700 ml-1">{{
+                      s.lastRunAt | date: "dd/MM/yy HH:mm"
+                    }}</span>
+                  </div>
+                  <div *ngIf="s.nextRunAt">
+                    <span class="text-gray-400">Next:</span>
+                    <span class="text-gray-700 ml-1">{{
+                      s.nextRunAt | date: "dd/MM/yy HH:mm"
+                    }}</span>
+                  </div>
+                  <div *ngIf="!s.enabled && !s.nextRunAt">
+                    <span class="text-gray-400">Next:</span>
+                    <span class="text-gray-400 ml-1 italic">paused</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: toggle + actions -->
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <!-- Toggle -->
+                <mat-slide-toggle
+                  [checked]="s.enabled"
+                  (change)="onToggle(s)"
+                  color="primary"
+                  [matTooltip]="
+                    s.enabled ? 'Disable scheduler' : 'Enable scheduler'
+                  "
+                >
+                </mat-slide-toggle>
+                <!-- Divider -->
+                <div class="w-px h-6 bg-gray-200 mx-1"></div>
+                <!-- Run now -->
+                <button
+                  matTooltip="Run now"
+                  class="p-1.5 text-gray-500 hover:text-[#2A5CAA] hover:bg-[#2A5CAA]/8 rounded-md transition"
+                >
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </button>
+                <!-- View logs -->
+                <button
+                  (click)="openLogs(s)"
+                  matTooltip="View execution logs"
+                  class="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-md transition"
+                >
+                  <svg
+                    class="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                    />
+                  </svg>
+                </button>
+                <!-- Edit -->
+                <button
+                  (click)="openAddDialog(s)"
+                  matTooltip="Edit"
+                  class="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-md transition"
+                >
+                  <svg
+                    class="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Escalation -->
+          <!-- ESCALATION FOOTER (keep existing design) -->
           <div
             *ngIf="s.escalationEmails?.length"
-            class="px-4 pb-2 pt-0 border-t border-gray-50 flex items-center gap-2"
+            class="px-4 py-2 border-t border-gray-100 bg-gray-50 flex items-center gap-2 flex-wrap rounded-b-xl"
           >
-            <mat-icon class="!text-xs text-gray-400"
-              >notifications_active</mat-icon
+            <svg
+              class="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
             >
-            <p class="text-[10px] text-gray-400">
-              Escalation: {{ s.escalationEmails.join(", ") }}
-            </p>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+              />
+            </svg>
+            <span class="text-[10px] text-gray-400">Escalation:</span>
+            <span
+              *ngFor="let email of s.escalationEmails"
+              class="px-1.5 py-0.5 bg-white border border-gray-200 text-gray-600 rounded text-[10px] font-mono"
+            >
+              {{ email }}
+            </span>
           </div>
+        </div>
+      </div>
+
+      <!-- PAGINATION -->
+      <div
+        *ngIf="!isLoading && schedulers.length > pageSize"
+        class="flex items-center justify-between mt-3 px-1"
+      >
+        <span class="text-sm text-gray-500">
+          Showing {{ pageStart }}-{{ pageEnd }} of {{ schedulers.length }}
+        </span>
+        <div class="flex items-center gap-1">
+          <button
+            (click)="prevPage()"
+            [disabled]="pageIndex === 0"
+            class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            &#8249;
+          </button>
+          <span
+            class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 text-sm font-medium"
+          >
+            {{ pageIndex + 1 }}
+          </span>
+          <button
+            (click)="nextPage()"
+            [disabled]="pageIndex >= totalPages - 1"
+            class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            &#8250;
+          </button>
         </div>
       </div>
     </div>
@@ -414,3 +664,218 @@
     </div>
   </div>
 </section>
+
+<!-- ── LOG DRAWER ───────────────────────────────────────────────────────────── -->
+
+<!-- Overlay -->
+<div
+  *ngIf="logDrawerOpen"
+  class="fixed inset-0 bg-gray-900/40 z-40 backdrop-blur-sm"
+  style="font-family: Inter, Helvetica, Arial, sans-serif"
+  (click)="closeLogs()"
+></div>
+
+<!-- Drawer -->
+<div
+  class="fixed top-0 right-0 h-full w-[600px] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300"
+  style="
+    font-family:
+      &quot;Consolas&quot;, &quot;JetBrains Mono&quot;, &quot;Courier New&quot;,
+      monospace;
+  "
+  [style.transform]="logDrawerOpen ? 'translateX(0)' : 'translateX(100%)'"
+>
+  <!-- Drawer Header -->
+  <div
+    class="border-b border-gray-200 px-5 py-3.5 flex items-center justify-between bg-gray-50 flex-shrink-0"
+  >
+    <div class="flex items-center gap-3">
+      <div
+        class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+        [ngClass]="
+          logDrawerScheduler?.enabled
+            ? 'bg-[#2A5CAA]/10 text-[#2A5CAA]'
+            : 'bg-gray-100 text-gray-400'
+        "
+      >
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+          />
+        </svg>
+      </div>
+      <div>
+        <p
+          class="font-semibold text-gray-900 text-sm"
+          style="font-family: Inter, sans-serif"
+        >
+          {{ logDrawerScheduler?.name }}
+        </p>
+        <p
+          class="text-[10px] text-gray-500 mt-0.5"
+          style="font-family: Inter, sans-serif"
+        >
+          Execution logs
+          <span
+            *ngIf="logDrawerScheduler?.status === 'RUNNING'"
+            class="inline-flex items-center gap-1 ml-1.5 text-blue-600"
+          >
+            <span
+              class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse inline-block"
+            ></span>
+            Live
+          </span>
+        </p>
+      </div>
+    </div>
+    <button
+      (click)="closeLogs()"
+      class="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-md transition"
+    >
+      <svg
+        class="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M6 18L18 6M6 6l12 12"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Filter bar -->
+  <div
+    class="border-b border-gray-200 px-5 py-2.5 flex items-center gap-2 flex-shrink-0 bg-white"
+  >
+    <div class="relative flex-1">
+      <svg
+        class="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
+        />
+      </svg>
+      <input
+        type="text"
+        [value]="logSearch"
+        (input)="onLogSearch($any($event.target).value)"
+        placeholder="Search logs..."
+        class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-md outline-none focus:border-[#2A5CAA]"
+        style="font-family: Inter, sans-serif"
+      />
+    </div>
+    <div class="flex items-center gap-1">
+      <button
+        *ngFor="let lvl of ['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG']"
+        (click)="onLogFilter($any(lvl))"
+        class="px-2 py-1 text-[11px] font-semibold rounded transition"
+        style="font-family: Inter, sans-serif"
+        [ngClass]="
+          logFilter === lvl
+            ? 'bg-gray-800 text-white'
+            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+        "
+      >
+        {{ lvl }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Log entries -->
+  <div class="flex-1 overflow-y-auto p-4 space-y-0.5 bg-white">
+    <!-- Loading -->
+    <div
+      *ngIf="isLoadingLogs"
+      class="flex items-center justify-center py-12"
+      style="font-family: Inter, sans-serif"
+    >
+      <svg
+        class="animate-spin h-6 w-6 text-[#2A5CAA]"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        ></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        ></path>
+      </svg>
+    </div>
+
+    <!-- Empty -->
+    <div
+      *ngIf="!isLoadingLogs && filteredLogs.length === 0"
+      class="flex flex-col items-center justify-center py-12 text-gray-400"
+      style="font-family: Inter, sans-serif"
+    >
+      <p class="text-sm">No log entries</p>
+    </div>
+
+    <!-- Entries -->
+    <div
+      *ngFor="let log of filteredLogs"
+      class="flex gap-2 py-1.5 px-2 rounded hover:bg-gray-50 transition-colors"
+    >
+      <span class="text-gray-400 flex-shrink-0 text-[11px] pt-0.5">{{
+        log.timestamp
+      }}</span>
+      <span
+        class="px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0 leading-tight mt-0.5"
+        [ngClass]="getLogLevelClass(log.level)"
+      >
+        {{ log.level }}
+      </span>
+      <span
+        class="text-[11px] leading-relaxed flex-1 break-all"
+        [ngClass]="getLogTextClass(log.level)"
+      >
+        {{ log.message }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div
+    class="border-t border-gray-200 px-5 py-2.5 bg-gray-50 flex items-center justify-between text-xs text-gray-500 flex-shrink-0"
+    style="font-family: Inter, sans-serif"
+  >
+    <span>{{ filteredLogs.length }} of {{ logs.length }} entries</span>
+    <div class="flex items-center gap-1.5">
+      <span
+        *ngIf="logDrawerScheduler?.status === 'RUNNING'"
+        class="flex items-center gap-1.5 text-blue-600"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+        Live
+      </span>
+    </div>
+  </div>
+</div>

@@ -7,6 +7,8 @@ import {
   DatabridgeService,
   SchedulerConfig,
   SchedulerRun,
+  SchedulerLog,
+  LogLevel,
 } from "../../databridge.service";
 import { AddSchedulerDialogComponent } from "../../dialogs/add-scheduler-dialog/add-scheduler-dialog.component";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
@@ -23,9 +25,52 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   isLoading = false;
   isLoadingRuns = false;
   schedulers: SchedulerConfig[] = [];
+  pagedSchedulers: SchedulerConfig[] = [];
   runs: SchedulerRun[] = [];
   selectedSchedulerId: string | null = null;
   activeTab: "schedulers" | "runs" = "schedulers";
+
+  // Log drawer state
+  logDrawerOpen = false;
+  logDrawerScheduler: SchedulerConfig | null = null;
+  logs: SchedulerLog[] = [];
+  filteredLogs: SchedulerLog[] = [];
+  isLoadingLogs = false;
+  logFilter: LogLevel | "ALL" = "ALL";
+  logSearch = "";
+
+  // Pagination
+  pageIndex = 0;
+  readonly pageSize = 8;
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.schedulers.length / this.pageSize));
+  }
+  get pageStart(): number {
+    return this.schedulers.length ? this.pageIndex * this.pageSize + 1 : 0;
+  }
+  get pageEnd(): number {
+    return Math.min(
+      (this.pageIndex + 1) * this.pageSize,
+      this.schedulers.length,
+    );
+  }
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
+      this.updatePage();
+    }
+  }
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages - 1) {
+      this.pageIndex++;
+      this.updatePage();
+    }
+  }
+  updatePage(): void {
+    const start = this.pageIndex * this.pageSize;
+    this.pagedSchedulers = this.schedulers.slice(start, start + this.pageSize);
+  }
 
   constructor(
     private svc: DatabridgeService,
@@ -51,6 +96,8 @@ export class SchedulerComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (s) => {
           this.schedulers = s;
+          this.pageIndex = 0;
+          this.updatePage();
           this.isLoading = false;
         },
         error: () => {
@@ -164,6 +211,83 @@ export class SchedulerComponent implements OnInit, OnDestroy {
 
   countByStatus(status: string): number {
     return this.schedulers.filter((s) => s.status === status).length;
+  }
+
+  // ── Log Drawer ───────────────────────────────────────────────────────────
+
+  openLogs(scheduler: SchedulerConfig): void {
+    this.logDrawerScheduler = scheduler;
+    this.logDrawerOpen = true;
+    this.logs = [];
+    this.filteredLogs = [];
+    this.logFilter = "ALL";
+    this.logSearch = "";
+    this.isLoadingLogs = true;
+    this.svc
+      .getLogs(scheduler.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (logs) => {
+          this.logs = logs;
+          this.applyLogFilter();
+          this.isLoadingLogs = false;
+        },
+        error: () => {
+          this.isLoadingLogs = false;
+        },
+      });
+  }
+
+  closeLogs(): void {
+    this.logDrawerOpen = false;
+    this.logDrawerScheduler = null;
+  }
+
+  applyLogFilter(): void {
+    let result = [...this.logs];
+    if (this.logFilter !== "ALL") {
+      result = result.filter((l) => l.level === this.logFilter);
+    }
+    if (this.logSearch.trim()) {
+      const t = this.logSearch.toLowerCase();
+      result = result.filter(
+        (l) =>
+          l.message.toLowerCase().includes(t) ||
+          l.timestamp.includes(t) ||
+          l.level.toLowerCase().includes(t),
+      );
+    }
+    this.filteredLogs = result;
+  }
+
+  onLogFilter(level: LogLevel | "ALL"): void {
+    this.logFilter = level;
+    this.applyLogFilter();
+  }
+
+  onLogSearch(term: string): void {
+    this.logSearch = term;
+    this.applyLogFilter();
+  }
+
+  getLogLevelClass(level: string): string {
+    const map: Record<string, string> = {
+      INFO: "bg-gray-100 text-gray-600",
+      WARN: "bg-amber-50 text-amber-700",
+      ERROR: "bg-red-50 text-red-600",
+      DEBUG: "bg-slate-50 text-slate-400",
+    };
+    return map[level] ?? "bg-gray-100 text-gray-500";
+  }
+
+  getLogTextClass(level: string): string {
+    const map: Record<string, string> = {
+      INFO: "text-gray-700",
+      WARN: "text-amber-700",
+      ERROR: "text-red-600",
+      DEBUG: "text-gray-400",
+    };
+    return map[level] ?? "text-gray-600";
   }
 
   get selectedSchedulerName(): string {
