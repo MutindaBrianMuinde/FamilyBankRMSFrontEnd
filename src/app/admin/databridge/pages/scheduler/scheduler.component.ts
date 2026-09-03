@@ -27,8 +27,44 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   schedulers: SchedulerConfig[] = [];
   pagedSchedulers: SchedulerConfig[] = [];
   runs: SchedulerRun[] = [];
+  filteredRuns: SchedulerRun[] = [];
   selectedSchedulerId: string | null = null;
   activeTab: "schedulers" | "runs" = "schedulers";
+  expandedRunId: string | null = null;
+
+  // Run history filters
+  runSearch = "";
+  runStatusFilter = "ALL";
+
+  toggleRunExpand(runId: string): void {
+    this.expandedRunId = this.expandedRunId === runId ? null : runId;
+  }
+
+  applyRunFilters(): void {
+    let result = [...this.runs];
+    if (this.runStatusFilter !== "ALL") {
+      result = result.filter((r) => r.status === this.runStatusFilter);
+    }
+    if (this.runSearch.trim()) {
+      const t = this.runSearch.toLowerCase();
+      result = result.filter(
+        (r) =>
+          r.schedulerName.toLowerCase().includes(t) ||
+          (r.errorMessage ?? "").toLowerCase().includes(t) ||
+          (r.outputFile ?? "").toLowerCase().includes(t),
+      );
+    }
+    this.filteredRuns = result;
+  }
+
+  onRunSearch(term: string): void {
+    this.runSearch = term;
+    this.applyRunFilters();
+  }
+  onRunStatusFilter(s: string): void {
+    this.runStatusFilter = s;
+    this.applyRunFilters();
+  }
 
   // Log drawer state
   logDrawerOpen = false;
@@ -124,6 +160,7 @@ export class SchedulerComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (r) => {
           this.runs = r;
+          this.applyRunFilters();
           this.isLoadingRuns = false;
         },
         error: () => {
@@ -220,6 +257,35 @@ export class SchedulerComponent implements OnInit, OnDestroy {
 
   countByStatus(status: string): number {
     return this.schedulers.filter((s) => s.status === status).length;
+  }
+
+  getDuration(start: string, end: string): string {
+    const ms = new Date(end).getTime() - new Date(start).getTime();
+    const s = Math.floor(ms / 1000);
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
+  }
+
+  getSchedulerById(id: string): SchedulerConfig | undefined {
+    return this.schedulers.find((s) => s.id === id);
+  }
+
+  getRelativeTime(dateStr: string): string {
+    const now = new Date();
+    const date = new Date(dateStr);
+    const diffMs = now.getTime() - date.getTime();
+    const diffSec = Math.floor(diffMs / 1000);
+    const diffMin = Math.floor(diffSec / 60);
+    const diffHour = Math.floor(diffMin / 60);
+    const diffDay = Math.floor(diffHour / 24);
+    if (diffDay > 0) return diffDay === 1 ? "1 day ago" : `${diffDay} days ago`;
+    if (diffHour > 0)
+      return diffHour === 1 ? "1 hour ago" : `${diffHour} hours ago`;
+    if (diffMin > 0)
+      return diffMin === 1 ? "1 minute ago" : `${diffMin} minutes ago`;
+    return diffSec <= 10 ? "just now" : `${diffSec} seconds ago`;
   }
 
   // ── Log Drawer ───────────────────────────────────────────────────────────

@@ -682,7 +682,7 @@ const MOCK_SCHEDULERS: SchedulerConfig[] = [
 
 const MOCK_RUNS: SchedulerRun[] = [
   {
-    id: "run-001",
+    id: "run_cb_20260826_233000_a3f2c8",
     schedulerId: "sch-001",
     schedulerName: "Core Banking EOD Pull",
     startedAt: "2026-08-26T23:30:00",
@@ -693,7 +693,7 @@ const MOCK_RUNS: SchedulerRun[] = [
     attempt: 1,
   },
   {
-    id: "run-002",
+    id: "run_cb_20260825_233000_b7d4e1",
     schedulerId: "sch-001",
     schedulerName: "Core Banking EOD Pull",
     startedAt: "2026-08-25T23:30:00",
@@ -704,17 +704,16 @@ const MOCK_RUNS: SchedulerRun[] = [
     attempt: 1,
   },
   {
-    id: "run-003",
+    id: "run_pl_20260827_145500_c8e2f1",
     schedulerId: "sch-002",
     schedulerName: "Pesalink Near-Realtime",
     startedAt: "2026-08-27T14:55:00",
-    completedAt: "2026-08-27T14:55:08",
     status: "RUNNING",
     rowsPulled: undefined,
     attempt: 1,
   },
   {
-    id: "run-004",
+    id: "run_vs_20260827_060000_d9f3a2",
     schedulerId: "sch-003",
     schedulerName: "Visa SFTP Daily Pull",
     startedAt: "2026-08-27T06:00:00",
@@ -722,10 +721,10 @@ const MOCK_RUNS: SchedulerRun[] = [
     status: "SUCCESS",
     rowsPulled: 4203,
     outputFile: "/data/staging/visa/20260827.txt",
-    attempt: 1,
+    attempt: 3,
   },
   {
-    id: "run-005",
+    id: "run_cb_20260824_233000_e1a4b3",
     schedulerId: "sch-001",
     schedulerName: "Core Banking EOD Pull",
     startedAt: "2026-08-24T23:30:00",
@@ -834,68 +833,260 @@ const MOCK_QUERY_RESULT: QueryRunResult = {
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
-
 const MOCK_LOGS: Record<string, SchedulerLog[]> = {
-  'sch-001': [
-    { timestamp: '2026-08-26 23:30:00.001', level: 'INFO',  message: 'Scheduler triggered: Core Banking EOD Pull' },
-    { timestamp: '2026-08-26 23:30:00.045', level: 'INFO',  message: 'Connecting to SFTP server sftp.core-bank.ke:22' },
-    { timestamp: '2026-08-26 23:30:01.230', level: 'INFO',  message: 'Authentication successful (key-based)' },
-    { timestamp: '2026-08-26 23:30:01.450', level: 'DEBUG', message: 'Navigating to /outbound/eod/20260826/' },
-    { timestamp: '2026-08-26 23:30:02.100', level: 'INFO',  message: 'Found 3 files: mmoney_eod_20260826.csv, mmoney_eod_20260826.sha256, manifest.xml' },
-    { timestamp: '2026-08-26 23:30:02.150', level: 'INFO',  message: 'Downloading mmoney_eod_20260826.csv (14.2 MB)' },
-    { timestamp: '2026-08-26 23:30:15.800', level: 'INFO',  message: 'Download complete: 14,892,416 bytes' },
-    { timestamp: '2026-08-26 23:30:16.100', level: 'INFO',  message: 'Verifying SHA-256 checksum...' },
-    { timestamp: '2026-08-26 23:30:16.450', level: 'INFO',  message: 'Checksum verified: a3f2c8...91e4 matches' },
-    { timestamp: '2026-08-26 23:30:16.500', level: 'INFO',  message: 'Parsing CSV: 128,456 records detected' },
-    { timestamp: '2026-08-26 23:30:18.200', level: 'WARN',  message: 'Row 45,892: missing reference number, using fallback TXN-20260826-45892' },
-    { timestamp: '2026-08-26 23:30:22.100', level: 'INFO',  message: 'Writing to /data/staging/core-banking/mmoney/20260826.csv' },
-    { timestamp: '2026-08-26 23:30:24.800', level: 'INFO',  message: 'Database insert: 128,456 rows committed' },
-    { timestamp: '2026-08-26 23:30:25.100', level: 'INFO',  message: 'Triggering downstream: reconciliation_engine' },
-    { timestamp: '2026-08-26 23:30:25.400', level: 'INFO',  message: 'Sending notification to recon-ops@bank.ke, it-support@bank.ke' },
-    { timestamp: '2026-08-26 23:30:26.000', level: 'INFO',  message: 'Job completed successfully in 4m 12s' },
+  "sch-001": [
+    {
+      timestamp: "2026-08-26 23:30:00.001",
+      level: "INFO",
+      message: "Scheduler triggered: Core Banking EOD Pull",
+    },
+    {
+      timestamp: "2026-08-26 23:30:00.045",
+      level: "INFO",
+      message: "Connecting to SFTP server sftp.core-bank.ke:22",
+    },
+    {
+      timestamp: "2026-08-26 23:30:01.230",
+      level: "INFO",
+      message: "Authentication successful (key-based)",
+    },
+    {
+      timestamp: "2026-08-26 23:30:01.450",
+      level: "DEBUG",
+      message: "Navigating to /outbound/eod/20260826/",
+    },
+    {
+      timestamp: "2026-08-26 23:30:02.100",
+      level: "INFO",
+      message:
+        "Found 3 files: mmoney_eod_20260826.csv, mmoney_eod_20260826.sha256, manifest.xml",
+    },
+    {
+      timestamp: "2026-08-26 23:30:02.150",
+      level: "INFO",
+      message: "Downloading mmoney_eod_20260826.csv (14.2 MB)",
+    },
+    {
+      timestamp: "2026-08-26 23:30:15.800",
+      level: "INFO",
+      message: "Download complete: 14,892,416 bytes",
+    },
+    {
+      timestamp: "2026-08-26 23:30:16.100",
+      level: "INFO",
+      message: "Verifying SHA-256 checksum...",
+    },
+    {
+      timestamp: "2026-08-26 23:30:16.450",
+      level: "INFO",
+      message: "Checksum verified: a3f2c8...91e4 matches",
+    },
+    {
+      timestamp: "2026-08-26 23:30:16.500",
+      level: "INFO",
+      message: "Parsing CSV: 128,456 records detected",
+    },
+    {
+      timestamp: "2026-08-26 23:30:18.200",
+      level: "WARN",
+      message:
+        "Row 45,892: missing reference number, using fallback TXN-20260826-45892",
+    },
+    {
+      timestamp: "2026-08-26 23:30:22.100",
+      level: "INFO",
+      message: "Writing to /data/staging/core-banking/mmoney/20260826.csv",
+    },
+    {
+      timestamp: "2026-08-26 23:30:24.800",
+      level: "INFO",
+      message: "Database insert: 128,456 rows committed",
+    },
+    {
+      timestamp: "2026-08-26 23:30:25.100",
+      level: "INFO",
+      message: "Triggering downstream: reconciliation_engine",
+    },
+    {
+      timestamp: "2026-08-26 23:30:25.400",
+      level: "INFO",
+      message: "Sending notification to recon-ops@bank.ke, it-support@bank.ke",
+    },
+    {
+      timestamp: "2026-08-26 23:30:26.000",
+      level: "INFO",
+      message: "Job completed successfully in 4m 12s",
+    },
   ],
-  'sch-002': [
-    { timestamp: '2026-08-27 14:55:00.001', level: 'INFO',  message: 'Poll cycle #18,492 started' },
-    { timestamp: '2026-08-27 14:55:00.050', level: 'INFO',  message: 'GET https://api.pesalink.co.ke/v2/transactions?since=2026-08-27T14:50:00Z' },
-    { timestamp: '2026-08-27 14:55:00.420', level: 'INFO',  message: 'Response: 200 OK (370ms)' },
-    { timestamp: '2026-08-27 14:55:00.450', level: 'INFO',  message: 'Received 847 transactions' },
-    { timestamp: '2026-08-27 14:55:00.500', level: 'DEBUG', message: 'Validating transaction signatures...' },
-    { timestamp: '2026-08-27 14:55:00.680', level: 'INFO',  message: '847/847 signatures valid' },
-    { timestamp: '2026-08-27 14:55:00.720', level: 'INFO',  message: 'Deduplication check: 0 duplicates found' },
-    { timestamp: '2026-08-27 14:55:00.800', level: 'INFO',  message: 'Batch insert: 847 rows into pesalink_transactions' },
-    { timestamp: '2026-08-27 14:55:01.150', level: 'INFO',  message: 'Poll cycle completed in 1.15s' },
-    { timestamp: '2026-08-27 14:50:00.300', level: 'ERROR', message: 'Connection timeout after 5000ms -- retry 1/5' },
-    { timestamp: '2026-08-27 14:50:05.400', level: 'INFO',  message: 'Retry 1/5 succeeded (5.1s)' },
-    { timestamp: '2026-08-27 14:50:05.450', level: 'INFO',  message: 'Received 956 transactions' },
-    { timestamp: '2026-08-27 14:50:05.700', level: 'INFO',  message: 'Poll cycle completed in 5.7s' },
+  "sch-002": [
+    {
+      timestamp: "2026-08-27 14:55:00.001",
+      level: "INFO",
+      message: "Poll cycle #18,492 started",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.050",
+      level: "INFO",
+      message:
+        "GET https://api.pesalink.co.ke/v2/transactions?since=2026-08-27T14:50:00Z",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.420",
+      level: "INFO",
+      message: "Response: 200 OK (370ms)",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.450",
+      level: "INFO",
+      message: "Received 847 transactions",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.500",
+      level: "DEBUG",
+      message: "Validating transaction signatures...",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.680",
+      level: "INFO",
+      message: "847/847 signatures valid",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.720",
+      level: "INFO",
+      message: "Deduplication check: 0 duplicates found",
+    },
+    {
+      timestamp: "2026-08-27 14:55:00.800",
+      level: "INFO",
+      message: "Batch insert: 847 rows into pesalink_transactions",
+    },
+    {
+      timestamp: "2026-08-27 14:55:01.150",
+      level: "INFO",
+      message: "Poll cycle completed in 1.15s",
+    },
+    {
+      timestamp: "2026-08-27 14:50:00.300",
+      level: "ERROR",
+      message: "Connection timeout after 5000ms -- retry 1/5",
+    },
+    {
+      timestamp: "2026-08-27 14:50:05.400",
+      level: "INFO",
+      message: "Retry 1/5 succeeded (5.1s)",
+    },
+    {
+      timestamp: "2026-08-27 14:50:05.450",
+      level: "INFO",
+      message: "Received 956 transactions",
+    },
+    {
+      timestamp: "2026-08-27 14:50:05.700",
+      level: "INFO",
+      message: "Poll cycle completed in 5.7s",
+    },
   ],
-  'sch-003': [
-    { timestamp: '2026-08-27 06:00:00.001', level: 'INFO',  message: 'Scheduler triggered: Visa SFTP Daily Pull' },
-    { timestamp: '2026-08-27 06:00:02.400', level: 'INFO',  message: 'TLS handshake complete (TLS 1.3)' },
-    { timestamp: '2026-08-27 06:00:02.500', level: 'INFO',  message: 'Certificate validation: OK (issuer: DigiCert, expires: 2027-03-15)' },
-    { timestamp: '2026-08-27 06:00:04.200', level: 'INFO',  message: 'Found: VISA_SETTLEMENT_20260826.dat (89.4 MB), VISA_DISPUTE_20260826.dat (2.1 MB)' },
-    { timestamp: '2026-08-27 06:02:15.800', level: 'INFO',  message: 'Download complete: 93,741,056 bytes (2m 11s)' },
-    { timestamp: '2026-08-27 06:02:38.900', level: 'INFO',  message: 'All 3 files: signature valid (Visa Inc. root CA)' },
-    { timestamp: '2026-08-27 06:02:39.000', level: 'INFO',  message: 'Parsing settlement file: 245,892 transactions' },
-    { timestamp: '2026-08-27 06:05:20.100', level: 'INFO',  message: 'Database commit: 260,195 total rows' },
-    { timestamp: '2026-08-27 06:05:21.000', level: 'INFO',  message: 'Job completed successfully in 12m 04s' },
+  "sch-003": [
+    {
+      timestamp: "2026-08-27 06:00:00.001",
+      level: "INFO",
+      message: "Scheduler triggered: Visa SFTP Daily Pull",
+    },
+    {
+      timestamp: "2026-08-27 06:00:02.400",
+      level: "INFO",
+      message: "TLS handshake complete (TLS 1.3)",
+    },
+    {
+      timestamp: "2026-08-27 06:00:02.500",
+      level: "INFO",
+      message:
+        "Certificate validation: OK (issuer: DigiCert, expires: 2027-03-15)",
+    },
+    {
+      timestamp: "2026-08-27 06:00:04.200",
+      level: "INFO",
+      message:
+        "Found: VISA_SETTLEMENT_20260826.dat (89.4 MB), VISA_DISPUTE_20260826.dat (2.1 MB)",
+    },
+    {
+      timestamp: "2026-08-27 06:02:15.800",
+      level: "INFO",
+      message: "Download complete: 93,741,056 bytes (2m 11s)",
+    },
+    {
+      timestamp: "2026-08-27 06:02:38.900",
+      level: "INFO",
+      message: "All 3 files: signature valid (Visa Inc. root CA)",
+    },
+    {
+      timestamp: "2026-08-27 06:02:39.000",
+      level: "INFO",
+      message: "Parsing settlement file: 245,892 transactions",
+    },
+    {
+      timestamp: "2026-08-27 06:05:20.100",
+      level: "INFO",
+      message: "Database commit: 260,195 total rows",
+    },
+    {
+      timestamp: "2026-08-27 06:05:21.000",
+      level: "INFO",
+      message: "Job completed successfully in 12m 04s",
+    },
   ],
-  'sch-004': [
-    { timestamp: '2026-08-26 18:00:00.001', level: 'INFO',  message: 'Poll cycle #9,201 started' },
-    { timestamp: '2026-08-26 18:00:00.380', level: 'INFO',  message: 'Response: 200 OK (330ms) -- 234 cashout events received' },
-    { timestamp: '2026-08-26 18:00:00.500', level: 'INFO',  message: 'Batch insert: 234 rows into atm_cashouts' },
-    { timestamp: '2026-08-26 18:00:00.700', level: 'INFO',  message: 'Scheduler paused by user: atm-ops@bank.ke' },
-    { timestamp: '2026-08-26 18:00:00.750', level: 'INFO',  message: 'Reason: Maintenance window -- ATM switch upgrade' },
-    { timestamp: '2026-08-26 18:00:00.850', level: 'INFO',  message: 'Scheduler state: PAUSED' },
-    { timestamp: '2026-08-26 17:30:00.100', level: 'WARN',  message: 'Response: 429 Too Many Requests -- rate limit approaching' },
-    { timestamp: '2026-08-26 17:30:00.150', level: 'INFO',  message: 'Backoff: waiting 30s before retry' },
-    { timestamp: '2026-08-26 17:30:30.200', level: 'INFO',  message: 'Retry successful: 156 events received' },
+  "sch-004": [
+    {
+      timestamp: "2026-08-26 18:00:00.001",
+      level: "INFO",
+      message: "Poll cycle #9,201 started",
+    },
+    {
+      timestamp: "2026-08-26 18:00:00.380",
+      level: "INFO",
+      message: "Response: 200 OK (330ms) -- 234 cashout events received",
+    },
+    {
+      timestamp: "2026-08-26 18:00:00.500",
+      level: "INFO",
+      message: "Batch insert: 234 rows into atm_cashouts",
+    },
+    {
+      timestamp: "2026-08-26 18:00:00.700",
+      level: "INFO",
+      message: "Scheduler paused by user: atm-ops@bank.ke",
+    },
+    {
+      timestamp: "2026-08-26 18:00:00.750",
+      level: "INFO",
+      message: "Reason: Maintenance window -- ATM switch upgrade",
+    },
+    {
+      timestamp: "2026-08-26 18:00:00.850",
+      level: "INFO",
+      message: "Scheduler state: PAUSED",
+    },
+    {
+      timestamp: "2026-08-26 17:30:00.100",
+      level: "WARN",
+      message: "Response: 429 Too Many Requests -- rate limit approaching",
+    },
+    {
+      timestamp: "2026-08-26 17:30:00.150",
+      level: "INFO",
+      message: "Backoff: waiting 30s before retry",
+    },
+    {
+      timestamp: "2026-08-26 17:30:30.200",
+      level: "INFO",
+      message: "Retry successful: 156 events received",
+    },
   ],
 };
 
 // ─── Scheduler Logs ───────────────────────────────────────────────────────────
 
-export type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG';
+export type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
 
 export interface SchedulerLog {
   timestamp: string;
@@ -1074,6 +1265,4 @@ export class DatabridgeService {
   getLogs(schedulerId: string): Observable<SchedulerLog[]> {
     return of(MOCK_LOGS[schedulerId] ?? []).pipe(delay(300));
   }
-
 }
-

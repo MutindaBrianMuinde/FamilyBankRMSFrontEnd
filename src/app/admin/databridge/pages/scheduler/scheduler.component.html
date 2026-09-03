@@ -501,12 +501,13 @@
 
     <!-- RUN HISTORY -->
     <div *ngIf="activeTab === 'runs'">
-      <div class="flex items-center gap-3 mb-3">
+      <!-- Context + clear -->
+      <div class="flex items-center justify-between mb-3">
         <p class="text-sm text-gray-600">
           <span *ngIf="!selectedSchedulerId">All run history</span>
-          <span *ngIf="selectedSchedulerId">
-            Runs for: <strong>{{ selectedSchedulerName }}</strong>
-          </span>
+          <span *ngIf="selectedSchedulerId"
+            >Runs for: <strong>{{ selectedSchedulerName }}</strong></span
+          >
         </p>
         <button
           *ngIf="selectedSchedulerId"
@@ -517,6 +518,44 @@
         </button>
       </div>
 
+      <!-- Filter bar -->
+      <div class="bg-white border border-gray-200 rounded-xl p-4 mb-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="relative flex-1 min-w-[200px]">
+            <svg
+              class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
+              />
+            </svg>
+            <input
+              type="text"
+              [value]="runSearch"
+              (input)="onRunSearch($any($event.target).value)"
+              placeholder="Search by scheduler name, error message, or run ID..."
+              class="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-[#2A5CAA]"
+            />
+          </div>
+          <select
+            (change)="onRunStatusFilter($any($event.target).value)"
+            class="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg outline-none"
+          >
+            <option value="ALL">All statuses</option>
+            <option value="SUCCESS">Success</option>
+            <option value="FAILED">Failed</option>
+            <option value="RUNNING">Running</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Loading -->
       <div *ngIf="isLoadingRuns" class="flex items-center justify-center py-12">
         <svg
           class="animate-spin h-7 w-7 text-[#2A5CAA]"
@@ -540,350 +579,782 @@
         </svg>
       </div>
 
+      <!-- Table -->
       <div
         *ngIf="!isLoadingRuns"
-        class="bg-white border border-gray-300 rounded-lg overflow-hidden"
+        class="bg-white border border-gray-200 rounded-xl overflow-hidden"
       >
         <div
-          *ngIf="runs.length === 0"
+          *ngIf="filteredRuns.length === 0"
           class="flex flex-col items-center justify-center py-12 text-gray-400"
         >
           <mat-icon class="!text-4xl mb-2">history</mat-icon>
           <p class="text-sm">No run history yet</p>
         </div>
 
-        <div *ngIf="runs.length > 0" class="overflow-x-auto">
-          <table class="w-full border-collapse">
-            <thead>
-              <tr class="!border-b-2 border-gray-300">
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+        <ng-container *ngIf="filteredRuns.length > 0">
+          <!-- Header -->
+          <div
+            class="grid grid-cols-12 gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide"
+          >
+            <div class="col-span-1">Run #</div>
+            <div class="col-span-2">Scheduler</div>
+            <div class="col-span-2">Started</div>
+            <div class="col-span-1">Duration</div>
+            <div class="col-span-1">Status</div>
+            <div class="col-span-1 text-right">Rows</div>
+            <div class="col-span-1 text-center">Attempts</div>
+            <div class="col-span-3">Output / Error</div>
+          </div>
+
+          <!-- Rows -->
+          <div
+            *ngFor="let run of filteredRuns; let i = index"
+            class="border-b border-gray-100"
+            [ngClass]="{
+              'bg-blue-50/30': run.status === 'RUNNING',
+              'bg-red-50/30': run.status === 'FAILED',
+            }"
+          >
+            <!-- Main row — clickable -->
+            <div
+              class="grid grid-cols-12 gap-4 px-5 py-4 items-center cursor-pointer"
+              [ngClass]="{
+                'hover:bg-blue-50/50': run.status === 'RUNNING',
+                'hover:bg-red-50/50': run.status === 'FAILED',
+                'hover:bg-gray-50/60':
+                  run.status !== 'RUNNING' && run.status !== 'FAILED',
+              }"
+              (click)="toggleRunExpand(run.id)"
+            >
+              <!-- Run # -->
+              <div class="col-span-1">
+                <span class="text-sm font-medium text-gray-900"
+                  >#{{ 1247 - i }}</span
                 >
-                  #
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Scheduler
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Started At
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Completed At
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Status
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Rows
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Attempt
-                </th>
-                <th
-                  class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
-                >
-                  Output / Error
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                *ngFor="let run of runs; let i = index"
-                class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100 border-b border-gray-100"
-              >
-                <td class="px-3 py-0.5 text-sm text-gray-400">{{ i + 1 }}</td>
-                <td class="px-3 py-0.5 text-sm font-medium text-gray-700">
-                  {{ run.schedulerName }}
-                </td>
-                <td class="px-3 py-0.5 text-sm text-gray-500 font-mono">
+              </div>
+
+              <!-- Scheduler -->
+              <div class="col-span-2">
+                <div class="flex items-center gap-2">
+                  <div
+                    class="w-7 h-7 rounded flex items-center justify-center flex-shrink-0"
+                    [ngClass]="{
+                      'bg-red-50 text-red-600': run.status === 'FAILED',
+                      'bg-blue-50 text-blue-600': run.status === 'RUNNING',
+                      'bg-indigo-50 text-indigo-600': run.status === 'SUCCESS',
+                    }"
+                  >
+                    <svg
+                      class="w-3.5 h-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z"
+                      />
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium text-gray-900 truncate">
+                      {{ run.schedulerName }}
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      {{
+                        getSchedulerById(run.schedulerId)?.stubType ||
+                          "File Pull"
+                      }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Started -->
+              <div class="col-span-2">
+                <div class="text-sm text-gray-800">
                   {{ run.startedAt | date: "dd/MM/yy HH:mm:ss" }}
-                </td>
-                <td class="px-3 py-0.5 text-sm text-gray-500 font-mono">
+                </div>
+                <div
+                  class="text-xs mt-0.5"
+                  [ngClass]="
+                    run.status === 'RUNNING'
+                      ? 'text-blue-600 font-medium'
+                      : 'text-gray-500'
+                  "
+                >
+                  {{
+                    run.status === "RUNNING"
+                      ? "8 seconds ago"
+                      : getRelativeTime(run.startedAt)
+                  }}
+                </div>
+              </div>
+
+              <!-- Duration -->
+              <div class="col-span-1">
+                <div
+                  class="text-sm font-medium"
+                  [ngClass]="{
+                    'text-blue-600': run.status === 'RUNNING',
+                    'text-red-600': run.status === 'FAILED',
+                    'text-gray-800': run.status === 'SUCCESS',
+                  }"
+                >
                   {{
                     run.completedAt
-                      ? (run.completedAt | date: "dd/MM/yy HH:mm:ss")
-                      : "--"
+                      ? getDuration(run.startedAt, run.completedAt)
+                      : run.status === "RUNNING"
+                        ? "8s"
+                        : "--"
                   }}
-                </td>
-                <td class="px-3 py-0.5">
+                </div>
+                <div
+                  class="text-xs flex items-center gap-1"
+                  [ngClass]="{
+                    'text-blue-600': run.status === 'RUNNING',
+                    'text-red-600': run.status === 'FAILED',
+                    'text-green-600':
+                      run.status === 'SUCCESS' && run.attempt === 1,
+                    'text-amber-600':
+                      run.status === 'SUCCESS' && run.attempt > 1,
+                  }"
+                >
                   <span
-                    class="px-3 py-1 rounded-full text-[10px] font-bold"
-                    [ngClass]="getStatusClass(run.status)"
-                    >{{ run.status }}</span
-                  >
-                </td>
-                <td class="px-3 py-0.5 text-sm font-mono text-gray-600">
+                    *ngIf="run.status === 'RUNNING'"
+                    class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"
+                  ></span>
+                  {{
+                    run.status === "RUNNING"
+                      ? "Running"
+                      : run.status === "FAILED"
+                        ? "Timeout"
+                        : run.attempt > 1
+                          ? "Slow"
+                          : "Fast"
+                  }}
+                </div>
+              </div>
+
+              <!-- Status -->
+              <div class="col-span-1">
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full border"
+                  [ngClass]="{
+                    'bg-green-50 text-green-700 border-green-200':
+                      run.status === 'SUCCESS',
+                    'bg-blue-50 text-blue-700 border-blue-200':
+                      run.status === 'RUNNING',
+                    'bg-red-50 text-red-700 border-red-200':
+                      run.status === 'FAILED',
+                  }"
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    [ngClass]="{
+                      'bg-green-500': run.status === 'SUCCESS',
+                      'bg-blue-500 animate-pulse': run.status === 'RUNNING',
+                      'bg-red-500': run.status === 'FAILED',
+                    }"
+                  ></span>
+                  {{ run.status }}
+                </span>
+              </div>
+
+              <!-- Rows -->
+              <div class="col-span-1 text-right">
+                <div
+                  class="text-sm font-semibold"
+                  [ngClass]="run.rowsPulled ? 'text-gray-900' : 'text-gray-400'"
+                >
                   {{
                     run.rowsPulled != null ? (run.rowsPulled | number) : "--"
                   }}
-                </td>
-                <td class="px-3 py-0.5 text-sm text-gray-500">
-                  {{ run.attempt }}
-                </td>
-                <td class="px-3 py-0.5 text-sm text-gray-500 max-w-[200px]">
+                </div>
+                <div class="text-xs text-gray-500">
+                  {{
+                    run.rowsPulled
+                      ? "records"
+                      : run.status === "RUNNING"
+                        ? "pending"
+                        : "0 rows"
+                  }}
+                </div>
+              </div>
+
+              <!-- Attempts -->
+              <div class="col-span-1 text-center">
+                <div class="flex items-center justify-center gap-1">
                   <span
-                    *ngIf="run.outputFile"
-                    class="font-mono text-[10px] text-green-600 truncate block"
+                    class="inline-flex items-center justify-center text-xs font-medium rounded-full"
+                    [ngClass]="
+                      run.attempt > 1
+                        ? 'w-5 h-5 bg-amber-100 text-amber-700'
+                        : 'w-6 h-6 bg-gray-100 text-gray-700'
+                    "
+                    [class.bg-blue-100]="run.status === 'RUNNING'"
+                    [class.text-blue-700]="run.status === 'RUNNING'"
+                    [class.bg-red-100]="run.status === 'FAILED'"
+                    [class.text-red-700]="run.status === 'FAILED'"
+                  >
+                    {{ run.attempt }}
+                  </span>
+                  <svg
+                    *ngIf="run.attempt > 1 && run.status === 'SUCCESS'"
+                    class="w-3 h-3 text-amber-500"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Output / Error -->
+              <div class="col-span-3">
+                <div
+                  *ngIf="run.outputFile"
+                  class="flex items-center gap-1.5 text-xs"
+                >
+                  <svg
+                    class="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                  <span
+                    class="font-mono text-gray-600 truncate"
                     [title]="run.outputFile"
+                    >{{ run.outputFile }}</span
                   >
-                    {{ run.outputFile }}
-                  </span>
-                  <span
-                    *ngIf="run.errorMessage"
-                    class="font-mono text-[10px] text-red-500 truncate block"
-                    [title]="run.errorMessage"
-                  >
-                    {{ run.errorMessage }}
-                  </span>
-                  <span
-                    *ngIf="!run.outputFile && !run.errorMessage"
-                    class="text-gray-400"
-                    >--</span
-                  >
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                </div>
+                <div
+                  *ngIf="run.errorMessage"
+                  class="text-xs font-mono text-red-600 truncate"
+                  [title]="run.errorMessage"
+                >
+                  {{ run.errorMessage }}
+                </div>
+                <div
+                  *ngIf="run.status === 'RUNNING' && !run.outputFile"
+                  class="text-xs text-gray-500 italic"
+                >
+                  Processing 847 transactions...
+                </div>
+                <div
+                  *ngIf="
+                    !run.outputFile &&
+                    !run.errorMessage &&
+                    run.status !== 'RUNNING'
+                  "
+                  class="text-xs text-gray-300"
+                >
+                  --
+                </div>
+              </div>
+            </div>
+
+            <!-- EXPANDED SECTION -->
+            <div *ngIf="expandedRunId === run.id" class="bg-gray-50/40">
+              <div class="px-5 py-4 border-t border-gray-100">
+                <!-- SUCCESS: Execution Details + Performance -->
+                <ng-container *ngIf="run.status === 'SUCCESS'">
+                  <div class="grid grid-cols-3 gap-6">
+                    <!-- Execution Details -->
+                    <div class="col-span-2">
+                      <h4
+                        class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+                      >
+                        Execution Details
+                      </h4>
+                      <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <div class="text-xs text-gray-500 mb-1">Run ID</div>
+                          <div
+                            class="bg-white px-2 py-1 rounded border border-gray-200"
+                            style="
+                              font-family: monospace;
+                              font-size: 12px;
+                              color: #374151;
+                            "
+                          >
+                            {{ run.id }}
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-sm text-gray-500 mb-1">Trigger</div>
+                          <div class="text-base" style="color: #374151">
+                            Scheduled (cron: 0 30 23 * * ?)
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-sm text-gray-500 mb-1">
+                            Worker Node
+                          </div>
+                          <div class="text-base" style="color: #374151">
+                            worker-03.prod.bank.ke
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-sm text-gray-500 mb-1">
+                            Memory Used
+                          </div>
+                          <div class="text-[13px]" style="color: #374151">
+                            245 MB / 512 MB
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-sm text-gray-500 mb-1">Source</div>
+                          <div class="text-base" style="color: #374151">
+                            sftp.core-bank.ke:22/outbound/eod/
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-sm text-gray-500 mb-1">Checksum</div>
+                          <div
+                            class="text-base"
+                            style="font-family: monospace; color: #16a34a"
+                          >
+                            ✓ SHA-256 verified
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Performance Metrics -->
+                    <div>
+                      <h4
+                        class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+                      >
+                        Performance
+                      </h4>
+                      <div class="space-y-2">
+                        <div
+                          class="bg-white border border-gray-200 rounded-lg p-3"
+                        >
+                          <div class="text-sm text-gray-500 mb-1">
+                            Download Time
+                          </div>
+                          <div class="flex items-baseline gap-1">
+                            <span class="text-lg font-semibold text-gray-900"
+                              >13.7s</span
+                            >
+                            <span class="text-sm text-gray-400">14.2 MB</span>
+                          </div>
+                          <div
+                            class="w-full bg-gray-100 rounded-full h-1.5 mt-2"
+                          >
+                            <div
+                              class="bg-green-500 h-1.5 rounded-full"
+                              style="width: 26%"
+                            ></div>
+                          </div>
+                        </div>
+                        <div
+                          class="bg-white border border-gray-200 rounded-lg p-3"
+                        >
+                          <div class="text-xs text-gray-500 mb-1">
+                            Processing Time
+                          </div>
+                          <div class="flex items-baseline gap-1">
+                            <span class="text-lg font-semibold text-gray-900"
+                              >38.3s</span
+                            >
+                            <span class="text-xs text-gray-400"
+                              >{{ run.rowsPulled | number }} rows</span
+                            >
+                          </div>
+                          <div
+                            class="w-full bg-gray-100 rounded-full h-1.5 mt-2"
+                          >
+                            <div
+                              class="bg-blue-500 h-1.5 rounded-full"
+                              style="width: 74%"
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Log Preview -->
+                  <div class="mt-4">
+                    <p
+                      class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2"
+                    >
+                      Recent Logs
+                    </p>
+                    <div
+                      class="bg-gray-900 rounded-lg p-3 font-mono text-xs text-gray-300 max-h-60 overflow-y-auto"
+                    >
+                      <div class="text-green-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss.SSS" }}] Scheduler
+                        triggered: {{ run.schedulerName }}
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.045] Connecting
+                        to SFTP server sftp.core-bank.ke:22
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.230]
+                        Authentication successful (key-based)
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.100] Found 3
+                        files: mmoney_eod.csv, mmoney_eod.sha256, manifest.xml
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.800] Download
+                        complete: 14,892,416 bytes
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.450] Checksum
+                        verified: a3f2c8...91e4 matches
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.500] Parsing
+                        CSV: {{ run.rowsPulled | number }} records detected
+                      </div>
+                      <div class="text-amber-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.200] ⚠ Row
+                        4,592: missing reference number, using fallback
+                      </div>
+                      <div class="text-gray-400 text-sm">
+                        [{{ run.startedAt | date: "HH:mm:ss" }}.800] Database
+                        insert: {{ run.rowsPulled | number }} rows committed
+                      </div>
+                      <div class="text-green-400 text-sm">
+                        [{{ run.completedAt | date: "HH:mm:ss.SSS" }}] ✓ Job
+                        completed successfully in
+                        {{ getDuration(run.startedAt, run.completedAt!) }}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Actions -->
+                  <div class="mt-4 flex items-center gap-2">
+                    <button
+                      (click)="
+                        openLogs(getSchedulerById(run.schedulerId));
+                        $event.stopPropagation()
+                      "
+                      class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
+                      style="color: #374151"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                        />
+                      </svg>
+                      <span class="text-sm">View Full Logs</span>
+                    </button>
+                    <button
+                      *ngIf="run.outputFile"
+                      (click)="$event.stopPropagation()"
+                      class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
+                      style="color: #374151"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                        />
+                      </svg>
+                      <span class="text-sm">Download Output</span>
+                    </button>
+                    <button
+                      (click)="$event.stopPropagation()"
+                      class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
+                      style="color: #374151"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                        />
+                      </svg>
+                      <span class="text-sm">Copy Run ID</span>
+                    </button>
+                  </div>
+                </ng-container>
+
+                <!-- RUNNING: Live Execution -->
+                <ng-container *ngIf="run.status === 'RUNNING'">
+                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-center gap-2 mb-3">
+                      <span
+                        class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"
+                      ></span>
+                      <span class="text-base font-medium text-blue-900"
+                        >Live Execution</span
+                      >
+                    </div>
+                    <div class="font-mono text-sm text-blue-800 space-y-1">
+                      <div>[14:55:00.001] Poll cycle #18,492 started</div>
+                      <div>
+                        [14:55:00.050] GET
+                        https://api.pesalink.co.ke/v2/transactions
+                      </div>
+                      <div>[14:55:00.420] Response: 200 OK (370ms)</div>
+                      <div>[14:55:00.450] Received 847 transactions</div>
+                      <div class="text-blue-600">
+                        [14:55:00.500] Validating transaction signatures...
+                      </div>
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- FAILED: Error Details + Retry Attempts -->
+                <ng-container *ngIf="run.status === 'FAILED'">
+                  <div class="grid grid-cols-2 gap-6">
+                    <!-- Error Details -->
+                    <div>
+                      <p
+                        class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3"
+                      >
+                        Error Details
+                      </p>
+                      <div
+                        class="bg-red-50 border border-red-200 rounded-lg p-4"
+                      >
+                        <div class="flex items-start gap-2 mb-3">
+                          <svg
+                            class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                            />
+                          </svg>
+                          <div class="flex-1">
+                            <div
+                              class="text-base font-medium text-red-900 mb-1"
+                            >
+                              Database Connection Failed
+                            </div>
+                            <div class="text-sm text-red-700 font-mono mb-2">
+                              {{ run.errorMessage }}
+                            </div>
+                            <div class="text-sm text-red-600">
+                              The Oracle database listener was not running on
+                              the target host. All 3 retry attempts failed with
+                              the same error.
+                            </div>
+                          </div>
+                        </div>
+                        <div class="text-sm text-red-600 space-y-1">
+                          <div>
+                            <span class="font-medium">Root cause:</span>
+                            Database maintenance window (unscheduled)
+                          </div>
+                          <div>
+                            <span class="font-medium">Impact:</span> EOD
+                            reconciliation delayed by 24 hours
+                          </div>
+                          <div>
+                            <span class="font-medium">Resolution:</span> DBA
+                            restarted listener at 23:45, next run succeeded
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Retry Attempts -->
+                    <div>
+                      <h4
+                        class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+                      >
+                        Retry Attempts
+                      </h4>
+                      <div class="space-y-2">
+                        <div
+                          class="bg-white border border-gray-200 rounded-lg p-3"
+                        >
+                          <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-medium text-gray-700"
+                              >Attempt 1</span
+                            >
+                            <span class="text-sm text-gray-500">23:30:00</span>
+                          </div>
+                          <div class="text-sm text-red-600 font-mono">
+                            ORA-12541: TNS:no listener
+                          </div>
+                        </div>
+                        <div
+                          class="bg-white border border-gray-200 rounded-lg p-3"
+                        >
+                          <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-medium text-gray-700"
+                              >Attempt 2</span
+                            >
+                            <span class="text-sm text-gray-500">23:30:02</span>
+                          </div>
+                          <div class="text-sm text-red-600 font-mono">
+                            ORA-12541: TNS:no listener
+                          </div>
+                        </div>
+                        <div
+                          class="bg-white border border-red-200 rounded-lg p-3 bg-red-50/30"
+                        >
+                          <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-medium text-red-700"
+                              >Attempt 3 (final)</span
+                            >
+                            <span class="text-sm text-red-600">23:30:06</span>
+                          </div>
+                          <div class="text-sm text-red-600 font-mono">
+                            ORA-12541: TNS:no listener
+                          </div>
+                          <div class="text-sm text-red-500 mt-1">
+                            Max retries exhausted
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Actions -->
+                  <div class="mt-4 flex items-center gap-2">
+                    <button
+                      class="px-3 py-1.5 text-xs font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-[#1f4aa8] flex items-center gap-1"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                        />
+                      </svg>
+                      <span class="text-sm">Retry Now</span>
+                    </button>
+                    <button
+                      (click)="
+                        openLogs(getSchedulerById(run.schedulerId));
+                        $event.stopPropagation()
+                      "
+                      class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
+                      style="color: #374151"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                        />
+                      </svg>
+                      <span class="text-sm">View Full Logs</span>
+                    </button>
+                    <button
+                      class="px-3 py-1.5 text-xs font-medium bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
+                      style="color: #374151"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                        />
+                      </svg>
+                      <span class="text-sm">Notify Team</span>
+                    </button>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Pagination -->
+      <div
+        *ngIf="filteredRuns.length > 0"
+        class="flex items-center justify-between mt-4 text-sm text-gray-500"
+      >
+        <div>Showing {{ filteredRuns.length }} of {{ runs.length }} runs</div>
+        <div class="flex items-center gap-1">
+          <button
+            class="px-3 py-1.5 border border-gray-200 rounded-md hover:bg-white"
+          >
+            Previous
+          </button>
+          <button class="px-3 py-1.5 bg-[#2A5CAA] text-white rounded-md">
+            1
+          </button>
+          <button
+            class="px-3 py-1.5 border border-gray-200 rounded-md hover:bg-white"
+          >
+            2
+          </button>
+          <button
+            class="px-3 py-1.5 border border-gray-200 rounded-md hover:bg-white"
+          >
+            3
+          </button>
+          <span class="px-2">...</span>
+          <button
+            class="px-3 py-1.5 border border-gray-200 rounded-md hover:bg-white"
+          >
+            250
+          </button>
+          <button
+            class="px-3 py-1.5 border border-gray-200 rounded-md hover:bg-white"
+          >
+            Next
+          </button>
         </div>
       </div>
     </div>
   </div>
 </section>
-
-<!-- ── LOG DRAWER ───────────────────────────────────────────────────────────── -->
-
-<!-- Overlay -->
-<div
-  *ngIf="logDrawerOpen"
-  class="fixed inset-0 bg-gray-900/40 z-40 backdrop-blur-sm"
-  style="font-family: Inter, Helvetica, Arial, sans-serif"
-  (click)="closeLogs()"
-></div>
-
-<!-- Drawer -->
-<div
-  class="fixed top-0 right-0 h-full w-[600px] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300"
-  style="
-    font-family:
-      &quot;Consolas&quot;, &quot;JetBrains Mono&quot;, &quot;Courier New&quot;,
-      monospace;
-  "
-  [style.transform]="logDrawerOpen ? 'translateX(0)' : 'translateX(100%)'"
->
-  <!-- Drawer Header -->
-  <div
-    class="px-4 py-3 flex items-center justify-between border-b border-gray-100 flex-shrink-0"
-  >
-    <div class="flex items-center gap-2.5">
-      <div
-        class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0"
-      >
-        <mat-icon class="!text-[16px] text-[#2A5CAA]">schedule</mat-icon>
-      </div>
-      <div>
-        <p class="font-semibold text-gray-900 text-[13px] leading-tight">
-          {{ logDrawerScheduler?.name }}
-        </p>
-        <p class="text-[11px] text-gray-500 mt-0.5">
-          <ng-container *ngIf="logDrawerScheduler?.status !== 'RUNNING'">
-            Last run:
-            {{
-              logDrawerScheduler?.lastRunAt
-                ? (logDrawerScheduler?.lastRunAt | date: "dd/MM/yy HH:mm")
-                : "--"
-            }}
-          </ng-container>
-          <span
-            *ngIf="logDrawerScheduler?.status === 'RUNNING'"
-            class="text-blue-600"
-          >
-            Currently running &middot; polling every
-            {{ logDrawerScheduler?.intervalMinutes }} min
-          </span>
-        </p>
-      </div>
-    </div>
-    <div class="flex items-center gap-0.5">
-      <button
-        matTooltip="Download"
-        class="p-1.5 text-gray-400 hover:text-gray-700 rounded transition"
-      >
-        <svg
-          class="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-          />
-        </svg>
-      </button>
-      <button
-        (click)="closeLogs()"
-        matTooltip="Close"
-        class="p-1.5 text-gray-400 hover:text-gray-700 rounded transition"
-      >
-        <svg
-          class="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- Filter bar -->
-  <div
-    class="px-4 py-2 flex items-center gap-2 border-b border-gray-100 flex-shrink-0"
-  >
-    <div class="relative">
-      <svg
-        class="w-3.5 h-3.5 text-gray-400 absolute left-2 top-1/2 -translate-y-1/2"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
-        />
-      </svg>
-      <input
-        type="text"
-        [value]="logSearch"
-        (input)="onLogSearch($any($event.target).value)"
-        placeholder="Search logs..."
-        class="pl-7 pr-3 py-1 text-xs border border-gray-200 rounded-md outline-none focus:border-gray-400 w-36"
-      />
-    </div>
-    <div class="flex items-center gap-1">
-      <button
-        *ngFor="let lvl of logLevels"
-        (click)="onLogFilter($any(lvl.value))"
-        class="px-2.5 py-0.5 text-[11px] font-semibold rounded transition"
-        [ngClass]="
-          logFilter === lvl.value
-            ? 'bg-gray-900 text-white'
-            : 'text-gray-600 hover:bg-gray-100'
-        "
-      >
-        {{ lvl.label }}
-      </button>
-    </div>
-    <label
-      class="ml-auto flex items-center gap-1.5 text-[11px] text-gray-500 cursor-pointer select-none"
-    >
-      <input
-        type="checkbox"
-        [(ngModel)]="autoScroll"
-        class="w-3 h-3 accent-gray-800 cursor-pointer"
-      />
-      Auto-scroll
-    </label>
-  </div>
-
-  <!-- Log entries -->
-  <div class="flex-1 overflow-y-auto p-4 space-y-0.5 bg-white">
-    <!-- Loading -->
-    <div
-      *ngIf="isLoadingLogs"
-      class="flex items-center justify-center py-12"
-      style="font-family: Inter, sans-serif"
-    >
-      <svg
-        class="animate-spin h-6 w-6 text-[#2A5CAA]"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-      >
-        <circle
-          class="opacity-25"
-          cx="12"
-          cy="12"
-          r="10"
-          stroke="currentColor"
-          stroke-width="4"
-        ></circle>
-        <path
-          class="opacity-75"
-          fill="currentColor"
-          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-        ></path>
-      </svg>
-    </div>
-
-    <!-- Empty -->
-    <div
-      *ngIf="!isLoadingLogs && filteredLogs.length === 0"
-      class="flex flex-col items-center justify-center py-12 text-gray-400"
-      style="font-family: Inter, sans-serif"
-    >
-      <p class="text-sm">No log entries</p>
-    </div>
-
-    <!-- Entries -->
-    <div
-      *ngFor="let log of filteredLogs"
-      class="flex gap-2 py-1.5 px-2 rounded hover:bg-gray-50 transition-colors"
-    >
-      <span class="text-gray-400 flex-shrink-0 text-[11px] pt-0.5">{{
-        log.timestamp
-      }}</span>
-      <span
-        class="px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0 leading-tight mt-0.5"
-        [ngClass]="getLogLevelClass(log.level)"
-      >
-        {{ log.level }}
-      </span>
-      <span
-        class="text-[11px] leading-relaxed flex-1 break-all"
-        [ngClass]="getLogTextClass(log.level)"
-      >
-        {{ log.message }}
-      </span>
-    </div>
-  </div>
-
-  <!-- Footer -->
-  <div
-    class="border-t border-gray-200 px-5 py-2.5 bg-gray-50 flex items-center justify-between text-xs text-gray-500 flex-shrink-0"
-    style="font-family: Inter, sans-serif"
-  >
-    <span>{{ filteredLogs.length }} of {{ logs.length }} entries</span>
-    <div class="flex items-center gap-1.5">
-      <span
-        *ngIf="logDrawerScheduler?.status === 'RUNNING'"
-        class="flex items-center gap-1.5 text-blue-600"
-      >
-        <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-        Live
-      </span>
-    </div>
-  </div>
-</div>
