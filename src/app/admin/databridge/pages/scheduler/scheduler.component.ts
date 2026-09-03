@@ -162,6 +162,10 @@ export class SchedulerComponent implements OnInit, OnDestroy {
     return map[type] ?? "device_hub";
   }
 
+  countByStatus(status: string): number {
+    return this.schedulers.filter((s) => s.status === status).length;
+  }
+
   get selectedSchedulerName(): string {
     return (
       this.schedulers.find((s) => s.id === this.selectedSchedulerId)?.name ?? ""
