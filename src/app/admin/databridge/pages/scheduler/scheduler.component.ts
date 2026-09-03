@@ -236,11 +236,11 @@ export class SchedulerComponent implements OnInit, OnDestroy {
 
   getStatusClass(status: string): string {
     const map: Record<string, string> = {
-      SUCCESS: "bg-green-100 text-green-700",
-      RUNNING: "bg-blue-100 text-blue-700",
-      PENDING: "bg-yellow-100 text-yellow-700",
-      FAILED: "bg-red-100 text-red-600",
-      PAUSED: "bg-gray-100 text-gray-500",
+      SUCCESS: "text-[#2A5CAA] bg-[#2A5CAA]/10",
+      RUNNING: "text-white bg-[#2A5CAA]",
+      PENDING: "text-white bg-[#2A5CAA]",
+      FAILED: "text-red-400 bg-[#2A5CAA]/10",
+      PAUSED: "text-gray-500 bg-gray-200",
     };
     return map[status] ?? "bg-gray-100 text-gray-500";
   }

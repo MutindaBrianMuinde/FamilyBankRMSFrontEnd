@@ -156,11 +156,12 @@
               <td class="px-4 py-3">
                 <span
                   *ngIf="q.lastRunStatus"
-                  class="text-[10px] font-medium px-2 py-0.5 rounded"
-                  [ngClass]="getStatusClass(q.lastRunStatus!)"
-                  >{{ q.lastRunStatus }}</span
+                  class="px-3 py-1 rounded-full text-[10px] font-bold"
+                  [ngClass]="getStatusClass(q.lastRunStatus)"
                 >
-                <span *ngIf="!q.lastRunStatus" class="text-[10px] text-gray-400"
+                  {{ q.lastRunStatus }}
+                </span>
+                <span *ngIf="!q.lastRunStatus" class="text-xs text-gray-400"
                   >Not run</span
                 >
               </td>
