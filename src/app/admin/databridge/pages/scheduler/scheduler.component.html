@@ -245,32 +245,11 @@
                   <h3 class="font-semibold text-gray-900 text-sm">
                     {{ s.name }}
                   </h3>
-                  <!-- Status badge with pulse dot -->
+                  <!-- Status badge -->
                   <span
-                    class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full border"
-                    [ngClass]="{
-                      'bg-green-50 text-green-700 border-green-200':
-                        s.status === 'SUCCESS',
-                      'bg-blue-50 text-blue-700 border-blue-200':
-                        s.status === 'RUNNING',
-                      'bg-yellow-50 text-yellow-700 border-yellow-200':
-                        s.status === 'PENDING',
-                      'bg-red-50 text-red-600 border-red-200':
-                        s.status === 'FAILED',
-                      'bg-gray-100 text-gray-500 border-gray-200':
-                        s.status === 'PAUSED',
-                    }"
+                    class="px-3 py-1 rounded-full text-[10px] font-bold"
+                    [ngClass]="getStatusClass(s.status)"
                   >
-                    <span
-                      class="w-1.5 h-1.5 rounded-full"
-                      [ngClass]="{
-                        'bg-green-500': s.status === 'SUCCESS',
-                        'bg-blue-500 animate-pulse': s.status === 'RUNNING',
-                        'bg-yellow-500': s.status === 'PENDING',
-                        'bg-red-500': s.status === 'FAILED',
-                        'bg-gray-400': s.status === 'PAUSED',
-                      }"
-                    ></span>
                     {{ s.status }}
                   </span>
                   <span class="text-xs text-gray-400">·</span>
