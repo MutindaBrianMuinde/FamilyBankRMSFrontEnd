@@ -589,19 +589,19 @@
           <!-- Rows -->
           <div
             *ngFor="let run of filteredRuns; let i = index"
-            class="border-b border-gray-100"
+            class="border-b border-gray-100 odd:bg-white even:bg-gray-100"
             [ngClass]="{
-              'bg-blue-50/30': run.status === 'RUNNING',
-              'bg-red-50/30': run.status === 'FAILED',
+              '!bg-blue-50/40': run.status === 'RUNNING',
+              '!bg-red-50/40': run.status === 'FAILED',
             }"
           >
             <!-- Main row — clickable -->
             <div
               class="grid grid-cols-12 gap-4 px-5 py-4 items-center cursor-pointer"
               [ngClass]="{
-                'hover:bg-blue-50/50': run.status === 'RUNNING',
-                'hover:bg-red-50/50': run.status === 'FAILED',
-                'hover:bg-gray-50/60':
+                'hover:bg-blue-100/50': run.status === 'RUNNING',
+                'hover:bg-red-100/50': run.status === 'FAILED',
+                'hover:bg-gray-100':
                   run.status !== 'RUNNING' && run.status !== 'FAILED',
               }"
               (click)="toggleRunExpand(run.id)"
@@ -1511,11 +1511,15 @@
     >
       <div
         *ngFor="let log of runLogs; let i = index"
-        class="px-3 py-1 rounded hover:bg-white/[0.03]"
+        class="px-3 py-1 rounded hover:bg-white/[0.06]"
         [ngClass]="{
           'bg-amber-500/5 border-l-2 border-amber-500 warn-log-line':
             log.level === 'WARN',
           'bg-rose-500/5 border-l-2 border-rose-500': log.level === 'ERROR',
+          'bg-slate-800/50':
+            log.level !== 'WARN' && log.level !== 'ERROR' && i % 2 === 0,
+          'bg-transparent':
+            log.level !== 'WARN' && log.level !== 'ERROR' && i % 2 !== 0,
         }"
       >
         <span class="text-slate-500 select-none mr-3">{{
