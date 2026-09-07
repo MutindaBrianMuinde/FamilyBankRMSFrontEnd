@@ -15,6 +15,7 @@ import { ConversationsComponent } from "./pages/conversations/conversations.comp
 import { UnansweredComponent } from "./pages/unanswered/unanswered.component";
 import { UsageCostComponent } from "./pages/usage-cost/usage-cost.component";
 import { AuditLogComponent } from "./pages/audit-log/audit-log.component";
+import { ToolRegistryComponent } from "./pages/tool-registry/tool-registry.component";
 
 const routes: Routes = [
   {
@@ -30,6 +31,7 @@ const routes: Routes = [
       { path: "chunking-strategy", component: ChunkingStrategiesComponent },
       { path: "chunk-preview", component: ChunkPreviewComponent },
       { path: "rag-profiles", component: RagProfilesComponent },
+      { path: "tool-registry", component: ToolRegistryComponent },
       { path: "retrieval-playground", component: RetrievalPlaygroundComponent },
       { path: "golden-set", component: GoldenSetComponent },
       { path: "conversations", component: ConversationsComponent },

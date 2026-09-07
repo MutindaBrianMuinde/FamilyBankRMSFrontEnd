@@ -70,6 +70,28 @@ export interface RebuildProgress {
 }
 
 /**
+ * Live snapshot of a RAG profile migration (embedding model/dimension change).
+ * Mirrors the backend `MigrationProgress` DTO.
+ */
+export interface MigrationProgress {
+  profileId: string;
+  profileName: string;
+  /** STARTED | STAGE_1 | STAGE_2 | STAGE_3 | STAGE_4 | STAGE_5 | COMPLETED | FAILED */
+  status: string;
+  stage: number;
+  totalStages: number;
+  percent: number;
+  stageName: string;
+  message: string;
+  targetTable: string;
+  docsTotal: number;
+  docsProcessed: number;
+  chunksEmbedded: number;
+  elapsedMs: number;
+  error?: string;
+}
+
+/**
  * Subscribes to server-pushed ingestion progress over the shared STOMP endpoint, replacing
  * the old REST polling loop. Kept separate from {@code AiChatService} / {@code NotificationService}
  * for the same reason they are separate from each other: distinct topic namespace and lifecycle.
@@ -228,6 +250,58 @@ export class IngestionSocketService implements OnDestroy {
         torn = true;
         sub?.unsubscribe();
         console.log(`[IngestionSocket] Unsubscribed from rebuild topic: ${topic}`);
+      };
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // RAG MIGRATION PHASE - Profile Migration Progress
+  // ══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Streams {@link MigrationProgress} snapshots for a RAG profile migration on
+   * `/topic/ai.migration.{profileId}`. Migration occurs when activating a profile with a
+   * different embedding model/dimension than the current running profile.
+   * 
+   * Completes when the migration reaches a terminal status (COMPLETED / FAILED). The STOMP
+   * subscription is cleaned up on completion or unsubscribe.
+   *
+   * @param profileId The RAG profile id being migrated
+   */
+  watchMigration(profileId: string): Observable<MigrationProgress> {
+    return new Observable<MigrationProgress>((observer) => {
+      const topic = `/topic/ai.migration.${profileId}`;
+      let sub: { unsubscribe(): void } | null = null;
+      let torn = false;
+
+      const subscribe = () => {
+        if (torn) return;
+        console.log(`[IngestionSocket] Subscribing to migration topic: ${topic}`);
+        sub = this.client.subscribe(topic, (msg: IMessage) => {
+          this.zone.run(() => {
+            try {
+              const progress: MigrationProgress = JSON.parse(msg.body);
+              console.log(`[IngestionSocket] Migration progress: ${progress.status} - Stage ${progress.stage}/${progress.totalStages} (${progress.percent}%)`);
+              observer.next(progress);
+              if (progress.status === "COMPLETED" || progress.status === "FAILED") {
+                console.log(`[IngestionSocket] Migration terminal status: ${progress.status}`);
+                sub?.unsubscribe();
+                observer.complete();
+              }
+            } catch (e) {
+              console.error("[IngestionSocket] Failed to parse migration progress:", e);
+            }
+          });
+        });
+      };
+
+      if (this.client?.connected) subscribe();
+      else this.ensureConnected(subscribe);
+
+      return () => {
+        torn = true;
+        sub?.unsubscribe();
+        console.log(`[IngestionSocket] Unsubscribed from migration topic: ${topic}`);
       };
     });
   }

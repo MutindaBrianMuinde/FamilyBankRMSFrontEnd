@@ -54,6 +54,7 @@ export class AiAssistantShellComponent {
       items: [
         { label: "Models", sub: "Chat & embedding", path: "models", icon: "cpu" },
         { label: "RAG profiles", sub: "Build & activate", path: "rag-profiles", icon: "box", tone: "safe" },
+        { label: "Tool registry", sub: "Agent tools & canvas", path: "tool-registry", icon: "tool" },
         { label: "Behaviour", sub: "Query-time tuning", path: "behaviour", icon: "sliders", tone: "safe" },
       ],
     },

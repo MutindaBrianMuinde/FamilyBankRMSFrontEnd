@@ -1,0 +1,483 @@
+<!-- Full-screen Tool Canvas modal (Phase 3, n8n-style) -->
+<div class="canvas-modal">
+  <!-- Top bar -->
+  <div class="canvas-topbar">
+    <div class="flex items-center gap-3 min-w-0">
+      <button class="icon-btn" (click)="onClose()" title="Back to registry">
+        <i-feather name="arrow-left" class="w-4 h-4"></i-feather>
+      </button>
+      <div class="min-w-0">
+        <div class="text-sm font-semibold text-gray-800 truncate">
+          {{ toolName || (editingId ? 'Edit tool' : 'New tool') }}
+        </div>
+        <div class="text-[11px] text-gray-400">
+          Visual tool canvas · {{ operationalNodes.length }} node(s)
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button class="ghost-btn" (click)="openTestPanel()">
+        <i-feather name="play" class="w-4 h-4"></i-feather>
+        Test Pipeline
+      </button>
+      <button class="primary-btn" (click)="openSaveDialog()">
+        <i-feather name="save" class="w-4 h-4"></i-feather>
+        {{ editingId ? 'Update' : 'Save' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Canvas surface -->
+  <div
+    #surface
+    class="canvas-surface"
+    [class.connecting]="connectingFromId"
+    (click)="closeConfig()"
+    (mousemove)="onSurfaceMouseMove($event, surface)"
+    (mouseup)="onSurfaceMouseUp()"
+    (mouseleave)="onSurfaceMouseUp()"
+  >
+    <!-- Edges layer -->
+    <svg class="edges-layer">
+      <defs>
+        <marker id="arrow-success" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="#22c55e" />
+        </marker>
+        <marker id="arrow-failure" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="#ef4444" />
+        </marker>
+      </defs>
+
+      <!-- committed edges -->
+      <path
+        *ngFor="let edge of edges"
+        [attr.d]="edgePath(edge)"
+        [attr.stroke]="edge.type === 'success' ? '#22c55e' : '#ef4444'"
+        [attr.stroke-width]="bindingCount(edge) > 0 ? 3 : 2"
+        fill="none"
+        [attr.marker-end]="'url(#arrow-' + edge.type + ')'"
+        class="edge-path"
+        [class.edge-bindable]="canBindEdge(edge)"
+        (click)="canBindEdge(edge) ? openEdgeBindings(edge, $event) : deleteEdge(edge, $event)"
+      >
+        <title>{{ canBindEdge(edge) ? 'Click to map parameters (' + bindingCount(edge) + ' bound)' : 'Click to delete link' }}</title>
+      </path>
+
+      <!-- in-progress connection -->
+      <path
+        *ngIf="connectingFromId"
+        [attr.d]="pendingPath"
+        [attr.stroke]="connectingType === 'success' ? '#22c55e' : '#ef4444'"
+        stroke-width="2"
+        stroke-dasharray="5 4"
+        fill="none"
+      />
+    </svg>
+
+    <!-- Empty hint -->
+    <div *ngIf="isEmpty" class="empty-hint">
+      <i-feather name="mouse-pointer" class="w-5 h-5 text-gray-300"></i-feather>
+      <span>Click <strong>+ Add node</strong> to drop nodes, then drag from a node's
+        <span class="text-green-600">success</span> / <span class="text-red-500">failure</span> port to link them.</span>
+    </div>
+
+    <!-- Nodes -->
+    <div
+      *ngFor="let node of nodes; trackBy: trackByNodeId"
+      class="canvas-node"
+      [class.node-start]="node.type === 'start'"
+      [class.node-llm]="node.type === 'llm'"
+      [class.node-http]="node.type === 'http'"
+      [class.selected]="selectedNodeId === node.id"
+      [style.left.px]="node.position.x"
+      [style.top.px]="node.position.y"
+      (mousedown)="startNodeDrag(node, $event, surface)"
+      (click)="node.type !== 'start' ? selectNode(node) : null; $event.stopPropagation()"
+    >
+      <!-- Input port (all except start) — drop target for connections -->
+      <div
+        *ngIf="node.type !== 'start'"
+        class="port port-in"
+        [class.port-armed]="connectingFromId"
+        (mouseup)="completeConnection(node, $event)"
+        title="Input"
+      ></div>
+
+      <!-- Start node -->
+      <ng-container *ngIf="node.type === 'start'">
+        <div class="node-icon bg-gray-100"><i-feather name="flag" class="w-5 h-5 text-gray-500"></i-feather></div>
+        <div class="node-content"><div class="node-label">Start</div><div class="node-desc">Pipeline entry</div></div>
+      </ng-container>
+
+      <!-- LLM node -->
+      <ng-container *ngIf="node.type === 'llm'">
+        <div class="node-icon bg-purple-100"><i-feather name="cpu" class="w-5 h-5 text-purple-600"></i-feather></div>
+        <div class="node-content">
+          <div class="node-label">{{ node.label }}</div>
+          <div class="node-desc">Resolver · full run context</div>
+        </div>
+        <div class="node-badge brain-badge"><span class="text-[9px] text-purple-500 uppercase">LLM</span></div>
+      </ng-container>
+
+      <!-- HTTP node -->
+      <ng-container *ngIf="node.type === 'http'">
+        <div class="node-icon bg-sky-100"><i-feather name="globe" class="w-5 h-5 text-sky-600"></i-feather></div>
+        <div class="node-content">
+          <div class="node-label flex items-center gap-1.5">
+            <span class="method-badge" [ngClass]="methodBadgeClass(node.http?.httpMethod)">{{ node.http?.httpMethod }}</span>
+            <span class="truncate">{{ node.label }}</span>
+          </div>
+          <div class="node-desc">{{ node.http?.endpoint || 'No endpoint set' }}</div>
+        </div>
+        <div class="node-badge" *ngIf="node.httpMode === 'reference'"><span class="text-[9px] text-gray-400 uppercase">Ref</span></div>
+      </ng-container>
+
+      <!-- Output ports (all except end) -->
+      <ng-container *ngIf="node.type !== 'end'">
+        <div class="port port-out port-success" (mousedown)="startConnection(node, 'success', $event)" title="On success">
+          <i-feather name="check" class="w-2.5 h-2.5"></i-feather>
+        </div>
+        <div class="port port-out port-failure" (mousedown)="startConnection(node, 'failure', $event)" title="On failure">
+          <i-feather name="x" class="w-2.5 h-2.5"></i-feather>
+        </div>
+      </ng-container>
+
+      <!-- Delete (not start) -->
+      <button *ngIf="node.type !== 'start'" class="node-del" (click)="deleteNode(node.id); $event.stopPropagation()" title="Delete node">
+        <i-feather name="x" class="w-3 h-3"></i-feather>
+      </button>
+    </div>
+
+    <!-- Floating add button -->
+    <button class="fab-add" (click)="openNodePicker(); $event.stopPropagation()" title="Add node">
+      <i-feather name="plus" class="w-5 h-5"></i-feather>
+      <span>Add node</span>
+    </button>
+  </div>
+
+  <!-- ═══════════════════════ Node picker ═══════════════════════ -->
+  <div *ngIf="showNodePicker" class="picker-overlay" (click)="showNodePicker = false">
+    <div class="picker-card" (click)="$event.stopPropagation()">
+      <div class="picker-head">
+        <span>Add a node</span>
+        <button class="icon-btn" (click)="showNodePicker = false"><i-feather name="x" class="w-4 h-4"></i-feather></button>
+      </div>
+      <p class="hint mb-2">The node is dropped on the canvas — connect it yourself by dragging from a node's success/failure port.</p>
+
+      <button class="picker-option" (click)="addNode('llm')">
+        <div class="node-icon bg-purple-100"><i-feather name="cpu" class="w-5 h-5 text-purple-600"></i-feather></div>
+        <div class="text-left">
+          <div class="font-medium text-gray-800 text-sm">LLM {{ pickerMode === 'first' ? 'Resolver ' : '' }}Node</div>
+          <div class="text-xs text-gray-500">Resolve parameters / error recovery with full run context</div>
+        </div>
+      </button>
+
+      <button class="picker-option" (click)="addNode('http-new')">
+        <div class="node-icon bg-sky-100"><i-feather name="globe" class="w-5 h-5 text-sky-600"></i-feather></div>
+        <div class="text-left">
+          <div class="font-medium text-gray-800 text-sm">{{ pickerMode === 'first' ? 'HTTP Node' : 'New HTTP Node' }}</div>
+          <div class="text-xs text-gray-500">Define a new API endpoint to call</div>
+        </div>
+      </button>
+
+      <div class="picker-divider">Existing HTTP nodes</div>
+      <div class="picker-existing">
+        <div *ngIf="loadingTools" class="text-xs text-gray-400 py-2 text-center">Loading…</div>
+        <div *ngIf="!loadingTools && availableTools.length === 0" class="text-xs text-gray-400 py-2 text-center">
+          No saved HTTP tools yet
+        </div>
+        <button
+          *ngFor="let tool of availableTools"
+          class="picker-existing-item"
+          (click)="addNode('http-existing', tool)"
+        >
+          <span class="method-badge" [ngClass]="methodBadgeClass(tool.httpMethod)">{{ tool.httpMethod }}</span>
+          <span class="text-sm text-gray-700 truncate">{{ tool.name }}</span>
+          <span class="text-[11px] text-gray-400 truncate ml-auto">{{ tool.endpoint }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ Node config drawer ═══════════════════════ -->
+  <div *ngIf="selectedNode as node" class="config-drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-head">
+      <span class="text-sm font-semibold text-gray-800">
+        {{ node.type === 'llm' ? 'LLM Resolver' : 'HTTP Node' }} settings
+      </span>
+      <button class="icon-btn" (click)="closeConfig()"><i-feather name="x" class="w-4 h-4"></i-feather></button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Label -->
+      <label class="field-label">Node label</label>
+      <input class="field" [(ngModel)]="node.label" placeholder="Node name" />
+
+      <!-- LLM config -->
+      <ng-container *ngIf="node.type === 'llm' && node.llmConfig">
+        <label class="field-label mt-3">Mode</label>
+        <select class="field" [(ngModel)]="node.llmConfig.mode">
+          <option value="resolver">Resolver (disambiguation)</option>
+          <option value="error_recovery">Error recovery</option>
+        </select>
+
+        <label class="field-label mt-3">Instruction</label>
+        <textarea class="field" rows="4" [(ngModel)]="node.llmConfig.instruction"
+          placeholder="What should this resolver do? It receives the full run context and outputs parameters for the next node."></textarea>
+
+        <p class="hint mt-2">
+          The resolver receives the original request + all prior step outputs. Its output is constrained
+          to parameters for the already-determined next node — it can't change the graph.
+        </p>
+      </ng-container>
+
+      <!-- HTTP config -->
+      <ng-container *ngIf="node.type === 'http' && node.http">
+        <div *ngIf="node.httpMode === 'reference'" class="ref-note">
+          <i-feather name="link" class="w-3.5 h-3.5"></i-feather>
+          References existing tool <strong>{{ node.toolRef }}</strong>. Its definition is read-only here.
+        </div>
+
+        <label class="field-label mt-3">Method &amp; endpoint</label>
+        <div class="method-endpoint">
+          <select class="field method-select" [(ngModel)]="node.http.httpMethod" [disabled]="node.httpMode === 'reference'">
+            <option *ngFor="let m of httpMethods" [value]="m">{{ m }}</option>
+          </select>
+          <input class="field endpoint-input" [(ngModel)]="node.http.endpoint" (ngModelChange)="onEndpointChange()"
+            [disabled]="node.httpMode === 'reference'" placeholder="/api/v1/resource/{id}" />
+        </div>
+
+        <ng-container *ngIf="node.httpMode === 'inline'">
+          <!-- Path variables -->
+          <div class="section-head">
+            <span>Path variables</span>
+            <button class="mini-add" (click)="addPathVariable()"><i-feather name="plus" class="w-3 h-3"></i-feather></button>
+          </div>
+          <div *ngFor="let pv of node.http.pathVariables; let i = index; trackBy: trackByIndex" class="row">
+            <input class="field flex-[0.5]" [(ngModel)]="pv.name" placeholder="name" />
+            <input class="field flex-[0.5]" [(ngModel)]="pv.defaultValue" placeholder="default" title="Default value used when this path variable isn't supplied at run time" />
+            <select class="field w-24" [(ngModel)]="pv.type">
+              <option *ngFor="let t of fieldTypes" [value]="t">{{ t }}</option>
+            </select>
+            <label class="chk"><input type="checkbox" [(ngModel)]="pv.required" /> req</label>
+            <button class="mini-del" (click)="removePathVariable(i)"><i-feather name="trash-2" class="w-3 h-3"></i-feather></button>
+          </div>
+
+          <!-- Query params -->
+          <div class="section-head">
+            <span>Query parameters</span>
+            <button class="mini-add" (click)="addRequestParameter()"><i-feather name="plus" class="w-3 h-3"></i-feather></button>
+          </div>
+          <div *ngFor="let rp of node.http.requestParameters; let i = index; trackBy: trackByIndex" class="row">
+            <input class="field flex-[0.5]" [(ngModel)]="rp.name" placeholder="name" />
+            <input class="field flex-[0.5]" [(ngModel)]="rp.defaultValue" placeholder="default" title="Default value sent for this query parameter when it isn't supplied at run time" />
+            <select class="field w-24" [(ngModel)]="rp.type">
+              <option *ngFor="let t of fieldTypes" [value]="t">{{ t }}</option>
+            </select>
+            <label class="chk"><input type="checkbox" [(ngModel)]="rp.required" /> req</label>
+            <button class="mini-del" (click)="removeRequestParameter(i)"><i-feather name="trash-2" class="w-3 h-3"></i-feather></button>
+          </div>
+
+          <!-- Body fields -->
+          <div class="section-head">
+            <span>Request body fields</span>
+            <button class="mini-add" (click)="addBodyField()"><i-feather name="plus" class="w-3 h-3"></i-feather></button>
+          </div>
+          <div *ngFor="let f of node.http.requestBody?.fields; let i = index; trackBy: trackByIndex" class="row">
+            <input class="field flex-[0.5]" [(ngModel)]="f.name" placeholder="field" />
+            <input class="field flex-[0.5]" [(ngModel)]="f.defaultValue" placeholder="default" title="Default value placed in the request body when this field isn't supplied at run time" />
+            <select class="field w-24" [(ngModel)]="f.type">
+              <option *ngFor="let t of fieldTypes" [value]="t">{{ t }}</option>
+            </select>
+            <label class="chk"><input type="checkbox" [(ngModel)]="f.required" /> req</label>
+            <button class="mini-del" (click)="removeBodyField(i)"><i-feather name="trash-2" class="w-3 h-3"></i-feather></button>
+          </div>
+
+          <!-- Response fields -->
+          <div class="section-head">
+            <span>Response fields</span>
+            <button class="mini-add" (click)="addResponseField()"><i-feather name="plus" class="w-3 h-3"></i-feather></button>
+          </div>
+          <div *ngFor="let f of node.http.responseSchema?.fields; let i = index; trackBy: trackByIndex" class="row">
+            <input class="field flex-1" [(ngModel)]="f.name" placeholder="field" />
+            <select class="field w-24" [(ngModel)]="f.type">
+              <option *ngFor="let t of fieldTypes" [value]="t">{{ t }}</option>
+            </select>
+            <button class="mini-del" (click)="removeResponseField(i)"><i-feather name="trash-2" class="w-3 h-3"></i-feather></button>
+          </div>
+
+          <!-- Status mapping -->
+          <div class="section-head"><span>Status mapping</span></div>
+          <div *ngIf="node.http.httpStatusMapping as sm">
+            <label class="field-label">Status field (e.g. code / statusCode; blank = HTTP status)</label>
+            <input class="field" [(ngModel)]="sm.statusField" placeholder="code" />
+            <div class="section-head">
+              <span>Success codes</span>
+              <button class="mini-add" (click)="addSuccessCode()"><i-feather name="plus" class="w-3 h-3"></i-feather></button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <div *ngFor="let c of sm.successCodes; let i = index; trackBy: trackByIndex" class="flex items-center gap-1">
+                <input type="number" class="field w-20" [(ngModel)]="sm.successCodes![i]" />
+                <button class="mini-del" (click)="removeSuccessCode(i)"><i-feather name="x" class="w-3 h-3"></i-feather></button>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ Edge parameter binding editor (HTTP → HTTP) ═══════════════════════ -->
+  <div *ngIf="bindingEdge as edge" class="config-drawer" (click)="$event.stopPropagation()">
+    <div class="drawer-head">
+      <span class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+        <i-feather name="git-commit" class="w-4 h-4 text-gray-500"></i-feather>
+        Map parameters
+        <span class="text-[10px] px-1.5 py-0.5 rounded-full"
+          [ngClass]="edge.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'">
+          on {{ edge.type }}
+        </span>
+      </span>
+      <button class="icon-btn" (click)="closeEdgeBindings()"><i-feather name="x" class="w-4 h-4"></i-feather></button>
+    </div>
+
+    <div class="drawer-body">
+      <p class="hint">
+        Feed <strong>{{ bindingTargetNode?.label }}</strong>'s inputs from
+        <strong>{{ bindingSourceNode?.label }}</strong>'s response fields, or from the original request.
+        Bindings resolve deterministically at run time — no LLM call.
+      </p>
+
+      <div *ngIf="bindingTargetInputs.length === 0" class="hint mt-3">
+        The target node has no path variables, query parameters or body fields to bind. Add inputs to
+        <strong>{{ bindingTargetNode?.label }}</strong> first.
+      </div>
+
+      <div *ngIf="bindingSourceOptions.length === 0 && bindingTargetInputs.length > 0"
+        class="ref-note mt-3">
+        <i-feather name="alert-triangle" class="w-3.5 h-3.5"></i-feather>
+        <span><strong>{{ bindingSourceNode?.label }}</strong> has no response fields defined — add response
+          fields to it to bind from its output. You can still bind from the original request below.</span>
+      </div>
+
+      <div *ngFor="let input of bindingTargetInputs; trackBy: trackByIndex" class="mt-3">
+        <label class="field-label flex items-center gap-1.5">
+          {{ input.name }}
+          <span class="method-badge bg-gray-100 text-gray-500">{{ input.kind }}</span>
+        </label>
+
+        <!-- Source: a field from the source node's response -->
+        <select class="field"
+          [ngModel]="isRequestBinding(input.name) ? '' : bindingValue(input.name)"
+          (ngModelChange)="setBinding(input.name, $event)">
+          <option value="">— from request (below) or unbound —</option>
+          <option *ngFor="let opt of bindingSourceOptions" [value]="opt.value">
+            {{ bindingSourceNode?.label }} › {{ opt.label }}
+          </option>
+        </select>
+
+        <!-- OR: bind from the original request/inputs -->
+        <div class="flex items-center gap-1.5 mt-1.5">
+          <span class="text-[11px] text-gray-400 whitespace-nowrap">request.</span>
+          <input class="field flex-1"
+            [ngModel]="requestBindingField(input.name)"
+            (ngModelChange)="setRequestBinding(input.name, $event)"
+            placeholder="original request field name" />
+        </div>
+
+        <div *ngIf="bindingValue(input.name)" class="text-[11px] text-gray-400 mt-1">
+          bound to <code>{{ bindingValue(input.name) }}</code>
+        </div>
+      </div>
+
+      <button class="ghost-btn w-full justify-center mt-4" (click)="deleteEdge(edge, $event)">
+        <i-feather name="trash-2" class="w-4 h-4"></i-feather>
+        Delete this link
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ Save dialog ═══════════════════════ -->
+  <div *ngIf="showSaveDialog" class="picker-overlay" (click)="showSaveDialog = false">
+    <div class="dialog-card" (click)="$event.stopPropagation()">
+      <div class="picker-head">
+        <span>{{ editingId ? 'Update tool' : 'Save tool' }}</span>
+        <button class="icon-btn" (click)="showSaveDialog = false"><i-feather name="x" class="w-4 h-4"></i-feather></button>
+      </div>
+      <label class="field-label">Name *</label>
+      <input class="field" [(ngModel)]="toolName" placeholder="e.g. Onboard and approve GL" />
+      <label class="field-label mt-3">Description</label>
+      <textarea class="field" rows="3" [(ngModel)]="toolDescription"
+        placeholder="What this tool does — the planner reads this to decide relevance."></textarea>
+
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="ghost-btn" (click)="showSaveDialog = false">Cancel</button>
+        <button class="primary-btn" (click)="save()" [disabled]="saving">
+          {{ saving ? 'Saving…' : (editingId ? 'Update' : 'Save') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ Test Pipeline panel ═══════════════════════ -->
+  <div *ngIf="showTestPanel" class="test-panel" (click)="$event.stopPropagation()">
+    <div class="drawer-head">
+      <span class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+        <i-feather name="play" class="w-4 h-4 text-emerald-600"></i-feather> Test Tool Pipeline
+      </span>
+      <button class="icon-btn" (click)="showTestPanel = false"><i-feather name="x" class="w-4 h-4"></i-feather></button>
+    </div>
+
+    <div class="drawer-body">
+      <p class="hint">
+        Provide the context and inputs for the first node. The pipeline runs against real endpoints
+        using your own auth context.
+      </p>
+
+      <label class="field-label mt-3">Context (optional)</label>
+      <textarea class="field" rows="3" [(ngModel)]="testContext"
+        placeholder="Free-form context passed to an LLM first node / run context"></textarea>
+
+      <div class="section-head">
+        <span>Inputs for the first node</span>
+        <button class="mini-add" (click)="addTestInputRow()"><i-feather name="plus" class="w-3 h-3"></i-feather></button>
+      </div>
+      <div *ngFor="let row of testInputRows; let i = index; trackBy: trackByIndex" class="row">
+        <input class="field flex-1" [(ngModel)]="row.key" placeholder="param name" />
+        <input class="field flex-1" [(ngModel)]="row.value" placeholder="value" />
+        <button class="mini-del" (click)="removeTestInputRow(i)"><i-feather name="trash-2" class="w-3 h-3"></i-feather></button>
+      </div>
+
+      <button class="primary-btn w-full mt-3 justify-center" (click)="runTest()" [disabled]="testRunning">
+        <i-feather name="play" class="w-4 h-4"></i-feather>
+        {{ testRunning ? 'Running…' : 'Run test' }}
+      </button>
+
+      <!-- Results -->
+      <div *ngIf="testResult" class="test-results mt-4">
+        <div class="result-summary" [class.ok]="testResult.success" [class.bad]="!testResult.success">
+          {{ testResult.message }}
+        </div>
+        <div *ngFor="let step of testResult.steps; trackBy: trackByIndex" class="step-card">
+          <div class="step-head">
+            <span class="step-status" [ngClass]="stepStatusClass(step.status)">{{ step.status }}</span>
+            <span class="text-sm font-medium text-gray-700">{{ step.label }}</span>
+            <span *ngIf="step.httpMethod" class="method-badge ml-auto" [ngClass]="methodBadgeClass(step.httpMethod)">
+              {{ step.httpMethod }}
+            </span>
+          </div>
+          <div *ngIf="step.resolvedUrl" class="step-url">{{ step.resolvedUrl }}</div>
+          <div *ngIf="step.message" class="step-msg">{{ step.message }}</div>
+          <div *ngIf="step.httpStatus != null" class="step-meta">
+            HTTP {{ step.httpStatus }}<span *ngIf="step.mappedStatus != null"> · mapped {{ step.mappedStatus }}</span>
+          </div>
+          <details *ngIf="step.responseBody != null" class="step-details">
+            <summary>Response</summary>
+            <pre>{{ stringify(step.responseBody) }}</pre>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

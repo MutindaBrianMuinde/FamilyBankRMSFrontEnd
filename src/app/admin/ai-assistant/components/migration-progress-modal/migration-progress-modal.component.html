@@ -1,0 +1,165 @@
+<!-- Backdrop -->
+<div *ngIf="isOpen" @fadeIn 
+  class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  
+  <!-- Modal panel -->
+  <div @slideUp 
+    class="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden"
+    (click)="$event.stopPropagation()">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+          [ngClass]="{
+            'bg-red-100': isFailed,
+            'bg-emerald-100': isSuccess,
+            'bg-[#00A5E4]/10': !isTerminal
+          }">
+          <i-feather [name]="stageIcon" class="w-5 h-5"
+            [ngClass]="{
+              'text-red-500': isFailed,
+              'text-emerald-500': isSuccess,
+              'text-[#00A5E4] animate-spin': !isTerminal
+            }"></i-feather>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-gray-800 truncate">
+            {{ isTerminal ? (isSuccess ? 'Migration Complete' : 'Migration Failed') : 'Migrating RAG Profile' }}
+          </h3>
+          <p class="text-xs text-gray-400 truncate">
+            {{ profileName || 'RAG Profile' }}
+          </p>
+        </div>
+      </div>
+      <button *ngIf="isTerminal" (click)="close()"
+        class="w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+        <i-feather name="x" class="w-5 h-5"></i-feather>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="p-5 space-y-5">
+      
+      <!-- Connecting state -->
+      <div *ngIf="!progress" class="flex items-center justify-center py-8 text-gray-400">
+        <svg class="animate-spin h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span class="text-sm">Connecting to migration stream...</span>
+      </div>
+
+      <!-- Progress content -->
+      <div *ngIf="progress" class="space-y-4">
+        
+        <!-- Progress bar -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-gray-700">{{ currentStageDescription }}</span>
+            <span class="text-gray-400">{{ progress.percent }}%</span>
+          </div>
+          <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500 ease-out"
+              [ngClass]="progressBarColor"
+              [style.width.%]="progress.percent">
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage indicator -->
+        <div *ngIf="!isTerminal" class="flex items-center justify-center gap-1">
+          <ng-container *ngFor="let stage of [1,2,3,4,5]; let i = index">
+            <div class="w-2 h-2 rounded-full transition-colors"
+              [ngClass]="{
+                'bg-[#00A5E4]': progress.stage >= stage,
+                'bg-gray-200': progress.stage < stage
+              }">
+            </div>
+          </ng-container>
+        </div>
+
+        <!-- Stats grid -->
+        <div class="grid grid-cols-3 gap-3 pt-2">
+          <div class="text-center p-3 bg-gray-50 rounded-lg">
+            <div class="text-lg font-semibold text-gray-800">{{ progress.docsProcessed }}/{{ progress.docsTotal }}</div>
+            <div class="text-[10px] uppercase tracking-wide text-gray-400">Documents</div>
+          </div>
+          <div class="text-center p-3 bg-gray-50 rounded-lg">
+            <div class="text-lg font-semibold text-gray-800">{{ progress.chunksEmbedded }}</div>
+            <div class="text-[10px] uppercase tracking-wide text-gray-400">Chunks</div>
+          </div>
+          <div class="text-center p-3 bg-gray-50 rounded-lg">
+            <div class="text-lg font-semibold text-gray-800">{{ elapsedTime }}</div>
+            <div class="text-[10px] uppercase tracking-wide text-gray-400">Elapsed</div>
+          </div>
+        </div>
+
+        <!-- Current message -->
+        <div *ngIf="progress.message" 
+          class="text-xs text-gray-500 text-center py-2 px-3 bg-gray-50 rounded-lg">
+          {{ progress.message }}
+        </div>
+
+        <!-- Error message -->
+        <div *ngIf="isFailed && progress.error" 
+          class="flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-100">
+          <i-feather name="alert-circle" class="w-4 h-4 text-red-500 shrink-0 mt-0.5"></i-feather>
+          <span class="text-sm text-red-600">{{ progress.error }}</span>
+        </div>
+
+        <!-- Success message -->
+        <div *ngIf="isSuccess" 
+          class="flex items-center gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-100">
+          <i-feather name="check-circle" class="w-4 h-4 text-emerald-500 shrink-0"></i-feather>
+          <span class="text-sm text-emerald-700">
+            Profile "{{ profileName }}" is now active with the new embedding model.
+          </span>
+        </div>
+
+        <!-- Target table info -->
+        <details *ngIf="progress.targetTable" class="group">
+          <summary class="text-xs text-gray-400 cursor-pointer hover:text-gray-600 select-none">
+            Technical details
+          </summary>
+          <div class="mt-2 p-3 bg-gray-50 rounded-lg text-xs space-y-1 font-mono">
+            <div class="flex gap-2">
+              <span class="text-gray-400 w-24 shrink-0">Profile ID:</span>
+              <span class="text-gray-600 break-all">{{ progress.profileId }}</span>
+            </div>
+            <div class="flex gap-2">
+              <span class="text-gray-400 w-24 shrink-0">Target Table:</span>
+              <span class="text-gray-600 break-all">{{ progress.targetTable }}</span>
+            </div>
+            <div class="flex gap-2">
+              <span class="text-gray-400 w-24 shrink-0">Stage:</span>
+              <span class="text-gray-600">{{ progress.stage }} / {{ progress.totalStages }}</span>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="flex items-center justify-end px-5 py-4 border-t border-gray-100 bg-gray-50">
+      <ng-container *ngIf="!isTerminal">
+        <span class="text-xs text-gray-400 mr-auto">
+          <i-feather name="info" class="w-3 h-3 inline-block mr-1"></i-feather>
+          Migration runs in background. Old profile continues serving.
+        </span>
+        <button (click)="close()"
+          class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+          Close
+        </button>
+      </ng-container>
+      
+      <ng-container *ngIf="isTerminal">
+        <button (click)="close()"
+          class="px-4 py-2 text-xs font-medium text-white rounded-md transition-colors"
+          [ngClass]="isSuccess ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-gray-600 hover:bg-gray-700'">
+          {{ isSuccess ? 'Done' : 'Close' }}
+        </button>
+      </ng-container>
+    </div>
+  </div>
+</div>

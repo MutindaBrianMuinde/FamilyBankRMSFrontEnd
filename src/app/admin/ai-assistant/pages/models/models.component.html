@@ -35,7 +35,7 @@
                 <th class="px-5 py-2 font-medium">Base URL</th>
                 <th class="px-5 py-2 font-medium">Auth</th>
                 <th class="px-5 py-2 font-medium">Params</th>
-                <th class="px-5 py-2 font-medium text-center">Default</th>
+                <th class="px-5 py-2 font-medium text-center">Status</th>
                 <th class="px-5 py-2 font-medium text-right">Actions</th>
               </tr>
             </thead>
@@ -62,13 +62,24 @@
                   <span *ngIf="!m.apiKey && !m.awsAccessKey">—</span>
                 </td>
                 <td class="px-5 py-2.5 text-gray-500 text-xs">
-                  <span *ngIf="m.modelType === 'EMBEDDING'">{{ m.dimension }} dims</span>
+                  <span *ngIf="m.modelType === 'EMBEDDING'">
+                    {{ m.dimension }} dims
+                    <span *ngIf="m.useBatchApi" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-700">
+                      Batch
+                    </span>
+                  </span>
                   <span *ngIf="m.modelType === 'LLM'">temp {{ m.temperature }} · {{ m.maxOutputTokens }} tok</span>
                   <span *ngIf="m.modelType === 'RERANKER'">top-{{ m.topN }}</span>
                 </td>
                 <td class="px-5 py-2.5 text-center">
-                  <span *ngIf="m.isDefault" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Default</span>
-                  <button *ngIf="!m.isDefault" (click)="makeDefault(m)" class="text-[11px] font-medium text-[#2A5CAA] hover:underline">Set default</button>
+                  <span *ngIf="m.activeInRunningProfile"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+                  </span>
+                  <span *ngIf="!m.activeInRunningProfile"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> Inactive
+                  </span>
                 </td>
                 <td class="px-5 py-2.5 text-right whitespace-nowrap">
                   <div class="inline-flex items-center justify-end gap-1">
@@ -76,8 +87,8 @@
                       class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2A5CAA] hover:bg-blue-50 transition-colors">
                       <i-feather name="edit-2" class="w-4 h-4"></i-feather>
                     </button>
-                    <button (click)="remove(m)" [disabled]="m.isDefault"
-                      title="{{ m.isDefault ? 'Set another default first' : 'Delete' }}"
+                    <button (click)="remove(m)" [disabled]="m.activeInRunningProfile"
+                      title="{{ m.activeInRunningProfile ? 'In use by the running RAG profile' : 'Delete' }}"
                       class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:text-gray-200 disabled:hover:bg-transparent disabled:cursor-not-allowed">
                       <i-feather name="trash-2" class="w-4 h-4"></i-feather>
                     </button>
@@ -207,6 +218,30 @@
                   <input type="number" [(ngModel)]="form.batchSize"
                     class="w-full h-10 px-3 text-sm text-gray-800 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
                 </div>
+                <!-- Gemini Batch API toggle (only for GOOGLE provider) -->
+                <div *ngIf="showBatchApiToggle()" class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-600 mb-2">Batch API Mode</label>
+                  <div class="flex items-start gap-3 p-3 rounded-lg border" 
+                    [ngClass]="form.useBatchApi ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-200'">
+                    <label class="relative inline-flex items-center cursor-pointer mt-0.5">
+                      <input type="checkbox" [(ngModel)]="form.useBatchApi" class="sr-only peer">
+                      <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#00A5E4]"></div>
+                    </label>
+                    <div class="flex-1">
+                      <p class="text-sm font-medium" [ngClass]="form.useBatchApi ? 'text-blue-800' : 'text-gray-700'">
+                        {{ form.useBatchApi ? 'Batch API Enabled' : 'Batch API Disabled' }}
+                      </p>
+                      <p class="text-xs mt-0.5" [ngClass]="form.useBatchApi ? 'text-blue-600' : 'text-gray-500'">
+                        <ng-container *ngIf="form.useBatchApi">
+                          ✓ 50% cost reduction · Higher throughput · Async processing (up to 24hr turnaround)
+                        </ng-container>
+                        <ng-container *ngIf="!form.useBatchApi">
+                          Standard real-time API · Immediate results · Subject to rate limits
+                        </ng-container>
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
               <!-- LLM -->
               <div *ngIf="form.modelType === 'LLM'" class="space-y-4">
@@ -265,3 +300,48 @@
     </div>
   </div>
 </div>
+
+<!-- Dimension-change confirmation modal -->
+<div *ngIf="showDimChangeConfirm" class="fixed inset-0 z-50 flex items-center justify-center">
+  <div class="absolute inset-0 bg-black/40" (click)="cancelDimChange()"></div>
+  <div class="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-5">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+        <i-feather name="alert-triangle" class="w-5 h-5 text-amber-600"></i-feather>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-gray-800">Change embedding dimension?</h3>
+        <p class="text-sm text-gray-600 mt-1">
+          You're changing this embedding model's dimension
+          <span class="font-medium">{{ dimChangeFrom }}d → {{ dimChangeTo }}d</span>.
+          Existing vectors were built at the old dimension and cannot be compared against the new ones.
+        </p>
+        <p class="text-sm text-gray-600 mt-2">
+          Confirming will save the model and start a <strong>re-embedding migration</strong>: a new vector
+          table is created and every document is re-embedded. The current profile keeps serving until the
+          migration completes.
+        </p>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button (click)="cancelDimChange()"
+        class="h-9 px-4 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition">
+        Cancel
+      </button>
+      <button (click)="confirmDimChange()"
+        class="h-9 px-4 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition">
+        Save &amp; re-embed
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Migration Progress Modal (shared with RAG profiles) -->
+<app-migration-progress-modal
+  [isOpen]="showMigrationModal"
+  [profileId]="migratingProfileId"
+  [profileName]="migratingProfileName"
+  (closed)="onMigrationClosed()"
+  (completed)="onMigrationCompleted()"
+  (failed)="onMigrationFailed($event)">
+</app-migration-progress-modal>

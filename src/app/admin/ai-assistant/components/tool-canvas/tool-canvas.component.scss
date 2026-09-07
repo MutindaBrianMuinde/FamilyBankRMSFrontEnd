@@ -1,0 +1,547 @@
+/**
+ * Full-screen n8n-style Tool Canvas (Phase 3, reworked)
+ */
+
+.canvas-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f3f4f6;
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+.canvas-topbar {
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 0.5rem;
+  color: #6b7280;
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: #f3f4f6; }
+
+.ghost-btn,
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border-radius: 0.5rem;
+  transition: all 0.15s;
+}
+.ghost-btn { color: #374151; border: 1px solid #d1d5db; background: white; }
+.ghost-btn:hover { background: #f9fafb; }
+.primary-btn { color: white; background: #2A5CAA; }
+.primary-btn:hover { background: #24508f; }
+.primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Canvas surface ──────────────────────────────────────────────────────── */
+.canvas-surface {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  background-image: radial-gradient(circle, #d1d5db 1px, transparent 1px);
+  background-size: 22px 22px;
+  /* large scrollable working area */
+  min-height: 100%;
+}
+.canvas-surface.connecting { cursor: crosshair; }
+
+/* Edges SVG layer spans the scrollable area */
+.edges-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4000px;
+  height: 3000px;
+  pointer-events: none;
+  overflow: visible;
+}
+.edge-path {
+  pointer-events: stroke;
+  cursor: pointer;
+  transition: stroke-width 0.1s;
+}
+.edge-path:hover { stroke-width: 4; }
+.edge-path.edge-bindable { cursor: cell; }
+
+.empty-hint {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: #9ca3af;
+  text-align: left;
+  pointer-events: none;
+}
+
+/* ── Node cards (absolute-positioned, draggable) ─────────────────────────── */
+.canvas-node {
+  position: absolute;
+  width: 240px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid #e5e7eb;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  z-index: 2;
+}
+.canvas-node:active { cursor: grabbing; }
+.canvas-node:hover { box-shadow: 0 4px 10px rgba(0,0,0,0.12); }
+.canvas-node.selected { border-color: #2A5CAA; box-shadow: 0 0 0 3px rgba(42,92,170,0.15); }
+.canvas-node.node-llm { border-left: 3px solid #8b5cf6; }
+.canvas-node.node-http { border-left: 3px solid #0ea5e9; }
+.canvas-node.node-start { border-left: 3px solid #9ca3af; background: #fafafa; }
+
+.node-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.node-content { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.node-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.node-desc {
+  font-size: 0.6875rem;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+.node-badge {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+}
+.brain-badge { background: #faf5ff; border-color: #e9d5ff; }
+
+.node-del {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: white;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.canvas-node:hover .node-del,
+.canvas-node.selected .node-del { display: inline-flex; }
+
+.method-badge {
+  padding: 0.05rem 0.3rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+}
+
+/* ── Ports ───────────────────────────────────────────────────────────────── */
+.port {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  z-index: 4;
+  cursor: crosshair;
+}
+/* The <i-feather> host is inline by default, leaving baseline whitespace that
+   offsets the check/x SVG inside the round ports (and the node delete button).
+   Make the host a centered flex box and the SVG a block so icons sit dead-center. */
+.port ::ng-deep i-feather,
+.node-del ::ng-deep i-feather {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+.port ::ng-deep svg,
+.node-del ::ng-deep svg {
+  display: block;
+  stroke: currentColor;
+}
+.port-in {
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #94a3b8;
+  cursor: pointer;
+}
+.port-in.port-armed {
+  background: #2A5CAA;
+  box-shadow: 0 0 0 4px rgba(42,92,170,0.2);
+  animation: portPulse 1s ease-in-out infinite;
+}
+@keyframes portPulse {
+  0%,100% { box-shadow: 0 0 0 3px rgba(42,92,170,0.18); }
+  50% { box-shadow: 0 0 0 6px rgba(42,92,170,0.28); }
+}
+.port-out {
+  right: -8px;
+}
+.port-success { top: 35%; transform: translateY(-50%); background: #22c55e; }
+.port-failure { top: 70%; transform: translateY(-50%); background: #ef4444; }
+.port-out:hover { transform: translateY(-50%) scale(1.25); }
+
+.fab-add {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-radius: 9999px;
+  background: #2A5CAA;
+  color: white;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(42,92,170,0.35);
+  z-index: 60;
+}
+.fab-add:hover { background: #24508f; }
+
+/* ── Pickers / dialogs ───────────────────────────────────────────────────── */
+.picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.picker-card,
+.dialog-card {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  padding: 1rem;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.dialog-card { max-width: 460px; }
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 0.75rem;
+}
+
+.picker-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.625rem;
+  margin-bottom: 0.5rem;
+  transition: all 0.15s;
+}
+.picker-option:hover { border-color: #2A5CAA; background: #f8fafc; }
+
+.picker-divider {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ca3af;
+  margin: 0.75rem 0 0.5rem;
+}
+.picker-existing { display: flex; flex-direction: column; gap: 0.25rem; }
+.picker-existing-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #f1f5f9;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+.picker-existing-item:hover { background: #f8fafc; border-color: #e2e8f0; }
+
+/* ── Config drawer & test panel ──────────────────────────────────────────── */
+.config-drawer,
+.test-panel {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  width: 420px;
+  max-width: 92vw;
+  z-index: 1050;
+  background: white;
+  border-left: 1px solid #e5e7eb;
+  box-shadow: -8px 0 24px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-head {
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.75rem 0 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+.field {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  color: #1f2937;
+}
+.field:focus { outline: none; border-color: #2A5CAA; box-shadow: 0 0 0 2px rgba(42,92,170,0.12); }
+.field:disabled { background: #f9fafb; color: #9ca3af; }
+
+/* Inside rows: the two inputs (name + type) share the bulk of the width and get
+   priority; the required checkbox and delete button are compact, fixed, and always
+   visible. min-width:0 lets the inputs shrink so the row never overflows. */
+.row .field {
+  min-width: 0;
+  flex: 1 1 auto;
+  width: auto;
+}
+/* the type select is a secondary input — narrower than the name input but still a
+   proper input, not squeezed to nothing. */
+.row .field.w-24 {
+  flex: 0 1 5.5rem;
+  width: auto;
+  min-width: 4rem;
+}
+.row .field.w-20 {
+  flex: 0 1 4.75rem;
+  width: auto;
+  min-width: 3.5rem;
+}
+
+/* Method + endpoint row: keep the method compact and give the endpoint the space. */
+.method-endpoint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.method-endpoint .method-select { flex: 0 0 6.5rem; width: 6.5rem; }
+.method-endpoint .endpoint-input { flex: 1 1 auto; width: auto; min-width: 0; }
+
+.hint {
+  font-size: 0.6875rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+.ref-note {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: #0369a1;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  margin-top: 0.5rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 1rem 0 0.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+.mini-add,
+.mini-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 0.375rem;
+  flex-shrink: 0;
+}
+.mini-add { color: #2A5CAA; background: #eff6ff; }
+.mini-del { color: #ef4444; background: #fef2f2; }
+
+/* Ensure the feather icons inside the tiny buttons actually render at size and sit
+   dead-center. The <i-feather> host is inline by default, which leaves baseline
+   whitespace and offsets the SVG — make it a centered flex box. */
+.mini-add ::ng-deep i-feather,
+.mini-del ::ng-deep i-feather {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+.mini-add ::ng-deep svg,
+.mini-del ::ng-deep svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  display: block;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+  flex-wrap: nowrap;
+  width: 100%;
+}
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.6875rem;
+  color: #6b7280;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 3.25rem;
+}
+/* Global theme styles apply width:100% / font-size to bare inputs; the required
+   checkbox must stay a fixed native-size box, so pin its dimensions explicitly. */
+.chk input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 14px !important;
+  height: 14px;
+  min-width: 14px;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Test results ────────────────────────────────────────────────────────── */
+.result-summary {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.result-summary.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.result-summary.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+.step-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 0.625rem;
+  margin-bottom: 0.5rem;
+}
+.step-head { display: flex; align-items: center; gap: 0.5rem; }
+.step-status {
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.25rem;
+}
+.step-url {
+  font-size: 0.6875rem;
+  color: #64748b;
+  margin-top: 0.375rem;
+  word-break: break-all;
+}
+.step-msg { font-size: 0.75rem; color: #374151; margin-top: 0.25rem; }
+.step-meta { font-size: 0.6875rem; color: #94a3b8; margin-top: 0.25rem; }
+.step-details { margin-top: 0.375rem; }
+.step-details summary { font-size: 0.6875rem; color: #2A5CAA; cursor: pointer; }
+.step-details pre {
+  margin-top: 0.375rem;
+  padding: 0.5rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 0.375rem;
+  font-size: 0.6875rem;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

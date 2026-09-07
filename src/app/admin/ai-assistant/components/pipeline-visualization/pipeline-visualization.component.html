@@ -1,0 +1,415 @@
+<!-- Pipeline Visualization: Static config view (Phase 1) -->
+<div class="pipeline-container" *ngIf="profile">
+  
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center gap-2">
+      <i-feather name="git-merge" class="w-4 h-4 text-[#2A5CAA]"></i-feather>
+      <span class="text-sm font-semibold text-[#2A5CAA]">Pipeline Architecture</span>
+    </div>
+    <span class="text-[11px] text-gray-400">Click a category to see its flow</span>
+  </div>
+
+  <!-- Pipeline Flow Diagram -->
+  <div class="pipeline-flow">
+    
+    <!-- Row 1: User Query → Orchestrator → Router (common to all paths) -->
+    <div class="pipeline-row">
+      <!-- User Query Node -->
+      <div class="node-wrapper">
+        <div class="node node-input">
+          <div class="node-icon bg-blue-100">
+            <i-feather name="message-circle" class="w-5 h-5 text-blue-600"></i-feather>
+          </div>
+          <div class="node-content">
+            <div class="node-label">User Query</div>
+            <div class="node-desc">Incoming message</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="edge-connector">
+        <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+      </div>
+
+      <!-- Orchestrator LLM Node -->
+      <div class="node-wrapper">
+        <div class="node node-llm" [class.node-unconfigured]="!profile.orchestratorLlmModelId">
+          <div class="node-icon" [ngClass]="profile.orchestratorLlmModelId ? 'bg-purple-100' : 'bg-gray-100'">
+            <i-feather name="cpu" class="w-5 h-5" [ngClass]="profile.orchestratorLlmModelId ? 'text-purple-600' : 'text-gray-400'"></i-feather>
+          </div>
+          <div class="node-content">
+            <div class="node-label">Orchestrator LLM</div>
+            <div class="node-desc">{{ profile.orchestratorLlmModelName || 'Uses Brain LLM' }}</div>
+          </div>
+          <div class="node-badge" *ngIf="!profile.orchestratorLlmModelId">
+            <span class="text-[9px] text-gray-400 uppercase">Fallback</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="edge-connector">
+        <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+      </div>
+
+      <!-- Router Node -->
+      <div class="node-wrapper">
+        <div class="node node-router">
+          <div class="node-icon bg-amber-100">
+            <i-feather name="git-branch" class="w-5 h-5 text-amber-600"></i-feather>
+          </div>
+          <div class="node-content">
+            <div class="node-label">Router</div>
+            <div class="node-desc">Classification</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Router Categories - Interactive selection -->
+    <div class="router-categories">
+      <div class="category-connector"></div>
+      <div class="categories-row">
+        <button (click)="selectCategory('faq')" 
+          class="category-pill category-faq" 
+          [class.category-selected]="selectedCategory === 'faq'"
+          [class.category-unselected]="selectedCategory !== 'faq'">
+          FAQ
+        </button>
+        <button (click)="selectCategory('action')" 
+          class="category-pill category-action"
+          [class.category-selected]="selectedCategory === 'action'"
+          [class.category-unselected]="selectedCategory !== 'action'">
+          Action
+        </button>
+        <button (click)="selectCategory('web-search')" 
+          class="category-pill category-websearch"
+          [class.category-selected]="selectedCategory === 'web-search'"
+          [class.category-unselected]="selectedCategory !== 'web-search'">
+          Web Search
+        </button>
+        <button (click)="selectCategory('unclear')" 
+          class="category-pill category-unclear"
+          [class.category-selected]="selectedCategory === 'unclear'"
+          [class.category-unselected]="selectedCategory !== 'unclear'">
+          Unclear
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- FAQ PATH: Embedding → Vector Store → Brain LLM → Response -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="selectedCategory === 'faq'">
+      <div class="path-divider">
+        <div class="divider-line"></div>
+        <span class="divider-label bg-blue-50 text-blue-600">FAQ Path — RAG Retrieval</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="pipeline-row">
+        <!-- Embedding Model Node -->
+        <div class="node-wrapper">
+          <div class="node node-embedding" [class.node-unconfigured]="!profile.embeddingModelId">
+            <div class="node-icon" [ngClass]="profile.embeddingModelId ? 'bg-emerald-100' : 'bg-gray-100'">
+              <i-feather name="layers" class="w-5 h-5" [ngClass]="profile.embeddingModelId ? 'text-emerald-600' : 'text-gray-400'"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Embedding Model</div>
+              <div class="node-desc">{{ profile.embeddingModelName || 'Not configured' }}</div>
+              <div class="node-meta" *ngIf="profile.embeddingDimension">{{ profile.embeddingDimension }}d</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Vector Store Node -->
+        <div class="node-wrapper">
+          <div class="node node-storage">
+            <div class="node-icon bg-cyan-100">
+              <i-feather name="database" class="w-5 h-5 text-cyan-600"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Vector Store</div>
+              <div class="node-desc">{{ profile.vectorTable || 'vector_store' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Brain LLM Node -->
+        <div class="node-wrapper">
+          <div class="node node-llm node-brain" [class.node-unconfigured]="!profile.llmModelId">
+            <div class="node-icon" [ngClass]="profile.llmModelId ? 'bg-purple-100' : 'bg-gray-100'">
+              <i-feather name="zap" class="w-5 h-5" [ngClass]="profile.llmModelId ? 'text-purple-600' : 'text-gray-400'"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Brain LLM</div>
+              <div class="node-desc">{{ profile.llmModelName || 'Not configured' }}</div>
+            </div>
+            <div class="node-badge brain-badge">
+              <span class="text-[9px] text-purple-500 uppercase">Answering</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Response Node -->
+        <div class="node-wrapper">
+          <div class="node node-output">
+            <div class="node-icon bg-green-100">
+              <i-feather name="send" class="w-5 h-5 text-green-600"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Response</div>
+              <div class="node-desc">Grounded answer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Query Settings Summary -->
+      <div class="settings-summary">
+        <div class="setting-item">
+          <span class="setting-label">Top-K:</span>
+          <span class="setting-value">{{ profile.topK }}</span>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">Similarity Floor:</span>
+          <span class="setting-value">{{ profile.similarityFloor }}</span>
+        </div>
+        <div class="setting-item" *ngIf="profile.rerankEnabled">
+          <span class="setting-label">Re-rank:</span>
+          <span class="setting-value">{{ profile.rerankModelName || 'Enabled' }}</span>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- ACTION PATH: Tool Registry → Brain LLM (Plan) → Confirmation → Execution -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="selectedCategory === 'action'">
+      <div class="path-divider">
+        <div class="divider-line"></div>
+        <span class="divider-label bg-orange-50 text-orange-600">Action Path — Tool Execution</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="pipeline-row">
+        <!-- Tool Registry Node -->
+        <div class="node-wrapper">
+          <div class="node node-storage">
+            <div class="node-icon bg-orange-100">
+              <i-feather name="tool" class="w-5 h-5 text-orange-600"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Tool Registry</div>
+              <div class="node-desc">Retrieve relevant tools</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Brain LLM (Planning) Node -->
+        <div class="node-wrapper">
+          <div class="node node-llm node-brain" [class.node-unconfigured]="!profile.llmModelId">
+            <div class="node-icon" [ngClass]="profile.llmModelId ? 'bg-purple-100' : 'bg-gray-100'">
+              <i-feather name="zap" class="w-5 h-5" [ngClass]="profile.llmModelId ? 'text-purple-600' : 'text-gray-400'"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Brain LLM</div>
+              <div class="node-desc">{{ profile.llmModelName || 'Not configured' }}</div>
+            </div>
+            <div class="node-badge brain-badge">
+              <span class="text-[9px] text-purple-500 uppercase">Planning</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Confirmation Node -->
+        <div class="node-wrapper">
+          <div class="node node-confirm">
+            <div class="node-icon bg-amber-100">
+              <i-feather name="check-square" class="w-5 h-5 text-amber-600"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">User Confirms</div>
+              <div class="node-desc">Review plan</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Execution Node -->
+        <div class="node-wrapper">
+          <div class="node node-output">
+            <div class="node-icon bg-green-100">
+              <i-feather name="play-circle" class="w-5 h-5 text-green-600"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Execution</div>
+              <div class="node-desc">Run confirmed plan</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="path-note">
+        <i-feather name="info" class="w-3 h-3"></i-feather>
+        <span>Tools execute with the user's own auth context. Plans require explicit confirmation before any action runs.</span>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- WEB-SEARCH PATH: Brain LLM directly (no RAG) -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="selectedCategory === 'web-search'">
+      <div class="path-divider">
+        <div class="divider-line"></div>
+        <span class="divider-label bg-teal-50 text-teal-600">Web Search Path — Direct to Brain</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="pipeline-row">
+        <!-- Brain LLM Node -->
+        <div class="node-wrapper">
+          <div class="node node-llm node-brain" [class.node-unconfigured]="!profile.llmModelId">
+            <div class="node-icon" [ngClass]="profile.llmModelId ? 'bg-purple-100' : 'bg-gray-100'">
+              <i-feather name="zap" class="w-5 h-5" [ngClass]="profile.llmModelId ? 'text-purple-600' : 'text-gray-400'"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Brain LLM</div>
+              <div class="node-desc">{{ profile.llmModelName || 'Not configured' }}</div>
+            </div>
+            <div class="node-badge brain-badge">
+              <span class="text-[9px] text-teal-500 uppercase">Web Search</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Response Node -->
+        <div class="node-wrapper">
+          <div class="node node-output">
+            <div class="node-icon bg-green-100">
+              <i-feather name="send" class="w-5 h-5 text-green-600"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Response</div>
+              <div class="node-desc">Web-informed answer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="path-note">
+        <i-feather name="info" class="w-3 h-3"></i-feather>
+        <span>Query is passed directly to the Brain LLM with the web-search prompt. No RAG retrieval — answers come from model knowledge or configured web search.</span>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- UNCLEAR PATH: Clarifying question (no tools, no RAG) -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="selectedCategory === 'unclear'">
+      <div class="path-divider">
+        <div class="divider-line"></div>
+        <span class="divider-label bg-gray-100 text-gray-600">Unclear Path — Clarification</span>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="pipeline-row">
+        <!-- Clarification Node -->
+        <div class="node-wrapper">
+          <div class="node node-clarify">
+            <div class="node-icon bg-gray-100">
+              <i-feather name="help-circle" class="w-5 h-5 text-gray-500"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Clarifying Question</div>
+              <div class="node-desc">Ask user for more info</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edge-connector">
+          <i-feather name="arrow-right" class="w-4 h-4 text-gray-300"></i-feather>
+        </div>
+
+        <!-- Response Node -->
+        <div class="node-wrapper">
+          <div class="node node-output">
+            <div class="node-icon bg-gray-100">
+              <i-feather name="message-square" class="w-5 h-5 text-gray-500"></i-feather>
+            </div>
+            <div class="node-content">
+              <div class="node-label">Response</div>
+              <div class="node-desc">Request clarification</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="path-note">
+        <i-feather name="info" class="w-3 h-3"></i-feather>
+        <span>No RAG call, no tool call. The system asks the user to clarify their intent before proceeding.</span>
+      </div>
+    </ng-container>
+
+  </div>
+
+  <!-- Legend -->
+  <div class="pipeline-legend">
+    <div class="legend-item">
+      <div class="legend-dot bg-purple-400"></div>
+      <span>LLM</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot bg-emerald-400"></div>
+      <span>Embedding</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot bg-cyan-400"></div>
+      <span>Storage</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot bg-amber-400"></div>
+      <span>Router</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot bg-orange-400"></div>
+      <span>Tools</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Empty state -->
+<div *ngIf="!profile" class="empty-state">
+  <i-feather name="git-merge" class="w-8 h-8 text-gray-300 mb-2"></i-feather>
+  <p class="text-sm text-gray-400">Select a profile to view its pipeline</p>
+</div>

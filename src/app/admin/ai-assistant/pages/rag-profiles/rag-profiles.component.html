@@ -19,7 +19,6 @@
       <i-feather name="plus" class="w-4 h-4"></i-feather> New profile
     </button>
   </div>
-
   <!-- Missing prerequisites hint -->
   <div *ngIf="!loading && !showForm && (!llmModels.length || !embeddingModels.length || !strategies.length)"
     class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
@@ -50,7 +49,8 @@
                 <tr class="bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
                   <th class="px-4 py-3 font-semibold">Profile</th>
                   <th class="px-4 py-3 font-semibold">Status</th>
-                  <th class="px-4 py-3 font-semibold">LLM</th>
+                  <th class="px-4 py-3 font-semibold">Brain LLM</th>
+                  <th class="px-4 py-3 font-semibold">Orchestrator</th>
                   <th class="px-4 py-3 font-semibold">Embedding</th>
                   <th class="px-4 py-3 font-semibold">Re-rank</th>
                   <th class="px-4 py-3 font-semibold">Chunking</th>
@@ -69,6 +69,7 @@
                     <span *ngIf="!p.active" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">SAVED</span>
                   </td>
                   <td class="px-4 py-3 align-top text-gray-700">{{ p.llmModelName || '—' }}</td>
+                  <td class="px-4 py-3 align-top text-gray-700">{{ p.orchestratorLlmModelName || '—' }}</td>
                   <td class="px-4 py-3 align-top text-gray-700">{{ p.embeddingModelName || '—' }}</td>
                   <td class="px-4 py-3 align-top text-gray-700">
                     <span *ngIf="p.rerankEnabled">{{ p.rerankModelName || 'on' }}</span>
@@ -77,11 +78,23 @@
                   <td class="px-4 py-3 align-top text-gray-700">{{ p.chunkingStrategyName || '—' }}</td>
                   <td class="px-4 py-3 align-top text-right whitespace-nowrap">
                     <div class="inline-flex items-center justify-end gap-1">
-                      <button *ngIf="!p.active" (click)="activate(p)" [disabled]="busyId === p.id"
+                      <!-- Migrating state: animated indicator, clickable to open modal -->
+                      <button *ngIf="p.buildStatus === 'BUILDING'" (click)="openMigrationModal(p)"
+                        class="h-8 px-3 text-xs font-medium text-amber-700 bg-amber-100 hover:bg-amber-200 rounded-md transition inline-flex items-center gap-2">
+                        <span class="flex gap-0.5">
+                          <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                          <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                          <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+                        </span>
+                        Migrating
+                      </button>
+                      <!-- Build & activate button: only show if not active and not building -->
+                      <button *ngIf="!p.active && p.buildStatus !== 'BUILDING'" (click)="activate(p)" [disabled]="busyId === p.id"
                         class="h-8 px-3 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition disabled:opacity-50">
                         {{ busyId === p.id ? 'Working…' : 'Build & activate' }}
                       </button>
-                      <span *ngIf="p.active"
+                      <!-- Running indicator: only for active profiles that aren't building -->
+                      <span *ngIf="p.active && p.buildStatus !== 'BUILDING'"
                         class="h-8 px-3 inline-flex items-center text-xs font-medium text-emerald-700 bg-emerald-100 rounded-md">
                         Running
                       </span>
@@ -89,8 +102,12 @@
                         class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2A5CAA] hover:bg-blue-50 transition-colors">
                         <i-feather name="edit-2" class="w-4 h-4"></i-feather>
                       </button>
-                      <button (click)="remove(p)" [disabled]="p.active"
-                        title="{{ p.active ? 'Activate another profile first' : 'Delete' }}"
+                      <button (click)="viewPipeline(p)" title="View Pipeline"
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-[#2A5CAA] hover:bg-blue-50 transition-colors">
+                        <i-feather name="git-merge" class="w-4 h-4"></i-feather>
+                      </button>
+                      <button (click)="remove(p)" [disabled]="p.active || p.buildStatus === 'BUILDING'"
+                        title="{{ p.active ? 'Activate another profile first' : (p.buildStatus === 'BUILDING' ? 'Migration in progress' : 'Delete') }}"
                         class="w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:text-gray-200 disabled:hover:bg-transparent disabled:cursor-not-allowed">
                         <i-feather name="trash-2" class="w-4 h-4"></i-feather>
                       </button>
@@ -145,20 +162,42 @@
               <!-- Embedding model -->
               <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Embedding model <span class="text-red-400">*</span></label>
-                <select [(ngModel)]="form.embeddingModelId"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                  <option value="" disabled>Select an embedding model…</option>
-                  <option *ngFor="let m of embeddingModels" [value]="m.id">{{ m.provider }} / {{ m.name }}<span *ngIf="m.dimension"> ({{ m.dimension }}d)</span></option>
-                </select>
+                <div class="relative flex items-center">
+                  <mat-select [(ngModel)]="form.embeddingModelId" placeholder="Select an embedding model…">
+                    <mat-option *ngFor="let m of embeddingModels" [value]="m.id">{{ m.provider }} / {{ m.name }}<span *ngIf="m.dimension"> ({{ m.dimension }}d)</span></mat-option>
+                  </mat-select>
+                </div>
+                <p *ngIf="editingId" class="text-[11px] text-amber-600 mt-1">
+                  Changing this triggers a re-embedding migration (new vector table, all docs re-embedded).
+                </p>
               </div>
-              <!-- LLM model -->
+              <!-- Brain LLM (answering + planning) — historically "LLM model" -->
               <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">LLM model <span class="text-red-400">*</span></label>
-                <select [(ngModel)]="form.llmModelId"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                  <option value="" disabled>Select an LLM…</option>
-                  <option *ngFor="let m of llmModels" [value]="m.id">{{ m.provider }} / {{ m.name }}</option>
-                </select>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Brain LLM <span class="text-red-400">*</span></label>
+                <div class="relative flex items-center">
+                  <mat-select [(ngModel)]="form.llmModelId" placeholder="Select the answering / planning model…">
+                    <mat-option *ngFor="let m of llmModels" [value]="m.id">{{ m.provider }} / {{ m.name }}</mat-option>
+                  </mat-select>
+                </div>
+                <p class="text-[11px] text-gray-400 mt-1">Answers questions (RAG) and does planning, disambiguation &amp; error recovery.</p>
+              </div>
+            </div>
+
+            <!-- Orchestrator LLM (Phase 2 tooling): fast/cheap routing model -->
+            <div class="rounded-lg border border-blue-200 bg-blue-50/40 p-3 space-y-3">
+              <div class="flex items-center gap-2">
+                <i-feather name="cpu" class="w-4 h-4 text-[#2A5CAA]"></i-feather>
+                <span class="text-sm font-semibold text-[#2A5CAA]">Orchestrator LLM</span>
+                <span class="text-[11px] text-gray-500">Fast/cheap model for routing &amp; classification.</span>
+              </div>
+              <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Orchestrator LLM</label>
+                <div class="relative flex items-center">
+                  <mat-select [(ngModel)]="form.orchestratorLlmModelId" placeholder="Select the routing model…">
+                    <mat-option *ngFor="let m of llmModels" [value]="m.id">{{ m.provider }} / {{ m.name }}</mat-option>
+                  </mat-select>
+                </div>
+                <p class="text-[11px] text-gray-400 mt-1">Classifies each message (faq / action / web-search / unclear) before anything else runs. Falls back to the Brain LLM if left unset.</p>
               </div>
             </div>
 
@@ -169,11 +208,11 @@
               </label>
               <div *ngIf="form.rerankEnabled">
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Re-ranker model <span class="text-red-400">*</span></label>
-                <select [(ngModel)]="form.rerankModelId"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                  <option value="" disabled>Select a re-ranker…</option>
-                  <option *ngFor="let m of rerankerModels" [value]="m.id">{{ m.provider }} / {{ m.name }}</option>
-                </select>
+                <div class="relative flex items-center">
+                  <mat-select [(ngModel)]="form.rerankModelId" placeholder="Select a re-ranker…">
+                    <mat-option *ngFor="let m of rerankerModels" [value]="m.id">{{ m.provider }} / {{ m.name }}</mat-option>
+                  </mat-select>
+                </div>
                 <p *ngIf="!rerankerModels.length" class="text-[11px] text-amber-600 mt-1">
                   No re-ranker models configured. Add one under Models → Re-ranker.
                 </p>
@@ -183,11 +222,14 @@
             <!-- Chunking strategy -->
             <div>
               <label class="block text-[12px] font-medium text-gray-600 mb-1">Chunking strategy <span class="text-red-400">*</span></label>
-              <select [(ngModel)]="form.chunkingStrategyId"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                <option value="" disabled>Select a chunking strategy…</option>
-                <option *ngFor="let s of strategies" [value]="s.id">{{ s.name }} ({{ s.type }})</option>
-              </select>
+              <div class="relative flex items-center">
+                <mat-select [(ngModel)]="form.chunkingStrategyId" placeholder="Select a chunking strategy…">
+                  <mat-option *ngFor="let s of strategies" [value]="s.id">{{ s.name }} ({{ s.type }})</mat-option>
+                </mat-select>
+              </div>
+              <p *ngIf="editingId" class="text-[11px] text-amber-600 mt-1">
+                Changing this triggers a re-chunk + re-embedding migration of the corpus.
+              </p>
             </div>
 
             <!-- Retrieval tuning -->
@@ -226,6 +268,86 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Migration-change confirmation modal (embedding / chunking changed on edit) -->
+<div *ngIf="showMigrationConfirm" class="fixed inset-0 z-50 flex items-center justify-center">
+  <div class="absolute inset-0 bg-black/40" (click)="cancelMigrationChange()"></div>
+  <div class="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-5">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+        <i-feather name="alert-triangle" class="w-5 h-5 text-amber-600"></i-feather>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-gray-800">This change triggers a migration</h3>
+        <p class="text-sm text-gray-600 mt-1">
+          You changed
+          <span *ngIf="migrationConfirmEmbeddingChanged" class="font-medium">the embedding model</span>
+          <span *ngIf="migrationConfirmEmbeddingChanged && migrationConfirmChunkingChanged"> and </span>
+          <span *ngIf="migrationConfirmChunkingChanged" class="font-medium">the chunking strategy</span>.
+          The existing vectors can no longer be used.
+        </p>
+        <p class="text-sm text-gray-600 mt-2">
+          Confirming saves the profile and starts a <strong>re-embedding migration</strong>: a new vector
+          table is created and every document is re-embedded<span *ngIf="migrationConfirmChunkingChanged"> (and re-chunked)</span>.
+          The current configuration keeps serving until the migration completes.
+        </p>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button (click)="cancelMigrationChange()"
+        class="h-9 px-4 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition">
+        Cancel
+      </button>
+      <button (click)="confirmMigrationChange()"
+        class="h-9 px-4 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition">
+        Save &amp; migrate
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Migration Progress Modal -->
+<app-migration-progress-modal
+  [isOpen]="showMigrationModal"
+  [profileId]="migratingProfileId"
+  [profileName]="migratingProfileName"
+  (closed)="onMigrationClosed()"
+  (completed)="onMigrationCompleted()"
+  (failed)="onMigrationFailed($event)">
+</app-migration-progress-modal>
+
+<!-- Pipeline Visualization Modal (Phase 1) -->
+<div *ngIf="showPipelineView" class="fixed inset-0 z-50 flex items-center justify-center">
+  <div class="absolute inset-0 bg-black/40" (click)="closePipelineView()"></div>
+  <div class="relative bg-white rounded-xl shadow-xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#00A5E4]/10 flex items-center justify-center">
+          <i-feather name="git-merge" class="w-5 h-5 text-[#2A5CAA]"></i-feather>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-800">Pipeline Architecture</h3>
+          <p class="text-xs text-gray-400">{{ selectedProfileForPipeline?.name }}</p>
+        </div>
+      </div>
+      <button (click)="closePipelineView()" class="w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+        <i-feather name="x" class="w-5 h-5"></i-feather>
+      </button>
+    </div>
+    <!-- Body -->
+    <div class="p-5">
+      <app-pipeline-visualization [profile]="selectedProfileForPipeline"></app-pipeline-visualization>
+    </div>
+    <!-- Footer -->
+    <div class="flex items-center justify-end px-5 py-4 border-t border-gray-100 bg-gray-50 sticky bottom-0">
+      <button (click)="closePipelineView()"
+        class="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition">
+        Close
+      </button>
     </div>
   </div>
 </div>

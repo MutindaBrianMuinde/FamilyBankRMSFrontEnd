@@ -28,6 +28,10 @@ import { SharedDocumentUploadTableComponent } from "./components/shared-document
 import { ChunkViewerComponent } from "./components/chunk-viewer/chunk-viewer.component";
 import { ChunkDetailModalComponent } from "./components/chunk-detail-modal/chunk-detail-modal.component";
 import { PreviewChunkModalComponent } from "./components/preview-chunk-modal/preview-chunk-modal.component";
+import { MigrationProgressModalComponent } from "./components/migration-progress-modal/migration-progress-modal.component";
+import { PipelineVisualizationComponent } from "./components/pipeline-visualization/pipeline-visualization.component";
+import { ToolRegistryComponent } from "./pages/tool-registry/tool-registry.component";
+import { ToolCanvasComponent } from "./components/tool-canvas/tool-canvas.component";
 
 @NgModule({
   declarations: [
@@ -36,6 +40,10 @@ import { PreviewChunkModalComponent } from "./components/preview-chunk-modal/pre
     ChunkViewerComponent,
     ChunkDetailModalComponent,
     PreviewChunkModalComponent,
+    MigrationProgressModalComponent,
+    PipelineVisualizationComponent,
+    ToolRegistryComponent,
+    ToolCanvasComponent,
     OverviewComponent,
     DocumentsComponent,
     IndexProfilesComponent,

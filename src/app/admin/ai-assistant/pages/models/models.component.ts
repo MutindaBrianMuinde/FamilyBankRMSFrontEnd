@@ -1,6 +1,6 @@
 import { Component, OnInit } from "@angular/core";
 import { ToastrService } from "ngx-toastr";
-import { AiAdminService } from "../../services/ai-admin.service";
+import { AiAdminService, RagProfileDto } from "../../services/ai-admin.service";
 
 type ModelType = "LLM" | "EMBEDDING" | "RERANKER";
 
@@ -122,6 +122,19 @@ export class ModelsComponent implements OnInit {
 
   test: { state: "idle" | "testing" | "ok"; msg?: string } = { state: "idle" };
 
+  /** Dimension captured when an EMBEDDING model is opened for edit — used to detect changes. */
+  private originalDimension: number | null = null;
+
+  // Dimension-change confirmation modal
+  showDimChangeConfirm = false;
+  dimChangeFrom: number | null = null;
+  dimChangeTo: number | null = null;
+
+  // Migration progress modal (reused from the RAG profiles flow)
+  showMigrationModal = false;
+  migratingProfileId: string | null = null;
+  migratingProfileName = "";
+
   constructor(private toastr: ToastrService, private api: AiAdminService) {}
 
   ngOnInit(): void {
@@ -158,6 +171,7 @@ export class ModelsComponent implements OnInit {
       // Model params
       dimension: 1536,
       batchSize: 100,
+      useBatchApi: false,  // Gemini Batch API for embeddings
       temperature: 0.2,
       maxOutputTokens: 2048,
       contextWindow: 32000,
@@ -208,6 +222,14 @@ export class ModelsComponent implements OnInit {
     return info ? !info.supportsEmbedding : false;
   }
 
+  /**
+   * Checks if the Batch API toggle should be shown.
+   * Only applicable for GOOGLE provider with EMBEDDING type.
+   */
+  showBatchApiToggle(): boolean {
+    return this.form.modelType === "EMBEDDING" && this.form.provider === "GOOGLE";
+  }
+
   // ── Form actions ───────────────────────────────────────────────────────────
   addModel(): void {
     this.editingId = null;
@@ -220,6 +242,8 @@ export class ModelsComponent implements OnInit {
     this.editingId = m.id;
     this.form = { ...this.blankForm(), ...m };
     this.test = { state: "idle" };
+    // Remember the persisted dimension so we can warn + migrate if it changes (embedding only).
+    this.originalDimension = m.modelType === "EMBEDDING" && m.dimension != null ? Number(m.dimension) : null;
     this.showForm = true;
   }
 
@@ -251,16 +275,43 @@ export class ModelsComponent implements OnInit {
       return;
     }
 
+    // If an existing EMBEDDING model's dimension changed, this invalidates every stored vector:
+    // warn the admin and, on confirm, persist then trigger the re-embed migration flow.
+    if (
+      this.editingId &&
+      this.form.modelType === "EMBEDDING" &&
+      this.originalDimension != null &&
+      Number(this.form.dimension) !== this.originalDimension
+    ) {
+      this.dimChangeFrom = this.originalDimension;
+      this.dimChangeTo = Number(this.form.dimension);
+      this.showDimChangeConfirm = true;
+      return;
+    }
+
+    this.persistModel(false);
+  }
+
+  /**
+   * Persists the current form via create/update.
+   * @param triggerMigration when true (dimension change confirmed), kicks off the re-embed
+   *        migration by re-activating the RAG profile that uses this embedding model.
+   */
+  private persistModel(triggerMigration: boolean): void {
     this.saving = true;
     const req = { ...this.form };
-    const call = this.editingId
-      ? this.api.updateModel(this.editingId, req)
+    const editingId = this.editingId;
+    const call = editingId
+      ? this.api.updateModel(editingId, req)
       : this.api.createModel(req);
     call.subscribe({
       next: () => {
         this.saving = false;
-        this.toastr.success(this.editingId ? "Model updated." : "Model added.", this.typeLabel(this.form.modelType));
+        this.toastr.success(editingId ? "Model updated." : "Model added.", this.typeLabel(this.form.modelType));
         this.closeForm();
+        if (triggerMigration && editingId) {
+          this.triggerMigrationForModel(editingId);
+        }
         this.load();
       },
       error: () => {
@@ -268,6 +319,71 @@ export class ModelsComponent implements OnInit {
         this.toastr.error("Save failed.", "Error");
       },
     });
+  }
+
+  // ── Dimension-change confirmation ────────────────────────────────────────────
+  confirmDimChange(): void {
+    this.showDimChangeConfirm = false;
+    this.persistModel(true);
+  }
+
+  cancelDimChange(): void {
+    this.showDimChangeConfirm = false;
+  }
+
+  /**
+   * Finds the RAG profile using the just-edited embedding model and re-activates it, which the
+   * backend turns into a background re-embed migration (new vector table at the new dimension).
+   * Opens the shared migration-progress modal to track it.
+   */
+  private triggerMigrationForModel(modelId: string): void {
+    this.api.listRagProfiles().subscribe({
+      next: (profiles: RagProfileDto[]) => {
+        const target = (profiles || []).find(
+          (p) => p.embeddingModelId === modelId && p.active
+        );
+        if (!target) {
+          this.toastr.info(
+            "Dimension updated. Activate a profile using this embedding model to re-embed the corpus.",
+            "No active profile to migrate"
+          );
+          return;
+        }
+        this.api.activateRagProfile(target.id).subscribe({
+          next: (result) => {
+            if (result.buildStatus === "BUILDING") {
+              this.migratingProfileId = result.id;
+              this.migratingProfileName = result.name;
+              this.showMigrationModal = true;
+              this.toastr.info("Re-embedding documents with the new dimension.", "Migration started");
+            } else {
+              this.toastr.success("Profile re-applied with the new dimension.", "Done");
+            }
+          },
+          error: (e) =>
+            this.toastr.error(e?.error?.message || "Could not start migration.", "Migration error"),
+        });
+      },
+      error: () => this.toastr.error("Could not load profiles to start migration.", "Error"),
+    });
+  }
+
+  onMigrationClosed(): void {
+    this.showMigrationModal = false;
+    this.migratingProfileId = null;
+    this.migratingProfileName = "";
+  }
+
+  onMigrationCompleted(): void {
+    this.toastr.success(`"${this.migratingProfileName}" migrated to the new embedding dimension.`, "Migration complete");
+    this.onMigrationClosed();
+    this.load();
+  }
+
+  onMigrationFailed(error: string): void {
+    this.toastr.error(error || "Migration failed. Check logs for details.", "Migration failed");
+    this.onMigrationClosed();
+    this.load();
   }
 
   testConnection(): void {
@@ -292,6 +408,7 @@ export class ModelsComponent implements OnInit {
     const type = this.form.modelType === "EMBEDDING" ? "embedding" : "chat";
     this.api
       .testConnection({
+        id: this.editingId,
         type,
         provider: this.form.provider,
         model: this.form.name,

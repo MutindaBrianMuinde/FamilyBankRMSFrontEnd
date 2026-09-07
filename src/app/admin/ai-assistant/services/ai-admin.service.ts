@@ -295,6 +295,91 @@ export class AiAdminService {
       params: { docId }
     }));
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // Tool Definitions (Phase 3 - Tool Registry)
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private readonly toolsBase = `${environment.apiUrl}/api/v1/ai/tools`;
+
+  listTools(category?: string, search?: string): Observable<ToolDefinitionListResponse> {
+    const params: any = {};
+    if (category) params.category = category;
+    if (search) params.search = search;
+    return this.http.get<ToolDefinitionListResponse>(this.toolsBase, { params });
+  }
+
+  getToolById(id: string): Observable<ToolDefinitionDto> {
+    return this.http.get<ToolDefinitionDto>(`${this.toolsBase}/${id}`);
+  }
+
+  getToolByToolId(toolId: string): Observable<ToolDefinitionDto> {
+    return this.http.get<ToolDefinitionDto>(`${this.toolsBase}/by-tool-id/${toolId}`);
+  }
+
+  createTool(request: ToolDefinitionRequest): Observable<ToolDefinitionDto> {
+    return this.http.post<ToolDefinitionDto>(this.toolsBase, request);
+  }
+
+  updateTool(id: string, request: ToolDefinitionRequest): Observable<ToolDefinitionDto> {
+    return this.http.put<ToolDefinitionDto>(`${this.toolsBase}/${id}`, request);
+  }
+
+  deleteTool(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.toolsBase}/${id}`);
+  }
+
+  toggleToolEnabled(id: string, enabled: boolean): Observable<ToolDefinitionDto> {
+    return this.http.patch<ToolDefinitionDto>(`${this.toolsBase}/${id}/enabled`, { enabled });
+  }
+
+  getEnabledTools(category?: string): Observable<ToolInfo[]> {
+    const params: any = {};
+    if (category) params.category = category;
+    return this.http.get<ToolInfo[]>(`${this.toolsBase}/enabled`, { params });
+  }
+
+  getToolCategories(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.toolsBase}/categories`);
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // Composite Tools (Phase 3/4 - canvas-authored graphs) + Test Pipeline
+  // ══════════════════════════════════════════════════════════════════════════
+
+  private readonly compositeBase = `${environment.apiUrl}/api/v1/ai/composite-tools`;
+
+  listCompositeTools(category?: string, search?: string): Observable<CompositeToolListResponse> {
+    const params: any = {};
+    if (category) params.category = category;
+    if (search) params.search = search;
+    return this.http.get<CompositeToolListResponse>(this.compositeBase, { params });
+  }
+
+  getCompositeToolById(id: string): Observable<CompositeToolDto> {
+    return this.http.get<CompositeToolDto>(`${this.compositeBase}/${id}`);
+  }
+
+  createCompositeTool(request: CompositeToolRequest): Observable<CompositeToolDto> {
+    return this.http.post<CompositeToolDto>(this.compositeBase, request);
+  }
+
+  updateCompositeTool(id: string, request: CompositeToolRequest): Observable<CompositeToolDto> {
+    return this.http.put<CompositeToolDto>(`${this.compositeBase}/${id}`, request);
+  }
+
+  deleteCompositeTool(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.compositeBase}/${id}`);
+  }
+
+  toggleCompositeToolEnabled(id: string, enabled: boolean): Observable<CompositeToolDto> {
+    return this.http.patch<CompositeToolDto>(`${this.compositeBase}/${id}/enabled`, { enabled });
+  }
+
+  /** Test-run a canvas graph (need not be saved) with user-provided context + inputs. */
+  testToolPipeline(request: TestRunRequest): Observable<TestRunResponse> {
+    return this.http.post<TestRunResponse>(`${this.compositeBase}/test-run`, request);
+  }
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -379,6 +464,8 @@ export interface RagProfileDto {
   embeddingModelName: string | null;
   llmModelId: string | null;
   llmModelName: string | null;
+  orchestratorLlmModelId: string | null;
+  orchestratorLlmModelName: string | null;
   rerankEnabled: boolean;
   rerankModelId: string | null;
   rerankModelName: string | null;
@@ -388,6 +475,14 @@ export interface RagProfileDto {
   similarityFloor: number;
   systemPrompt: string | null;
   active: boolean;
+  // Vector lifecycle fields
+  vectorTable: string | null;
+  embeddingDimension: number | null;
+  buildStatus: string | null;        // PENDING | READY | BUILDING | FAILED
+  lastBuildAt: string | null;
+  buildMessage: string | null;
+  migrationTopic: string | null;     // WebSocket topic for migration progress
+  // Audit
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -399,6 +494,7 @@ export interface RagProfileRequest {
   description: string;
   embeddingModelId: string | null;
   llmModelId: string | null;
+  orchestratorLlmModelId: string | null;
   rerankEnabled: boolean;
   rerankModelId: string | null;
   chunkingStrategyId: string | null;
@@ -449,4 +545,253 @@ export interface PreviewChunkDetail {
   chars: number;
   tokens: number;
   content: string;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// Tool Definition Types (Phase 3 - Tool Registry)
+// ══════════════════════════════════════════════════════════════════════════
+
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export interface PathVariable {
+  name: string;
+  type: string;
+  required: boolean;
+  defaultValue?: string;
+  description?: string;
+}
+
+export interface RequestParameter {
+  name: string;
+  type: string;
+  required: boolean;
+  defaultValue?: string;
+  example?: string;
+  description?: string;
+}
+
+export interface SchemaField {
+  name: string;
+  type: string;
+  required: boolean;
+  defaultValue?: string;
+  description?: string;
+  example?: string;
+  nestedFields?: SchemaField[];
+}
+
+export interface RequestBodySchema {
+  contentType: string;
+  fields: SchemaField[];
+}
+
+export interface ResponseSchema {
+  fields: SchemaField[];
+}
+
+export interface HttpStatusMapping {
+  successCodes: number[];
+  statusField?: string;
+  messageField?: string;
+  dataField?: string;
+}
+
+export interface ToolDefinitionDto {
+  id: string;
+  toolId: string;
+  name: string;
+  description: string;
+  category?: string;
+  tags?: string;
+  httpMethod: HttpMethod;
+  endpoint: string;
+  pathVariables?: PathVariable[];
+  requestParameters?: RequestParameter[];
+  requestBody?: RequestBodySchema;
+  responseSchema?: ResponseSchema;
+  httpStatusMapping?: HttpStatusMapping;
+  docId?: string;
+  enabled: boolean;
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ToolDefinitionSummary {
+  id: string;
+  toolId: string;
+  name: string;
+  description: string;
+  category?: string;
+  httpMethod: HttpMethod;
+  endpoint: string;
+  enabled: boolean;
+  updatedAt?: string;
+}
+
+export interface ToolDefinitionListResponse {
+  tools: ToolDefinitionSummary[];
+  totalCount: number;
+  categories: string[];
+}
+
+export interface ToolDefinitionRequest {
+  toolId: string;
+  name: string;
+  description: string;
+  category?: string;
+  tags?: string;
+  httpMethod: HttpMethod;
+  endpoint: string;
+  pathVariables?: PathVariable[];
+  requestParameters?: RequestParameter[];
+  requestBody?: RequestBodySchema;
+  responseSchema?: ResponseSchema;
+  httpStatusMapping?: HttpStatusMapping;
+  docId?: string;
+  enabled?: boolean;
+}
+
+export interface ToolInfo {
+  id: string;
+  toolId: string;
+  name: string;
+  description: string;
+  category?: string;
+  httpMethod: HttpMethod;
+  endpoint: string;
+  pathVariables?: PathVariable[];
+  requestParameters?: RequestParameter[];
+  requestBody?: RequestBodySchema;
+  responseSchema?: ResponseSchema;
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════
+// Composite Tool Types (Phase 3/4 - canvas graph) + Test Pipeline
+// ══════════════════════════════════════════════════════════════════════════
+
+export type CanvasNodeType = "start" | "llm" | "http" | "end";
+export type CanvasEdgeType = "success" | "failure";
+export type HttpNodeMode = "inline" | "reference";
+
+export interface CanvasPosition {
+  x: number;
+  y: number;
+}
+
+/** Inline HTTP definition carried by an HTTP node (same shape as an atomic tool). */
+export interface InlineHttpConfig {
+  httpMethod: HttpMethod;
+  endpoint: string;
+  pathVariables?: PathVariable[];
+  requestParameters?: RequestParameter[];
+  requestBody?: RequestBodySchema;
+  responseSchema?: ResponseSchema;
+  httpStatusMapping?: HttpStatusMapping;
+}
+
+export interface LlmNodeConfig {
+  instruction?: string;
+  modelId?: string;
+  mode?: string; // "resolver" | "error_recovery"
+}
+
+export interface GraphNode {
+  id: string;
+  type: CanvasNodeType;
+  label: string;
+  position: CanvasPosition;
+  // HTTP node
+  httpMode?: HttpNodeMode;
+  toolRef?: string;          // toolId of an existing atomic tool
+  http?: InlineHttpConfig;   // inline HTTP definition
+  // LLM node
+  llmConfig?: LlmNodeConfig;
+}
+
+export interface GraphEdge {
+  id: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+  type: CanvasEdgeType;
+  /**
+   * Edge-level parameter bindings (Phase 4): target-node param name → canonical source reference
+   * such as "search_gl.output.gl_id" or "request.<field>". Optional; resolved by the execution
+   * engine (Phase 6).
+   */
+  bindings?: Record<string, string>;
+}
+
+export interface CanvasGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface CompositeToolRequest {
+  compositeToolId?: string;
+  name: string;
+  description?: string;
+  category?: string;
+  tags?: string;
+  graph: CanvasGraph;
+  enabled?: boolean;
+}
+
+export interface CompositeToolDto {
+  id: string;
+  compositeToolId: string;
+  name: string;
+  description?: string;
+  category?: string;
+  tags?: string;
+  graph: CanvasGraph;
+  enabled: boolean;
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CompositeToolSummary {
+  id: string;
+  compositeToolId: string;
+  name: string;
+  description?: string;
+  category?: string;
+  nodeCount: number;
+  enabled: boolean;
+  updatedAt?: string;
+}
+
+export interface CompositeToolListResponse {
+  tools: CompositeToolSummary[];
+  totalCount: number;
+  categories: string[];
+}
+
+export interface TestRunRequest {
+  graph: CanvasGraph;
+  context?: string;
+  inputs?: Record<string, any>;
+  maxSteps?: number;
+}
+
+export interface TestStepResult {
+  nodeId: string;
+  nodeType: string; // llm | http
+  label: string;
+  status: string;   // SUCCESS | FAILED | SKIPPED | INFO
+  httpMethod?: string;
+  resolvedUrl?: string;
+  requestPayload?: any;
+  httpStatus?: number;
+  mappedStatus?: number;
+  responseBody?: any;
+  message?: string;
+}
+
+export interface TestRunResponse {
+  success: boolean;
+  message: string;
+  steps: TestStepResult[];
 }

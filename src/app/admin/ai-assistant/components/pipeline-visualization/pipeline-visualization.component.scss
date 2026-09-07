@@ -1,0 +1,432 @@
+/**
+ * Pipeline Visualization Styles (Phase 1)
+ * Clean, legible diagram with animated flow indicators
+ */
+
+.pipeline-container {
+  background: white;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  padding: 1.25rem;
+}
+
+.pipeline-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pipeline-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.node-wrapper {
+  flex-shrink: 0;
+}
+
+.node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  background: white;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  min-width: 160px;
+  transition: all 0.2s;
+}
+
+.node:hover {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  border-color: #d1d5db;
+}
+
+.node-unconfigured {
+  border-style: dashed;
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.node-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.node-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.node-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.node-desc {
+  font-size: 0.6875rem;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.node-meta {
+  font-size: 0.625rem;
+  color: #9ca3af;
+  margin-top: 0.125rem;
+}
+
+.node-badge {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+}
+
+.brain-badge {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ANIMATED EDGE CONNECTORS - Data flow visualization
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.edge-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  position: relative;
+  overflow: visible;
+}
+
+/* The static arrow */
+.edge-connector i-feather {
+  color: #d1d5db;
+  z-index: 1;
+}
+
+/* Animated flow dot */
+.edge-connector::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00A5E4;
+  opacity: 0.8;
+  animation: flowPulse 2s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(0, 165, 228, 0.6);
+}
+
+/* Flow animation - dot travels left to right */
+@keyframes flowPulse {
+  0% {
+    left: -4px;
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    left: calc(100% - 2px);
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* Stagger animations for sequential flow effect */
+.pipeline-row .edge-connector:nth-child(2)::before {
+  animation-delay: 0s;
+}
+.pipeline-row .edge-connector:nth-child(4)::before {
+  animation-delay: 0.3s;
+}
+.pipeline-row .edge-connector:nth-child(6)::before {
+  animation-delay: 0.6s;
+}
+.pipeline-row .edge-connector:nth-child(8)::before {
+  animation-delay: 0.9s;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ROUTER CATEGORIES - Interactive selection with split animation
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.router-categories {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  position: relative;
+}
+
+/* Animated split indicator from router */
+.category-connector {
+  width: 2px;
+  height: 1.5rem;
+  background: linear-gradient(to bottom, #e5e7eb 0%, transparent 100%);
+  position: relative;
+  overflow: visible;
+}
+
+.category-connector::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: splitFlow 1.5s ease-out infinite;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+@keyframes splitFlow {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+.categories-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.category-pill {
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+
+.category-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+
+/* Selected state - prominent with glow */
+.category-selected {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 3px rgba(0, 165, 228, 0.2);
+}
+
+/* Unselected state - muted */
+.category-unselected {
+  opacity: 0.5;
+}
+.category-unselected:hover {
+  opacity: 0.8;
+}
+
+.category-faq {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.category-faq.category-selected {
+  background: #3b82f6;
+  color: white;
+}
+
+.category-action {
+  background: #ffedd5;
+  color: #ea580c;
+}
+.category-action.category-selected {
+  background: #f97316;
+  color: white;
+}
+
+.category-websearch {
+  background: #ccfbf1;
+  color: #0d9488;
+}
+.category-websearch.category-selected {
+  background: #14b8a6;
+  color: white;
+}
+
+.category-unclear {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+.category-unclear.category-selected {
+  background: #6b7280;
+  color: white;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PATH SECTIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.path-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.divider-line {
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.divider-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.path-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.75rem;
+}
+
+.path-note i-feather {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: #94a3b8;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SETTINGS & LEGEND
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.settings-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f3f4f6;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+}
+
+.setting-label {
+  color: #9ca3af;
+}
+
+.setting-value {
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.pipeline-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  color: #6b7280;
+}
+
+.legend-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 0;
+  text-align: center;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+  .pipeline-row {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .edge-connector {
+    transform: rotate(90deg);
+    height: 2rem;
+    width: 2rem;
+  }
+
+  .node {
+    width: 100%;
+    max-width: 280px;
+  }
+}
