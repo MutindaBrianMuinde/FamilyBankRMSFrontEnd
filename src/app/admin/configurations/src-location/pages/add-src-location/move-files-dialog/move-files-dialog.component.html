@@ -6,23 +6,46 @@
     
     <!-- Date Selection Section -->
     <div class="date-section">
-      <div *ngIf="data.sourceType !== 'EMAIL'" class="date-inputs">
-        <div class="">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
+      <div
+        *ngIf="data.sourceType !== 'EMAIL'"
+        class="date-inputs"
+      >
+        <label class="block text-sm font-medium text-gray-700 mb-1">
+          Select Date
+        </label>
+
+        <div class="flex gap-3 items-end">
+          <!-- Date -->
           <input 
             type="date" 
             [(ngModel)]="selectedDate"
             [max]="maxDate"
             [disabled]="isDownloading || downloadComplete"
             required
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            class="flex-1 rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="Select date" />
+
+          <!-- File / Folder Toggle -->
+          <button
+            *ngIf="data.showFileOption" type="button" mat-icon-button
+            class="h-[42px] w-[42px] flex items-center justify-center rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50"
+            [disabled]="isDownloading || downloadComplete" (click)="toggleMoveType()"
+            [matTooltip]="selectedMoveType === 'file' ? 'Switch to download folder' : 'Switch to download file'"
+            matTooltipPosition="above">
+            <mat-icon>swap_horiz</mat-icon>
+          </button>
         </div>
       </div>
       
-      <div *ngIf="data.sourceType === 'EMAIL'" class="justify-content-between date-inputs-email grid grid-cols-2 gap-6 mb-4">
-        <div class="">
-          <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+      <div
+        *ngIf="data.sourceType === 'EMAIL'"
+        class="date-inputs-email grid grid-cols-1 md:grid-cols-2 gap-4 mb-4"
+      >
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            From Date
+          </label>
+
           <input 
             type="date" 
             [(ngModel)]="dateFrom"
@@ -33,8 +56,11 @@
             placeholder="Start date" />
         </div>
         
-        <div class="">
-          <label class="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            To Date
+          </label>
+
           <input 
             type="date" 
             [(ngModel)]="dateTo"
@@ -44,6 +70,21 @@
             required
             class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="End date" />
+        </div>
+
+        <!-- File / Folder Toggle -->
+        <div
+          *ngIf="data.showFileOption"
+          class="md:col-span-2 flex justify-end"
+        >
+          <button
+            *ngIf="data.showFileOption" type="button" mat-icon-button
+            class="h-[42px] w-[42px] flex items-center justify-center rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50"
+            [disabled]="isDownloading || downloadComplete" (click)="toggleMoveType()"
+            [matTooltip]="selectedMoveType === 'file' ? 'Switch to download folder' : 'Switch to download file'"
+            matTooltipPosition="above">
+            <mat-icon>swap_horiz</mat-icon>
+          </button>
         </div>
       </div>
       
@@ -100,24 +141,21 @@
     
     <!-- File Button (shown when hasDateFormat is true) -->
     <button 
-      *ngIf="data.showFileOption && data.hasDateFormat"
       mat-raised-button 
       class="w-50 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button transition-all duration-500"
       [style.background]="getButtonBackground()"
       [disabled]="isButtonDisabled()"
-      (click)="onConfirmFile()">
-      <span>{{ getFileButtonText() }}</span>
-    </button>
-    
-    <!-- Folder Button (shown when hasDateFormat is false) -->
-    <button 
-      *ngIf="!data.hasDateFormat"
-      mat-raised-button 
-      class="w-50 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button transition-all duration-500"
-      [style.background]="getButtonBackground()"
-      [disabled]="isButtonDisabled()"
-      (click)="onConfirmFolder()">
-      <span>{{ getButtonText() }}</span>
+      (click)="onConfirmDownload()">
+      <mat-icon class="mr-1">
+        {{ isDownloading ? 'downloading' : getMoveTypeIcon() }}
+      </mat-icon>
+
+      <span>
+        {{ isDownloading
+          ? 'Downloading ' + getProgressPercent() + '%'
+          : getMoveTypeText()
+        }}
+      </span>
     </button>
   </div>
 </div>

@@ -4,7 +4,6 @@ import {
   Component,
   ElementRef,
   OnInit,
-  TemplateRef,
   ViewChild,
 } from "@angular/core";
 import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
@@ -13,20 +12,17 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { NavigationExtras, Router } from "@angular/router";
-import { Observable, takeUntil, throwError } from "rxjs";
+import { Observable, takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { AccountDetailsComponent } from "../account-details/account-details.component";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { DeleteAccountComponent } from "../delete-account/delete-account.component";
 import { AdminUpdateUserPasswordComponent } from "../dialogs/admin-update-user-password/admin-update-user-password.component";
 import { LockAccountComponent } from "../lock-account/lock-account.component";
 import { ModifyAccountComponent } from "../modify-account/modify-account.component";
 import { RestoreAccountComponent } from "../restore-account/restore-account.component";
 import { UnlockAccountComponent } from "../unlock-account/unlock-account.component";
-import { UpdateAccountComponent } from "../update-account/update-account.component";
 import { User } from "../../../../core/models/user";
-import { UserError } from "../../../../shared/data/error";
 import { ResetPasswordComponent } from "../reset-password/reset-password.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { UpdateRoleComponent } from "../update-role/update-role.component";
@@ -95,7 +91,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     public dialog: MatDialog,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {
     super();
   }
@@ -113,7 +109,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
     { label: "Email", field: "email",},
     { label: "Role", field: "roleName" },
     { label: "Status", field: "status", type: "badge" },
-    // {label: "Approval Status", field: "approvalStatus", type: "badge"}
   ];
 
   isRowPending(approvalStatus: string): boolean {
@@ -178,7 +173,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
       show: (row: User) => this.isRowPending(row.approvalStatus)
     },
   ]
-
 
   ngOnInit(): void {
     this.getAllUsers();
@@ -328,13 +322,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getAllUsers();
   }
 
-
-
-  private mapRoles(roles: any[]): string {
-    if (!roles || roles.length === 0) return "—";
-    return roles.map(r => r.name.replace("ROLE_", "")).join(", ");
-  }
-
   EditUser(user: any) {
     console.log("Editing user:", user);
     const navigationExtras: NavigationExtras = {
@@ -385,10 +372,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
               this.getAllUsers()
               dialogRef.close();
             },
-            error: (err) => {
-
-
-            }
+            error: (err) => { }
           });
         }
       }
@@ -636,18 +620,12 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
       this.userService.kickOut(item.email).subscribe({
         next: () => {
-          this.snackbar.showNotification(
-            "User session terminated successfully.",
-            "snackbar-success"
-          );
+          this.snackbar.alertSuccess("User session terminated successfully.");
           this.getAllUsers();
           this.getUserAnalytics();
         },
         error: (err) => {
-          this.snackbar.showNotification(
-            err?.error?.message || "This user is not currently logged in.",
-            "snackbar-error"
-          );
+          this.snackbar.alertError(err?.error?.message || "This user is not currently logged in.");
         },
       });
     });

@@ -6,7 +6,7 @@ import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-de
 import { AddHttumRecordsComponent } from '../dialogs/add-httum-records/add-httum-records.component';
 import { HttpParams } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ServiceService } from 'src/app/users/services/service.service';
 
 @Component({
@@ -41,7 +41,7 @@ export class ViewHttumRecordsComponent {
     private router: Router,
     private dialog: MatDialog,
     private httumService: ServiceService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {}
 
   ngOnInit(): void {

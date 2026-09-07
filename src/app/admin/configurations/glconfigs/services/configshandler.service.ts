@@ -321,27 +321,32 @@ export class ConfigshandlerService {
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
-    direction: string = 'asc'
-  ): Observable<ModuleType[]> {
-    const params = new HttpParams()
+    direction: string = 'asc',
+    policyIds: number[] = []
+  ): Observable<any[]> {
+    let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sortBy', sortBy)
       .set('direction', direction);
 
+    // Append each policyId as a repeated param so the backend's List<Long> policyIds binds correctly
+    policyIds.forEach(id => {
+      params = params.append('policyIds', id.toString());
+    });
+
     return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
       map(response => {
         if (!response) return [];
 
-        const data = response.result?.data || response.data || response || [];
-
+        const data = (response as any).result?.data || (response as any).data || response || [];
 
         if (!Array.isArray(data)) {
           console.warn('Data is not an array');
           return [];
         }
 
-        return data.map((item, index) => ({
+        return data.map((item: any, index: number) => ({
           ...item,
           index: index + 1
         }));
@@ -671,6 +676,24 @@ hasVarianceChargeFlag(moduleTypeId: number): Observable<boolean> {
       .set('sortBy', sortBy)
       .set('direction', direction);
     return this.http.get(`${this.filescheduler_url}`, { params });
+  }
+
+  searchAllSchedulerConfigs(params: {
+    search: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<any> {
+    return this.http.get<any>(`${this.filescheduler_url}/search`, { params }).pipe(
+      map(response => ({
+        data: response.result?.data || response.result?.content || [],
+        currentPage: response.result?.currentPage ?? 0,
+        totalItems: response.result?.totalItems ?? 0,
+        totalPages: response.result?.totalPages ?? 0,
+        message: response.message || '',
+      }))
+    );
   }
 
   createSchedulerConfig(payload: any): Observable<any> {

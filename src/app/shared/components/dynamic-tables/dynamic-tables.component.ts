@@ -20,13 +20,16 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
-import { MatOptionSelectionChange } from '@angular/material/core';
 
 export interface ModuleTypeOption {
   id: number | null;
   name: string;
+}
+
+export interface CustomFilterOption {
+  value: any;
+  label: string;
 }
 
 export interface TableAction<T = any> {
@@ -61,6 +64,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() userPermissions: Permissions[] = [];
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
+  @Input() selectedModuleTypeId: number | null = null;
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -90,7 +94,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-  // @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
   @Input() showExcel: boolean = true;
@@ -101,10 +104,23 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() ModuleTypefilter = '';
 
   @Input() maxVisibleActions: number = 2;
-  @Input() customFilters: { label: string; value: any }[] = [];
+  @Input() customFilters: CustomFilterOption[] = [];
   @Input() customFilterLabel = 'Filter by Approval Status';
-  @Output() customFilterChange = new EventEmitter<string>();
-  selectedCustomFilter: string | null = null
+  @Output() customFilterChange = new EventEmitter<any>();
+
+  selectedCustomFilter: any = null;
+  filteredCustomFilters: CustomFilterOption[] = [];
+
+  private allCustomFilterOption: CustomFilterOption = {
+    value: null,
+    label: 'All records'
+  };
+
+  private isSelectingCustomFilter = false;
+
+  customFilterControl = new FormControl<CustomFilterOption | string | null>(null);
+
+  @ViewChild('customFilterAuto') customFilterAutocomplete!: MatAutocomplete;
 
   module = '';
   component = 'recon-status';
@@ -170,39 +186,47 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
   pagedData: any[] = [];
+  private originalData: any[] = [];
+
+  @Input() serverSideSorting = false;
+
+  @Output() sortChange = new EventEmitter<{
+    field: string;
+    direction: 'asc' | 'desc' | null;
+  }>();
+
+  activeSortField: string | null = null;
+  sortDirection: 'asc' | 'desc' | null = null;
 
   rowsPerPage = 10;
   rowsPerPageOptions = [5, 10, 20, 50, 100];
 
   constructor(
     private cdr: ChangeDetectorRef,
-    private tokenStorage: TokenStorageService,
      private accessPolicy: AccessPolicy,
   ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
+    
+    this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+    this.filteredCustomFilters = [this.allCustomFilterOption, ...this.customFilters];
   }
 
   ngOnInit(): void {
     this.setPageSize();
     window.addEventListener('resize', () => this.setPageSize());
-    
-    // this.userPermissions = this.tokenStorage.getPolicies();
-    // this.updateFilteredModuleTypes();
-      if (!this.userPermissions || this.userPermissions.length === 0) {
-    this.accessPolicy.rolePoliciesChanges$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(policies => {
+
+    if (!this.userPermissions || this.userPermissions.length === 0) {
+      this.accessPolicy.rolePoliciesChanges$.pipe(takeUntil(this.destroy$)).subscribe(policies => {
         if (policies) {
           this.userPermissions = policies;
           this.updateFilteredModuleTypes();  // re-run anything derived from permissions
         }
       });
-  } else {
-    this.updateFilteredModuleTypes();
-  }
-    this.valueChangesSub = this.moduleControl.valueChanges
-      .pipe(
+    } else {
+      this.updateFilteredModuleTypes();
+    }
+      this.valueChangesSub = this.moduleControl.valueChanges.pipe(
         debounceTime(350),
         distinctUntilChanged((prev, curr) => {
           const prevId = prev && typeof prev === 'object' ? prev.id : prev;
@@ -245,6 +269,22 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       }
     }
 
+    if (
+      changes['selectedModuleTypeId'] ||
+      changes['moduleTypes'] ||
+      changes['userPermissions']
+    ) {
+      this.syncSelectedModuleType();
+    }
+
+    if (changes['customFilters']) {
+      this.updateFilteredCustomFilters();
+    }
+
+    if (changes['selectedCustomFilter']) {
+      this.syncSelectedCustomFilter();
+    }
+
     if (changes['data']) {
       this.syncDisplayData();
     }
@@ -274,15 +314,45 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   /** Syncs filteredData/pagedData from incoming data. */
   syncDisplayData(): void {
-    this.filteredData = [...(this.data || [])];
+    this.originalData = [...(this.data || [])];
+    this.filteredData = [...this.originalData];
+
     if (this.isServerPaginated) {
-      // Server already returned the right page — show as-is
       this.pagedData = [...this.filteredData];
     } else {
-      // Client-side: slice the full dataset
       this.updatePagedData();
     }
+
+    if (this.activeSortField && this.sortDirection) {
+      this.sortDisplayedData();
+    }
+
     this.reconcileSelectionWithVisibleRows();
+  }
+
+  private syncSelectedModuleType(): void {
+    // No selected module type means "All records"
+    if (this.selectedModuleTypeId === null || this.selectedModuleTypeId === undefined) {
+      this.moduleControl.setValue(this.allOption, {
+        emitEvent: false,
+      });
+
+      return;
+    }
+
+    const selectedModule = this.moduleTypes.find(
+      (module) => module.id === Number(this.selectedModuleTypeId)
+    );
+
+    if (selectedModule) {
+      this.moduleControl.setValue(selectedModule, {
+        emitEvent: false,
+      });
+    } else {
+      this.moduleControl.setValue(this.allOption, {
+        emitEvent: false,
+      });
+    }
   }
 
   displayModuleType(option: any): string {
@@ -342,25 +412,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       this.isSelecting = false;
     }, 200);
   }
-  currentCustomFilterBy: string | null = null
-
-  onCustomFilterChange(filterBy: string | null, event: MatOptionSelectionChange) {
-    console.log("Event",event)
-    if (!event.isUserInput) return;
-    console.log("Custom filter changed:", filterBy);
-    console.log("Previous Customer Filter by", this.currentCustomFilterBy);
-    if (this.currentCustomFilterBy === filterBy) {
-      // Deselect
-      this.currentCustomFilterBy = null;
-      this.selectedCustomFilter = null; // 
-    } else {
-      // Select
-      this.currentCustomFilterBy = filterBy;
-      this.selectedCustomFilter = filterBy; // keep UI in sync
-    }
-    console.log("Current Custom Filter By", this.currentCustomFilterBy)
-    this.customFilterChange.emit(this.currentCustomFilterBy);
-  }
 
   onModuleBlur(): void {
     if (this.isSelecting) {
@@ -396,6 +447,161 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   clearModuleFilter(): void {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.moduleTypeChanged.emit(null);
+  }
+
+  private updateFilteredCustomFilters(): void {
+    this.filteredCustomFilters = [this.allCustomFilterOption, ...(this.customFilters || [])];
+  }
+
+  private syncSelectedCustomFilter(): void {
+    if (
+      this.selectedCustomFilter === null ||
+      this.selectedCustomFilter === undefined ||
+      this.selectedCustomFilter === ''
+    ) {
+      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+      return;
+    }
+
+    const selected = this.customFilters.find(
+      filter => String(filter.value) === String(this.selectedCustomFilter)
+    );
+
+    if (selected) {
+      this.customFilterControl.setValue(selected, { emitEvent: false });
+    } else {
+      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+    }
+  }
+
+  displayCustomFilter(option: any): string {
+    return option && typeof option === 'object'
+      ? option.label
+      : (option || '');
+  }
+
+  onCustomFilterFocus(): void {
+    this.updateFilteredCustomFilters();
+  }
+
+  onCustomFilterInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const inputValue = input.value.trim().toLowerCase();
+
+    const baseList = this.customFilters || [];
+
+    if (inputValue) {
+      this.filteredCustomFilters = [this.allCustomFilterOption, ...baseList.filter(filter =>
+        filter.label.toLowerCase().includes(inputValue)
+      )];
+    } else {
+      this.filteredCustomFilters = [this.allCustomFilterOption, ...baseList];
+    }
+  }
+
+  onCustomFilterSelected(event: any): void {
+    console.log('Custom filter selected:', event.option.value);
+
+    this.isSelectingCustomFilter = true;
+
+    const selected = event.option.value as CustomFilterOption | null;
+
+    if (!selected || selected.value === null) {
+      this.selectedCustomFilter = null;
+
+      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+      this.customFilterChange.emit(null);
+    } else {
+      this.selectedCustomFilter = selected.value;
+
+      this.customFilterControl.setValue(selected, { emitEvent: false });
+
+      this.customFilterChange.emit(selected.value);
+    }
+
+    setTimeout(() => {
+      this.isSelectingCustomFilter = false;
+    }, 200);
+  }
+
+  onCustomFilterKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredCustomFilters.length > 0) {
+      const first = this.filteredCustomFilters[0];
+
+      this.isSelectingCustomFilter = true;
+
+      this.customFilterControl.setValue(first, { emitEvent: false });
+
+      if (first.value === null) {
+        this.selectedCustomFilter = null;
+        this.customFilterChange.emit(null);
+      } else {
+        this.selectedCustomFilter = first.value;
+        this.customFilterChange.emit(first.value);
+      }
+
+      event.preventDefault();
+
+      setTimeout(() => {
+        this.isSelectingCustomFilter = false;
+      }, 200);
+
+      return;
+    }
+
+    const val = this.customFilterControl.value;
+
+    if (typeof val === 'object' && val !== null && !event.ctrlKey && !event.altKey &&
+      !event.metaKey && event.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(event.key)) {
+      this.customFilterControl.setValue('', {emitEvent: false});
+    }
+  }
+
+  onCustomFilterBlur(): void {
+    if (this.isSelectingCustomFilter) {
+      return;
+    }
+
+    if (this.customFilterAutocomplete?.isOpen) {
+      return;
+    }
+
+    const value = this.customFilterControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.customFilters.find(filter =>
+        filter.label.toLowerCase() ===
+        value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.customFilterControl.setValue(matched, { emitEvent: false });
+
+        this.selectedCustomFilter = matched.value;
+
+        this.customFilterChange.emit(matched.value);
+      } else {
+        this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+        this.selectedCustomFilter = null;
+        this.customFilterChange.emit(null);
+      }
+    }
+  }
+
+  isSelectedCustomFilter(): boolean {
+    const value = this.customFilterControl.value;
+
+    return !!(value &&typeof value === 'object' && (value as CustomFilterOption).value !== null);
+  }
+
+  clearCustomFilter(): void {
+    this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+
+    this.selectedCustomFilter = null;
+    this.customFilterChange.emit(null);
   }
 
 
@@ -500,23 +706,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       }
     }
   }
-
-  // toggleRowActions(row: any, event: MouseEvent): void {
-  //   const button = event.currentTarget as HTMLElement;
-  //   const rect = button.getBoundingClientRect();
-  //   const spaceBelow = window.innerHeight - rect.bottom;
-  //   const dropdownHeight = 160;
-  //   this.pagedData.forEach(r => {
-  //     if (r !== row) {
-  //       r.showMoreActions = false;
-  //       r.dropdownPosition = null;
-  //     }
-  //   });
-
-  //   const shouldOpenUpward = spaceBelow < dropdownHeight;
-  //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
-  //   row.showMoreActions = !row.showMoreActions;
-  // }
 
   toggleRowActions(row: any, event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
@@ -681,12 +870,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     return index + 1 + this.pageIndex * this.pageSize;
   }
 
-  // getVisibleActions(row: any): any[] {
-  //   return this.actions.filter(action =>
-  //     !action.show || action.show(row)
-  //   );
-  // }
-
   getVisibleActions(row: any): TableAction[] {
     // Flatten all permissions from all policies
     const userPermissionNames = this.userPermissions
@@ -772,6 +955,126 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     });
 
     doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+
+  isSortable(col: any): boolean {
+    return (col.type !== 'checkbox' && col.field !== 'index' && col.sortable !== false);
+  }
+
+  onSort(col: any): void {
+    if (!this.isSortable(col)) {
+      return;
+    }
+
+    if (this.activeSortField !== col.field) {
+      this.activeSortField = col.field;
+      this.sortDirection = 'asc';
+    } else if (this.sortDirection === 'asc') {
+      this.sortDirection = 'desc';
+    } else if (this.sortDirection === 'desc') {
+      this.sortDirection = null;
+      this.activeSortField = null;
+    } else {
+      this.activeSortField = col.field;
+      this.sortDirection = 'asc';
+    }
+
+    if (this.serverSideSorting) {
+      this.sortChange.emit({
+        field: this.activeSortField || '',
+        direction: this.sortDirection
+      });
+
+      return;
+    }
+
+    this.sortDisplayedData();
+  }
+
+  private sortDisplayedData(): void {
+    if (!this.activeSortField || !this.sortDirection) {
+      this.filteredData = [...this.originalData];
+
+      if (this.isServerPaginated) {
+        this.pagedData = [...this.filteredData];
+      } else {
+        this.updatePagedData();
+      }
+
+      return;
+    }
+
+    const field = this.activeSortField;
+    const direction = this.sortDirection === 'asc' ? 1 : -1;
+
+    this.filteredData = [...this.filteredData].sort((a, b) => {
+      const column = this.columns.find(
+        col => col.field === field
+      );
+
+      const valueA = column?.formatter
+        ? column.formatter(a)
+        : a?.[field];
+
+      const valueB = column?.formatter
+        ? column.formatter(b)
+        : b?.[field];
+
+      return this.compareValues(
+        valueA,
+        valueB,
+        direction
+      );
+    });
+
+    if (this.isServerPaginated) {
+      this.pagedData = [...this.filteredData];
+    } else {
+      this.updatePagedData();
+    }
+  }
+
+  private compareValues(valueA: any, valueB: any, direction: number): number {
+    // Null values always go to the bottom
+    if (valueA === null || valueA === undefined || valueA === '') {
+      return 1;
+    }
+
+    if (valueB === null || valueB === undefined || valueB === '') {
+      return -1;
+    }
+
+    // Boolean sorting
+    if (typeof valueA === 'boolean' || typeof valueB === 'boolean') {
+      return (Number(valueA) - Number(valueB)) * direction;
+    }
+
+    // Number sorting
+    if (typeof valueA === 'number' && typeof valueB === 'number') {
+      return (valueA - valueB) * direction;
+    }
+
+    // Date sorting
+    const dateA = new Date(valueA);
+    const dateB = new Date(valueB);
+
+    const isDateA = !isNaN(dateA.getTime()) && typeof valueA !== 'number';
+
+    const isDateB = !isNaN(dateB.getTime()) && typeof valueB !== 'number';
+
+    if (isDateA && isDateB) {
+      return (dateA.getTime() - dateB.getTime()) * direction;
+    }
+
+    // String sorting
+    return String(valueA).localeCompare(
+      String(valueB),
+      undefined,
+      {
+        numeric: true,
+        sensitivity: 'base'
+      }
+    ) * direction;
   }
 
   selection = new SelectionModel<any>(true, []);

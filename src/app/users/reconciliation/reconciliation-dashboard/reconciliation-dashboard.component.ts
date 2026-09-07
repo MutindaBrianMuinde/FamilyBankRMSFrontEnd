@@ -8,7 +8,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
@@ -24,6 +24,7 @@ import { AccessControlService } from 'src/app/data/services/_AccessControlServic
 import { NotificationDialogComponent } from 'src/app/shared/components/notification-dialog/notification-dialog.component';
 import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
 import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
+import { MissingFilesSftpComponent } from '../missing-files-sftp/missing-files-sftp.component';
 
 const Permissions = PermissionsReference;
 
@@ -35,10 +36,6 @@ interface Card {
   statusKey?: string;
 }
 
-interface CurrencyOption {
-  id: number;
-  currencyName: string;
-}
 
 interface FileSourceMatch {
   id: number;
@@ -70,7 +67,8 @@ export enum ReconType {
   CLEARING = 'Clearing',
   VISASETTLEMENTS="Visa Settlement",
   HR = 'HR',
-  CREDIT = 'Credit'
+  CREDIT = 'Credit',
+  DEAL_MATCHING = 'DEAL_MATCHING'
 }
 
 interface Session {
@@ -159,15 +157,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private trackingOwnedLocally = false;
   private awaitingFreshProgress = false;
   loadingModules = false;
-  loadingCurrencies = false;
   matchingSources: any[] = []
   glAccount: any[] = []
   allowMissingFile: any;
-  currencies: CurrencyOption[] = [];
-  filteredCurrencyOptions: CurrencyOption[] = [];
-
-  currencySearchControl = new FormControl<CurrencyOption | string | null>(null);
-  selectedCurrencyCode: string | null = null;
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -259,7 +251,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       case 'All Records': return '*';
       case 'Matches': return 'Match';
       case 'Pending': return 'Pending';
-      case 'Pending Verification': return 'y';
       case 'Manual': return 'Manual';
       case 'Validate Upload File': return 'n';
       case 'Verify Upload File': return 'y';
@@ -349,7 +340,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   constructor(
     private router: Router,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
     private reconService: ServiceService,
     private reconciliationService: ReconService,
@@ -395,7 +386,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     this.getModules();
-    this.loadCurrencies();
     this.getGLs('')
     this.setDefaultCards();
     this.setTabs('default');
@@ -603,24 +593,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return this.shouldShowBranchFilter && !!this.selectedBranchCode;
   }
 
-  get shouldShowCurrencyFilter(): boolean {
-    // return !!this.selectedModuleTypeId && (this.checkedExists || this.isViewOnlyMode);
-    return false; // Disable currency filter for now // not needed
-  }
-
   appendglMaintenanceId(params: HttpParams): HttpParams {
     if (this.isGlReconView) {
       return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
     }
     return params
-  }
-
-  private appendCurrencyCodeParam(params: HttpParams): HttpParams {
-    if (this.selectedCurrencyCode) {
-      return params.set('currencyCode', this.selectedCurrencyCode);
-    }
-
-    return params;
   }
 
   // In range mode selectedProcessingDate holds the range END date (see initReconDate),
@@ -692,15 +669,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     // If no source selected → normal behavior
-    if (tab.includes('Pending Verification')) {
-      // For Pending Verification, use the exceptions status key
+    if (tab.includes('Upload File')) {
+      // Only call getHTTUMByFlag for HTTUM-related tabs
       await this.getHTTUMByFlag(this.activeTab);
     } else {
       await this.getTransactionsByStatus(this.activeTab);
-    }
-    // Only call getHTTUMByFlag for HTTUM-related tabs
-    if (tab.includes('Upload File')) {
-      await this.getHTTUMByFlag(this.activeTab);
     }
 
     this.buildColumnPreferenceData();
@@ -1097,7 +1070,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       message.includes('file missing') ||
       message.includes('files missing') ||
       message.includes('missing file') ||
-      message.includes('missing files');
+      message.includes('missing files') ||
+      message.includes('File not found') ||
+      message.includes('file not found') ||
+      message.includes('File') ||
+      message.includes('file');
 
     const containsReconDate =
       message.includes('recon date') ||
@@ -1180,7 +1157,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         `${type}: FILE MISSING`,
         `${type}: FILES MISSING`,
         `${type} FILE NOT FOUND`,
-        `${type} FILES NOT FOUND`
+        `${type} FILES NOT FOUND`,
+        `${type} Files not found`,
+        `${type} files not found`,
+        `${type} File not found`,
+        `${type} file not found`,
       ];
       
       if (patterns.some(pattern => message.toUpperCase().includes(pattern))) {
@@ -1224,7 +1205,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Extract the source type to filter by
     const filterSourceType = this.extractSourceTypesFromError(responseBody);
     
-    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
+    const dialogRef = this.dialog.open(MissingFilesSftpComponent, {
       disableClose: true,
       width: '700px',
       maxWidth: '90vw',
@@ -1253,47 +1234,125 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
-    const filesListHtml = missingFiles
-      .map(f => `<li class="missing-file-item" style="white-space:nowrap;">${f.missingFile}</li>`)
-      .join('');
+    // Extract source types from the error message
+    const filterSourceTypes = this.extractSourceTypesFromError(responseBody);
+    
+    // Get matching file sources for the current module
+    const matchingSources = this.getMatchingFileSources(filterSourceTypes);
 
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    // Build a more detailed missing files list with file info
+    const missingFilesWithDetails = missingFiles.map((file: any) => {
+      // Try to extract file name and source type from the missing file string
+      const filePath = file.missingFile || file.fileName || file.path || '';
+      const fileName = filePath.split('/').pop() || filePath;
+      const fileExt = fileName.split('.').pop()?.toLowerCase() || '';
+      
+      // Determine if this is likely a file or folder based on extension
+      const isFile = ['txt', 'csv', 'xlsx', 'xls', 'pdf', 'zip'].includes(fileExt) || 
+                    filePath.includes('.') || 
+                    file.isFile === true;
+      
+      return {
+        fileName: fileName,
+        fullPath: filePath,
+        isFile: isFile,
+        sourceType: file.sourceType || filterSourceTypes[0] || 'SFTP',
+        size: file.size || null,
+        modifiedDate: file.modifiedDate || null
+      };
+    });
+
+    // If we have matching sources, use the MissingFilesDialogComponent
+    const dialogRef = this.dialog.open(MissingFilesDialogComponent, {
       disableClose: true,
-      width: 'clamp(500px, 70vw, 700px)',
-      maxWidth: '95vw',
-      maxHeight: '85vh',
-      panelClass: 'app-confirm-dialog',
+      width: '700px',
+      maxWidth: '90vw',
+      panelClass: 'missing-files-dialog',
       data: {
         title: 'Missing Reconciliation File',
-        message: `
-        <div class="space-y-3 mt-2">
-          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
-            ${(responseBody.status as string).replace(/_/g, ' ')}
-          </span>
-          <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
-          <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
-              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
-            </p>
-            <ul style="margin: 0; padding-left: 1rem; list-style: disc; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
-              ${filesListHtml}
-            </ul>
-          </div>
-        </div>
-      `,
-        confirmText: 'Proceed',
-        cancelText: 'Investigate',
-        isWarning: false,
+        message: this.buildMissingFilesMessage(responseBody, missingFilesWithDetails, missingCount),
+        defaultDate: this.selectedProcessingDate,
+        sourceType: filterSourceTypes[0] || 'SFTP',
+        sourceLocationId: responseBody?.sourceLocationId || responseBody?.sourceLocation || responseBody?.sourceId,
+        matchingSources: matchingSources,
+        moduleName: this.selectedModuleType?.name,
+        canInitiate: false,
+        filterSourceTypes: filterSourceTypes,
+        missingFiles: missingFilesWithDetails // Pass the detailed missing files
       }
     });
 
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (result && result.confirmed === true) {
+        // User proceeded after downloading files
         this.initReconDate(true);
-      } else {
+      } else if (result && result.confirmed === false) {
+        // User clicked Investigate (Cancel)
         this.router.navigate(['/users/reconciliation-dashboard']);
       }
     });
+  }
+
+  /**
+   * Builds the HTML message for the missing files dialog
+   */
+  private buildMissingFilesMessage(responseBody: any, missingFiles: any[], missingCount: number): string {
+    let filesListHtml = '';
+    
+    if (missingFiles && missingFiles.length > 0) {
+      // Create a detailed table-like list with file info
+      filesListHtml = missingFiles.map(f => `
+        <li class="missing-file-item" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid #f3f4f6; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+            <span style="font-size: 14px; color: #dc2626;">📄</span>
+            <span style="font-weight: 500; color: #1f2937; word-break: break-all; font-size: 13px;">${f.fileName || f.fullPath}</span>
+            ${f.isFile ? '<span style="font-size: 10px; background: #dbeafe; color: #1e40af; padding: 1px 8px; border-radius: 12px; white-space: nowrap;">FILE</span>' : ''}
+            ${f.sourceType ? `<span style="font-size: 10px; background: #fef3c7; color: #92400e; padding: 1px 8px; border-radius: 12px; white-space: nowrap;">${f.sourceType}</span>` : ''}
+            ${f.size ? `<span style="font-size: 11px; color: #6b7280; white-space: nowrap;">${this.formatFileSize(f.size)}</span>` : ''}
+          </div>
+          <div style="display: flex; gap: 6px; flex-shrink: 0;">
+            <span style="font-size: 10px; color: #ef4444; background: #fee2e2; padding: 1px 10px; border-radius: 12px; white-space: nowrap;">MISSING</span>
+          </div>
+        </li>
+      `).join('');
+    } else {
+      filesListHtml = '<li style="color: #6b7280; font-size: 13px; padding: 8px 0;">No specific files listed</li>';
+    }
+
+    return `
+      <div class="space-y-3 mt-2">
+        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+          ${(responseBody.status || '').replace(/_/g, ' ')}
+        </span>
+        <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
+        
+        <!-- Missing Files List with Download Options -->
+        <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500">
+              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
+            </p>
+            ${missingFiles.length > 0 ? `
+              <div style="display: flex; gap: 8px;">
+                <span style="font-size: 10px; background: #e5e7eb; color: #4b5563; padding: 1px 10px; border-radius: 12px;">
+                  ${missingFiles.filter(f => f.isFile).length} Files
+                </span>
+              </div>
+            ` : ''}
+          </div>
+          <ul style="margin: 0; padding-left: 0; list-style: none; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
+            ${filesListHtml}
+          </ul>
+        </div>
+      </div>
+    `;
+  }
+
+  private formatFileSize(bytes: number | null): string {
+    if (!bytes) return '';
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+    return parseFloat((bytes / Math.pow(1024, i)).toFixed(1)) + ' ' + sizes[i];
   }
 
   async getCheckedExists(): Promise<boolean> {
@@ -1393,7 +1452,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('moduleId', this.selectedModuleTypeId);
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
-    params = this.appendCurrencyCodeParam(params);
     params = this.appendDateRangeParam(params);
 
     try {
@@ -1643,92 +1701,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  validateExceptions(exceptionIds: number[]): void {
-    if (!exceptionIds.length) {
-      this.snackbar.alertError('Please select exceptions to validate');
-      return;
-    }
-
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
-      data: {
-        title: 'Validate Exception Records',
-        message: `Are you sure you want to validate the record(s)?`,
-        confirmText: 'Validate',
-        cancelText: 'Cancel',
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.isLoading = true;
-        this.reconService.markHTTUMExceptions(exceptionIds).subscribe({
-          next: (res) => {
-            this.snackbar.alertSuccess(res.data?.message || 'Exceptions validated successfully');
-            this.isLoading = false;
-
-            // Refresh data
-            this.getTransactionAnalytics();
-            if (this.activeTab === 'Exceptions' ||
-              this.activeTab.toLowerCase() === 'exception' ||
-              this.activeTab.toLowerCase() === 'exceptions') {
-              this.getTransactionsByStatus(this.activeTab);
-              this.getHTTUMByFlag('Pending Verification');
-            }
-          },
-          error: (err) => {
-            this.isLoading = false;
-            console.error('Validation failed:', err);
-            const errorMessage = err?.error?.message || err?.message || 'Failed to validate exceptions';
-            this.snackbar.alertError(errorMessage);
-          }
-        });
-      }
-    });
-  }
-
-  // Verify pending exceptions method
-  verifyPendingExceptions(exceptionIds: number[]): void {
-    if (!exceptionIds.length) {
-      this.snackbar.alertError('Please select records to verify');
-      return;
-    }
-
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
-      data: {
-        title: 'Verify Exception Records',
-        message: `Are you sure you want to verify the record(s)?`,
-        confirmText: 'Verify',
-        cancelText: 'Cancel',
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.isLoading = true;
-        this.reconService.verifyHTTUMExceptions(exceptionIds).subscribe({
-          next: (res) => {
-            this.snackbar.alertSuccess(res.data?.message || 'Exceptions verified successfully');
-            this.isLoading = false;
-
-            // Refresh data
-            this.getTransactionAnalytics();
-            if (this.activeTab === 'Pending Verification') {
-              this.getHTTUMByFlag(this.activeTab);
-            }
-          },
-          error: (err) => {
-            this.isLoading = false;
-            console.error('Verification failed:', err);
-            const errorMessage = err?.error?.message || err?.message || 'Failed to verify exceptions';
-            this.snackbar.alertError(errorMessage);
-          }
-        });
-      }
-    });
-  }
-
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
       this.buildCardsFromAnalytics();
@@ -1860,9 +1832,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         await this.getTransactionsBySource(this.activeTab);
       }
     } else {
-      if (this.activeTab.includes('Pending Verification')) {
-        await this.getHTTUMByFlag(this.activeTab);
-      } else if (this.activeTab.includes('Upload File')) {
+      if (this.activeTab.includes('Upload File')) {
         await this.getHTTUMByFlag(this.activeTab);
       } else {
         await this.getTransactionsByStatus(this.activeTab);
@@ -1902,12 +1872,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             moduleName: this.getSelectedModuleName(),
             reconDate: this.selectedProcessingDate,
             glMaintenances: this.selectedModuleType?.glMaintenances || [],
+            creditAmortizationEnabled: this.selectedModuleType?.creditAmortizationEnabled,
           }
         });
 
         previewDialogRef.afterClosed().pipe(take(1)).subscribe((result) => {
           if (result === 'download') {
             this.generateSummaryExcelReport(card, true);
+          } else if (result === 'monthly-report') {
+            this.generateSummaryExcelReport(card, true, true);
           }
         });
       },
@@ -1965,10 +1938,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
           dialogRef.close(true);
-          this.snackbar.showNotification(
-            "Report generated successfully",
-            "snackbar-success"
-          );
+          this.snackbar.alertSuccess("Report generated successfully");
         },
         error: (err) => {
           console.error('Delete failed:', err);
@@ -1980,7 +1950,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false): void {
+  generateSummaryExcelReport(card: Card, skipConfirmation: boolean = false, monthlyReport: boolean = false): void {
     if (this.multiGLMode()) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '700px',
@@ -1991,6 +1961,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           confirmText: 'Accumulated',
           secondaryConfirmText: 'Per GL',
           cancelText: 'Cancel',
+          ...(this.selectedModuleType?.creditAmortizationEnabled ? { tertiaryConfirmText: 'Monthly Report' } : {}),
         }
       });
 
@@ -2000,11 +1971,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       dialogRef.componentInstance.secondaryConfirmed.pipe(take(1)).subscribe(() => {
         this.downloadSummaryExcel(dialogRef, 'per_gl');
       });
+      dialogRef.componentInstance.tertiaryConfirmed.pipe(take(1)).subscribe(() => {
+        this.downloadSummaryExcel(dialogRef, 'accumulated', true);
+      });
       return;
     }
 
     if (skipConfirmation) {
-      this.downloadSummaryExcel(null, 'accumulated');
+      this.downloadSummaryExcel(null, 'accumulated', monthlyReport);
       return;
     }
 
@@ -2016,15 +1990,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
+        ...(this.selectedModuleType?.creditAmortizationEnabled ? { tertiaryConfirmText: 'Monthly Report' } : {}),
       }
     });
 
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
       this.downloadSummaryExcel(dialogRef, 'accumulated');
     });
+    dialogRef.componentInstance.tertiaryConfirmed.pipe(take(1)).subscribe(() => {
+      this.downloadSummaryExcel(dialogRef, 'accumulated', true);
+    });
   }
 
-  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl'): void {
+  private downloadSummaryExcel(dialogRef: MatDialogRef<ConfirmDialogComponent> | null, layout: 'accumulated' | 'per_gl', monthlyReport: boolean = false): void {
     this.isLoading = true;
     let params = new HttpParams()
       .set("reconDate", this.selectedProcessingDate)
@@ -2033,6 +2011,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     params = this.appendSessionParam(params);
     params = this.appendglMaintenanceId(params);
     params = this.appendBranchCodeParam(params);
+
+    if (monthlyReport) {
+      params = params.set('monthlyReport', 'true');
+    }
 
     // Only meaningful for a module's configured "Movement Breakdown" sheet (credit
     // amortization) — reuses whatever start date is already picked via the date-range
@@ -2070,7 +2052,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         window.URL.revokeObjectURL(url);
         this.isLoading = false;
         dialogRef?.close(true);
-        this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+        this.snackbar.alertSuccess("Report generated successfully");
       },
       error: (err) => {
         console.error('Summary report generation failed:', err);
@@ -2145,28 +2127,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         // Get all status names from the fetched statuses
         const statusTabNames = this.statuses.map(status => status.name);
 
-        // Check if exceptions status exists
-        const hasExceptions = statusTabNames.some(name =>
-          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
-        );
-
         // Build tabs: Default tabs + dynamically created status tabs
         let tabs = [...this.defaultTabs];
 
         // Add all status tabs (including exceptions)
         tabs = [...tabs, ...statusTabNames];
-
-        // If exceptions exists, add "Pending Verification" tab after it
-        if (hasExceptions) {
-          const exceptionsIndex = tabs.findIndex(tab =>
-            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
-          );
-
-          if (exceptionsIndex !== -1) {
-            // Insert "Pending Verification" after the Exceptions tab
-            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
-          }
-        }
 
         // Add variance/post-variance tabs if enabled && user has access
         this.allStatusTabs = [
@@ -2207,6 +2172,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.tableData = [];
     this.totalElements = 0;
     this.resetAnalytics()
+  }
+
+  get readableReconDate(): string {
+    return this.toReadableDate(this.dateForm?.get('reconDate')?.value);
+  }
+
+  get readableStartDate(): string {
+    return this.toReadableDate(this.dateForm?.get('startDate')?.value);
+  }
+
+  get readableEndDate(): string {
+    return this.toReadableDate(this.dateForm?.get('endDate')?.value);
+  }
+
+  private toReadableDate(value: string | null | undefined): string {
+    if (!value) return '';
+    const parts = String(value).split('-');
+    if (parts.length !== 3) return '';
+    const year = Number(parts[0]);
+    const month = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return '';
+
+    const date = new Date(year, month, day);
+    const monthYear = this._datePipe.transform(date, 'MMM yyyy');
+    return `${day}${this.getOrdinalSuffix(day)} ${monthYear}`;
+  }
+
+  private getOrdinalSuffix(day: number): string {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
   }
 
   onDateChange(event: any): void {
@@ -2447,77 +2448,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.snackbar.alertError(message);
         }
       });
-  }
-
-  loadCurrencies(): void {
-    this.loadingCurrencies = true;
-
-    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc')
-      .pipe(
-        finalize(() => this.loadingCurrencies = false),
-        takeUntil(this.destroy$)
-      )
-      .subscribe({
-          next: (response: any) => {
-            const currencies = response?.result?.data ?? [];
-
-            this.currencies = currencies.map((item: any) => ({
-              id: item.id,
-              currencyName: item.currencyName
-            }));
-
-            this.filteredCurrencyOptions = [...this.currencies];
-          },
-
-          error: err => {
-            console.error(err);
-          }
-      });
-  }
-
-  displayCurrency = (currency?: CurrencyOption | string | null): string => {
-    if (!currency) {
-      return '';
-    }
-
-    if (typeof currency === 'string') {
-      return currency;
-    }
-
-    return currency.currencyName;
-  };
-
-  onCurrencyInput(value: string | null): void {
-    const search = (value || '').toLowerCase();
-
-    this.filteredCurrencyOptions = this.currencies.filter(currency =>
-      currency.currencyName.toLowerCase().includes(search)
-    );
-  }
-
-  onCurrencyFocus(): void {
-    this.filteredCurrencyOptions = [...this.currencies];
-  }
-
-  onCurrencyBlur(): void {
-    const selected = this.currencies.find(
-      c => c.currencyName === this.selectedCurrencyCode
-    );
-
-    this.currencySearchControl.setValue(selected ?? null, { emitEvent: false });
-  }
-
-  clearCurrencyFilter(): void {
-    this.selectedCurrencyCode = null;
-    this.currencySearchControl.reset();
-    this.filteredCurrencyOptions = [...this.currencies];
-    this.runPostReconLoad();
-  }
-
-  onCurrencySelected(currency: CurrencyOption): void {
-    this.selectedCurrencyCode = currency.currencyName;
-    this.currencySearchControl.setValue(currency);
-    this.runPostReconLoad();
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
@@ -2951,7 +2881,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         .set('moduleId', this.selectedModuleTypeId);
       params = this.appendSessionParam(params);
       params = this.appendBranchCodeParam(params);
-      params = this.appendCurrencyCodeParam(params);
       
       const response = await firstValueFrom(
         this.reconService.getBranchTransactionAnalytics(params)

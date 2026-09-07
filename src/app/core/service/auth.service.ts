@@ -93,9 +93,7 @@ export class AuthService {
         this.isAuthenticated$.next(false);
         this._tokenStorage.clearSession();
         localStorage.clear();
-        //Revert back to hard reloading once bug is fixed
-        this.router.navigate(['/authentication/signin']);
-        // window.location.href = '/authentication/signin';
+        window.location.href = '/authentication/signin';
 
     }
 

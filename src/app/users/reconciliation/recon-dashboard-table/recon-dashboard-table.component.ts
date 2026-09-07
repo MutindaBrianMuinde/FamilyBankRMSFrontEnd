@@ -15,7 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
 import { FormGroup } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -89,6 +89,14 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Output() moduleTypeChanged = new EventEmitter<string | null>();
   @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
 
+  @Output() sortChange = new EventEmitter<{
+    active: string;
+    direction: 'asc' | 'desc' | '';
+  }>();
+
+  sortField = '';
+  sortDirection: 'asc' | 'desc' | '' = '';
+
   moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
   filteredModuleTypes: ModuleTypeOption[] = [];
 
@@ -114,7 +122,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private httumService: ServiceService
   ) { }
 
@@ -183,7 +191,13 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
       this.selection.clear();
-      this.updatePagedData();
+
+      if (this.sortField && this.sortDirection) {
+        this.applySorting();
+      } else {
+        this.updatePagedData();
+      }
+
       this.cdr.detectChanges();
     }
 
@@ -325,45 +339,58 @@ export class ReconDashboardTableComponent implements OnChanges {
     }
 
     this.pageIndex = 0;
+    if (this.sortField && this.sortDirection) {
+      this.sortFilteredData();
+    } else {
+      this.updatePagedData();
+    }
+  }
+
+  sortFilteredData(): void {
+    if (!this.sortField || !this.sortDirection) {
+      this.updatePagedData();
+      return;
+    }
+
+    this.filteredData.sort((a, b) => {
+      const aValue = this.getSortableValue(
+        a?.[this.sortField]
+      );
+
+      const bValue = this.getSortableValue(
+        b?.[this.sortField]
+      );
+
+      let comparison = 0;
+
+      if (aValue === null && bValue === null) {
+        comparison = 0;
+      } else if (aValue === null) {
+        comparison = -1;
+      } else if (bValue === null) {
+        comparison = 1;
+      } else if (
+        typeof aValue === 'number' &&
+        typeof bValue === 'number'
+      ) {
+        comparison = aValue - bValue;
+      } else {
+        comparison = String(aValue).localeCompare(
+          String(bValue),
+          undefined,
+          {
+            numeric: true,
+            sensitivity: 'base'
+          }
+        );
+      }
+
+      return this.sortDirection === 'asc'
+        ? comparison
+        : -comparison;
+    });
+
     this.updatePagedData();
-  }
-
-  // Validate exceptions method
-  validateSelectedExceptions() {
-    if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before validating exceptions records');
-      return;
-    }
-
-    const exceptionIds = this.selection.selected
-      .map(selected => selected.id)
-      .filter(id => !!id);
-
-    if (!exceptionIds.length) {
-      this.snackbar.alertError('Please select exception record(s) to validate.');
-      return;
-    }
-
-    this.validateExceptions.emit(exceptionIds);
-  }
-
-  // Verify pending exceptions method
-  verifySelectedPendingExceptions() {
-    if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before verifying records');
-      return;
-    }
-
-    const exceptionIds = this.selection.selected
-      .map(selected => selected.rrn)
-      .filter(rrn => !!rrn);
-
-    if (!exceptionIds.length) {
-      this.snackbar.alertError('Please select record(s) to verify.');
-      return;
-    }
-
-    this.verifyPendingExceptions.emit(exceptionIds);
   }
 
   validateHTTUM() {
@@ -618,26 +645,26 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   filterForm: FormGroup;
   openDatePicker() {
-      const dialogRef = this.dialog.open(DateRangePickerComponent, {
-        maxHeight: "85vh",
-        data: { mode: "single-date" }, // or 'range' if needed
-      });
+    const dialogRef = this.dialog.open(DateRangePickerComponent, {
+      maxHeight: "85vh",
+      data: { mode: "single-date" }, // or 'range' if needed
+    });
   
-      dialogRef.afterClosed().subscribe((result: any) => {
-        if (!result) return;
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (!result) return;
   
-        if (result.date) {
-          // Single-date mode
-          this.filterForm.patchValue({ startDate: result.date, endDate: "" });
-        } else if (result.start && result.end) {
-          // Range mode
-          this.filterForm.patchValue({
-            startDate: result.start,
-            endDate: result.end,
-          });
-        }
-      });
-    }
+      if (result.date) {
+        // Single-date mode
+        this.filterForm.patchValue({ startDate: result.date, endDate: "" });
+      } else if (result.start && result.end) {
+        // Range mode
+        this.filterForm.patchValue({
+          startDate: result.start,
+          endDate: result.end,
+        });
+      }
+    });
+  }
 
   isAllSelected(): boolean {
     const numSelected = this.selection.selected.length;
@@ -717,5 +744,130 @@ export class ReconDashboardTableComponent implements OnChanges {
     });
 
     doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+
+  isSortable(col: any): boolean {
+    // Explicitly disabled
+    if (col.sortable === false) {
+      return false;
+    }
+
+    // Explicitly enabled
+    if (col.sortable === true) {
+      return true;
+    }
+
+    // Default non-sortable columns
+    const nonSortableFields = [
+      'index',
+      'select',
+      'checkbox',
+      'action',
+      'actions'
+    ];
+
+    return !nonSortableFields.includes(col.field) && col.type !== 'checkbox';
+  }
+
+  onSort(col: any): void {
+    if (!this.isSortable(col)) {
+      return;
+    }
+
+    if (this.sortField !== col.field) {
+      this.sortField = col.field;
+      this.sortDirection = 'asc';
+    } else {
+      switch (this.sortDirection) {
+        case 'asc':
+          this.sortDirection = 'desc';
+          break;
+
+        case 'desc':
+          this.sortField = '';
+          this.sortDirection = '';
+          break;
+
+        default:
+          this.sortDirection = 'asc';
+          break;
+      }
+    }
+
+    this.pageIndex = 0;
+
+    this.applySorting();
+
+    this.sortChange.emit({
+      active: this.sortField,
+      direction: this.sortDirection
+    });
+  }
+
+  applySorting(): void {
+    if (!this.sortField || !this.sortDirection) {
+      this.filteredData = [...this.data];
+      this.updatePagedData();
+      return;
+    }
+
+    this.sortFilteredData();
+  }
+
+  getSortableValue(value: any): any {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    // Java LocalDate / LocalDateTime arrays
+    if (Array.isArray(value)) {
+      const date = this.formatBackendDate(value);
+
+      if (date && !isNaN(date.getTime())) {
+        return date.getTime();
+      }
+
+      return value.join('-');
+    }
+
+    // Native Date
+    if (value instanceof Date) {
+      return value.getTime();
+    }
+
+    // Numbers
+    if (typeof value === 'number') {
+      return value;
+    }
+
+    // Booleans
+    if (typeof value === 'boolean') {
+      return value ? 1 : 0;
+    }
+
+    // Numeric strings
+    const numericValue = Number(value);
+
+    if (
+      typeof value === 'string' &&
+      value.trim() !== '' &&
+      !isNaN(numericValue)
+    ) {
+      return numericValue;
+    }
+
+    // Dates represented as strings
+    if (typeof value === 'string') {
+      const dateValue = new Date(value);
+
+      if (
+        !isNaN(dateValue.getTime()) &&
+        /\d{4}[-/]\d{2}[-/]\d{2}/.test(value)
+      ) {
+        return dateValue.getTime();
+      }
+    }
+
+    return String(value).toLowerCase();
   }
 }

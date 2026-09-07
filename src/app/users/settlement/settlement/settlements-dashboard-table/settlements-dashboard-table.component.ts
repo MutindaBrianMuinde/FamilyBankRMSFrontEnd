@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
-import { MatDialog } from '@angular/material/dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -37,7 +36,6 @@ export interface ModuleTypeOption {
   styleUrl: './settlements-dashboard-table.component.sass',
 })
 export class SettlementsDashboardTableComponent implements OnInit, OnChanges, OnDestroy {
-
   // ─── Table Settings ──────────────────────────────────────────────────────────
   @Input() columns: { field: string; label: string; type?: string }[] = [];
   @Input() actions: { label?: string; icon: string; onClick: (row: any) => void; show?: (row: any) => boolean }[] = [];
@@ -87,12 +85,10 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   private moduleFilterSub?: Subscription;
 
   constructor(
-    private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
   ) {}
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────────
-
   ngOnInit(): void {
     // Source filter autocomplete
     this.moduleFilterSub = this.moduleControl.valueChanges
@@ -149,7 +145,6 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   }
 
   // ─── Backend Pagination Input ────────────────────────────────────────────────
-
   @Input() set backendData(res: BackendPagination<any> | null) {
     if (!res) {
       // Reset when null (e.g. after resetTable())
@@ -179,7 +174,6 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   }
 
   // ─── Search ──────────────────────────────────────────────────────────────────
-
   onSearchChange(value: string): void {
     this.searchValue = value;
     this.search$.next(value);
@@ -189,12 +183,12 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
     this.searchValue = '';
     this.search$.next('');
   }
-onKraTypeChanged(value: string): void {
-  this.selectedKraType = value;
-  this.kraTypeChange.emit(value);
-}
-  // ─── Pagination ──────────────────────────────────────────────────────────────
+  onKraTypeChanged(value: string): void {
+    this.selectedKraType = value;
+    this.kraTypeChange.emit(value);
+  }
 
+  // ─── Pagination ──────────────────────────────────────────────────────────────
   get totalPages(): number {
     return Math.ceil(this.totalElements / this.pageSize) || 1;
   }
@@ -222,8 +216,8 @@ onKraTypeChanged(value: string): void {
     this.pageIndex = 0;
     this.pageChange.emit({ pageIndex: this.pageIndex, pageSize: this.pageSize });
   }
-  // ─── Selection ───────────────────────────────────────────────────────────────
 
+  // ─── Selection ───────────────────────────────────────────────────────────────
   isAllSelected(): boolean {
     return this.selection.selected.length === this.pagedData.length && this.pagedData.length > 0;
   }
@@ -249,7 +243,6 @@ onKraTypeChanged(value: string): void {
   }
 
   // ─── Source Filter ───────────────────────────────────────────────────────────
-
   displayModuleType(opt: ModuleTypeOption | null): string {
     return opt?.name ?? '';
   }
@@ -294,7 +287,6 @@ onKraTypeChanged(value: string): void {
   }
 
   // ─── Cell Rendering ──────────────────────────────────────────────────────────
-
   formatBackendDate(value: any): Date | null {
     if (!value) return null;
     return new Date(value);
@@ -323,7 +315,6 @@ onKraTypeChanged(value: string): void {
   }
 
   // ─── Export ──────────────────────────────────────────────────────────────────
-
   exportToExcel(): void {
     if (!this.filteredData.length) return;
     const exportData = this.filteredData.map(row => {

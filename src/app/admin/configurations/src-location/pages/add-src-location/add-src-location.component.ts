@@ -10,7 +10,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ReconService } from "../../../recon-status/recon.service";
 import { MoverService } from "../mover.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -209,7 +209,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private router: Router,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private http: HttpClient,
     private dialog: MatDialog,
     private moveService: MoverService 
@@ -525,7 +525,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         this.statusCode = response.status;
         this.apiResponse = response.body;
         this.apiLoading = false;
-        this.snackbar.showNotification(`Request successful - ${response.status}`, 'snackbar-success');
+        this.snackbar.alertSuccess(`Request successful - ${response.status}`);
       },
       error: (error: any) => {
         this.responseTime = Date.now() - startTime;
@@ -731,7 +731,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             ? `${sourceType} Source updated successfully!`
             : `${sourceType} Source created successfully!`;
 
-          this.snackbar.showNotification(successMessage, 'snackbar-success');
+          this.snackbar.alertSuccess(successMessage);
           this.router.navigate(["/admin/configurations/src-location/file-sources"]);
 
           // AUTO-OPEN MOVE FILES DIALOG for all source types
@@ -782,7 +782,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           next: (response: any) => {
             this.testingConnection = false;
             this.connectionTested = true;
-            this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
+            this.snackbar.alertSuccess("Connection test successful! You can now submit the configuration.");
           },
           error: (error: any) => {
             this.testingConnection = false;
@@ -811,7 +811,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           next: (response: any) => {
             this.testingConnection = false;
             this.connectionTested = true;
-            this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
+            this.snackbar.alertSuccess("Connection test successful! You can now submit the configuration.");
           },
           error: (error: any) => {
             this.testingConnection = false;
@@ -992,7 +992,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        this.snackbar.showNotification("API Configuration saved successfully!", 'snackbar-success');
+        this.snackbar.alertSuccess("API Configuration saved successfully!");
         this.router.navigate(["/admin/configurations/src-location/file-sources"]);
       },
       error: (error: any) => {

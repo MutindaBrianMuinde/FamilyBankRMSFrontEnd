@@ -1,13 +1,17 @@
 import { Injectable } from "@angular/core";
-import {
-  MatSnackBar,
-  MatSnackBarHorizontalPosition,
-  MatSnackBarVerticalPosition,
-} from "@angular/material/snack-bar";
-import {
-  RealtimeNotificationToastComponent,
-  RealtimeNotificationToastData,
-} from "src/app/shared/components/realtime-notification-toast/realtime-notification-toast.component";
+import { ToastrService } from "ngx-toastr";
+
+/**
+ * Structured payload for a real-time notification toast. Passed through
+ * ngx-toastr's `payload` and rendered/escaped by AppToastComponent's template
+ * (interpolation), so no manual HTML string building or escaping is required.
+ */
+export interface NotificationToastData {
+  /** Bold headline segment, e.g. the entity name "ALL_CONFIG_POLICY". */
+  subject: string;
+  /** Trailing status, e.g. "has been approved". */
+  status: string;
+}
 
 @Injectable({
   providedIn: "root",
@@ -17,10 +21,12 @@ export class NotificationToastService {
   private readonly audio = new Audio('/assets/sounds/notification.mp3');
   private audioUnlocked = false;
 
-  horizontalPosition: MatSnackBarHorizontalPosition = "end";
-  verticalPosition: MatSnackBarVerticalPosition = "top";
-
-  constructor(private _snackBar: MatSnackBar) {}
+  constructor(private toastr: ToastrService) {
+    // Check initial sound preference and try to unlock audio if enabled
+    if (this.isSoundEnabled) {
+      this.unlockAudio();
+    }
+  }
 
   unlockAudio(): void {
     if (this.audioUnlocked) return;
@@ -51,8 +57,28 @@ export class NotificationToastService {
     this.unlockAudio();
   }
 
+  disableSound(): void {
+    localStorage.setItem(this.soundPreferenceKey, 'false');
+    // Optionally stop any currently playing sound
+    this.audio.pause();
+    this.audio.currentTime = 0;
+  }
+
+  toggleSound(): boolean {
+    if (this.isSoundEnabled) {
+      this.disableSound();
+      return false;
+    } else {
+      this.enableSound();
+      this.playSound(); // Test the sound
+      return true;
+    }
+  }
+
   playSound(): void {
-    if (!this.audioUnlocked) return;
+    if (!this.audioUnlocked || !this.isSoundEnabled) {
+      return;
+    }
 
     this.audio.currentTime = 0;
     void this.audio.play().catch(() => {
@@ -60,84 +86,31 @@ export class NotificationToastService {
     });
   }
 
-  alertSuccess(
-    message: string,
-    action: string = "OK",
-    duration: number = 2000,
-  ): void {
-    this._snackBar.open(message, action, {
-      horizontalPosition: this.horizontalPosition,
-      verticalPosition: this.verticalPosition,
-      duration,
-      panelClass: ["snackbar-success"],
-    });
+  alertSuccess(message: string, duration: number = 2000): void {
+    this.toastr.success(message, undefined, { timeOut: duration });
   }
 
-  alertError(
-    message: string,
-    action: string = "X",
-    duration: number = 3000,
-  ): void {
-    this._snackBar.open(message, action, {
-      horizontalPosition: this.horizontalPosition,
-      verticalPosition: this.verticalPosition,
-      duration,
-      panelClass: ["snackbar-danger"],
-    });
+  alertError(message: string, duration: number = 3000): void {
+    this.toastr.error(message, undefined, { timeOut: duration });
   }
 
-  alertWarning(
-    message: string,
-    action: string = "X",
-    duration: number = 5000,
-  ): void {
-    this._snackBar.open(message, action, {
-      horizontalPosition: this.horizontalPosition,
-      verticalPosition: this.verticalPosition,
-      duration,
-      panelClass: ["snackbar-warning"],
-    });
+  alertWarning(message: string, duration: number = 5000): void {
+    this.toastr.warning(message, undefined, { timeOut: duration });
   }
 
-  alertInfo(
-    message: string,
-    action: string = "OK",
-    duration: number = 4000,
-  ): void {
-    this._snackBar.open(message, action, {
-      horizontalPosition: this.horizontalPosition,
-      verticalPosition: this.verticalPosition,
-      duration,
-      panelClass: ["snackbar-info"],
-    });
+  alertInfo(message: string, duration: number = 4000): void {
+    this.toastr.info(message, undefined, { timeOut: duration });
   }
 
-  showNotification(title: string, message: string, duration: number = 3000): void {
-    const data: RealtimeNotificationToastData = { title, message, duration };
-
-    this._snackBar.openFromComponent(RealtimeNotificationToastComponent, {
-      horizontalPosition: this.horizontalPosition,
-      verticalPosition: this.verticalPosition,
-      data,
-      panelClass: ['realtime-notification-alert'],
-    });
+  showNotification(data: NotificationToastData, duration: number = 3000): void {
+    // The structured payload is bound (and escaped) by AppToastComponent's
+    // template — no HTML string building or enableHtml/innerHTML required.
+    // The message text is kept for the toast's aria-label/screen readers.
+    const message = `${data.subject} ${data.status}`.trim() || 'You have a new notification.';
+    this.toastr.info(message, undefined, { timeOut: duration, payload: data });
   }
 
   dismissAll(): void {
-    this._snackBar.dismiss();
-  }
-
-  showCustom(
-    message: string,
-    action: string = "OK",
-    duration: number = 5000,
-    panelClass: string[] = [],
-  ): void {
-    this._snackBar.open(message, action, {
-      horizontalPosition: this.horizontalPosition,
-      verticalPosition: this.verticalPosition,
-      duration: duration,
-      panelClass: panelClass,
-    });
+    this.toastr.clear();
   }
 }

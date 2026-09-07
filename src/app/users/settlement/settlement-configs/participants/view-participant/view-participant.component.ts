@@ -1,7 +1,7 @@
 import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SettlementService } from '../../../services/settlement-service';
 
@@ -37,7 +37,7 @@ export class ViewParticipantComponent implements OnInit, OnDestroy {
     private route:             ActivatedRoute,
     private router:            Router,
     private settlementService: SettlementService,
-    private snackbar:          SnackbarService,
+    private snackbar:          NotificationToastService,
   ) {}
 
   ngOnInit(): void {

@@ -17,6 +17,7 @@ export interface SummaryPreviewDialogData {
   moduleName?: string;
   reconDate?: string;
   glMaintenances?: SummaryPreviewGlOption[];
+  creditAmortizationEnabled?: boolean;
 }
 
 @Component({
@@ -31,6 +32,7 @@ export class SummaryPreviewDialogComponent {
   selectedGlId: string | null = null;
   moduleName?: string;
   reconDate?: string;
+  creditAmortizationEnabled = false;
 
   constructor(
     public dialogRef: MatDialogRef<SummaryPreviewDialogComponent>,
@@ -39,6 +41,7 @@ export class SummaryPreviewDialogComponent {
     this.rows = data?.rows || [];
     this.moduleName = data?.moduleName;
     this.reconDate = data?.reconDate;
+    this.creditAmortizationEnabled = !!data?.creditAmortizationEnabled;
 
     const glIds = this.rows.length ? Object.keys(this.rows[0].valuesByGl) : [];
     const knownGls = data?.glMaintenances || [];
@@ -74,5 +77,9 @@ export class SummaryPreviewDialogComponent {
 
   download(): void {
     this.dialogRef.close('download');
+  }
+
+  monthlyReport(): void {
+    this.dialogRef.close('monthly-report');
   }
 }

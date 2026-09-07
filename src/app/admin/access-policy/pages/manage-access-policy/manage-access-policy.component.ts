@@ -1,17 +1,15 @@
 import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
-import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms';
+import { FormGroup, Validators, FormBuilder } from '@angular/forms';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
-import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
-import { filter, finalize, firstValueFrom, takeUntil, } from 'rxjs';
+import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSelectChange } from '@angular/material/select';
-import { access } from 'fs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+
 @Component({
   selector: 'app-manage-access-policy',
   standalone: false,
@@ -49,9 +47,7 @@ export class ManageAccessPolicyComponent {
     private formBuilder: FormBuilder,
     private configService: ConfigshandlerService,
     private accessPolicyService: AccessPolicy,
-    private cdr: ChangeDetectorRef,
     private route: ActivatedRoute,
-    private snackbar: SnackbarService,
     private dialog: MatDialog,
     private router: Router
   ) {
@@ -169,7 +165,6 @@ export class ManageAccessPolicyComponent {
       });
   }
 
-
   //Get Access Policy By Id
   getAccessPolicyById(id: string) {
     this.loading = true
@@ -273,7 +268,6 @@ export class ManageAccessPolicyComponent {
 
   //Submit Access Policy
   submitForm() {
-    // if (!this.accessPolicyForm.valid) return
     console.log(this.accessPolicyForm.value);
     this.loading = true
 

@@ -228,7 +228,7 @@
             </div>
 
             <div class="grid grid-cols-2 gap-4 mb-4">
-              <div *appHasPermission="
+              <!-- <div *appHasPermission="
                   [permissionsReference.VIEW_GL_MAINTENANCE];
                   warnUser: true
                 ">
@@ -245,6 +245,23 @@
                 </div>
                 <div *ngIf="!basicConfig.moduleTypeId && moduleTypeSearchControl" class="text-xs text-red-500 mt-1">
                   Please select a valid Module Type from the list
+                </div>
+              </div> -->
+              <div *appHasPermission="
+                 [permissionsReference.VIEW_GL_MAINTENANCE];
+                  warnUser: true
+              ">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                <mat-select [(ngModel)]="basicConfig.moduleTypeId" (ngModelChange)="onModuleTypeIdChange($event)"
+                  [disabled]="loadingModuleTypes" placeholder="Select Module Type"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="" disabled selected hidden>Search Module Type</mat-option>
+                  <mat-option *ngFor="let mt of moduleTypes" [value]="mt.id">
+                    {{ displayModuleType(mt) }}
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingModuleTypes" class="text-xs text-gray-500 mt-1">
+                  Loading...
                 </div>
               </div>
 
@@ -267,7 +284,7 @@
                 </div>
               </div>
 
-              <div>
+              <!-- <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
                 <input type="text" [(ngModel)]="glMaintenanceSearchControl"
                   (ngModelChange)="onGLMaintenanceSearchChange($event)" placeholder="Search GL Maintenance"
@@ -285,6 +302,20 @@
                   " class="text-xs text-red-500 mt-1">
                   Please select a valid GL Maintenance from the list
                 </div>
+              </div> -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
+                <mat-select [(ngModel)]="basicConfig.glMaintenanceId" (ngModelChange)="onGLMaintenanceIdChange($event)"
+                  [disabled]="!basicConfig.moduleTypeId || loadingGLMaintenances" placeholder="Select GL Maintenance"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
+                  <mat-option value="" disabled selected hidden>Search GL Maintenance</mat-option>
+                  <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
+                    {{ displayGLMaintenance(gl) }}
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingGLMaintenances" class="text-xs text-gray-500 mt-1">
+                  Loading...
+                </div>
               </div>
 
               <div *appHasPermission="
@@ -293,7 +324,7 @@
                 ">
                 <label class="block text-xs font-medium text-gray-600 mb-1">File Configuration *</label>
                 <mat-select [(ngModel)]="basicConfig.fileConfigId" (ngModelChange)="onFileConfigChange()"
-                  [disabled]="!basicConfig.glMaintenanceId || loadingFileConfigs"
+                  [disabled]="!basicConfig.glMaintenanceId || loadingFileConfigs" placeholder="Select File Configuration"
                   class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   <mat-option value="" disabled selected hidden>Search File Configuration</mat-option>
                   <mat-option *ngFor="let fc of fileConfigs" [value]="fc.id">
@@ -499,7 +530,8 @@
                     {{ getDelimiterLabel() }}
                   </div>
                 </div>
-                <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'fixed_width'">
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2"
+                  *ngIf="basicConfig.parsingMethod === 'fixed_width'">
                   <div class="text-xs text-gray-600 mb-1">Column Positions</div>
                   <div class="text-sm font-medium text-gray-900">Fixed Width</div>
                 </div>
@@ -531,7 +563,7 @@
               </button>
             </div>
           </div>
-          
+
         </div>
 
         <!-- Step 2: Line Identification -->

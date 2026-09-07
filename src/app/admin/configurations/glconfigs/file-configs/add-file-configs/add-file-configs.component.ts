@@ -6,7 +6,7 @@ import { takeUntil, finalize, switchMap } from "rxjs/operators";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { MatDialog } from "@angular/material/dialog";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatSelectChange } from '@angular/material/select';
@@ -18,7 +18,6 @@ export enum FileType {
   BRIDGE = "BRIDGE",
   CHARGES = "CHARGES",
   SETTLEMENT = "SETTLEMENT"
-
 }
 
 export enum SourceType {
@@ -34,12 +33,6 @@ export enum SourceType {
   REVENUE_COLLECTION="REVENUE_COLLECTION",
   TAX_CODES="TAX_CODES",
   PRN_BREAKDOWN="PRN_BREAKDOWN"
-}
-
-interface LookupItem {
-  id: number;
-  name: string;
-  code?: string;
 }
 
 interface SessionItem {
@@ -130,8 +123,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
-    private matchingService: MatchingConfigurationsService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog,
   ) {
     this.configForm = this.createForm();
@@ -397,10 +389,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.templateDownloaded = true;
           this.downloadingTemplate = false;
           this.currentUploadStep = 2;
-          this.snackbar.showNotification(
-            "Template downloaded successfully",
-            "snackbar-success",
-          );
+          this.snackbar.alertSuccess("Template downloaded successfully");
         },
         error: (error) => {
           console.error("Failed to download template:", error);
@@ -420,10 +409,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
         this.currentUploadStep = 3;
-        this.snackbar.showNotification(
-          `File selected: ${file.name}`,
-          "snackbar-success",
-        );
+        this.snackbar.alertSuccess(`File selected: ${file.name}`);
       } else {
         this.snackbar.alertError(
           "Please select a valid Excel file (.xls or .xlsx)",
@@ -447,10 +433,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => {
           this.uploadingFile = false;
-          this.snackbar.showNotification(
-            res.message || "File configurations uploaded successfully",
-            "snackbar-success",
-          );
+          this.snackbar.alertSuccess(res.message || "File configurations uploaded successfully");
           this.router.navigate(["/admin/configurations/file-configs"]);
         },
         error: (error: any) => {
@@ -504,7 +487,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.mode === "edit"
             ? "File Configuration updated successfully!"
             : "File Configuration added successfully!";
-        this.snackbar.showNotification(successMessage, "snackbar-success");
+        this.snackbar.alertSuccess(successMessage);
         this.router.navigate(["/admin/configurations/file-configs"]);
       },
       error: (error: any) => {

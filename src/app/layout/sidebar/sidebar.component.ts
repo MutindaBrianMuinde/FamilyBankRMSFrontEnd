@@ -15,12 +15,13 @@ import { AuthService } from "src/app/core/service/auth.service";
 import { SharedModule } from "../../shared/shared.module";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { RouteInfo } from "./sidebar.metadata";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 import { TourService } from "src/app/core/service/tour.service";
+import { SidebarStateService } from "src/app/core/service/sidebar-state.service";
 
 @Component({
   selector: "app-sidebar",
@@ -46,7 +47,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
   currentRoute: string;
   routerObj = null;
   country_found: boolean;
-  isSidebarCollapsed = false;
   window = window;
 
   currentUser: any;
@@ -55,6 +55,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
   dashboardPage: string;
 
   private tourExpandSub: Subscription;
+  private tourResetSub: Subscription;
+  private accessSub: Subscription;
+
+  // Use getter/setter to sync with SidebarStateService
+  get isSidebarCollapsed(): boolean {
+    return this.sidebarStateService.isCollapsed;
+  }
+  set isSidebarCollapsed(value: boolean) {
+    this.sidebarStateService.setCollapsed(value);
+  }
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -65,9 +75,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private tokenStorageService: TokenStorageService,
     private accessControlService: AccessControlService,
     private inactivityService: Inactivity,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private transferPointManService: TransferPointService,
-    private tourService: TourService
+    private tourService: TourService,
+    private sidebarStateService: SidebarStateService
   ) {
     const body = this.elementRef.nativeElement.closest("body");
     this.routerObj = this.router.events.subscribe((event) => {
@@ -108,6 +119,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       });
     }
   }
+
+  trackByItem = (_: number, item: RouteInfo) => item.moduleName ?? item.path ?? item.title;
 
   @HostListener('window:resize')
   onResize() {
@@ -190,22 +203,47 @@ export class SidebarComponent implements OnInit, OnDestroy {
       let userRole = this.currentUser.roles?.name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-      this.sidebarItems = this.filterSidebarMenus(ROUTES);
-      this.filteredSidebarItems = [...this.sidebarItems];
+      // this.sidebarItems = this.filterSidebarMenus(ROUTES);
+      // this.filteredSidebarItems = [...this.sidebarItems];
+
+      this.accessSub = this.accessControlService.accessChanged$.subscribe(() => {
+        console.log("AccessControlService: accessChanged$ emitted, updating sidebar items...");
+        this.sidebarItems = this.filterSidebarMenus(ROUTES);
+        //re-apply any active search so the view stays consistent
+        this.filteredSidebarItems = this.filterSidebarItemsBySearch(this.sidebarItems, this.sidebarSearchTerm);
+      })
     }
 
     this.bodyTag = this.document.body;
     this.initLeftSidebar();
     this.initializeSidebarState();
 
-   this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
-  this.level1Menu = level1 ?? "0";
-  this.level2Menu = level2 ?? "0";
-});
+    this.tourExpandSub = this.tourService.expandRequest$.subscribe(({ level1, level2 }) => {
+      // First collapse everything to reset state
+      this.level1Menu = "0";
+      this.level2Menu = "0";
+
+      // Use setTimeout to let Angular render the collapsed state first
+      setTimeout(() => {
+        this.level1Menu = level1 ?? "0";
+
+        // If level2 is needed, wait for level1 to expand first
+        if (level2) {
+          setTimeout(() => {
+            this.level2Menu = level2;
+          }, 50);
+        }
+      }, 50);
+    });
+
+    // Subscribe to tour reset requests
+    this.tourResetSub = this.tourService.resetRequest$.subscribe(() => {
+      this.resetForTour();
+    });
   }
 
   filterSidebarMenus(menus: any[]): any[] {
-     const filterItems = (items: any[]): any[] => {
+    const filterItems = (items: any[]): any[] => {
       return items.reduce((acc: any[], item: any) => {
         const children = item.submenu ?? item.subMenus;
 
@@ -332,9 +370,28 @@ export class SidebarComponent implements OnInit, OnDestroy {
     localStorage.setItem('sidebar_status', this.isSidebarCollapsed ? 'close' : 'open');
   }
 
+  resetForTour(): void {
+    // Collapse all menus
+    this.level1Menu = "0";
+    this.level2Menu = "0";
+    this.level3Menu = "0";
+
+    // Clear any search
+    this.sidebarSearchTerm = "";
+    this.filteredSidebarItems = [...this.sidebarItems];
+
+    // Scroll sidebar to top
+    const sidebarNav = this.elementRef.nativeElement.querySelector('.sidebar-scroll');
+    if (sidebarNav) {
+      sidebarNav.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }
+
   ngOnDestroy() {
     this.routerObj.unsubscribe();
     this.tourExpandSub?.unsubscribe();
+    this.tourResetSub?.unsubscribe();
+    this.accessSub?.unsubscribe();
   }
 
   initLeftSidebar() {

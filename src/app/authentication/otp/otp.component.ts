@@ -6,7 +6,7 @@ import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 import { first, firstValueFrom, Subscription } from "rxjs";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 
 @Component({
@@ -33,7 +33,7 @@ export class OtpComponent implements OnInit, OnDestroy {
     private _tokenStorage: TokenStorageService,
     private _userService: UserService,
     private accessPolicyService: AccessPolicy,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private inactivityService: Inactivity,
     private authService: AuthService
   ) { }

@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { environment } from 'src/environments/environment';
 
 export enum AccountType {
@@ -110,7 +110,7 @@ export class ServiceService {
 
   constructor(
     private _http: HttpClient,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private tokenStorageService: TokenStorageService,
   ) { }
 

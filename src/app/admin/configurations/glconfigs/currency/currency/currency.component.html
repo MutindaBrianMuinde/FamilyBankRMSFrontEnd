@@ -3,10 +3,10 @@
     <app-dynamic-tables [pageTitle]="'Currencies'" [pageSubtitle]="'Manage system currencies'"
       [TableSubtitle]="'List of all configured currencies in the system.'" [addButtonLabel]="'Add Currency'"
       [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_CURRENCY"
-      searchPlaceholder="Search currencies..." [columns]="columns" [data]="currencies"
+      searchPlaceholder="Search currencies..." [columns]="columns" [data]="currencies" [serverSideSorting]="true"
       [actions]="actions" [isLoading]="isLoading" (add)="addCurrency()" [serverSideSearch]="true"
       (search)="onSearch($event)" [pageSize]="size" [totalDataCount]="totalDataCount"
-      (paginationChange)="pageChangeEvent($event)">
+      (paginationChange)="pageChangeEvent($event)" (sortChange)="onSortChange($event)">
     </app-dynamic-tables>
   </div>
 </section>

@@ -1,12 +1,9 @@
-import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
-import { MatPaginator } from "@angular/material/paginator";
-import { MatSort } from "@angular/material/sort";
-import { MatTableDataSource } from "@angular/material/table";
+import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { AddCurrencyComponent } from "../add-currency/add-currency.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -29,7 +26,6 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   direction: string = "desc";
 
   private searchSubject = new Subject<string>();
-
 
   columns = [
     { label: "#", field: "index" },
@@ -67,7 +63,7 @@ export class CurrencyComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {
@@ -78,7 +74,6 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.searchSubject.complete();
   }
-
 
   refresh() {
     this.loadCurrencies();
@@ -107,6 +102,13 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
+    this.loadCurrencies();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.direction = event.direction || 'asc';
+    this.page = 0;
     this.loadCurrencies();
   }
 

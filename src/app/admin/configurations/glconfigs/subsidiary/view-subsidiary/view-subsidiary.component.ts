@@ -8,7 +8,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { AddSubsidiaryComponent } from '../add-subsidiary/add-subsidiary.component';
 import { MatDialog } from '@angular/material/dialog';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -51,7 +51,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
     private router: Router,
     private subsidiaryService: ConfigshandlerService,
     private userService: UserService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog 
   ) { }
   @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;

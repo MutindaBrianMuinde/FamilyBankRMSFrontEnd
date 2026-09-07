@@ -8,7 +8,7 @@ import { SettlementService } from '../../../services/settlement-service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 interface LookupItem {
   id: number;
@@ -52,7 +52,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
   ) {}

@@ -1,6 +1,6 @@
 import { Component, Inject, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { DownloadFiles } from './download-files';
@@ -21,6 +21,14 @@ export interface MissingFilesDialogData {
   moduleName?: string;
   canInitiate?: boolean;
   filterSourceTypes?: string[];
+  missingFiles?: { 
+    fileName: string; 
+    fullPath: string; 
+    isFile: boolean; 
+    sourceType: string; 
+    size: number | null; 
+    modifiedDate: string | null;
+  }[];
 }
 
 export interface FileSourceWithStatus {
@@ -69,6 +77,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   totalFiles = 0;
   downloadedFiles = 0;
   failedFilesCount = 0;
+  missingFilesCount = 0;
   private isDownloading = false;
   private destroy$ = new Subject<void>();
   private progressClients: Map<number, Client> = new Map();
@@ -77,11 +86,12 @@ export class MissingFilesDialogComponent implements OnDestroy {
   constructor(
     public dialogRef: MatDialogRef<MissingFilesDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: MissingFilesDialogData,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private cdr: ChangeDetectorRef,
     private downloadService: DownloadFiles,
   ) {
     this.selectedDate = this.normalizeDate(data.defaultDate) || this.formatDateForInput(new Date());
+    this.missingFilesCount = (data.missingFiles || []).length;
     
     this.matchingSources = (data.matchingSources || []).map((source: any) => ({
       ...source,
@@ -279,10 +289,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     this.updateProgress();
     this.cdr.detectChanges();
     
-    this.snackbar.showNotification(
-      `File downloaded successfully for ${source.glName || source.glNumber}`,
-      'snackbar-success'
-    );
+    this.snackbar.alertSuccess(`File downloaded successfully for ${source.glName || source.glNumber}`);
   }
 
   private handleDownloadError(source: FileSourceWithStatus, err: any): void {
@@ -312,10 +319,6 @@ export class MissingFilesDialogComponent implements OnDestroy {
   }
 
   onInitiateRecon(): void {
-    if (!this.allFilesDownloaded) {
-      this.snackbar.alertError('Please download all files first');
-      return;
-    }
     this.dialogRef.close({confirmed: true});
   }
 

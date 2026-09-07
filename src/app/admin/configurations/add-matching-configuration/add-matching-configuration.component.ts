@@ -14,7 +14,7 @@ import {
   GlMaintenance
 } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfigshandlerService } from "../glconfigs/services/configshandler.service";
 import { MatSelectChange } from "@angular/material/select";
@@ -201,11 +201,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       field: "operatorDisplay",
       formatter: (row: RuleDisplay) => row.operatorDisplay || row.operator,
     },
-    // {
-    //   label: "Value",
-    //   field: "value",
-    //   formatter: (row: RuleDisplay) => row.value || "-",
-    // },
     { label: "Group", field: "group" },
     { label: "Tolerance", field: "tolerance" },
     { label: "Priority", field: "priority" },
@@ -230,11 +225,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       formatter: (row: PairIdentifierDisplay) =>
         row.operatorDisplay || row.operator,
     },
-    // {
-    //   label: "Value",
-    //   field: "value",
-    //   formatter: (row: PairIdentifierDisplay) => row.value || "-",
-    // },
     { label: "Group", field: "group" },
   ];
   duplicateColumns = [
@@ -252,12 +242,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   ];
   chargeColumns = [
     { label: "#", field: "index" },
-    // { label: "Charge ID", field: "id"},
-    // { label: "GL Maintenance ID", field: "glMaintenanceId" },
     { label: "GL Account", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
     { label: "Column", field: "column", formatter: (row: ChargeIdentifierDisplay) => row.column || '-' },
-    // { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
-    // { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
     { label: "Apply On", field: "sourceType" },
     { label: "Identification Type", field: "identificationType" },
     {
@@ -291,7 +277,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private snackBarService: SnackbarService,
+    private snackBarService: NotificationToastService,
     private configService: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,

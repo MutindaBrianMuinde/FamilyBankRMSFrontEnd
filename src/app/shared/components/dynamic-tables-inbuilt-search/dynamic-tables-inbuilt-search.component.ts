@@ -3,12 +3,8 @@ import {
   EventEmitter,
   Input,
   Output,
-  OnChanges,
-  OnInit,
-  OnDestroy,
   SimpleChanges,
   ViewChild,
-  Pipe,
   HostListener,
   ChangeDetectorRef,
 } from '@angular/core';
@@ -17,16 +13,15 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import * as XLSX from 'xlsx';
-import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+
 export interface ModuleTypeOption {
   id: number | null;
   name: string;
 }
-
 
 @Component({
   selector: 'app-dynamic-tables-inbuilt-search',
@@ -50,8 +45,6 @@ export class DynamicTablesInbuiltSearchComponent {
   @Output() add = new EventEmitter<void>();   
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
-
-
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
@@ -159,7 +152,6 @@ export class DynamicTablesInbuiltSearchComponent {
 
     if (changes['data']) {
       // Re-initialize AFTER filtering, so filteredData is ready
-      // this.initializeSelection();
       this.reconcileSelectionFromIds()
     }
 
@@ -252,7 +244,6 @@ export class DynamicTablesInbuiltSearchComponent {
   }
 
   onModuleBlur(): void {
-
     if (this.isSelecting) {
       return;
     }
@@ -284,7 +275,6 @@ export class DynamicTablesInbuiltSearchComponent {
     this.moduleTypeChanged.emit(null);
   }
 
-
   onAdd(): void {
     this.add.emit();
   }
@@ -292,7 +282,6 @@ export class DynamicTablesInbuiltSearchComponent {
   onSearch(): void {
     this.search.emit(this.searchText);
   }
-
 
   pageChangeEvent() {
     const paginationData = {
@@ -318,8 +307,6 @@ export class DynamicTablesInbuiltSearchComponent {
     return (this.pageIndex + 1) * this.pageSize
   }
 
-
-
   prevPage(): void {
     if (this.pageIndex > 0) {
       this.pageIndex--;
@@ -340,23 +327,6 @@ export class DynamicTablesInbuiltSearchComponent {
     this.pageIndex = 0;
     this.pageChangeEvent();
   }
-
-  // toggleRowActions(row: any, event: MouseEvent): void {
-  //   const button = event.currentTarget as HTMLElement;
-  //   const rect = button.getBoundingClientRect();
-  //   const spaceBelow = window.innerHeight - rect.bottom;
-  //   const dropdownHeight = 160;
-  //   this.pagedData.forEach(r => {
-  //     if (r !== row) {
-  //       r.showMoreActions = false;
-  //       r.dropdownPosition = null;
-  //     }
-  //   });
-
-  //   const shouldOpenUpward = spaceBelow < dropdownHeight;
-  //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
-  //   row.showMoreActions = !row.showMoreActions;
-  // }
 
   toggleRowActions(row: any, event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
@@ -550,7 +520,7 @@ export class DynamicTablesInbuiltSearchComponent {
     return numSelected === numRows;
   }
 
-// ...existing code...
+  // ...existing code...
   masterToggle(event: Event): void {
     event.stopPropagation();
 
@@ -582,7 +552,6 @@ export class DynamicTablesInbuiltSearchComponent {
 
     this.cdr.detectChanges();
   }
-// ...existing code...
 
   isIndeterminate(): boolean {
     const numSelected = this.selection.selected.length;
@@ -591,7 +560,6 @@ export class DynamicTablesInbuiltSearchComponent {
   }
 
   initializeSelection(): void {
-
     if (!Array.isArray(this.selectedData)) return;
 
     // Reset everything
@@ -610,7 +578,6 @@ export class DynamicTablesInbuiltSearchComponent {
   }
 
   reconcileSelectionFromIds(): void {
-
     if (!Array.isArray(this.data)) return;
 
     this.selection.clear();
@@ -627,7 +594,6 @@ export class DynamicTablesInbuiltSearchComponent {
   }
 
   toggleRow(row: any, event?: Event): void {
-
     if (event) {
       event.stopPropagation();
     }
@@ -648,5 +614,4 @@ export class DynamicTablesInbuiltSearchComponent {
 
     this.selectionChange.emit(this.selectedIds);
   }
-
 }

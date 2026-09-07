@@ -134,3 +134,15 @@
   font-weight: 700;
   color: var(--dark-blue);
 }
+
+::ng-deep .apexcharts-tooltip {
+  color: #1f2937 !important;
+
+  .apexcharts-tooltip-title,
+  .apexcharts-tooltip-text,
+  .apexcharts-tooltip-y-group,
+  .apexcharts-tooltip-text-y-label,
+  .apexcharts-tooltip-text-y-value {
+    color: #1f2937 !important;
+  }
+}

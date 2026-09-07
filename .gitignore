@@ -1,5 +1,6 @@
 
 node_modules
+fam-recon-master-frontend.code-workspace
 .angular/
 .angular/cache/
 *.tsbuildinfo
@@ -7,7 +8,9 @@ node_modules
 /node_modules
 # compiled output
 /dist
+/android
 /tmp
+/android
 /out-tsc
 # Only exists if Bazel was run
 /bazel-out

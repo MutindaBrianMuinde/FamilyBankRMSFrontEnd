@@ -6,7 +6,7 @@ import { Router } from "@angular/router";
 import { takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ActiveAccountsComponent } from "../active-accounts/active-accounts.component";
 import { UserError } from "../../../../shared/data/error";
 
@@ -28,7 +28,7 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
     private fb: UntypedFormBuilder,
     // private accountService: AccountService,
     private userService: UserService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private router: Router
   ) {
     super();
@@ -68,7 +68,7 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
           // this.updateDepartment();
 
           if (res.statusCode == 200 || res.statusCode == 201) {
-            this.snackbar.showNotification(res.message, "snackbar-success");
+            this.snackbar.alertSuccess(res.message);
 
             this.dialogRef.close();
           } else {

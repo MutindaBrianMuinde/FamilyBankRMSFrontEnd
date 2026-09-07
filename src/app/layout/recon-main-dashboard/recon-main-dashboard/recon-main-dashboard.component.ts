@@ -139,10 +139,7 @@ export class ReconMainDashboardComponent implements OnInit {
   private trendData: Record<string, TrendData> = {};
 
   constructor(
-    private systemService: SystemMonitoringService,
     private reconService: ReconMainDashboardService,
-    private auditService: AuditService,
-    private datePipe: DatePipe,
     private router: Router,
   ) { }
 
@@ -337,7 +334,17 @@ export class ReconMainDashboardComponent implements OnInit {
   }
 
   goToReconManagement(): void {
-    this.router.navigate(["/admin/configurations/view"]);
+    const moduleTypeId = this.filters.moduleId;
+
+    if (!moduleTypeId) {
+      return;
+    }
+
+    this.router.navigate(["/admin/configurations/view"], {
+      state: {
+        moduleTypeId: moduleTypeId,
+      }
+    });
   }
 
   setPeriod(p: string): void {
@@ -728,7 +735,7 @@ export class ReconMainDashboardComponent implements OnInit {
         },
       },
       grid: { borderColor: "#f1f5f9", strokeDashArray: 4 },
-      tooltip: { y: { formatter: (v: number) => v.toLocaleString() }, theme: "light" },
+      tooltip: { y: { formatter: (v: number) => v.toLocaleString() }, theme: "light", style: { fontSize: "11px", fontFamily: "Inter, sans-serif" }, },
       legend: { position: "top", horizontalAlign: "right", fontSize: "11px", markers: { size: 6 } as any },
     };
   }
