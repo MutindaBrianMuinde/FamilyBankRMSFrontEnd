@@ -483,13 +483,12 @@ section.content .content-block {
 // ─── AI chat widget menus ───────────────────────────────────────────────────
 // Matches the app's dropdown language (see .mat-mdc-select-panel above):
 // white panel, 0.5em radius, Inter 12px, #f3f4f6 hover, --dark-blue active.
-// Overrides Material's default 48px rows, ripple, and state layer.
-.ai-widget-menu {
-  &.mat-mdc-menu-panel {
-    border-radius: 0.5em !important;
-    min-width: 200px;
-    background: #fff;
-  }
+// Targets Material's real menu classes directly (no custom panelClass), so ALL mat-menu
+// dropdowns adopt the app's language — mirroring how .mat-mdc-select-panel is styled above.
+.mat-mdc-menu-panel {
+  border-radius: 0.5em !important;
+  min-width: 200px;
+  background: #fff;
 
   .mat-mdc-menu-content {
     padding: 6px !important;
@@ -499,7 +498,7 @@ section.content .content-block {
     min-height: 0 !important;
     padding: 8px 10px !important;
     border-radius: 0.5em !important;
-    margin-bottom: 0.25em;
+    margin-bottom: 0.5em;
     font-family: 'Inter', sans-serif !important;
     font-size: 12px !important;
     color: #374151;
@@ -531,12 +530,8 @@ section.content .content-block {
       line-height: 1 !important;
     }
   }
-}
 
-// Mode menu — two-line items (name + one-line description) with an active tick.
-.ai-mode-menu {
-  &.mat-mdc-menu-panel { min-width: 240px; }
-
+  // Two-line menu items (name + one-line description) with an active tick — e.g. the mode menu.
   .mode-item-inner {
     display: flex;
     align-items: center;

@@ -7,16 +7,46 @@ import {
 } from '@angular/core';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { Subscription } from 'rxjs';
-import { AiChatService, AiResponseChunk } from '../../../core/service/ai-chat.service';
+import { AiChatService, AiResponseChunk, AiToolPlan, AiPlanCandidate } from '../../../core/service/ai-chat.service';
 
-type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error';
+type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing';
 type Mode  = 'assistant' | 'agent';
+
+/** One live execution step rendered under an executing message (Phase 6). */
+interface ExecStep {
+  index: number;
+  label: string;
+  status: 'running' | 'success' | 'failed';
+  message?: string;
+}
+
+/** A pending attachment the user added before sending a turn. */
+interface Attachment {
+  id: string;
+  file: File;
+  name: string;
+  /** MIME type (e.g. image/png, application/pdf). */
+  type: string;
+  /** Size in bytes. */
+  size: number;
+  /** Object URL for image previews (revoked on removal). */
+  previewUrl?: string;
+  kind: 'image' | 'file';
+}
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   stage: Stage;
+  /** Present when stage === 'plan' — the proposed, unconfirmed tool plan (Phase 5). */
+  plan?: AiToolPlan;
+  /** Tool candidates the planner considered — shown with a plan for transparency. */
+  candidates?: AiPlanCandidate[];
+  /** Live execution steps — present while/after stage === 'executing' (Phase 6). */
+  execSteps?: ExecStep[];
+  /** Overall execution outcome summary — set on EXEC_DONE. */
+  execSummary?: string;
 }
 
 @Component({
@@ -51,6 +81,19 @@ export class AiChatWidgetComponent implements OnDestroy {
   mode: Mode        = 'assistant';
   showScrollToBottom = false;
 
+  /** Attachments staged for the next turn (not yet sent). */
+  attachments: Attachment[] = [];
+  /** User-facing note when an attachment is rejected (too big / too many / unsupported). */
+  attachmentError = '';
+
+  /** Client-side guards. Keep in sync with backend limits when the upload endpoint lands. */
+  private static readonly MAX_ATTACHMENTS = 5;
+  private static readonly MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB per file
+  private static readonly ACCEPTED_TYPES = [
+    'image/png', 'image/jpeg', 'image/webp', 'image/gif',
+    'application/pdf', 'text/plain', 'text/csv',
+  ];
+
   private chatSub?: Subscription;
 
   constructor(
@@ -74,13 +117,34 @@ export class AiChatWidgetComponent implements OnDestroy {
     this.isStreaming = true;
     this.resetTextareaHeight();
 
+    const staged = [...this.attachments];
+    this.clearAttachments();
+
     this.messages.push({ id: crypto.randomUUID(), role: 'user', text, stage: 'done' });
 
     const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', text: '', stage: 'thinking' };
     this.messages.push(aiMsg);
     this.scrollToBottom();
 
-    this.chatSub = this.aiChat.ask(text, this.mode).subscribe({
+    if (staged.length) {
+      // Upload files over HTTP first, then send the turn referencing their ids.
+      this.aiChat.uploadAttachments(staged.map(a => a.file)).subscribe({
+        next: handles => this.startAsk(text, aiMsg, handles.map(h => h.attachmentId)),
+        error: () => {
+          aiMsg.stage = 'error';
+          aiMsg.text = 'Could not upload your attachment(s). Please try again.';
+          this.isStreaming = false;
+          this.cdr.detectChanges();
+        },
+      });
+    } else {
+      this.startAsk(text, aiMsg, []);
+    }
+  }
+
+  /** Subscribe to the chat stream for a turn (with any uploaded attachment ids). */
+  private startAsk(text: string, aiMsg: ChatMessage, attachmentIds: string[]): void {
+    this.chatSub = this.aiChat.ask(text, this.mode, attachmentIds).subscribe({
       next: (chunk: AiResponseChunk) => {
         switch (chunk.type) {
           case 'SOURCES':
@@ -93,8 +157,84 @@ export class AiChatWidgetComponent implements OnDestroy {
             this.scrollToBottom();
             break;
 
+          case 'PLAN':
+            // A proposed, unconfirmed tool plan (Phase 5). Rendered as a confirmation card.
+            // Execution is Phase 6 and only after explicit user confirmation.
+            aiMsg.stage = 'plan';
+            aiMsg.plan = chunk.plan;
+            aiMsg.candidates = chunk.candidates;
+            aiMsg.text = chunk.plan?.summary ?? 'Here is my proposed plan.';
+            // PLAN is a terminal outcome for this turn. The backend follows it with DONE, but we
+            // unlock defensively here so a missing/late DONE can never leave the input locked.
+            this.isStreaming = false;
+            this.scrollToBottom();
+            break;
+
+          case 'CLARIFY':
+            aiMsg.stage = 'clarify';
+            aiMsg.candidates = chunk.candidates;
+            aiMsg.text = chunk.message ?? 'Could you provide a bit more detail?';
+            // Terminal for this turn — unlock defensively (see PLAN note above).
+            this.isStreaming = false;
+            this.scrollToBottom();
+            break;
+
+          case 'EXEC_START':
+            // A confirmed plan started running. Switch this message into the live-execution view.
+            aiMsg.stage = 'executing';
+            aiMsg.execSteps = [];
+            aiMsg.text = chunk.message ?? 'Working on it…';
+            this.scrollToBottom();
+            break;
+
+          case 'STEP_START': {
+            if (!aiMsg.execSteps) aiMsg.execSteps = [];
+            const idx = chunk.stepIndex ?? aiMsg.execSteps.length + 1;
+            aiMsg.execSteps.push({
+              index: idx,
+              label: chunk.stepLabel ?? `Step ${idx}`,
+              status: 'running',
+            });
+            this.scrollToBottom();
+            break;
+          }
+
+          case 'STEP_RESULT': {
+            if (!aiMsg.execSteps) aiMsg.execSteps = [];
+            const status: ExecStep['status'] = chunk.stepSuccess ? 'success' : 'failed';
+            const existing = aiMsg.execSteps.find(s => s.index === chunk.stepIndex);
+            if (existing) {
+              existing.status = status;
+              existing.message = chunk.message;
+              if (chunk.stepLabel) existing.label = chunk.stepLabel;
+            } else {
+              aiMsg.execSteps.push({
+                index: chunk.stepIndex ?? aiMsg.execSteps.length + 1,
+                label: chunk.stepLabel ?? `Step ${chunk.stepIndex ?? ''}`,
+                status,
+                message: chunk.message,
+              });
+            }
+            this.scrollToBottom();
+            break;
+          }
+
+          case 'EXEC_DONE':
+            aiMsg.stage = 'executing';
+            aiMsg.execSummary = chunk.message ?? 'Finished.';
+            aiMsg.text = aiMsg.execSummary;
+            // Execution is terminal for this turn; a trailing DONE also arrives, but unlock now.
+            this.isStreaming = false;
+            this.scrollToBottom();
+            break;
+
           case 'DONE':
-            aiMsg.stage = 'done';
+            // Only settle to 'done' from an in-progress streaming stage. Terminal stages (plan,
+            // clarify, executing, no_context, error) own their own rendering and must not be
+            // overwritten by the trailing DONE that follows them.
+            if (aiMsg.stage === 'thinking' || aiMsg.stage === 'searching' || aiMsg.stage === 'writing') {
+              aiMsg.stage = 'done';
+            }
             this.isStreaming = false;
             break;
 
@@ -151,14 +291,112 @@ export class AiChatWidgetComponent implements OnDestroy {
     }, 0);
   }
 
-  takeScreenshot(): void {
-    // Screen Capture API — not yet implemented
+  /**
+   * Capture a single frame of a screen/window/tab the user picks, via the Screen Capture API,
+   * and stage it as a PNG attachment. Best-effort: unsupported browsers or a denied permission
+   * surface a friendly note rather than throwing.
+   */
+  async takeScreenshot(): Promise<void> {
+    this.attachmentError = '';
+    const md = navigator.mediaDevices as MediaDevices & {
+      getDisplayMedia?: (c?: MediaStreamConstraints) => Promise<MediaStream>;
+    };
+    if (!md?.getDisplayMedia) {
+      this.attachmentError = 'Screen capture isn’t supported in this browser.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    let stream: MediaStream | undefined;
+    try {
+      stream = await md.getDisplayMedia({ video: true });
+      const track = stream.getVideoTracks()[0];
+
+      // Draw the current frame to a canvas, then export as PNG.
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      await video.play();
+      // Give the first frame a moment to paint.
+      await new Promise(r => setTimeout(r, 150));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || track.getSettings().width || 1280;
+      canvas.height = video.videoHeight || track.getSettings().height || 720;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('no 2d context');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const blob: Blob | null = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (blob) {
+        const file = new File([blob], `screenshot-${Date.now()}.png`, { type: 'image/png' });
+        this.addAttachments([file]);
+      }
+    } catch (e) {
+      // User cancelled the picker or denied permission — not an error worth shouting about.
+      this.attachmentError = 'Screenshot cancelled or not permitted.';
+    } finally {
+      stream?.getTracks().forEach(t => t.stop());
+      this.cdr.detectChanges();
+    }
   }
 
   onFilesSelected(event: Event): void {
-    const files = (event.target as HTMLInputElement).files;
-    if (!files?.length) return;
-    // File attachment handling — not yet implemented
+    const input = event.target as HTMLInputElement;
+    const files = input.files;
+    if (files?.length) this.addAttachments(Array.from(files));
+    // Reset so selecting the same file again re-triggers change.
+    input.value = '';
+  }
+
+  /** Validate + stage files as attachments, enforcing count/size/type limits. */
+  private addAttachments(files: File[]): void {
+    this.attachmentError = '';
+    for (const file of files) {
+      if (this.attachments.length >= AiChatWidgetComponent.MAX_ATTACHMENTS) {
+        this.attachmentError = `You can attach up to ${AiChatWidgetComponent.MAX_ATTACHMENTS} items.`;
+        break;
+      }
+      if (file.size > AiChatWidgetComponent.MAX_FILE_BYTES) {
+        this.attachmentError = `"${file.name}" is larger than 10 MB.`;
+        continue;
+      }
+      const type = file.type || 'application/octet-stream';
+      if (!AiChatWidgetComponent.ACCEPTED_TYPES.includes(type)) {
+        this.attachmentError = `"${file.name}" (${type || 'unknown'}) isn’t a supported type.`;
+        continue;
+      }
+      const isImage = type.startsWith('image/');
+      this.attachments.push({
+        id: crypto.randomUUID(),
+        file,
+        name: file.name,
+        type,
+        size: file.size,
+        kind: isImage ? 'image' : 'file',
+        previewUrl: isImage ? URL.createObjectURL(file) : undefined,
+      });
+    }
+    this.cdr.detectChanges();
+  }
+
+  removeAttachment(id: string): void {
+    const idx = this.attachments.findIndex(a => a.id === id);
+    if (idx === -1) return;
+    const [removed] = this.attachments.splice(idx, 1);
+    if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+    this.cdr.detectChanges();
+  }
+
+  private clearAttachments(): void {
+    this.attachments.forEach(a => { if (a.previewUrl) URL.revokeObjectURL(a.previewUrl); });
+    this.attachments = [];
+    this.attachmentError = '';
+  }
+
+  formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   isActiveStage(stage: Stage): boolean {
@@ -173,6 +411,23 @@ export class AiChatWidgetComponent implements OnDestroy {
     return msg.id;
   }
 
+  /**
+   * Renders a plan-step parameter value for display. Primitives are shown as-is; objects/arrays
+   * (common in LLM-produced parameters) are JSON-stringified so they don't render as
+   * "[object Object]". Purely presentational — the value is Angular-interpolated (auto-escaped).
+   */
+  formatParamValue(value: unknown): string {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'object') {
+      try {
+        return JSON.stringify(value);
+      } catch {
+        return String(value);
+      }
+    }
+    return String(value);
+  }
+
   private resetTextareaHeight(): void {
     const el = this.chatInput?.nativeElement;
     if (el) {
@@ -183,5 +438,6 @@ export class AiChatWidgetComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.chatSub?.unsubscribe();
+    this.clearAttachments();
   }
 }

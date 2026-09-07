@@ -96,6 +96,61 @@
           {{ msg.text }}
         </span>
 
+        <!-- Clarifying question (Phase 5) — planner needs more info / low confidence -->
+        <div *ngIf="msg.stage === 'clarify'" class="clarify-block" @fadeDown>
+          <mat-icon class="clarify-icon">help_outline</mat-icon>
+          <span class="clarify-text">{{ msg.text }}</span>
+        </div>
+
+        <!-- Proposed plan (Phase 5) — plain-language confirmation. Nothing runs until the user confirms. -->
+        <div *ngIf="msg.stage === 'plan' && msg.plan as plan" class="plan-card" @fadeDown>
+          <div class="plan-head">
+            <mat-icon class="plan-head-icon">task_alt</mat-icon>
+            <span class="plan-title">Here's what I'll do</span>
+          </div>
+
+          <p class="plan-summary">{{ plan.summary }}</p>
+
+          <ol class="plan-steps" *ngIf="plan.steps?.length">
+            <li *ngFor="let step of plan.steps" class="plan-step">
+              <div class="plan-step-why">{{ step.why || 'Perform this step' }}</div>
+              <div class="plan-step-params" *ngIf="step.parameters && (step.parameters | keyvalue).length">
+                <div class="plan-param" *ngFor="let p of step.parameters | keyvalue">
+                  <span class="plan-param-key">{{ p.key }}</span>
+                  <span class="plan-param-val">{{ formatParamValue(p.value) }}</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+
+          <div class="plan-confirm-prompt">
+            <mat-icon class="plan-confirm-icon">reply</mat-icon>
+            <span>Shall I go ahead? Reply <strong>yes</strong>, <strong>proceed</strong>, or <strong>I confirm</strong> to continue — or tell me what to change.</span>
+          </div>
+        </div>
+
+        <!-- Live execution (Phase 6) — per-step progress once the user confirms a plan. -->
+        <div *ngIf="msg.stage === 'executing'" class="exec-card" @fadeDown>
+          <div class="exec-head">
+            <mat-icon class="exec-head-icon">bolt</mat-icon>
+            <span class="exec-title">Running your request</span>
+          </div>
+
+          <ol class="exec-steps" *ngIf="msg.execSteps?.length">
+            <li *ngFor="let step of msg.execSteps" class="exec-step" [ngClass]="step.status">
+              <mat-icon class="exec-step-icon" *ngIf="step.status === 'running'">hourglass_empty</mat-icon>
+              <mat-icon class="exec-step-icon ok" *ngIf="step.status === 'success'">check_circle</mat-icon>
+              <mat-icon class="exec-step-icon bad" *ngIf="step.status === 'failed'">error_outline</mat-icon>
+              <div class="exec-step-body">
+                <div class="exec-step-label">{{ step.label }}</div>
+                <div class="exec-step-msg" *ngIf="step.message && step.status !== 'running'">{{ step.message }}</div>
+              </div>
+            </li>
+          </ol>
+
+          <div class="exec-summary" *ngIf="msg.execSummary">{{ msg.execSummary }}</div>
+        </div>
+
       </div>
     </div>
 
@@ -110,6 +165,23 @@
   <!-- ── Input area ──────────────────────────────────────────── -->
   <div class="input-area">
     <div class="input-box">
+
+      <!-- Staged attachments (before send) -->
+      <div class="attachments" *ngIf="attachments.length">
+        <div class="attachment-chip" *ngFor="let att of attachments" [title]="att.name">
+          <img *ngIf="att.kind === 'image' && att.previewUrl" class="attachment-thumb" [src]="att.previewUrl" alt="">
+          <mat-icon *ngIf="att.kind !== 'image'" class="attachment-file-icon">description</mat-icon>
+          <span class="attachment-name">{{ att.name }}</span>
+          <span class="attachment-size">{{ formatBytes(att.size) }}</span>
+          <button class="attachment-remove" type="button" (click)="removeAttachment(att.id)" aria-label="Remove attachment">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+      <div class="attachment-error" *ngIf="attachmentError">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ attachmentError }}</span>
+      </div>
 
       <!-- Row 1: Textarea — full width -->
       <textarea
@@ -132,7 +204,7 @@
         <button class="action-btn" [matMenuTriggerFor]="attachMenu" aria-label="Add attachment" type="button">
           <mat-icon>add</mat-icon>
         </button>
-        <mat-menu #attachMenu="matMenu" panelClass="ai-widget-menu">
+        <mat-menu #attachMenu="matMenu">
           <button mat-menu-item (click)="takeScreenshot()">
             <mat-icon>screenshot_monitor</mat-icon>
             <span>Take screenshot</span>
@@ -157,7 +229,7 @@
           type="button">
           <mat-icon>{{ mode === 'assistant' ? 'psychology' : 'bolt' }}</mat-icon>
         </button>
-        <mat-menu #modeMenu="matMenu" panelClass="ai-widget-menu ai-mode-menu">
+        <mat-menu #modeMenu="matMenu">
           <button mat-menu-item (click)="setMode('assistant')">
             <div class="mode-item-inner">
               <mat-icon class="mode-icon">psychology</mat-icon>
