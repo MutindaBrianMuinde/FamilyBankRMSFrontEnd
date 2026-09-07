@@ -99,18 +99,40 @@ export class ViewBranchMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   buildView(data: BranchMaintenanceConfig | any): void {
+    // Build all float codes string (main + EXT)
+    const allFloatCodes = [data.floatCode || ''];
+    if (data.floatExtEntries && data.floatExtEntries.length > 0) {
+      data.floatExtEntries.forEach((ext: any) => {
+        if (ext.extCode) allFloatCodes.push(ext.extCode);
+      });
+    }
+    const floatCodesDisplay = allFloatCodes.filter(c => c).join(', ') || '-';
+
+    // Build all super agency codes string (main + EXT)
+    const allSaCodes = [data.superAgencyCode || ''];
+    if (data.superAgencyExtEntries && data.superAgencyExtEntries.length > 0) {
+      data.superAgencyExtEntries.forEach((ext: any) => {
+        if (ext.extCode) allSaCodes.push(ext.extCode);
+      });
+    }
+    const saCodesDisplay = allSaCodes.filter(c => c).join(', ') || '-';
+
     this.leftColumnFields = [
       { label: 'Branch Code', value: data.branchCode ?? '-' },
       { label: 'Branch Name', value: data.branchName || '-' },
       { label: 'Module Type', value: data.moduleTypeName || '-' },
-      { label: 'Float Code', value: data.floatCode || '-' },
+      { label: 'Float Code (Main)', value: data.floatCode || '-' },
+      { label: 'All Float Codes', value: floatCodesDisplay },
       { label: 'Float Mpesa Name', value: data.floatMpesaName || '-' },
       { label: 'Created By', value: data.createdBy || 'N/A' },
     ];
 
     this.rightColumnFields = [
-      { label: 'Super Agency Code', value: data.superAgencyCode || '-' },
+      { label: 'Super Agency Code (Main)', value: data.superAgencyCode || '-' },
+      { label: 'All Super Agency Codes', value: saCodesDisplay },
       { label: 'Super A. Mpesa Name', value: data.superAgencyMpesaName || '-' },
+      { label: 'Float EXT Count', value: data.floatExtEntries?.length || 0 },
+      { label: 'Super Agency EXT Count', value: data.superAgencyExtEntries?.length || 0 },
       { label: 'Created At', value: data.createdAt ? new Date(data.createdAt).toLocaleDateString() : 'N/A' },
       { label: 'Status', value: data.status ? 'Active' : 'Inactive' }
     ];
