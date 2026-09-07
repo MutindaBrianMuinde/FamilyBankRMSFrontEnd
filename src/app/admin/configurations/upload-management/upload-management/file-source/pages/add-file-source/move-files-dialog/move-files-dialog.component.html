@@ -1,0 +1,123 @@
+<div class="dialog-container">
+  <h2 class="dialog-title">{{ data.title }}</h2>
+  
+  <div class="dialog-content">
+    <p class="dialog-message">{{ data.message }}</p>
+    
+    <!-- Date Selection Section -->
+    <div class="date-section">
+      <div *ngIf="data.sourceType !== 'EMAIL'" class="date-inputs">
+        <div class="">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
+          <input 
+            type="date" 
+            [(ngModel)]="selectedDate"
+            [max]="maxDate"
+            [disabled]="isDownloading || downloadComplete"
+            required
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            placeholder="Select date" />
+        </div>
+      </div>
+      
+      <div *ngIf="data.sourceType === 'EMAIL'" class="justify-content-between date-inputs-email grid grid-cols-2 gap-6 mb-4">
+        <div class="">
+          <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+          <input 
+            type="date" 
+            [(ngModel)]="dateFrom"
+            [max]="dateTo || maxDate"
+            [disabled]="isDownloading || downloadComplete"
+            required
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            placeholder="Start date" />
+        </div>
+        
+        <div class="">
+          <label class="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+          <input 
+            type="date" 
+            [(ngModel)]="dateTo"
+            [min]="dateFrom"
+            [max]="maxDate"
+            [disabled]="isDownloading || downloadComplete"
+            required
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            placeholder="End date" />
+        </div>
+      </div>
+      
+      <!-- Validation Message -->
+      <div *ngIf="!isDateValid() && !isDownloading && !downloadComplete" class="validation-message">
+        <mat-icon class="warning-icon">warning</mat-icon>
+        <span>
+          {{ data.sourceType === 'EMAIL' 
+             ? 'Please select valid date range (From Date must be before To Date)' 
+             : 'Please select a date' }}
+        </span>
+      </div>
+
+      <!-- Status Message -->
+      <div *ngIf="isDownloading || downloadComplete || downloadFailed" class="mt-3">
+        <div *ngIf="isDownloading" class="p-2 bg-blue-50 border border-blue-200 rounded-lg">
+          <div class="flex items-center gap-2 text-blue-700">
+            <span class="text-sm font-medium">{{ getStatusText() }}</span>
+            <span class="text-xs text-blue-600 ml-auto">{{ getProgressPercent() }}%</span>
+          </div>
+        </div>
+        
+        <div *ngIf="downloadComplete" class="p-2 bg-green-50 border border-green-200 rounded-lg">
+          <div class="flex items-center gap-2 text-green-700">
+            <mat-icon class="text-sm">check_circle</mat-icon>
+            <span class="text-sm font-medium">Download completed successfully!</span>
+          </div>
+        </div>
+        
+        <div *ngIf="downloadFailed" class="p-3 bg-red-50 border border-red-200 rounded-lg">
+          <div class="flex items-center gap-2 text-red-700">
+            <mat-icon class="text-sm">error</mat-icon>
+            <span class="text-sm font-medium">Download failed. Please try again.</span>
+          </div>
+          <button 
+            class="mt-2 text-sm text-red-600 hover:text-red-800 font-medium underline"
+            (click)="onRetry()">
+            Retry Download
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Action Buttons -->
+  <div class="flex justify-end mt-6 gap-4">
+    <!-- Cancel Button -->
+    <button 
+      mat-stroked-button 
+      class="w-32 h-10 text-sm font-medium text-red-500 border border-red-600 rounded-md hover:bg-red-50 cancel-button"
+      (click)="onCancel()">
+      {{ data.cancelText }}
+    </button>
+    
+    <!-- File Button (shown when hasDateFormat is true) -->
+    <button 
+      *ngIf="data.showFileOption && data.hasDateFormat"
+      mat-raised-button 
+      class="w-50 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button transition-all duration-500"
+      [style.background]="getButtonBackground()"
+      [disabled]="isButtonDisabled()"
+      (click)="onConfirmFile()">
+      <span>{{ getFileButtonText() }}</span>
+    </button>
+    
+    <!-- Folder Button (shown when hasDateFormat is false) -->
+    <button 
+      *ngIf="!data.hasDateFormat"
+      mat-raised-button 
+      class="w-50 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button transition-all duration-500"
+      [style.background]="getButtonBackground()"
+      [disabled]="isButtonDisabled()"
+      (click)="onConfirmFolder()">
+      <span>{{ getButtonText() }}</span>
+    </button>
+  </div>
+</div>
