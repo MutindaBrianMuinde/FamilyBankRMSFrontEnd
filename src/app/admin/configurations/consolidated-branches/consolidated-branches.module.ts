@@ -8,8 +8,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
-
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 
@@ -41,7 +39,6 @@ import { BranchTypePickerDialogComponent } from './branch-type-picker-dialog/bra
     MatDialogModule,
     MatButtonModule,
     MatTooltipModule,
-    MatAutocompleteModule,
   ],
 })
 export class ConsolidatedBranchesModule { }

@@ -27,6 +27,7 @@ export class BranchesListComponent implements OnInit, OnDestroy {
   page = 0;
   size = 10;
   searchTerm = '';
+
   activeTypeFilter: BranchType | null = null;
 
   floatModuleId: number | null = null;
@@ -35,12 +36,13 @@ export class BranchesListComponent implements OnInit, OnDestroy {
   private allBranches: ConsolidatedBranchRow[] = [];
   branches: ConsolidatedBranchRow[] = [];
 
-  // customFilters fed into app-dynamic-tables 
+  //  customFilters: plain label/value pairs, no permission checks 
   readonly branchTypeFilters = [
     { value: BranchType.FLOAT, label: 'Float' },
     { value: BranchType.RECON, label: 'Recon' },
   ];
 
+  //  Columns 
   columns = [
     { label: '#', field: 'index' },
     {
@@ -50,11 +52,7 @@ export class BranchesListComponent implements OnInit, OnDestroy {
     },
     { label: 'Branch Code', field: 'branchCode' },
     { label: 'Branch Name', field: 'branchName' },
-    {
-      label: 'Status',
-      field: 'status',
-      type: 'badge',
-    },
+    { label: 'Status', field: 'status', type: 'badge' },
   ];
 
   actions = [
@@ -131,10 +129,12 @@ export class BranchesListComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => (this.isLoading = false)), takeUntil(this.destroy$))
       .subscribe({
         next: ({ float, recon }) => {
-          this.allBranches = [
+          const merged = [
             ...this.extractFloatRows(float),
             ...this.extractReconRows(recon),
           ];
+          // Interleave both types sorted by id descending — newest first
+          this.allBranches = merged.sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
           this.applyTypeFilter();
         },
         error: () => this.snackbar.alertError('Failed to load branches.'),
@@ -176,30 +176,28 @@ export class BranchesListComponent implements OnInit, OnDestroy {
       ...b,
       branchType: BranchType.RECON,
       branchName: b.name,
-      // Hardcode status = true (Active) until backend implements
+      // Hardcode Active until backend implements status for recon branches
       status: true,
     }));
   }
 
-  // Branch-type filter 
-
-  onTypeFilterChange(value: any): void {
+  //  Filter 
+  onTypeFilterChange(value: BranchType | null): void {
     this.activeTypeFilter = value ?? null;
     this.applyTypeFilter();
   }
 
   private applyTypeFilter(): void {
     this.branches = this.activeTypeFilter
-      ? this.allBranches.filter((b) => b.branchType === this.activeTypeFilter)
+      ? this.allBranches.filter(b => b.branchType === this.activeTypeFilter)
       : [...this.allBranches];
     this.totalDataCount = this.branches.length;
   }
 
-  // Add — type picker dialog
-
+  //  Add 
   openAddDialog(): void {
     this.dialog.open(BranchTypePickerDialogComponent, {
-      width: '920px',
+      width: '420px',
       maxWidth: '90vw',
       panelClass: 'app-confirm-dialog',
     }).afterClosed().subscribe((chosenType: BranchType | undefined) => {
@@ -211,8 +209,7 @@ export class BranchesListComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Navigation
-
+  //  Navigation 
   viewBranch(row: any): void {
     this.router.navigate(['view', row.id], {
       relativeTo: this.route,
@@ -227,8 +224,7 @@ export class BranchesListComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Delete
-
+  //  Delete 
   deleteBranch(row: any): void {
     const name = row.branchType === BranchType.FLOAT
       ? row.branchName
@@ -260,10 +256,10 @@ export class BranchesListComponent implements OnInit, OnDestroy {
     });
   }
 
+  //  Pagination / Search 
   pageChangeEvent(event: any): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
-    // client-side — dynamic-tables handles slicing
   }
 
   searchEvent(event: any): void {
@@ -272,7 +268,5 @@ export class BranchesListComponent implements OnInit, OnDestroy {
     this.loadAllBranches();
   }
 
-  onSortChange(_event: any): void {
-    // client-side sort handled by dynamic-tables
-  }
+  onSortChange(_event: any): void { }
 }
