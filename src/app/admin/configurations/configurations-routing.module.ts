@@ -431,16 +431,33 @@ const routes: Routes = [
         },
         component: ManageReconBranchComponent
       },
-      { path: 'view/:id', 
+      {
+        path: 'view/:id',
         canActivate: [AuthGuard],
         data: {
           permissions: [
             Permissions.READ_RECON_BRANCH,
           ]
         },
-        component: ReconBranchProfileComponent }
+        component: ReconBranchProfileComponent
+      }
     ]
-  }
+  },
+  // ─── Consolidated Branches (new — do not remove existing routes above) ───
+  {
+    path: 'consolidated-branches',
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+        Permissions.VIEW_FLOAT_BRANCH_CONFIG,
+        Permissions.READ_RECON_BRANCH,
+      ]
+    },
+    loadChildren: () =>
+      import('./consolidated-branches/consolidated-branches.module').then(
+        (m) => m.ConsolidatedBranchesModule
+      ),
+  },
 ];
 
 @NgModule({

@@ -1,0 +1,23 @@
+<!-- Loading state -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading branch details…</p>
+  </div>
+</div>
+
+<!-- Loaded -->
+<app-view-details
+  *ngIf="!loading && branch"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
+  [entityName]="activeBranchType === BranchType.FLOAT ? branch.branchName : branch.name"
+  [entityStatus]="branch.status"
+  entityImage="assets/images/icons/summary_icon.svg"
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>

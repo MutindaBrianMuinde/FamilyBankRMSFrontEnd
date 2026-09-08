@@ -400,6 +400,30 @@ const admin = [
       },
     ],
   },
+  // ─── Consolidated Branches (new — test alongside existing items above) ───
+  {
+    path: "/admin/configurations/consolidated-branches",
+    title: "Branches (New)",
+    moduleName: "consolidated-branches",
+    iconType: "feather",
+    icon: "git-merge",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: [
+      permissions.VIEW_FLOAT_BRANCH_CONFIG,
+      permissions.READ_RECON_BRANCH,
+      permissions.CREATE_FLOAT_BRANCH_CONFIG,
+      permissions.CREATE_RECON_BRANCH,
+      permissions.EDIT_FLOAT_BRANCH_CONFIG,
+      permissions.UPDATE_RECON_BRANCH,
+      permissions.DELETE_FLOAT_BRANCH_CONFIG,
+      permissions.DELETE_RECON_BRANCH,
+    ],
+    submenu: [],
+  },
 ];
 
 export { admin };
