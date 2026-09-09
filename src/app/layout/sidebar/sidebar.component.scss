@@ -1,79 +1,105 @@
+/* ── Link colour overrides ──────────────────────────────────────────────── */
 aside a {
   color: #374151 !important;
-  /* text-gray-700 */
 }
-
 aside a.bg-gray-100 {
   color: #111827 !important;
-  /* text-gray-900 */
 }
 
-/* Hide scrollbar by default */
+/* ── Scrollbar ──────────────────────────────────────────────────────────── */
 .sidebar-scroll {
   overflow-y: auto;
-  max-height: 100vh;
-  /* or the actual height of your sidebar container, e.g. calc(100vh - 64px) for a topbar */
   scroll-behavior: smooth;
-  /* nice fallback if scrollIntoView's smooth behavior isn't used everywhere */
-
   scrollbar-width: none;
-  /* Firefox */
 }
-
 .sidebar-scroll::-webkit-scrollbar {
   width: 8px;
-  /* Thin scrollbar */
   background: transparent;
-  /* Hide track */
 }
-
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0);
-  /* invisible by default */
+  background-color: rgba(0,0,0,0);
   border-radius: 4px;
   transition: background-color 0.3s;
 }
-
-/* When scrolling, show thumb */
 .sidebar-scroll.scrolling::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgba(0,0,0,0.3);
 }
 
-
+/* ── Expand / collapse animations (expanded mode) ──────────────────────── */
 @keyframes sidebarItemIn {
-  from {
-    opacity: 0;
-    max-height: 0;
-    transform: translateY(-4px);
-  }
-
-  to {
-    opacity: 1;
-    max-height: 200px;
-    transform: none;
-  }
+  from { opacity: 0; max-height: 0;   transform: translateY(-4px); }
+  to   { opacity: 1; max-height: 200px; transform: none; }
 }
-
 @keyframes sidebarItemOut {
+  from { opacity: 1; max-height: 200px; transform: none; }
+  to   { opacity: 0; max-height: 0;   transform: translateX(-4px); }
+}
+.sidebar-item-enter { overflow: hidden; animation: sidebarItemIn  300ms ease; }
+.sidebar-item-leave { overflow: hidden; animation: sidebarItemOut 400ms ease forwards; }
+
+/* ── Icon-strip: simple tooltip ─────────────────────────────────────────── */
+/*
+   The tooltip is a <span class="icon-tooltip"> inside each .icon-trigger.
+   It is invisible by default and fades in on hover of the trigger button.
+   Items WITH children never show the tooltip (the fly-out replaces it).
+*/
+.icon-trigger {
+  position: relative;
+}
+
+.icon-tooltip {
+  /* hidden by default */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+  transform: translateX(-4px);
+
+  /* arrow pointing left */
+  &::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 5px solid transparent;
+    border-right-color: #111827;
+  }
+}
+
+.icon-trigger:hover .icon-tooltip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ── Fly-out panel ──────────────────────────────────────────────────────── */
+.flyout-panel {
+  /* Entrance animation — slides in from the left edge of the panel */
+  animation: flyoutIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+
+  /* Thin left accent matching brand blue */
+  border-left: 3px solid #2a5caa;
+}
+
+@keyframes flyoutIn {
   from {
-    opacity: 1;
-    max-height: 200px;
-    transform: none;
-  }
-
-  to {
     opacity: 0;
-    max-height: 0;
-    transform: translateX(-4px);
+    transform: translateX(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
   }
 }
 
-.sidebar-item-enter {
-  overflow: hidden;
-  animation: sidebarItemIn 300ms ease
-}
+/* Individual fly-out rows */
+.flyout-item {
+  user-select: none;
 
-.sidebar-item-leave {
-  overflow: hidden;
-  animation: sidebarItemOut 400ms ease forwards;
+  /* Active / router-link-active highlight carried through click */
+  &.active,
+  &:active {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+  }
 }

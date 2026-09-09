@@ -1,197 +1,270 @@
+<!-- ── Sidebar shell ─────────────────────────────────────────────────────────
+     Three modes driven by SidebarStateService:
+       expanded  →  full w-64, all text visible
+       icon      →  narrow w-16, icons only + fly-out submenu on hover
+       hidden    →  translate off-screen (mobile)
+──────────────────────────────────────────────────────────────────────────── -->
 <aside
-  class="!sidebar fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col transition-transform duration-300 font-inter"
-  [class.-translate-x-full]="isSidebarCollapsed"
->
-  <!-- <div class="flex items-center justify-center py-3 px-4 border-b border-gray-100">
-    <img src="assets/images/family-logo.svg" alt="ReconMaster" class="h-9 w-auto object-contain" />
-  </div> -->
-  <!-- <div
-    class="flex items-center justify-start py-3 px-4 border-b border-gray-100"
-  >
-    <img
-      src="assets/images/dropdown (2).png"
-      alt="Reconmaster Logo"
-      class="pr-0"
-      style="width: 100.51px; height: 30.6px"
-    />
-  </div> -->
+  class="!sidebar fixed inset-y-0 left-0 z-50 bg-white border-r border-gray-100 flex flex-col transition-all duration-300 font-inter overflow-hidden"
+  [class.-translate-x-full]="(sidebarStateService.mode$ | async) === 'hidden'"
+  [style.width]="(sidebarStateService.mode$ | async) === 'icon' ? '4rem' : '16rem'">
 
-  <div class="flex items-center justify-start border-b ps-4 border-gray-100">
-    <img
-      src="assets/images/EmTechHouse.png"
-      alt="Reconmaster Logo"
-      class="pr-0"
-      style="width: 95.51px; height: 60.6px"
-    />
+  <!-- ── Logo / brand row ───────────────────────────────────────────────── -->
+  <div class="flex items-center border-b border-gray-100 shrink-0"
+    [class.justify-between]="(sidebarStateService.mode$ | async) !== 'icon'"
+    [class.justify-center]="(sidebarStateService.mode$ | async) === 'icon'"
+    [class.ps-4]="(sidebarStateService.mode$ | async) !== 'icon'"
+    [class.pe-2]="(sidebarStateService.mode$ | async) !== 'icon'" style="height:60px;">
+
+    <!-- Full logo (expanded mode) -->
+    <img *ngIf="(sidebarStateService.mode$ | async) !== 'icon'" src="assets/images/EmTechHouse.png"
+      alt="ReconMaster Logo" style="width:95.51px;height:60.6px" />
+
+    <!-- Compact logo mark (icon mode) -->
+    <div *ngIf="(sidebarStateService.mode$ | async) === 'icon'"
+      class="w-8 h-8 rounded-lg bg-blue-900 flex items-center justify-center shrink-0">
+      <i-feather name="layers" class="!w-4 !h-4 text-white"></i-feather>
+    </div>
+
+    <!-- Collapse toggle — chevron-left when expanded -->
+    <button *ngIf="(sidebarStateService.mode$ | async) !== 'icon'" type="button" (click)="toggleSidebar()"
+      title="Collapse sidebar" class="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400
+             hover:bg-gray-100 hover:text-gray-700 transition-colors shrink-0">
+      <i-feather name="chevron-left" class="!w-4 !h-4"></i-feather>
+    </button>
+
+    <!-- Expand toggle — chevron-right when icon-only -->
+    <button *ngIf="(sidebarStateService.mode$ | async) === 'icon'" type="button" (click)="toggleSidebar()"
+      title="Expand sidebar" class="icon-trigger flex items-center justify-center w-7 h-7 rounded-lg text-gray-400
+             hover:bg-gray-100 hover:text-gray-700 transition-colors shrink-0 relative mt-1">
+      <i-feather name="chevron-right" class="!w-4 !h-4"></i-feather>
+    </button>
+
   </div>
 
-  <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-2 sidebar-scroll">
-    <div class="mx-auto w-full max-w-[220px]">
-      <div class="mb-3 sticky top-0 z-10 bg-white pb-2">
-        <div class="relative">
-          <i-feather
-            name="search"
-            class="absolute left-3 top-1/2 -translate-y-1/2 !w-4 !h-4 text-gray-400"
-          ></i-feather>
-          <input
-            type="text"
-            [ngModel]="sidebarSearchTerm"
-            (ngModelChange)="onSidebarSearch($event)"
-            placeholder="Search menu..."
-            class="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-300 focus:bg-white focus:outline-none"
-          />
-          <button
-            *ngIf="isSearchActive()"
-            type="button"
-            (click)="clearSidebarSearch()"
-            class="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-            aria-label="Clear sidebar search"
-          >
-            <i-feather name="x" class="!w-4 !h-4"></i-feather>
-          </button>
+  <!-- ── Search bar (hidden in icon mode) ──────────────────────────────── -->
+  <div *ngIf="(sidebarStateService.mode$ | async) !== 'icon'" class="px-2 pt-2 pb-1 shrink-0">
+    <div class="relative">
+      <i-feather name="search"
+        class="absolute left-3 top-1/2 -translate-y-1/2 !w-4 !h-4 text-gray-400 pointer-events-none">
+      </i-feather>
+      <input type="text" [ngModel]="sidebarSearchTerm" (ngModelChange)="onSidebarSearch($event)"
+        placeholder="Search menu…" class="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-sm
+               text-gray-700 placeholder:text-gray-400 focus:border-blue-300 focus:bg-white focus:outline-none" />
+      <button *ngIf="isSearchActive()" type="button" (click)="clearSidebarSearch()" class="absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center
+               rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600" aria-label="Clear search">
+        <i-feather name="x" class="!w-4 !h-4"></i-feather>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       Nav list
+  ═══════════════════════════════════════════════════════════════════════════ -->
+  <nav class="flex-1 min-h-0 overflow-y-auto py-2 sidebar-scroll"
+    [class.px-2]="(sidebarStateService.mode$ | async) !== 'icon'"
+    [class.px-1]="(sidebarStateService.mode$ | async) === 'icon'">
+
+    <!-- ════ EXPANDED mode ════════════════════════════════════════════════ -->
+    <ng-container *ngIf="(sidebarStateService.mode$ | async) !== 'icon'">
+      <div class="mx-auto w-full max-w-[220px]">
+        <ul class="space-y-0.5">
+          <li *ngFor="let sidebarItem of filteredSidebarItems; trackBy: trackByItem">
+
+            <!-- Group heading -->
+            <div *ngIf="sidebarItem.groupTitle"
+              class="mt-6 mb-1 px-3 text-[11px] font-semibold text-gray-400 capitalize tracking-widest">
+              {{ sidebarItem.title | translate }}
+            </div>
+
+            <!-- Nav item -->
+            <div *ngIf="!sidebarItem.groupTitle">
+              <a (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
+                [routerLink]="!hasChildren(sidebarItem) ? [sidebarItem.path] : null"
+                routerLinkActive="bg-blue-50 text-blue-600" [routerLinkActiveOptions]="{ exact: true }"
+                [state]="{ data: { permissions: sidebarItem.permissions } }"
+                [attr.data-tour-target]="sidebarItem.moduleName" class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium
+                       text-gray-700 hover:bg-gray-50 transition group"
+                [class.bg-blue-50]="isLevel1Expanded(sidebarItem)">
+                <div class="flex items-center gap-3">
+                  <div class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa] shrink-0 mr-2">
+                    <i-feather [name]="sidebarItem.icon" class="!w-4 !h-4 text-white"></i-feather>
+                  </div>
+                  <span>{{ sidebarItem.title | translate }}</span>
+                  <span *ngIf="sidebarItem.badge"
+                    class="ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-600">
+                    {{ sidebarItem.badge }}
+                  </span>
+                </div>
+                <img *ngIf="hasChildren(sidebarItem)" src="assets/images/down-arrow.png" alt="expand"
+                  class="w-3 h-3 transition-transform duration-200 text-gray-400"
+                  [class.rotate-180]="isLevel1Expanded(sidebarItem)" />
+              </a>
+
+              <!-- Level-2 submenu -->
+              <ul *ngIf="hasChildren(sidebarItem) && isLevel1Expanded(sidebarItem)" class="mt-0.5 ml-10 space-y-0.5">
+                <li *ngFor="let sub of sidebarItem.submenu">
+                  <a *ngIf="canView(sub)" (click)="callLevel2Toggle($event, sub.moduleName)"
+                    [routerLink]="!hasChildren(sub) ? [sub.path] : null" routerLinkActive="bg-blue-50 text-blue-600"
+                    [routerLinkActiveOptions]="{ exact: true }" [state]="{ data: { permissions: sub.permissions } }"
+                    [attr.data-tour-target]="sub.moduleName" class="flex items-center justify-between px-4 py-1.5 rounded-xl !text-sm font-medium
+                           text-gray-700 hover:bg-gray-50 transition group">
+                    <span class="font-medium text-[11px] tracking-wide text-gray-600">
+                      {{ sub.title | translate }}
+                    </span>
+                    <img *ngIf="hasChildren(sub)" src="assets/images/down-arrow.png" alt="expand"
+                      class="w-3 h-3 ml-3 transition-transform duration-200 opacity-60"
+                      [class.rotate-180]="isLevel2Expanded(sub)" />
+                  </a>
+                  <!-- Level-3 submenu -->
+                  <ul *ngIf="hasChildren(sub) && isLevel2Expanded(sub)"
+                    class="mt-0.5 ml-6 space-y-0.5 transition-all duration-200">
+                    <li *ngFor="let subsub of sub.submenu">
+                      <a *ngIf="canView(subsub)" [routerLink]="subsub.path"
+                        (click)="callLevel3Toggle($event, subsub.moduleName)"
+                        [attr.data-tour-target]="subsub.moduleName" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium
+                               text-gray-600 hover:bg-gray-50 transition"
+                        [class.text-blue-600]="level3Menu === subsub.moduleName">
+                        <i-feather *ngIf="subsub.icon" [name]="subsub.icon" class="w-3 h-3 text-gray-400"></i-feather>
+                        <span class="text-[11px] tracking-wide">{{ subsub.title | translate }}</span>
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+
+          </li>
+        </ul>
+
+        <div *ngIf="isSearchActive() && filteredSidebarItems.length === 0"
+          class="px-3 py-6 text-center text-xs font-medium text-gray-400">
+          No menu items found.
         </div>
       </div>
+    </ng-container>
 
-      <ul class="space-y-0.5">
-        <li *ngFor="let sidebarItem of filteredSidebarItems; trackBy: trackByItem" 
-            animate.enter="sidebar-item-enter"
-            animate.leave="sidebar-item-leave"
-        >
-          <div
-            *ngIf="sidebarItem.groupTitle"
-            class="mt-6 mb-1 px-3 text-[11px] font-semibold text-gray-400 capitalize tracking-widest"
-          >
-            {{ sidebarItem.title | translate }}
-          </div>
+    <!-- ════ ICON-ONLY mode ═══════════════════════════════════════════════ -->
+    <ng-container *ngIf="(sidebarStateService.mode$ | async) === 'icon'">
+      <ul class="space-y-1 flex flex-col items-center w-full">
+        <ng-container *ngFor="let item of filteredSidebarItems; trackBy: trackByItem">
+          <!-- Skip group title rows; skip items without icons -->
+          <li *ngIf="!item.groupTitle && item.icon" class="w-full flex justify-center">
 
-          <div *ngIf="!sidebarItem.groupTitle">
-            <a
-              (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
-              [routerLink]="
-                !hasChildren(sidebarItem) ? [sidebarItem.path] : null
-              "
-              routerLinkActive="bg-blue-50 text-blue-600"
-              [routerLinkActiveOptions]="{ exact: true }"
-              [state]="{ data: { permissions: sidebarItem.permissions } }"
-              [attr.data-tour-target]="sidebarItem.moduleName"
-              class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
-              [class.bg-blue-50]="isLevel1Expanded(sidebarItem)"
-            >
-              <div class="flex items-center gap-3">
-                <div
-                  class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa] shrink-0 mr-2"
-                >
-                  <i-feather
-                    [name]="sidebarItem.icon"
-                    class="!w-4 !h-4 text-white"
-                  ></i-feather>
-                </div>
-                <span>{{ sidebarItem.title | translate }}</span>
+            <!-- Icon trigger button -->
+            <button #iconTrigger type="button" class="icon-trigger flex items-center justify-center w-10 h-10 rounded-xl transition-colors
+                     text-gray-600 hover:bg-gray-100 hover:text-gray-900 relative"
+              [class.bg-blue-50]="hoveredIconItem?.moduleName === item.moduleName || isLevel1Expanded(item)"
+              [attr.aria-label]="item.title" (mouseenter)="openFlyout(item, iconTrigger)"
+              (mouseleave)="scheduleFlyoutClose()">
 
-                <span
-                  *ngIf="sidebarItem.badge"
-                  class="ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-600"
-                >
-                  {{ sidebarItem.badge }}
-                </span>
+              <div class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa]">
+                <i-feather [name]="item.icon" class="!w-4 !h-4 text-white"></i-feather>
               </div>
 
-              <img
-                *ngIf="hasChildren(sidebarItem)"
-                src="assets/images/down-arrow.png"
-                alt="dropdown icon"
-                class="w-3 h-3 transition-transform duration-200 text-gray-400"
-                [class.rotate-180]="isLevel1Expanded(sidebarItem)"
-              />
+              <!-- Simple tooltip for leaf items (no children) -->
+              <span *ngIf="!hasChildren(item)" class="icon-tooltip pointer-events-none absolute left-full top-1/2 -translate-y-1/2
+                       ml-3 z-[60] whitespace-nowrap rounded-lg bg-gray-900 px-3 py-1.5
+                       text-xs font-medium text-white shadow-lg">
+                {{ item.title | translate }}
+              </span>
+
+            </button>
+
+            <!-- Direct navigation for leaf items -->
+            <a *ngIf="!hasChildren(item)" [routerLink]="[item.path]" class="sr-only" [attr.aria-label]="item.title">
             </a>
 
-            <ul
-              *ngIf="hasChildren(sidebarItem) && isLevel1Expanded(sidebarItem)"
-              class="mt-0.5 ml-10 space-y-0.5"
-            >
-              <li *ngFor="let sidebarSubItem of sidebarItem.submenu">
-                <a
-                  *ngIf="canView(sidebarSubItem)"
-                  (click)="callLevel2Toggle($event, sidebarSubItem.moduleName)"
-                  [routerLink]="
-                    !hasChildren(sidebarSubItem) ? [sidebarSubItem.path] : null
-                  "
-                  routerLinkActive="bg-blue-50 text-blue-600"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                  [state]="{
-                    data: { permissions: sidebarSubItem.permissions },
-                  }"
-                  [attr.data-tour-target]="sidebarSubItem.moduleName"
-                  class="flex items-center justify-between px-4 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
-                >
-                  <span
-                    class="font-medium text-[11px] tracking-wide text-gray-600"
-                  >
-                    {{ sidebarSubItem.title | translate }}
-                  </span>
-
-                  <img
-                    *ngIf="hasChildren(sidebarSubItem)"
-                    src="assets/images/down-arrow.png"
-                    alt="dropdown icon"
-                    class="w-3 h-3 ml-auto ml-3 transition-transform duration-200 opacity-60"
-                    [class.rotate-180]="isLevel2Expanded(sidebarSubItem)"
-                  />
-                </a>
-                <ul
-                  *ngIf="
-                    hasChildren(sidebarSubItem) &&
-                    isLevel2Expanded(sidebarSubItem)
-                  "
-                  class="mt-0.5 ml-6 space-y-0.5 transition-all duration-200"
-                >
-                  <li *ngFor="let sidebarSubsubItem of sidebarSubItem.submenu">
-                    <a
-                      *ngIf="canView(sidebarSubsubItem)"
-                      [routerLink]="sidebarSubsubItem.path"
-                      (click)="
-                        callLevel3Toggle($event, sidebarSubsubItem.moduleName)
-                      "
-                      [attr.data-tour-target]="sidebarSubsubItem.moduleName"
-                      class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition"
-                      [class.text-blue-600]="
-                        level3Menu === sidebarSubsubItem.moduleName
-                      "
-                    >
-                      <i-feather
-                        *ngIf="sidebarSubsubItem.icon"
-                        [name]="sidebarSubsubItem.icon"
-                        class="w-3 h-3 text-gray-400"
-                      ></i-feather>
-
-                      <span class="text-[11px] tracking-wide">
-                        {{ sidebarSubsubItem.title | translate }}
-                      </span>
-                    </a>
-                  </li>
-                </ul>
-              </li>
-            </ul>
-          </div>
-        </li>
+          </li>
+        </ng-container>
       </ul>
+    </ng-container>
 
-      <div
-        *ngIf="isSearchActive() && filteredSidebarItems.length === 0"
-        class="px-3 py-6 text-center text-xs font-medium text-gray-400"
-      >
-        No menu items found.
-      </div>
-    </div>
   </nav>
-  <div class="h-14 border-t border-gray-100 mt-auto">
-    <button
-      (click)="logout()"
-      [disabled]="isLoggingOut"
-      class="flex items-center justify-center gap-3 w-full h-full text-sm font-medium text-red-600 hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-    >
+
+  <!-- ── Logout ────────────────────────────────────────────────────────── -->
+  <div class="h-14 border-t border-gray-100 mt-auto shrink-0 relative"
+    [class.flex]="(sidebarStateService.mode$ | async) === 'icon'"
+    [class.items-center]="(sidebarStateService.mode$ | async) === 'icon'"
+    [class.justify-center]="(sidebarStateService.mode$ | async) === 'icon'">
+
+    <!-- Expanded logout -->
+    <button *ngIf="(sidebarStateService.mode$ | async) !== 'icon'" (click)="logout()" [disabled]="isLoggingOut" class="flex items-center justify-center gap-3 w-full h-full text-sm font-medium
+             text-red-600 hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
       <i-feather name="log-out" class="w-4 h-4"></i-feather>
-      <span>{{ isLoggingOut ? "Logging out..." : "Log Out" }}</span>
+      <span>{{ isLoggingOut ? 'Logging out…' : 'Log Out' }}</span>
     </button>
+
+    <!-- Icon mode logout -->
+    <button *ngIf="(sidebarStateService.mode$ | async) === 'icon'" #logoutTrigger type="button" (click)="logout()"
+      [disabled]="isLoggingOut" class="icon-trigger flex items-center justify-center w-10 h-10 rounded-xl text-red-500
+             hover:bg-red-50 transition disabled:opacity-50 relative" aria-label="Log out">
+      <i-feather name="log-out" class="w-4 h-4"></i-feather>
+      <span class="icon-tooltip pointer-events-none absolute left-full top-1/2 -translate-y-1/2
+                   ml-3 z-[60] whitespace-nowrap rounded-lg bg-gray-900 px-3 py-1.5
+                   text-xs font-medium text-white shadow-lg">
+        {{ isLoggingOut ? 'Logging out…' : 'Log Out' }}
+      </span>
+    </button>
+
   </div>
 </aside>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     FLY-OUT SUBMENU PANEL
+     Rendered outside <aside> so it escapes overflow:hidden.
+     Positioned fixed; top comes from the hovered icon's bounding rect.
+═══════════════════════════════════════════════════════════════════════════════ -->
+<div *ngIf="hoveredIconItem && (sidebarStateService.mode$ | async) === 'icon'" class="flyout-panel fixed z-[100] bg-white rounded-xl border border-gray-200
+         shadow-xl shadow-gray-200/80 py-1.5 min-w-[200px] max-w-[240px]" [style.top.px]="flyoutTop"
+  [style.left.px]="flyoutLeft" (mouseenter)="cancelFlyoutClose()" (mouseleave)="scheduleFlyoutClose()">
+
+  <!-- Fly-out header — parent item label -->
+  <div class="flex items-center gap-2.5 px-3 py-2 border-b border-gray-100 mb-1">
+    <div class="w-5 h-5 flex items-center justify-center rounded bg-[#2a5caa] shrink-0">
+      <i-feather [name]="hoveredIconItem.icon" class="!w-3 !h-3 text-white"></i-feather>
+    </div>
+    <span class="text-xs font-bold text-gray-700 uppercase tracking-wide">
+      {{ hoveredIconItem.title | translate }}
+    </span>
+  </div>
+
+  <!-- Submenu items -->
+  <ul class="px-1.5 space-y-0.5">
+    <li *ngFor="let sub of hoveredIconItem.submenu">
+
+      <!-- Sub-item without grandchildren: navigate directly -->
+      <a *ngIf="!hasChildren(sub)" (click)="navigateFlyout(sub.path)" class="flyout-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm
+               text-gray-700 hover:bg-blue-50 hover:text-blue-800 cursor-pointer transition-colors">
+        <i-feather *ngIf="sub.icon" [name]="sub.icon" class="!w-3.5 !h-3.5 text-gray-400 shrink-0"></i-feather>
+        <span class="text-[12px] font-medium truncate">{{ sub.title | translate }}</span>
+      </a>
+
+      <!-- Sub-item WITH grandchildren: expandable section -->
+      <div *ngIf="hasChildren(sub)">
+        <button type="button" (click)="toggleFlyoutLevel2(sub.moduleName)" class="flyout-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm
+                 text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors">
+          <div class="flex items-center gap-2.5">
+            <i-feather *ngIf="sub.icon" [name]="sub.icon" class="!w-3.5 !h-3.5 text-gray-400 shrink-0"></i-feather>
+            <span class="text-[12px] font-medium truncate">{{ sub.title | translate }}</span>
+          </div>
+          <i-feather name="chevron-right" class="!w-3 !h-3 text-gray-400 shrink-0 transition-transform duration-200"
+            [class.rotate-90]="flyoutLevel2 === sub.moduleName">
+          </i-feather>
+        </button>
+
+        <!-- Grandchildren -->
+        <ul *ngIf="flyoutLevel2 === sub.moduleName" class="ml-3 pl-3 border-l border-gray-100 mt-0.5 space-y-0.5 pb-1">
+          <li *ngFor="let subsub of sub.submenu">
+            <a (click)="navigateFlyout(subsub.path)" class="flyout-item flex items-center gap-2 px-2 py-1.5 rounded-lg
+                     text-gray-600 hover:bg-blue-50 hover:text-blue-800 cursor-pointer transition-colors">
+              <i-feather *ngIf="subsub.icon" [name]="subsub.icon" class="!w-3 !h-3 text-gray-400 shrink-0"></i-feather>
+              <span class="text-[11px] font-medium tracking-wide truncate">{{ subsub.title | translate }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+    </li>
+  </ul>
+</div>

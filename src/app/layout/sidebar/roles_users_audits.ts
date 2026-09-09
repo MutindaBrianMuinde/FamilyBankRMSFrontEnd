@@ -142,22 +142,7 @@ const roles_users_audits = [
     submenu: [],
   },
 
-  // ─── Notification Centre v2 ───────────────────────────────────────────────
-  {
-    path: "/admin/notification-centre",
-    title: "Notification Centre",
-    moduleName: "notification-centre",
-    iconType: "feather",
-    icon: "bell",
-    class: "",
-    groupTitle: false,
-    badge: "NEW",
-    badgeClass: "badge bg-blue-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold",
-    role: [""],
-    permissions: [],
-    subsidiary: ["AdminModule"],
-    submenu: [],
-  },
 ];
+
 
 export { roles_users_audits };

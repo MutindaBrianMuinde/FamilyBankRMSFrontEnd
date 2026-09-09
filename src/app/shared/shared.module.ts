@@ -43,6 +43,7 @@ import { RoleFilterDirective } from '../directivies/role-filter.directive';
 import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directive';
 import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
 import { HasPermissionDirective } from '../directivies/has-permission-directive/has-permission.directive';
+import { SidebarOffsetDirective } from '../directivies/sidebar-offset.directive';
 import { AmountPipe } from './pipes/amount.pipe';
 import { NotifUnreadPipe } from './pipes/notif-unread.pipe';
 import { NotifLabelPipe } from './pipes/notif-label.pipe';
@@ -57,6 +58,7 @@ import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
     NotifUnreadPipe,
     NotifLabelPipe,
     HasPermissionDirective,
+    SidebarOffsetDirective,
     TourOverlayComponent
   ],
   imports: [
@@ -120,7 +122,8 @@ import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
     HasPermissionDirective,
-    TourOverlayComponent, 
+    SidebarOffsetDirective,
+    TourOverlayComponent,
     // ---- MATERIAL (re-exported for convenience) -------------------------
     MatIconModule,
     MatCardModule,
@@ -148,4 +151,4 @@ import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
     MatDividerModule,
   ],
 })
-export class SharedModule {}
+export class SharedModule { }
