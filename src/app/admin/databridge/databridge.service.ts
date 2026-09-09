@@ -16,6 +16,10 @@ export type ScheduleStatus =
   | "PAUSED";
 export type TriggerMode = "CRON" | "INTERVAL";
 export type BackoffPolicy = "FIXED" | "LINEAR" | "EXPONENTIAL";
+export type MisfireInstruction = "FIRE_NOW" | "DO_NOTHING" | "FIRE_AND_PROCEED";
+export type IntervalUnit = "SECONDS" | "MINUTES" | "HOURS";
+export type EscalationTrigger = "FIRST_FAILURE" | "RETRIES_EXHAUSTED";
+export type NotificationChannel = "EMAIL" | "WEBHOOK";
 export type AuthType = "API_KEY" | "OAUTH2" | "BASIC" | "BEARER" | "MUTUAL_TLS";
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type EmailProtocol =
@@ -261,23 +265,45 @@ export interface QueryRunResult {
 export interface SchedulerConfig {
   id: string;
   name: string;
+  description?: string;
   stubId: string;
   stubName: string;
   stubType: StubType;
+  // Trigger
   triggerMode: TriggerMode;
-  cronExpression?: string; // for CRON mode
-  intervalMinutes?: number; // for INTERVAL mode
+  cronExpression?: string;
+  intervalValue?: number;
+  intervalUnit?: IntervalUnit;
+  repeatCount?: number | null; // null = infinite
+  timeZone?: string;
+  startDate?: string;
+  endDate?: string;
+  misfireInstruction?: MisfireInstruction;
+  // Concurrency & execution
+  allowConcurrentExecution?: boolean;
+  jobTimeoutSeconds?: number;
+  // Output
   stagingPath: string;
+  fileNamingPattern?: string;
   outputFormat: OutputFormat;
+  // Retry
   enabled: boolean;
   maxRetries: number;
   backoffPolicy: BackoffPolicy;
   backoffDelaySeconds: number;
+  maxBackoffDelaySeconds?: number;
+  // Escalation
   escalationEmails: string[];
+  escalationTrigger?: EscalationTrigger;
+  notifyOnSuccess?: boolean;
+  // Meta
   status: ScheduleStatus;
   lastRunAt?: string;
   nextRunAt?: string;
   createdAt: string;
+  // Legacy compat
+  intervalMinutes?: number;
+  backoffPolicy_old?: BackoffPolicy;
 }
 
 export interface SchedulerRun {
