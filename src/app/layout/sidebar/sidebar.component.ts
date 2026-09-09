@@ -99,6 +99,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         }
         // Close any open fly-out on navigation
         this.closeFlyout();
+        this.closeLeafTooltip();
 
         this.renderer.removeClass(this.document.body, "overlay-open");
       }
@@ -440,6 +441,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
   flyoutLeft = 64;     // always right-edge of icon strip (4rem = 64px)
   private flyoutCloseTimer: any = null;
 
+  // ── Icon-mode leaf tooltip state ──────────────────────────────────────────
+  hoveredLeafItem: RouteInfo | null = null;
+  leafTooltipTop = 0;
+  leafTooltipLeft = 72; // 64px strip + 8px gap
+
   openFlyout(item: RouteInfo, triggerEl: HTMLElement): void {
     clearTimeout(this.flyoutCloseTimer);
     if (!this.hasChildren(item)) { this.hoveredIconItem = null; return; }
@@ -472,6 +478,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
   flyoutLevel2: string = '';
   toggleFlyoutLevel2(moduleName: string): void {
     this.flyoutLevel2 = this.flyoutLevel2 === moduleName ? '' : moduleName;
+  }
+
+  // ── Leaf-item tooltip (fixed position, outside <aside>) ──────────────────
+  openLeafTooltip(item: RouteInfo, triggerEl: HTMLElement): void {
+    const rect = triggerEl.getBoundingClientRect();
+    this.leafTooltipTop = rect.top + rect.height / 2;
+    this.hoveredLeafItem = item;
+  }
+
+  closeLeafTooltip(): void {
+    this.hoveredLeafItem = null;
   }
 
   logout(): void {

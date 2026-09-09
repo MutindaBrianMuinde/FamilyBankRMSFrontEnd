@@ -103,3 +103,16 @@ aside a.bg-gray-100 {
     color: #1d4ed8;
   }
 }
+
+/* ── Fixed leaf-item tooltip entrance animation ─────────────────────────── */
+@keyframes tooltipIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.animate-tooltip-in {
+  animation: tooltipIn 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Remove the now-unused inline tooltip rules (kept for reference only) */
+.icon-tooltip { display: none; }

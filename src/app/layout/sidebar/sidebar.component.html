@@ -151,29 +151,26 @@
           <!-- Skip group title rows; skip items without icons -->
           <li *ngIf="!item.groupTitle && item.icon" class="w-full flex justify-center">
 
-            <!-- Icon trigger button -->
-            <button #iconTrigger type="button" class="icon-trigger flex items-center justify-center w-10 h-10 rounded-xl transition-colors
-                     text-gray-600 hover:bg-gray-100 hover:text-gray-900 relative"
-              [class.bg-blue-50]="hoveredIconItem?.moduleName === item.moduleName || isLevel1Expanded(item)"
-              [attr.aria-label]="item.title" (mouseenter)="openFlyout(item, iconTrigger)"
-              (mouseleave)="scheduleFlyoutClose()">
-
+            <!-- LEAF item (no children): <a> for real navigation -->
+            <a *ngIf="!hasChildren(item)" #leafTrigger [routerLink]="[item.path]" routerLinkActive="bg-blue-50"
+              [routerLinkActiveOptions]="{ exact: true }" class="icon-trigger flex items-center justify-center w-10 h-10 rounded-xl transition-colors
+                     text-gray-600 hover:bg-gray-100 hover:text-gray-900" [attr.aria-label]="item.title"
+              (mouseenter)="openLeafTooltip(item, leafTrigger)" (mouseleave)="closeLeafTooltip()">
               <div class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa]">
                 <i-feather [name]="item.icon" class="!w-4 !h-4 text-white"></i-feather>
               </div>
-
-              <!-- Simple tooltip for leaf items (no children) -->
-              <span *ngIf="!hasChildren(item)" class="icon-tooltip pointer-events-none absolute left-full top-1/2 -translate-y-1/2
-                       ml-3 z-[60] whitespace-nowrap rounded-lg bg-gray-900 px-3 py-1.5
-                       text-xs font-medium text-white shadow-lg">
-                {{ item.title | translate }}
-              </span>
-
-            </button>
-
-            <!-- Direct navigation for leaf items -->
-            <a *ngIf="!hasChildren(item)" [routerLink]="[item.path]" class="sr-only" [attr.aria-label]="item.title">
             </a>
+
+            <!-- PARENT item (has children): button opens fly-out -->
+            <button *ngIf="hasChildren(item)" #iconTrigger type="button" class="icon-trigger flex items-center justify-center w-10 h-10 rounded-xl transition-colors
+                     text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              [class.bg-blue-50]="hoveredIconItem?.moduleName === item.moduleName || isLevel1Expanded(item)"
+              [attr.aria-label]="item.title" (mouseenter)="openFlyout(item, iconTrigger)"
+              (mouseleave)="scheduleFlyoutClose()">
+              <div class="w-6 h-6 flex items-center justify-center rounded bg-[#2a5caa]">
+                <i-feather [name]="item.icon" class="!w-4 !h-4 text-white"></i-feather>
+              </div>
+            </button>
 
           </li>
         </ng-container>
@@ -198,13 +195,10 @@
     <!-- Icon mode logout -->
     <button *ngIf="(sidebarStateService.mode$ | async) === 'icon'" #logoutTrigger type="button" (click)="logout()"
       [disabled]="isLoggingOut" class="icon-trigger flex items-center justify-center w-10 h-10 rounded-xl text-red-500
-             hover:bg-red-50 transition disabled:opacity-50 relative" aria-label="Log out">
+             hover:bg-red-50 transition disabled:opacity-50 relative" aria-label="Log out"
+      (mouseenter)="openLeafTooltip({title:'Log Out', icon:'log-out', path:'', moduleName:'logout', groupTitle:false, submenu:[]}, logoutTrigger)"
+      (mouseleave)="closeLeafTooltip()">
       <i-feather name="log-out" class="w-4 h-4"></i-feather>
-      <span class="icon-tooltip pointer-events-none absolute left-full top-1/2 -translate-y-1/2
-                   ml-3 z-[60] whitespace-nowrap rounded-lg bg-gray-900 px-3 py-1.5
-                   text-xs font-medium text-white shadow-lg">
-        {{ isLoggingOut ? 'Logging out…' : 'Log Out' }}
-      </span>
     </button>
 
   </div>
@@ -267,4 +261,25 @@
 
     </li>
   </ul>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     LEAF-ITEM TOOLTIP  (fixed position — escapes aside overflow:hidden)
+     Shown when hovering an icon-mode item that has NO children.
+═══════════════════════════════════════════════════════════════════════════ -->
+<div *ngIf="hoveredLeafItem && (sidebarStateService.mode$ | async) === 'icon'" class="fixed z-[100] pointer-events-none"
+  [style.top.px]="leafTooltipTop" [style.left.px]="leafTooltipLeft" style="transform: translateY(-50%);">
+  <div class="flex items-center">
+    <!-- Left-pointing arrow -->
+    <div class="w-0 h-0" style="border-top: 5px solid transparent;
+             border-bottom: 5px solid transparent;
+             border-right: 6px solid #111827;">
+    </div>
+    <!-- Label pill -->
+    <span class="whitespace-nowrap rounded-lg bg-gray-900 px-3 py-1.5
+                 text-xs font-medium text-white shadow-lg
+                 animate-tooltip-in">
+      {{ hoveredLeafItem.title | translate }}
+    </span>
+  </div>
 </div>
