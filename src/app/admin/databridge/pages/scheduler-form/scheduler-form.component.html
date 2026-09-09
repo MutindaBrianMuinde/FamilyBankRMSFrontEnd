@@ -119,8 +119,14 @@
             Sections
           </h3>
           <nav class="space-y-1">
-            <a
-              href="#sec-identity"
+            <button
+              type="button"
+              (click)="
+                $event.preventDefault();
+                document
+                  .getElementById('sec-identity')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              "
               class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
             >
               <div
@@ -129,14 +135,18 @@
                 <span class="text-xs font-bold">1</span>
               </div>
               <div>
-                <div>Identity</div>
-                <div class="text-[10px] text-gray-500 opacity-75">
-                  Name &amp; stub
-                </div>
+                <div class="text-gray-700">Identity</div>
+                <div class="text-[10px] text-gray-400">Name &amp; stub</div>
               </div>
-            </a>
-            <a
-              href="#sec-trigger"
+            </button>
+            <button
+              type="button"
+              (click)="
+                $event.preventDefault();
+                document
+                  .getElementById('sec-trigger')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              "
               class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
             >
               <div
@@ -145,14 +155,18 @@
                 <span class="text-xs font-bold">2</span>
               </div>
               <div>
-                <div>Trigger</div>
-                <div class="text-[10px] text-gray-500 opacity-75">
-                  Cron / interval
-                </div>
+                <div class="text-gray-700">Trigger</div>
+                <div class="text-[10px] text-gray-400">Cron / interval</div>
               </div>
-            </a>
-            <a
-              href="#sec-concurrency"
+            </button>
+            <button
+              type="button"
+              (click)="
+                $event.preventDefault();
+                document
+                  .getElementById('sec-concurrency')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              "
               class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
             >
               <div
@@ -161,14 +175,20 @@
                 <span class="text-xs font-bold">3</span>
               </div>
               <div>
-                <div>Concurrency</div>
-                <div class="text-[10px] text-gray-500 opacity-75">
+                <div class="text-gray-700">Concurrency</div>
+                <div class="text-[10px] text-gray-400">
                   Overlap &amp; timeout
                 </div>
               </div>
-            </a>
-            <a
-              href="#sec-output"
+            </button>
+            <button
+              type="button"
+              (click)="
+                $event.preventDefault();
+                document
+                  .getElementById('sec-output')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              "
               class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
             >
               <div
@@ -177,14 +197,18 @@
                 <span class="text-xs font-bold">4</span>
               </div>
               <div>
-                <div>Output</div>
-                <div class="text-[10px] text-gray-500 opacity-75">
-                  Path &amp; format
-                </div>
+                <div class="text-gray-700">Output</div>
+                <div class="text-[10px] text-gray-400">Path &amp; format</div>
               </div>
-            </a>
-            <a
-              href="#sec-retry"
+            </button>
+            <button
+              type="button"
+              (click)="
+                $event.preventDefault();
+                document
+                  .getElementById('sec-retry')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              "
               class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
             >
               <div
@@ -193,14 +217,18 @@
                 <span class="text-xs font-bold">5</span>
               </div>
               <div>
-                <div>Retry</div>
-                <div class="text-[10px] text-gray-500 opacity-75">
-                  Backoff policy
-                </div>
+                <div class="text-gray-700">Retry</div>
+                <div class="text-[10px] text-gray-400">Backoff policy</div>
               </div>
-            </a>
-            <a
-              href="#sec-escalation"
+            </button>
+            <button
+              type="button"
+              (click)="
+                $event.preventDefault();
+                document
+                  .getElementById('sec-escalation')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              "
               class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
             >
               <div
@@ -209,12 +237,10 @@
                 <span class="text-xs font-bold">6</span>
               </div>
               <div>
-                <div>Escalation</div>
-                <div class="text-[10px] text-gray-500 opacity-75">
-                  Notifications
-                </div>
+                <div class="text-gray-700">Escalation</div>
+                <div class="text-[10px] text-gray-400">Notifications</div>
               </div>
-            </a>
+            </button>
           </nav>
 
           <!-- Status toggle -->
