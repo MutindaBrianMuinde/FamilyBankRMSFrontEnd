@@ -831,7 +831,16 @@
             </div>
 
             <!-- EXPANDED SECTION -->
-            <div *ngIf="expandedRunId === run.id" class="bg-gray-50/40">
+            <div
+              *ngIf="expandedRunId === run.id"
+              class="border-t border-gray-200"
+              [ngClass]="{
+                'bg-blue-50/20': run.status === 'RUNNING',
+                'bg-red-50/60': run.status === 'FAILED',
+                'bg-[#f7f9ff]':
+                  run.status !== 'RUNNING' && run.status !== 'FAILED',
+              }"
+            >
               <div class="px-5 py-4 border-t border-gray-100">
                 <!-- SUCCESS: Execution Details + Performance -->
                 <ng-container *ngIf="run.status === 'SUCCESS'">
