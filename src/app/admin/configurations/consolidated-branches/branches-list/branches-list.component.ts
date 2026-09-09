@@ -197,7 +197,7 @@ export class BranchesListComponent implements OnInit, OnDestroy {
   //  Add 
   openAddDialog(): void {
     this.dialog.open(BranchTypePickerDialogComponent, {
-      width: '420px',
+      width: '920px',
       maxWidth: '90vw',
       panelClass: 'app-confirm-dialog',
     }).afterClosed().subscribe((chosenType: BranchType | undefined) => {
