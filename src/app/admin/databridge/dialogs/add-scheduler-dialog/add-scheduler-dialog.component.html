@@ -48,7 +48,7 @@
               formControlName="name"
               type="text"
               placeholder="e.g. Core Banking EOD Pull"
-              class="w-full h-9 px-3 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('name') ? 'border-red-400' : 'border-gray-300'
               "
@@ -98,7 +98,7 @@
             formControlName="description"
             rows="2"
             placeholder="What does this scheduler do? (optional)"
-            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA] resize-none"
+            class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA] resize-none"
           ></textarea>
         </div>
       </div>
@@ -175,7 +175,7 @@
               formControlName="cronExpression"
               type="text"
               placeholder="0 30 23 * * ?"
-              class="w-full h-9 px-3 text-sm font-mono border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm font-mono text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
             <!-- Quick picks -->
             <div class="flex flex-wrap gap-1.5 mt-2">
@@ -183,9 +183,15 @@
                 *ngFor="let c of commonCrons"
                 type="button"
                 (click)="setCron(c.value)"
-                class="text-[10px] px-2 py-1 rounded-md border border-[#2A5CAA]/30 text-[#2A5CAA] hover:bg-[#2A5CAA]/5 transition font-mono whitespace-nowrap"
+                class="px-2.5 py-1.5 rounded-md border border-[#2A5CAA]/30 hover:bg-[#2A5CAA]/5 hover:border-[#2A5CAA]/60 transition text-left"
               >
-                {{ c.label }}
+                <span
+                  class="font-mono font-semibold text-[#2A5CAA] text-[11px]"
+                  >{{ c.value }}</span
+                >
+                <span class="text-gray-400 text-[10px] ml-1.5">{{
+                  c.label
+                }}</span>
               </button>
             </div>
           </div>
@@ -228,7 +234,7 @@
                 formControlName="intervalValue"
                 type="number"
                 min="1"
-                class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+                class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
             <div>
@@ -250,7 +256,7 @@
                 type="number"
                 min="1"
                 placeholder="∞ infinite"
-                class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+                class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               />
             </div>
           </div>
@@ -305,7 +311,7 @@
             <input
               formControlName="startDate"
               type="datetime-local"
-              class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
           <div>
@@ -316,7 +322,7 @@
             <input
               formControlName="endDate"
               type="datetime-local"
-              class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
         </div>
@@ -398,7 +404,7 @@
               formControlName="jobTimeoutSeconds"
               type="number"
               min="30"
-              class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
             <p class="text-[10px] text-gray-400 mt-1">
               Job is killed if it exceeds this duration. Min 30s.
@@ -423,7 +429,7 @@
               formControlName="stagingPath"
               type="text"
               placeholder="/data/staging/module/"
-              class="w-full h-9 px-3 text-sm font-mono border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm font-mono text-gray-900 border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
               [ngClass]="
                 isInvalid('stagingPath') ? 'border-red-400' : 'border-gray-300'
               "
@@ -451,7 +457,7 @@
             formControlName="fileNamingPattern"
             type="text"
             placeholder="{stub_name}_{yyyyMMdd_HHmmss}"
-            class="w-full h-9 px-3 text-sm font-mono border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+            class="w-full h-9 px-3 text-sm font-mono text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
           />
           <p class="text-[10px] text-gray-400 mt-1">
             Available tokens:
@@ -479,7 +485,7 @@
               formControlName="maxRetries"
               type="number"
               min="0"
-              class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
           <div>
@@ -500,7 +506,7 @@
               formControlName="backoffDelaySeconds"
               type="number"
               min="5"
-              class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
           <div>
@@ -511,7 +517,7 @@
               formControlName="maxBackoffDelaySeconds"
               type="number"
               min="5"
-              class="w-full h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="w-full h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
           </div>
         </div>
@@ -630,7 +636,7 @@
               [formControlName]="i"
               type="email"
               placeholder="ops@bank.ke"
-              class="flex-1 h-9 px-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
+              class="flex-1 h-9 px-3 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA]"
             />
             <button
               type="button"
