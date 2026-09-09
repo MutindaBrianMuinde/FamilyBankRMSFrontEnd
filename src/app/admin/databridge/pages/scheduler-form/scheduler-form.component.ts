@@ -39,7 +39,7 @@ export class SchedulerFormComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   private destroy$ = new Subject<void>();
-  private observer?: IntersectionObserver;
+
 
   @ViewChild("scrollContainer") scrollContainerRef!: ElementRef<HTMLElement>;
 
@@ -152,28 +152,35 @@ export class SchedulerFormComponent
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    this.observer?.disconnect();
   }
 
   ngAfterViewInit(): void {
-    // Use IntersectionObserver to track which section is currently visible
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            this.activeSection = entry.target.id;
-          }
-        });
-      },
-      {
-        root: this.scrollContainerRef.nativeElement,
-        threshold: 0.25,
-      },
-    );
-    this.sections.forEach((id) => {
+    // Delay to ensure *ngIf sections are in DOM before attaching listener
+    setTimeout(() => this.setupScrollListener(), 200);
+  }
+
+  private setupScrollListener(): void {
+    const container = this.scrollContainerRef?.nativeElement;
+    if (!container) return;
+    container.addEventListener('scroll', () => this.onContainerScroll(), { passive: true });
+  }
+
+  private onContainerScroll(): void {
+    const container = this.scrollContainerRef?.nativeElement;
+    if (!container) return;
+    const containerTop = container.getBoundingClientRect().top;
+    let current = this.sections[0];
+    for (const id of this.sections) {
       const el = document.getElementById(id);
-      if (el) this.observer!.observe(el);
-    });
+      if (!el) continue;
+      const elTop = el.getBoundingClientRect().top - containerTop;
+      if (elTop <= 40) {
+        current = id;
+      }
+    }
+    if (this.activeSection !== current) {
+      this.activeSection = current;
+    }
   }
 
   // ── Form builder ──────────────────────────────────────────────────────────
