@@ -6,8 +6,8 @@ import { takeUntil } from "rxjs/operators";
 
 import {
   DatabridgeService,
-  HostedQuery,
-  QueryParameter,
+  IngestionProfile,
+  ProfileParameter,
   QueryRunResult,
   DataStub,
   SourceType,
@@ -55,7 +55,7 @@ export class QueryEditorDialogComponent implements OnInit, OnDestroy {
   constructor(
     @Inject(MAT_DIALOG_DATA)
     public data: {
-      query: HostedQuery | null;
+      query: IngestionProfile | null;
       mode: "add" | "edit";
       preselectedStubId?: string;
     },
@@ -71,8 +71,8 @@ export class QueryEditorDialogComponent implements OnInit, OnDestroy {
       name: [q?.name ?? "", [Validators.required, Validators.minLength(3)]],
       description: [q?.description ?? ""],
       stubId: [data.preselectedStubId ?? q?.stubId ?? "", Validators.required],
-      glMaintenanceId: [q?.glMaintenanceId ?? null, Validators.required],
-      fileConfigId: [q?.fileConfigId ?? null],
+      glMaintenanceId: [(q as any)?.glMaintenanceId ?? null],
+      fileConfigId: [(q as any)?.fileConfigId ?? null],
       sourceType: [q?.sourceType ?? "SOURCE", Validators.required],
       outputFormat: [(q as any)?.outputFormat ?? "CSV", Validators.required],
       queryText: [q?.queryText ?? "", Validators.required],
@@ -145,7 +145,7 @@ export class QueryEditorDialogComponent implements OnInit, OnDestroy {
     return this.form.get("parameters") as FormArray;
   }
 
-  buildParamGroup(p?: Partial<QueryParameter>): FormGroup {
+  buildParamGroup(p?: Partial<ProfileParameter>): FormGroup {
     return this.fb.group({
       name: [p?.name ?? "", Validators.required],
       type: [p?.type ?? "DATE", Validators.required],
@@ -237,7 +237,7 @@ export class QueryEditorDialogComponent implements OnInit, OnDestroy {
       (f) => f.id === this.form.value.fileConfigId,
     );
 
-    const result: Partial<HostedQuery> = {
+    const result: Partial<IngestionProfile> & Record<string,any> = {
       ...this.form.value,
       glName: glRecord?.glName,
       stubName: stub?.name,

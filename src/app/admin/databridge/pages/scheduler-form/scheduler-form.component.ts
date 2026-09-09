@@ -20,7 +20,7 @@ import { takeUntil } from "rxjs/operators";
 import {
   DatabridgeService,
   SchedulerConfig,
-  DataStub,
+  GlSourceMapping,
   BackoffPolicy,
   OutputFormat,
   MisfireInstruction,
@@ -40,7 +40,6 @@ export class SchedulerFormComponent
 {
   private destroy$ = new Subject<void>();
 
-
   @ViewChild("scrollContainer") scrollContainerRef!: ElementRef<HTMLElement>;
 
   activeSection = "sec-identity";
@@ -58,8 +57,8 @@ export class SchedulerFormComponent
   schedulerId: string | null = null;
   saving = false;
   loadingScheduler = false;
-  stubs: DataStub[] = [];
-  loadingStubs = false;
+  sourceMappings: GlSourceMapping[] = [];
+  loadingMappings = false;
 
   // ── Static options ────────────────────────────────────────────────────────
 
@@ -139,7 +138,7 @@ export class SchedulerFormComponent
     this.schedulerId = this.route.snapshot.paramMap.get("id");
     this.mode = this.schedulerId ? "edit" : "add";
     this.buildForm(null);
-    this.loadStubs();
+    this.loadMappings();
     if (this.mode === "edit") this.loadScheduler();
 
     this.form
@@ -162,7 +161,9 @@ export class SchedulerFormComponent
   private setupScrollListener(): void {
     const container = this.scrollContainerRef?.nativeElement;
     if (!container) return;
-    container.addEventListener('scroll', () => this.onContainerScroll(), { passive: true });
+    container.addEventListener("scroll", () => this.onContainerScroll(), {
+      passive: true,
+    });
   }
 
   private onContainerScroll(): void {
@@ -189,7 +190,7 @@ export class SchedulerFormComponent
     this.form = this.fb.group({
       name: [s?.name ?? "", [Validators.required, Validators.minLength(3)]],
       description: [s?.description ?? ""],
-      stubId: [s?.stubId ?? "", Validators.required],
+      sourceMappingId: [s?.sourceMappingId ?? "", Validators.required],
       enabled: [s?.enabled ?? true],
 
       triggerMode: [s?.triggerMode ?? "CRON", Validators.required],
@@ -240,18 +241,18 @@ export class SchedulerFormComponent
 
   // ── Data loading ──────────────────────────────────────────────────────────
 
-  loadStubs(): void {
-    this.loadingStubs = true;
+  loadMappings(): void {
+    this.loadingMappings = true;
     this.svc
-      .getStubs()
+      .getMappings()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (s) => {
-          this.stubs = s;
-          this.loadingStubs = false;
+        next: (m) => {
+          this.sourceMappings = m.filter((x) => x.status !== "INACTIVE");
+          this.loadingMappings = false;
         },
         error: () => {
-          this.loadingStubs = false;
+          this.loadingMappings = false;
         },
       });
   }
@@ -331,14 +332,30 @@ export class SchedulerFormComponent
       .join(" → ");
   }
 
-  getStubIcon(stub: DataStub): string {
+  get selectedMapping(): GlSourceMapping | undefined {
+    return this.sourceMappings.find(
+      (m) => m.id === this.form.get("sourceMappingId")?.value,
+    );
+  }
+
+  getMappingIcon(m: GlSourceMapping): string {
     const map: Record<string, string> = {
       DATABASE: "storage",
       SFTP: "folder_open",
       EMAIL: "mail_outline",
       API: "api",
     };
-    return map[stub.stubType] ?? "device_hub";
+    return map[m.stubType] ?? "device_hub";
+  }
+
+  getProfileTypeLabel(t: string): string {
+    const map: Record<string, string> = {
+      SQL_QUERY: "SQL",
+      FILE_PULL: "File Pull",
+      API_CALL: "API",
+      EMAIL_PULL: "Email",
+    };
+    return map[t] ?? t;
   }
 
   // ── Cron preview ──────────────────────────────────────────────────────────
@@ -437,11 +454,18 @@ export class SchedulerFormComponent
       return;
     }
     this.saving = true;
-    const stub = this.stubs.find((s) => s.id === this.form.value.stubId);
+    const mapping = this.selectedMapping;
     const payload = {
       ...this.form.value,
-      stubName: stub?.name,
-      stubType: stub?.stubType,
+      sourceMappingName: mapping?.glName,
+      glName: mapping?.glName,
+      glNumber: mapping?.glNumber,
+      stubId: mapping?.stubId,
+      stubName: mapping?.stubName,
+      stubType: mapping?.stubType,
+      profileId: mapping?.profileId,
+      profileName: mapping?.profileName,
+      profileType: mapping?.profileType,
       escalationEmails: (this.escalationEmails.value as string[]).filter((e) =>
         e?.trim(),
       ),

@@ -3,7 +3,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
 
-import { DatabridgeService, HostedQuery } from "../../databridge.service";
+import { DatabridgeService, IngestionProfile } from "../../databridge.service";
 import { QueryEditorDialogComponent } from "../../dialogs/query-editor-dialog/query-editor-dialog.component";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
@@ -17,8 +17,8 @@ export class HostedQueriesComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   isLoading = false;
-  queries: HostedQuery[] = [];
-  filteredQueries: HostedQuery[] = [];
+  queries: IngestionProfile[] = [];
+  filteredQueries: IngestionProfile[] = [];
   searchTerm = "";
 
   columns = [
@@ -37,12 +37,12 @@ export class HostedQueriesComponent implements OnInit, OnDestroy {
     {
       label: "Edit Query",
       icon: "edit",
-      onClick: (row: HostedQuery) => this.openEditor(row, "edit"),
+      onClick: (row: IngestionProfile) => this.openEditor(row, "edit"),
     },
     {
       label: "Run Query",
       icon: "play_arrow",
-      onClick: (row: HostedQuery) => this.openEditorToRun(row),
+      onClick: (row: IngestionProfile) => this.openEditorToRun(row),
     },
   ];
 
@@ -101,7 +101,7 @@ export class HostedQueriesComponent implements OnInit, OnDestroy {
     );
   }
 
-  openEditor(query: HostedQuery | null, mode: "add" | "edit"): void {
+  openEditor(query: IngestionProfile | null, mode: "add" | "edit"): void {
     const ref = this.dialog.open(QueryEditorDialogComponent, {
       width: "1000px",
       maxWidth: "96vw",
@@ -111,7 +111,7 @@ export class HostedQueriesComponent implements OnInit, OnDestroy {
       data: { query, mode },
     });
 
-    ref.afterClosed().subscribe((result: Partial<HostedQuery> | null) => {
+    ref.afterClosed().subscribe((result: Partial<IngestionProfile> | null) => {
       if (!result) return;
       if (mode === "edit" && query?.id) {
         this.svc
@@ -139,7 +139,7 @@ export class HostedQueriesComponent implements OnInit, OnDestroy {
     });
   }
 
-  openEditorToRun(query: HostedQuery): void {
+  openEditorToRun(query: IngestionProfile): void {
     // Open editor in edit mode — user can run from there
     this.openEditor(query, "edit");
   }

@@ -152,7 +152,6 @@
             >
               Status
             </p>
-            <form [formGroup]="form">
               <div class="flex items-center gap-3">
                 <mat-slide-toggle
                   formControlName="enabled"
@@ -171,7 +170,6 @@
                   </p>
                 </div>
               </div>
-            </form>
           </div>
         </div>
       </div>
@@ -233,35 +231,29 @@
                 </p>
               </div>
               <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1"
-                  >Data Source (Stub) <span class="text-red-400">*</span></label
-                >
-                <mat-select
-                  formControlName="stubId"
-                  placeholder="Select a configured stub"
-                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
-                >
-                  <mat-option *ngIf="loadingStubs" disabled
-                    >Loading stubs…</mat-option
-                  >
-                  <mat-option *ngFor="let stub of stubs" [value]="stub.id">
+                <label class="block text-xs font-medium text-gray-600 mb-1">GL Source Mapping <span class="text-red-400">*</span></label>
+                <mat-select formControlName="sourceMappingId" placeholder="Select a GL source mapping">
+                  <mat-option *ngIf="loadingMappings" disabled>Loading…</mat-option>
+                  <mat-option *ngFor="let m of sourceMappings" [value]="m.id">
                     <span class="flex items-center gap-2">
-                      <mat-icon class="!text-sm text-gray-500">{{
-                        getStubIcon(stub)
-                      }}</mat-icon>
-                      {{ stub.name }}
-                      <span class="text-gray-400 text-xs"
-                        >· {{ stub.stubType }}</span
-                      >
+                      <mat-icon class="!text-sm text-gray-500">{{ getMappingIcon(m) }}</mat-icon>
+                      {{ m.glName }}
+                      <span class="text-gray-400 text-xs">· {{ m.stubName }}</span>
                     </span>
                   </mat-option>
                 </mat-select>
-                <p
-                  *ngIf="isInvalid('stubId')"
-                  class="text-[10px] text-red-500 mt-1"
-                >
-                  Required
-                </p>
+                <p *ngIf="isInvalid('sourceMappingId')" class="text-[10px] text-red-500 mt-1">Required</p>
+                <!-- Selected mapping preview -->
+                <div *ngIf="selectedMapping" class="mt-2 p-2.5 bg-[#2A5CAA]/5 border border-[#2A5CAA]/20 rounded-lg flex flex-wrap gap-3 text-xs">
+                  <span class="flex items-center gap-1 text-gray-600"><mat-icon class="!text-xs">account_balance</mat-icon>{{ selectedMapping.glName }} ({{ selectedMapping.glNumber }})</span>
+                  <span class="text-gray-300">|</span>
+                  <span class="flex items-center gap-1 text-gray-600"><mat-icon class="!text-xs">{{ getMappingIcon(selectedMapping) }}</mat-icon>{{ selectedMapping.stubName }}</span>
+                  <span *ngIf="selectedMapping.profileName" class="text-gray-300">|</span>
+                  <span *ngIf="selectedMapping.profileName" class="flex items-center gap-1 text-[#2A5CAA] font-medium">
+                    <mat-icon class="!text-xs">cloud_download</mat-icon>{{ selectedMapping.profileName }}
+                    <span class="text-gray-400 font-normal">({{ getProfileTypeLabel(selectedMapping.profileType!) }})</span>
+                  </span>
+                </div>
               </div>
             </div>
             <div>

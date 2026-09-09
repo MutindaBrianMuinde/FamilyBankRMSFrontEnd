@@ -8,36 +8,33 @@ import { ComponentsModule } from "src/app/shared/components/components.module";
 
 import { DatabridgeRoutingModule } from "./databridge-routing.module";
 
-// Pages
+// ── Pages ─────────────────────────────────────────────────────────────────────
 import { DataSourcesComponent } from "./pages/data-sources/data-sources.component";
-import { HostedQueriesComponent } from "./pages/hosted-queries/hosted-queries.component";
+import { IngestionProfilesComponent } from "./pages/ingestion-profiles/ingestion-profiles.component";
+import { IngestionProfileFormComponent } from "./pages/ingestion-profile-form/ingestion-profile-form.component";
 import { SchedulerComponent } from "./pages/scheduler/scheduler.component";
+import { SchedulerFormComponent } from "./pages/scheduler-form/scheduler-form.component";
 import { GlSourceMappingComponent } from "./pages/gl-source-mapping/gl-source-mapping.component";
 
-// Dialogs - DB Stub
+// ── Dialogs ───────────────────────────────────────────────────────────────────
 import { DbStubDialogComponent } from "./dialogs/db-stub-dialog/db-stub-dialog.component";
-// Dialogs - SFTP Stub
 import { SftpStubDialogComponent } from "./dialogs/sftp-stub-dialog/sftp-stub-dialog.component";
-// Dialogs - Email Stub
 import { EmailStubDialogComponent } from "./dialogs/email-stub-dialog/email-stub-dialog.component";
-// Dialogs - API Stub
 import { ApiStubDialogComponent } from "./dialogs/api-stub-dialog/api-stub-dialog.component";
-// Dialogs - Query Editor
 import { QueryEditorDialogComponent } from "./dialogs/query-editor-dialog/query-editor-dialog.component";
-// Dialogs - Scheduler
 import { AddSchedulerDialogComponent } from "./dialogs/add-scheduler-dialog/add-scheduler-dialog.component";
-// Dialogs - GL Mapping
 import { AddGlMappingDialogComponent } from "./dialogs/add-gl-mapping-dialog/add-gl-mapping-dialog.component";
-
-import { SchedulerFormComponent } from "./pages/scheduler-form/scheduler-form.component";
 
 @NgModule({
   declarations: [
+    // Pages
     DataSourcesComponent,
-    HostedQueriesComponent,
+    IngestionProfilesComponent,
+    IngestionProfileFormComponent,
     SchedulerComponent,
     SchedulerFormComponent,
     GlSourceMappingComponent,
+    // Dialogs
     DbStubDialogComponent,
     SftpStubDialogComponent,
     EmailStubDialogComponent,

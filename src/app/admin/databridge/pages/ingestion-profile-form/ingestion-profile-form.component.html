@@ -1,0 +1,589 @@
+<section
+  class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col"
+  style="font-family: Inter, Helvetica, Arial, sans-serif"
+>
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col min-h-0">
+
+    <!-- Page Header -->
+    <div class="mb-4 flex items-start justify-between flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <button (click)="onCancel()"
+          class="p-1.5 rounded-lg text-gray-400 hover:text-[#2A5CAA] hover:bg-[#2A5CAA]/8 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <div>
+          <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+            {{ mode === 'add' ? 'New Ingestion Profile' : 'Edit Ingestion Profile' }}
+          </h4>
+          <p class="text-sm text-gray-500">
+            {{ mode === 'add' ? 'Define how data is pulled from a stub' : 'Update profile configuration' }}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button (click)="onCancel()"
+          class="px-4 py-2 rounded-md text-sm border border-gray-300 text-gray-600 hover:bg-gray-100 transition">
+          Cancel
+        </button>
+        <button (click)="onSubmit()" [disabled]="saving"
+          class="px-5 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] transition disabled:opacity-60 flex items-center gap-2">
+          <svg *ngIf="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+          {{ saving ? 'Saving…' : (mode === 'add' ? 'Create Profile' : 'Update Profile') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="flex-1 flex items-center justify-center">
+      <svg class="animate-spin h-7 w-7 text-[#2A5CAA]" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+      </svg>
+    </div>
+
+    <!-- Main layout -->
+    <div *ngIf="!loading" class="flex gap-4 flex-1 min-h-0">
+
+      <!-- Sidebar -->
+      <div class="w-56 flex-shrink-0">
+        <div class="bg-white rounded-lg border border-blue-200 p-4 sticky top-4">
+          <h3 class="text-sm font-semibold !text-gray-700 mb-4 uppercase tracking-wide">Sections</h3>
+          <nav class="space-y-1">
+            <button type="button" (click)="scrollTo('sec-identity')"
+              class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium"
+              [ngClass]="activeSection === 'sec-identity' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                [ngClass]="activeSection === 'sec-identity' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'">
+                <span class="text-xs font-bold">1</span>
+              </div>
+              <div>
+                <div class="text-gray-700">Identity</div>
+                <div class="text-[10px] text-gray-400">Name &amp; stub</div>
+              </div>
+            </button>
+            <button type="button" (click)="scrollTo('sec-pull-config')"
+              class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium"
+              [ngClass]="activeSection === 'sec-pull-config' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                [ngClass]="activeSection === 'sec-pull-config' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'">
+                <span class="text-xs font-bold">2</span>
+              </div>
+              <div>
+                <div class="text-gray-700">Pull Config</div>
+                <div class="text-[10px] text-gray-400">
+                  <span *ngIf="isSql">SQL &amp; params</span>
+                  <span *ngIf="isFile">File path &amp; pattern</span>
+                  <span *ngIf="isApi">Endpoint &amp; params</span>
+                  <span *ngIf="isEmail">Folder &amp; filters</span>
+                  <span *ngIf="!isSql && !isFile && !isApi && !isEmail">Pull details</span>
+                </div>
+              </div>
+            </button>
+            <button type="button" (click)="scrollTo('sec-output')"
+              class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium"
+              [ngClass]="activeSection === 'sec-output' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                [ngClass]="activeSection === 'sec-output' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'">
+                <span class="text-xs font-bold">3</span>
+              </div>
+              <div>
+                <div class="text-gray-700">Output</div>
+                <div class="text-[10px] text-gray-400">Format &amp; source type</div>
+              </div>
+            </button>
+          </nav>
+
+          <!-- Profile type badge -->
+          <div *ngIf="form.get('profileType')?.value" class="mt-5 pt-4 border-t border-gray-200">
+            <p class="text-[10px] text-gray-400 uppercase tracking-wide font-semibold mb-2">Profile Type</p>
+            <div class="flex items-center gap-2 px-3 py-2 rounded-lg"
+              [ngClass]="{
+                'bg-indigo-50 text-indigo-700': isSql,
+                'bg-blue-50 text-blue-700': isFile,
+                'bg-emerald-50 text-emerald-700': isApi,
+                'bg-purple-50 text-purple-700': isEmail
+              }">
+              <mat-icon class="!text-sm">
+                {{ isSql ? 'terminal' : isFile ? 'folder_open' : isApi ? 'api' : 'mail_outline' }}
+              </mat-icon>
+              <span class="text-xs font-semibold">
+                {{ isSql ? 'SQL Query' : isFile ? 'File Pull' : isApi ? 'API Call' : 'Email Pull' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right content -->
+      <div #scrollContainer class="flex-1 overflow-y-auto space-y-5 pb-6">
+        <form [formGroup]="form" class="space-y-5">
+
+          <!-- ① Identity -->
+          <div id="sec-identity" class="bg-white rounded-lg border border-blue-200 p-6">
+            <div class="mb-5">
+              <span class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                </svg>
+                Identity
+              </span>
+              <p class="text-gray-600 text-sm mt-1">Name this profile and select the stub and pull method.</p>
+            </div>
+
+            <!-- Profile type picker -->
+            <div class="mb-5">
+              <label class="block text-xs font-medium text-gray-600 mb-2">Profile Type <span class="text-red-400">*</span></label>
+              <div class="grid grid-cols-4 gap-3">
+                <button *ngFor="let opt of profileTypeOptions" type="button"
+                  (click)="form.patchValue({profileType: opt.value})"
+                  class="flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition"
+                  [ngClass]="ctrl('profileType').value === opt.value
+                    ? 'border-[#00A5E4] bg-[#00A5E4]/5'
+                    : 'border-gray-200 hover:border-gray-300'">
+                  <mat-icon [ngClass]="{
+                    'text-indigo-600': opt.value === 'SQL_QUERY',
+                    'text-blue-600':   opt.value === 'FILE_PULL',
+                    'text-emerald-600':opt.value === 'API_CALL',
+                    'text-purple-600': opt.value === 'EMAIL_PULL',
+                    'text-gray-400':   ctrl('profileType').value !== opt.value
+                  }" class="!text-2xl">{{ opt.icon }}</mat-icon>
+                  <div class="text-center">
+                    <p class="text-xs font-semibold text-gray-700">{{ opt.label }}</p>
+                    <p class="text-[10px] text-gray-400 mt-0.5">{{ opt.desc }}</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Profile Name <span class="text-red-400">*</span></label>
+                <input formControlName="name" type="text" placeholder="e.g. Core Banking Daily Transactions"
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                  [ngClass]="isInvalid('name') ? 'border-red-400' : 'border-gray-300'" />
+                <p *ngIf="isInvalid('name')" class="text-[10px] text-red-500 mt-1">Min 3 characters required</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Data Source Stub <span class="text-red-400">*</span></label>
+                <mat-select formControlName="stubId" placeholder="Select stub">
+                  <mat-option *ngIf="loadingStubs" disabled>Loading…</mat-option>
+                  <mat-option *ngFor="let s of filteredStubs" [value]="s.id">
+                    <span class="flex items-center gap-2">
+                      <mat-icon class="!text-sm text-gray-500">{{ getStubIcon(s.stubType) }}</mat-icon>
+                      {{ s.name }}
+                      <span class="text-gray-400 text-xs">· {{ s.stubType }}</span>
+                    </span>
+                  </mat-option>
+                </mat-select>
+                <p *ngIf="isInvalid('stubId')" class="text-[10px] text-red-500 mt-1">Required</p>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Description <span class="text-gray-400 font-normal">(optional)</span></label>
+              <textarea formControlName="description" rows="2"
+                placeholder="What does this profile pull and for what purpose?"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none resize-none"></textarea>
+            </div>
+          </div>
+
+          <!-- ② Pull Config — SQL -->
+          <div *ngIf="isSql" id="sec-pull-config" class="bg-white rounded-lg border border-blue-200 overflow-hidden">
+            <div class="p-6 pb-3">
+              <span class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <mat-icon class="text-blue-600">terminal</mat-icon>
+                SQL Query
+              </span>
+              <p class="text-gray-600 text-sm mt-1">Write the SQL to run against the selected database stub. Use <code class="bg-gray-100 px-1 rounded text-xs">:param_name</code> for bind parameters.</p>
+            </div>
+
+            <!-- Dark terminal editor -->
+            <div class="mx-6 mb-5 rounded-xl overflow-hidden border border-[#2d3344] shadow-lg">
+              <!-- Toolbar -->
+              <div class="flex items-center justify-between px-4 py-2.5 bg-[#1a1f2e]">
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 rounded-full bg-[#FF5F57]"></div>
+                  <div class="w-3 h-3 rounded-full bg-[#FEBC2E]"></div>
+                  <div class="w-3 h-3 rounded-full bg-[#28C840]"></div>
+                  <span class="ml-3 text-xs text-gray-400 font-mono">SQL Editor — {{ selectedStubName }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" (click)="toggleTestParams()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-300 border border-gray-600 hover:bg-gray-700 transition">
+                    <mat-icon class="!text-xs">tune</mat-icon>
+                    {{ showTestParams ? 'Hide Params' : 'Test Params' }}
+                  </button>
+                  <button type="button" (click)="onRunQuery()" [disabled]="isRunning"
+                    class="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#28C840] hover:bg-[#22aa36] transition disabled:opacity-50">
+                    <svg *ngIf="isRunning" class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                    </svg>
+                    <mat-icon *ngIf="!isRunning" class="!text-xs">play_arrow</mat-icon>
+                    {{ isRunning ? 'Running…' : 'Run' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Test params panel -->
+              <div *ngIf="showTestParams && parameters.length > 0"
+                class="bg-[#252b3b] border-b border-[#2d3344] px-4 py-3">
+                <p class="text-xs text-gray-400 mb-2 font-mono">// Test parameter values</p>
+                <div class="flex flex-wrap gap-3">
+                  <div *ngFor="let param of parameters.controls; let i = index" class="flex items-center gap-2">
+                    <label class="text-xs text-gray-400 font-mono whitespace-nowrap">:{{ param.get('name')?.value }}</label>
+                    <input type="text"
+                      [(ngModel)]="testParamValues[param.get('name')?.value]"
+                      [ngModelOptions]="{standalone: true}"
+                      [placeholder]="param.get('type')?.value === 'DATE' ? '2026-08-01' : 'value'"
+                      class="h-7 px-2 text-xs font-mono bg-[#1a1f2e] border border-[#3d4558] rounded text-white focus:outline-none focus:border-[#00A5E4] w-32" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- SQL textarea -->
+              <textarea formControlName="queryText" spellcheck="false" rows="14"
+                placeholder="-- Write your SQL query here&#10;-- Use :param_name for parameters, e.g.:&#10;-- WHERE transaction_date >= :start_date&#10;-- AND gl_account = :gl_code"
+                class="w-full px-5 py-4 text-sm font-mono bg-[#1e2330] text-[#d4d4d4] placeholder-[#555e73] focus:outline-none resize-y leading-6 border-0"
+                style="tab-size: 4"></textarea>
+
+              <!-- Status bar -->
+              <div class="flex items-center justify-between px-4 py-1.5 bg-[#1a1f2e] border-t border-[#2d3344]">
+                <div class="flex items-center gap-4 text-[10px] text-gray-500 font-mono">
+                  <span *ngIf="form.get('stubId')?.value">
+                    <mat-icon class="!text-[10px] mr-0.5">storage</mat-icon>{{ selectedStubName }}
+                  </span>
+                  <span *ngIf="!form.get('stubId')?.value" class="text-yellow-500">No stub selected</span>
+                </div>
+                <div *ngIf="runResult" class="flex items-center gap-3 text-[10px] text-gray-500 font-mono">
+                  <span class="text-green-400">{{ runResult.rowCount.toLocaleString() }} rows total</span>
+                  <span>{{ runResult.durationMs }}ms</span>
+                  <span *ngIf="runResult.truncated" class="text-yellow-400">Preview: {{ runResult.rows.length }} shown</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Results -->
+            <div class="px-6 pb-5">
+              <div *ngIf="isRunning" class="flex items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+                <svg class="animate-spin h-6 w-6 text-[#2A5CAA] mr-3" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                </svg>
+                <span class="text-sm text-gray-500">Executing query…</span>
+              </div>
+
+              <div *ngIf="runError && !isRunning"
+                class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
+                <mat-icon class="text-red-500 !text-lg mt-0.5">error_outline</mat-icon>
+                <div>
+                  <p class="text-sm font-medium text-red-700">Query Failed</p>
+                  <p class="text-xs text-red-600 mt-1 font-mono">{{ runError }}</p>
+                </div>
+              </div>
+
+              <div *ngIf="runResult && !isRunning"
+                class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-2.5 border-b border-gray-100 bg-gray-50">
+                  <div class="flex items-center gap-2">
+                    <mat-icon class="!text-sm text-green-600">check_circle</mat-icon>
+                    <span class="text-xs font-semibold text-gray-700">{{ runResult.rowCount.toLocaleString() }} rows</span>
+                    <span class="text-xs text-gray-400">· {{ runResult.durationMs }}ms</span>
+                  </div>
+                  <div class="flex items-center gap-1 text-xs text-gray-500">
+                    <button (click)="prevResultPage()" [disabled]="resultCurrentPage === 0" class="p-1 rounded hover:bg-gray-200 disabled:opacity-40">
+                      <mat-icon class="!text-sm">chevron_left</mat-icon>
+                    </button>
+                    <span>{{ resultCurrentPage + 1 }} / {{ resultTotalPages }}</span>
+                    <button (click)="nextResultPage()" [disabled]="resultCurrentPage >= resultTotalPages - 1" class="p-1 rounded hover:bg-gray-200 disabled:opacity-40">
+                      <mat-icon class="!text-sm">chevron_right</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs">
+                    <thead>
+                      <tr class="bg-[#2A5CAA]/5 border-b border-gray-100">
+                        <th class="px-3 py-2 text-left font-semibold text-[#2A5CAA]">#</th>
+                        <th *ngFor="let col of runResult.columns" class="px-3 py-2 text-left font-semibold text-[#2A5CAA] whitespace-nowrap">{{ col }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let row of pagedResultRows; let i = index"
+                        class="border-b border-gray-50 odd:bg-white even:bg-gray-50 hover:bg-[#2A5CAA]/5">
+                        <td class="px-3 py-2 text-gray-400 font-mono">{{ resultCurrentPage * resultPageSize + i + 1 }}</td>
+                        <td *ngFor="let col of runResult.columns" class="px-3 py-2 text-gray-700 font-mono whitespace-nowrap max-w-[160px] truncate" [title]="row[col]">
+                          {{ row[col] ?? 'NULL' }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div *ngIf="!runResult && !runError && !isRunning"
+                class="flex flex-col items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+                <mat-icon class="!text-3xl text-gray-300 mb-2">table_chart</mat-icon>
+                <p class="text-sm text-gray-400">Run the query to preview results</p>
+              </div>
+            </div>
+
+            <!-- Parameters -->
+            <div class="px-6 pb-6 border-t border-gray-100 pt-4">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <p class="text-sm font-semibold text-gray-800">Query Parameters</p>
+                  <p class="text-xs text-gray-400 mt-0.5">Bind parameters declared in the SQL above using <code class="bg-gray-100 px-1 rounded">:name</code></p>
+                </div>
+                <button type="button" (click)="addParameter()"
+                  class="px-3 py-1.5 text-xs font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition flex items-center gap-1">
+                  <mat-icon class="!text-xs">add</mat-icon> Add Parameter
+                </button>
+              </div>
+              <div formArrayName="parameters" class="space-y-3">
+                <div *ngFor="let param of parameters.controls; let i = index" [formGroupName]="i"
+                  class="grid grid-cols-6 gap-3 items-start p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                  <div>
+                    <label class="block text-[10px] text-gray-500 mb-1">Name <span class="text-red-400">*</span></label>
+                    <input formControlName="name" type="text" placeholder="start_date"
+                      class="w-full h-9 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-gray-500 mb-1">Type</label>
+                    <mat-select formControlName="type" class="w-full h-9 text-sm border border-gray-300 rounded-md bg-white">
+                      <mat-option *ngFor="let t of paramTypes" [value]="t">{{ t }}</mat-option>
+                    </mat-select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-gray-500 mb-1">Label <span class="text-red-400">*</span></label>
+                    <input formControlName="label" type="text" placeholder="Start Date"
+                      class="w-full h-9 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-gray-500 mb-1">Default</label>
+                    <input formControlName="defaultValue" type="text"
+                      class="w-full h-9 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                  </div>
+                  <div class="flex items-center gap-2 pt-5">
+                    <mat-slide-toggle formControlName="required" color="primary"></mat-slide-toggle>
+                    <span class="text-xs text-gray-500">Required</span>
+                  </div>
+                  <div class="flex items-center justify-end pt-5">
+                    <button type="button" (click)="removeParameter(i)"
+                      class="p-1.5 text-red-400 hover:bg-red-50 rounded transition">
+                      <mat-icon class="!text-sm">close</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                <p *ngIf="parameters.length === 0" class="text-xs text-gray-400 italic">No parameters defined — query runs without bind variables.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② Pull Config — FILE PULL -->
+          <div *ngIf="isFile" id="sec-pull-config" class="bg-white rounded-lg border border-blue-200 p-6">
+            <div class="mb-5">
+              <span class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <mat-icon class="text-blue-600">folder_open</mat-icon>
+                File Pull Configuration
+              </span>
+              <p class="text-gray-600 text-sm mt-1">Override the stub's default path and pattern for this specific profile. Leave blank to use the stub's configured values.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Remote Path Override</label>
+                <input formControlName="remotePathOverride" type="text" placeholder="/outgoing/settlements/daily/"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">Leave blank to use stub's configured remote path</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">File Pattern Override</label>
+                <input formControlName="filePatternOverride" type="text" placeholder="VISA_SETTLEMENT_{yyyyMMdd}.dat"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">Tokens: <code class="bg-gray-100 px-1 rounded">&#123;yyyyMMdd&#125;</code> <code class="bg-gray-100 px-1 rounded ml-1">&#123;HHmmss&#125;</code></p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Expected File Count</label>
+                <input formControlName="expectedFileCount" type="number" min="1" placeholder="1"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">Warn if fewer files are found. Leave blank to skip check.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Post-Download Action Override</label>
+                <mat-select formControlName="postDownloadActionOverride" class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                  <mat-option *ngFor="let a of postDownloadActions" [value]="a">{{ a }}</mat-option>
+                </mat-select>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② Pull Config — API CALL -->
+          <div *ngIf="isApi" id="sec-pull-config" class="bg-white rounded-lg border border-blue-200 p-6">
+            <div class="mb-5">
+              <span class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <mat-icon class="text-blue-600">api</mat-icon>
+                API Call Configuration
+              </span>
+              <p class="text-gray-600 text-sm mt-1">Override endpoint and parameters for this profile. The stub provides the base URL and authentication.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div class="col-span-2">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Endpoint Override</label>
+                <input formControlName="endpointOverride" type="text" placeholder="/v2/transactions/settlement"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">Appended to the stub's base URL. Leave blank to use stub default.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">HTTP Method</label>
+                <mat-select formControlName="httpMethodOverride" class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                  <mat-option *ngFor="let m of httpMethods" [value]="m">{{ m }}</mat-option>
+                </mat-select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Response Data Path <span class="text-gray-400 font-normal">(JSONPath)</span></label>
+                <input formControlName="responseDataPath" type="text" placeholder="$.data.transactions"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">JSONPath to the records array in the response.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Date Format</label>
+                <input formControlName="dateFormat" type="text" placeholder="yyyy-MM-dd"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-5">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Date Range Param (From)</label>
+                <input formControlName="dateRangeParamName" type="text" placeholder="from_date"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Date Range Param (To)</label>
+                <input formControlName="dateRangeEndParamName" type="text" placeholder="to_date"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+              </div>
+            </div>
+
+            <!-- Additional query params -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-medium text-gray-600">Additional Query Parameters</label>
+                <button type="button" (click)="addQueryParam()"
+                  class="px-3 py-1.5 text-xs text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition flex items-center gap-1">
+                  <mat-icon class="!text-xs">add</mat-icon> Add Param
+                </button>
+              </div>
+              <div formArrayName="queryParams" class="space-y-2">
+                <div *ngFor="let kv of queryParams.controls; let i = index" [formGroupName]="i"
+                  class="flex items-center gap-3">
+                  <input formControlName="key" type="text" placeholder="key"
+                    class="flex-1 h-9 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                  <span class="text-gray-400 text-sm">=</span>
+                  <input formControlName="value" type="text" placeholder="value"
+                    class="flex-1 h-9 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                  <button type="button" (click)="removeQueryParam(i)"
+                    class="p-1.5 text-red-400 hover:bg-red-50 rounded transition flex-shrink-0">
+                    <mat-icon class="!text-sm">close</mat-icon>
+                  </button>
+                </div>
+                <p *ngIf="queryParams.length === 0" class="text-xs text-gray-400 italic">No additional parameters.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② Pull Config — EMAIL PULL -->
+          <div *ngIf="isEmail" id="sec-pull-config" class="bg-white rounded-lg border border-blue-200 p-6">
+            <div class="mb-5">
+              <span class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <mat-icon class="text-blue-600">mail_outline</mat-icon>
+                Email Pull Configuration
+              </span>
+              <p class="text-gray-600 text-sm mt-1">Override the stub's email filters for this profile. The stub provides the server connection and authentication.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Subject Filter Override</label>
+                <input formControlName="subjectFilterOverride" type="text" placeholder="NOSTRO STATEMENT"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Sender Filter Override</label>
+                <input formControlName="senderFilterOverride" type="text" placeholder="statements@bank.com"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Attachment Pattern Override</label>
+                <input formControlName="attachmentPatternOverride" type="text" placeholder="NOSTRO_STMT_*.xlsx"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">Glob pattern, e.g. <code class="bg-gray-100 px-1 rounded">*.xlsx</code></p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Folder Override</label>
+                <input formControlName="folderOverride" type="text" placeholder="INBOX/STATEMENTS"
+                  class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none" />
+                <p class="text-[10px] text-gray-400 mt-1">IMAP folder path. Leave blank to use stub's default mailbox.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ③ Output -->
+          <div id="sec-output" class="bg-white rounded-lg border border-blue-200 p-6">
+            <div class="mb-5">
+              <span class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Output
+              </span>
+              <p class="text-gray-600 text-sm mt-1">How the pulled data is classified and formatted for the reconciliation engine.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Source Type <span class="text-red-400">*</span></label>
+                <mat-select formControlName="sourceType" class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                  <mat-option *ngFor="let st of sourceTypes" [value]="st">{{ st }}</mat-option>
+                </mat-select>
+                <p class="text-[10px] text-gray-400 mt-1">SOURCE = your ledger, DESTINATION = counterparty, BRIDGE = lookup/enrichment</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Output Format <span class="text-red-400">*</span></label>
+                <mat-select formControlName="outputFormat" class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                  <mat-option *ngFor="let fmt of outputFormats" [value]="fmt">{{ fmt }}</mat-option>
+                </mat-select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom actions -->
+          <div class="flex items-center justify-between py-2">
+            <p class="text-xs text-gray-400"><span class="text-red-400">*</span> Required fields</p>
+            <div class="flex items-center gap-3">
+              <button type="button" (click)="onCancel()"
+                class="px-4 py-2 rounded-md text-sm border border-gray-300 text-gray-600 hover:bg-gray-100 transition">
+                Cancel
+              </button>
+              <button type="button" (click)="onSubmit()" [disabled]="saving"
+                class="px-6 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] transition disabled:opacity-60 flex items-center gap-2">
+                <svg *ngIf="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                </svg>
+                {{ saving ? 'Saving…' : (mode === 'add' ? 'Create Profile' : 'Update Profile') }}
+              </button>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

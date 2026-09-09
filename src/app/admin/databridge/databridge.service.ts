@@ -5,7 +5,7 @@ import { Observable, of, delay } from "rxjs";
 
 export type StubType = "DATABASE" | "SFTP" | "EMAIL" | "API";
 export type DbEngine = "POSTGRESQL" | "MYSQL" | "MSSQL" | "ORACLE" | "MONGODB";
-export type OutputFormat = "CSV" | "TXT" | "XLSX";
+export type OutputFormat = "CSV" | "TXT" | "XLSX" | "JSON";
 export type SourceType = "SOURCE" | "DESTINATION" | "BRIDGE";
 export type StubStatus = "ACTIVE" | "INACTIVE" | "DRAFT";
 export type ScheduleStatus =
@@ -36,6 +36,7 @@ export type EmailAuthMode =
   | "OAUTH2_GMAIL_SA";
 export type EmailEncryption = "SSL" | "STARTTLS" | "NONE";
 export type EmailPostAction = "LEAVE" | "MARK_READ" | "MOVE" | "DELETE";
+export type ProfileType = "SQL_QUERY" | "FILE_PULL" | "API_CALL" | "EMAIL_PULL";
 
 // ─── Stub Interfaces ──────────────────────────────────────────────────────────
 
@@ -61,46 +62,38 @@ export interface DbStub extends StubBase {
   port: number;
   databaseName: string;
   username: string;
-  password?: string; // never returned in GET; write-only
+  password?: string;
   schema?: string;
-  connectionTimeout: number; // seconds
-  queryTimeout: number; // seconds
+  connectionTimeout: number;
+  queryTimeout: number;
   useSSL: boolean;
-  hostedQueryId?: string; // linked query
+  hostedQueryId?: string;
 }
 
 export type PostDownloadAction = "LEAVE" | "DELETE" | "ARCHIVE";
-
 export type FtpProtocol = "SFTP" | "FTP" | "FTPS_EXPLICIT" | "FTPS_IMPLICIT";
 export type FtpTransferMode = "PASSIVE" | "ACTIVE";
 export type TlsVerifyMode = "NONE" | "PEER" | "PEER_AND_HOST";
 
 export interface SftpStub extends StubBase {
   stubType: "SFTP";
-  // Protocol
-  protocol: FtpProtocol; // SFTP | FTP | FTPS_EXPLICIT | FTPS_IMPLICIT
-  // Server
+  protocol: FtpProtocol;
   host: string;
   port: number;
   connectionTimeout: number;
-  // FTP/FTPS-specific
-  transferMode?: FtpTransferMode; // PASSIVE (default) | ACTIVE -- FTP/FTPS only
-  tlsVerify?: TlsVerifyMode; // FTPS only
-  encoding?: string; // FTP only, e.g. UTF-8
-  // Auth
+  transferMode?: FtpTransferMode;
+  tlsVerify?: TlsVerifyMode;
+  encoding?: string;
   username: string;
   authMode: "PASSWORD" | "PRIVATE_KEY";
   password?: string;
-  privateKeyPath?: string; // SFTP only
-  privateKeyPassphrase?: string; // SFTP only
-  // Paths
+  privateKeyPath?: string;
+  privateKeyPassphrase?: string;
   remotePath: string;
   localDestinationPath: string;
   filePattern: string;
-  // Security (SFTP only)
   strictHostKeyChecking: boolean;
   hostKeyFingerprint?: string;
-  // File handling
   postDownloadAction: PostDownloadAction;
   archivePath?: string;
   validateChecksum: boolean;
@@ -110,38 +103,30 @@ export interface SftpStub extends StubBase {
 
 export interface EmailStub extends StubBase {
   stubType: "EMAIL";
-  // Protocol
   protocol: EmailProtocol;
-  // Server (not used for Graph API / Gmail API)
   host?: string;
   port?: number;
   encryption?: EmailEncryption;
   connectionTimeout?: number;
-  // Auth
   authMode: EmailAuthMode;
-  username: string; // email address / UPN
-  password?: string; // PASSWORD / APP_PASSWORD
-  // OAuth2 -- Microsoft (Graph API / Exchange EWS)
+  username: string;
+  password?: string;
   tenantId?: string;
   clientId?: string;
   clientSecret?: string;
-  // OAuth2 -- Gmail (service account JSON key path or inline)
   serviceAccountKeyPath?: string;
-  impersonatedEmail?: string; // mailbox to impersonate via domain-wide delegation
-  refreshToken?: string; // stored refresh token for personal Gmail OAuth2
-  // Mailbox / filters (IMAP / EWS / Graph)
+  impersonatedEmail?: string;
+  refreshToken?: string;
   mailbox: string;
   subjectFilter?: string;
   senderFilter?: string;
   attachmentPattern?: string;
   onlyUnread: boolean;
-  receivedAfterDays?: number; // only fetch emails from last N days
-  noAttachmentAction: "SKIP" | "PROCESS"; // what to do with emails that have no attachments
-  // File destination
+  receivedAfterDays?: number;
+  noAttachmentAction: "SKIP" | "PROCESS";
   localDestinationPath: string;
-  // Post-process
   postAction: EmailPostAction;
-  targetFolder?: string; // used when postAction === MOVE
+  targetFolder?: string;
 }
 
 export type ApiKeyLocation = "HEADER" | "QUERY_PARAM";
@@ -153,96 +138,57 @@ export interface KeyValuePair {
 
 export interface ApiStub extends StubBase {
   stubType: "API";
-  // Endpoint
   baseUrl: string;
   endpoint: string;
   httpMethod: HttpMethod;
-  contentType?: string; // application/json | application/xml | application/x-www-form-urlencoded
+  contentType?: string;
   connectionTimeout?: number;
-  // Auth
   authType: AuthType;
-  // API_KEY
   apiKey?: string;
-  apiKeyName?: string; // e.g. X-API-Key, apikey
-  apiKeyLocation?: ApiKeyLocation; // HEADER | QUERY_PARAM
-  // BEARER
+  apiKeyName?: string;
+  apiKeyLocation?: ApiKeyLocation;
   bearerToken?: string;
-  // OAUTH2 (Client Credentials)
   clientId?: string;
   clientSecret?: string;
   tokenUrl?: string;
   scope?: string;
   audience?: string;
-  // BASIC
   basicUsername?: string;
   basicPassword?: string;
-  // MUTUAL_TLS
   clientCertPath?: string;
   clientKeyPath?: string;
   clientKeyPassphrase?: string;
   caCertPath?: string;
-  // Static headers & params
   staticHeaders?: KeyValuePair[];
   staticQueryParams?: KeyValuePair[];
-  // Request body (POST/PUT/PATCH)
   requestBodyTemplate?: string;
-  // Response
-  responseRootPath?: string; // JSONPath to records array, e.g. data.items
-  // Pagination
+  responseRootPath?: string;
   paginationType?: "NONE" | "PAGE_NUMBER" | "OFFSET" | "CURSOR";
-  // PAGE_NUMBER
   pageParamName?: string;
   pageSizeParamName?: string;
   pageSize?: number;
-  startPage?: number; // 0 or 1
-  // OFFSET
+  startPage?: number;
   offsetParamName?: string;
   limitParamName?: string;
-  // CURSOR
   cursorParamName?: string;
-  nextCursorResponsePath?: string; // JSONPath where next cursor lives in response
-  // Stop condition
-  stopConditionField?: string; // e.g. has_more or meta.next
-  stopConditionValue?: string; // e.g. false or null
-  // Rate limiting & retry
+  nextCursorResponsePath?: string;
+  stopConditionField?: string;
+  stopConditionValue?: string;
   rateLimitPerMinute?: number;
   honorRetryAfterHeader?: boolean;
   maxRetries?: number;
-  retryOnStatusCodes?: string; // comma-separated e.g. 429,502,503
-  // SSL
+  retryOnStatusCodes?: string;
   verifySsl?: boolean;
-  // Incremental / date filter
   dateParamName?: string;
   dateFormat?: string;
 }
 
 export type DataStub = DbStub | SftpStub | EmailStub | ApiStub;
 
-// ─── Hosted Query ─────────────────────────────────────────────────────────────
+// ─── Ingestion Profile ────────────────────────────────────────────────────────
+// Replaces "Hosted Query" — covers all 4 stub types
 
-export interface HostedQuery {
-  id: string;
-  name: string;
-  stubId: string;
-  stubName: string;
-  glMaintenanceId: number;
-  glName: string;
-  fileConfigId?: number;
-  fileConfigName?: string;
-  sourceType: SourceType;
-  queryText: string;
-  parameters: QueryParameter[];
-  lastRunAt?: string;
-  lastRunStatus?: "SUCCESS" | "FAILED" | "RUNNING";
-  lastRunRowCount?: number;
-  lastRunDurationMs?: number;
-  description?: string;
-  createdAt: string;
-  createdBy?: string;
-  status: StubStatus;
-}
-
-export interface QueryParameter {
+export interface ProfileParameter {
   name: string;
   type: "DATE" | "DATE_RANGE" | "STRING" | "NUMBER" | "GL_CODE";
   label: string;
@@ -251,13 +197,84 @@ export interface QueryParameter {
   description?: string;
 }
 
+export interface IngestionProfile {
+  id: string;
+  name: string;
+  description?: string;
+  stubId: string;
+  stubName: string;
+  stubType: StubType;
+  profileType: ProfileType; // SQL_QUERY | FILE_PULL | API_CALL | EMAIL_PULL
+  sourceType: SourceType;
+  outputFormat: OutputFormat;
+
+  // ── DATABASE: SQL_QUERY ────────────────────────────────────────────────
+  queryText?: string;
+  parameters?: ProfileParameter[];
+
+  // ── SFTP: FILE_PULL ────────────────────────────────────────────────────
+  remotePathOverride?: string; // override stub's remotePath for this profile
+  filePatternOverride?: string; // override stub's filePattern
+  expectedFileCount?: number;
+  postDownloadActionOverride?: PostDownloadAction;
+
+  // ── API: API_CALL ──────────────────────────────────────────────────────
+  endpointOverride?: string; // override stub endpoint for this profile
+  httpMethodOverride?: HttpMethod;
+  queryParams?: KeyValuePair[]; // runtime query params (non-auth)
+  requestBodyTemplate?: string;
+  responseDataPath?: string; // JSONPath to extract records
+  dateRangeParamName?: string; // param name for from-date filter
+  dateRangeEndParamName?: string;
+  dateFormat?: string;
+
+  // ── EMAIL: EMAIL_PULL ──────────────────────────────────────────────────
+  subjectFilterOverride?: string; // override stub's subjectFilter
+  senderFilterOverride?: string;
+  attachmentPatternOverride?: string;
+  folderOverride?: string; // specific IMAP folder to read
+
+  // ── Run metadata (read-only) ───────────────────────────────────────────
+  lastRunAt?: string;
+  lastRunStatus?: "SUCCESS" | "FAILED" | "RUNNING";
+  lastRunRowCount?: number;
+  lastRunDurationMs?: number;
+
+  // ── Meta ───────────────────────────────────────────────────────────────
+  status: StubStatus;
+  createdAt: string;
+  createdBy?: string;
+}
+
+// ─── Query Run Result (kept for SQL preview) ──────────────────────────────────
+
 export interface QueryRunResult {
   columns: string[];
   rows: Record<string, any>[];
   rowCount: number;
   durationMs: number;
   executedAt: string;
-  truncated: boolean; // true if more rows exist beyond preview limit
+  truncated: boolean;
+}
+
+// ─── GL Source Mapping ────────────────────────────────────────────────────────
+
+export interface GlSourceMapping {
+  id: string;
+  glMaintenanceId: number;
+  glName: string;
+  glNumber: string;
+  fileConfigId?: number;
+  fileConfigName?: string;
+  sourceType: SourceType;
+  stubId: string;
+  stubName: string;
+  stubType: StubType;
+  profileId?: string; // FK → IngestionProfile
+  profileName?: string;
+  profileType?: ProfileType;
+  status: StubStatus;
+  createdAt: string;
 }
 
 // ─── Scheduler ────────────────────────────────────────────────────────────────
@@ -266,44 +283,59 @@ export interface SchedulerConfig {
   id: string;
   name: string;
   description?: string;
+
+  // What to schedule — a GL Source Mapping (carries stub + profile)
+  sourceMappingId: string;
+  sourceMappingName: string; // GL name — e.g. "Mobile Money Clearing"
+  glName?: string;
+  glNumber?: string;
   stubId: string;
   stubName: string;
   stubType: StubType;
+  profileId?: string;
+  profileName?: string;
+  profileType?: ProfileType;
+
   // Trigger
   triggerMode: TriggerMode;
   cronExpression?: string;
   intervalValue?: number;
   intervalUnit?: IntervalUnit;
-  repeatCount?: number | null; // null = infinite
+  repeatCount?: number | null;
   timeZone?: string;
   startDate?: string;
   endDate?: string;
   misfireInstruction?: MisfireInstruction;
+
   // Concurrency & execution
   allowConcurrentExecution?: boolean;
   jobTimeoutSeconds?: number;
+
   // Output
   stagingPath: string;
   fileNamingPattern?: string;
   outputFormat: OutputFormat;
+
   // Retry
   enabled: boolean;
   maxRetries: number;
   backoffPolicy: BackoffPolicy;
   backoffDelaySeconds: number;
   maxBackoffDelaySeconds?: number;
+
   // Escalation
   escalationEmails: string[];
   escalationTrigger?: EscalationTrigger;
   notifyOnSuccess?: boolean;
+
   // Meta
   status: ScheduleStatus;
   lastRunAt?: string;
   nextRunAt?: string;
   createdAt: string;
+
   // Legacy compat
   intervalMinutes?: number;
-  backoffPolicy_old?: BackoffPolicy;
 }
 
 export interface SchedulerRun {
@@ -319,23 +351,12 @@ export interface SchedulerRun {
   attempt: number;
 }
 
-// ─── GL Source Mapping ────────────────────────────────────────────────────────
+export type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
 
-export interface GlSourceMapping {
-  id: string;
-  glMaintenanceId: number;
-  glName: string;
-  glNumber: string;
-  fileConfigId: number;
-  fileConfigName: string;
-  sourceType: SourceType;
-  stubId: string;
-  stubName: string;
-  stubType: StubType;
-  hostedQueryId?: string;
-  hostedQueryName?: string;
-  status: StubStatus;
-  createdAt: string;
+export interface SchedulerLog {
+  timestamp: string;
+  level: LogLevel;
+  message: string;
 }
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
@@ -402,7 +423,7 @@ const MOCK_STUBS: DataStub[] = [
     username: "bank_recon",
     authMode: "PRIVATE_KEY",
     remotePath: "/outgoing/settlements/",
-    filePattern: "SETTLE_date.txt",
+    filePattern: "SETTLE_{date}.txt",
     postDownloadAction: "ARCHIVE" as any,
     archivePath: "/data/archive/visa/",
     localDestinationPath: "/data/incoming/visa/",
@@ -493,17 +514,19 @@ const MOCK_STUBS: DataStub[] = [
   } as DbStub,
 ];
 
-const MOCK_QUERIES: HostedQuery[] = [
+const MOCK_PROFILES: IngestionProfile[] = [
+  // ── DATABASE profiles ─────────────────────────────────────────────────────
   {
-    id: "qry-001",
+    id: "prof-001",
     name: "Core Banking Daily Transactions",
+    description:
+      "Pulls daily posted transactions from T24 for the configured GL account.",
     stubId: "stub-001",
     stubName: "Core Banking DB - Oracle",
-    glMaintenanceId: 1,
-    glName: "Mobile Money Clearing",
-    fileConfigId: 10,
-    fileConfigName: "CORE_MMONEY_FILE",
+    stubType: "DATABASE",
+    profileType: "SQL_QUERY",
     sourceType: "SOURCE",
+    outputFormat: "CSV",
     queryText: `SELECT
   t.transaction_id,
   t.transaction_date,
@@ -535,22 +558,19 @@ ORDER BY t.transaction_date ASC`,
     lastRunStatus: "SUCCESS",
     lastRunRowCount: 12847,
     lastRunDurationMs: 3240,
-    description:
-      "Pulls daily posted transactions from T24 for the configured GL account.",
+    status: "ACTIVE",
     createdAt: "2026-01-10T09:30:00",
     createdBy: "admin",
-    status: "ACTIVE",
   },
   {
-    id: "qry-002",
+    id: "prof-002",
     name: "Pesalink Settlement Query",
     stubId: "stub-002",
     stubName: "Pesalink PostgreSQL",
-    glMaintenanceId: 2,
-    glName: "Pesalink Settlement GL",
-    fileConfigId: 11,
-    fileConfigName: "PESALINK_TXN_FILE",
+    stubType: "DATABASE",
+    profileType: "SQL_QUERY",
     sourceType: "DESTINATION",
+    outputFormat: "CSV",
     queryText: `SELECT
   s.settlement_id,
   s.settlement_date,
@@ -581,20 +601,21 @@ ORDER BY s.settlement_date, s.settlement_id`,
     lastRunStatus: "SUCCESS",
     lastRunRowCount: 3412,
     lastRunDurationMs: 1890,
+    status: "ACTIVE",
     createdAt: "2026-01-15T11:30:00",
     createdBy: "admin",
-    status: "ACTIVE",
   },
   {
-    id: "qry-003",
+    id: "prof-003",
     name: "M-Pesa C2B Float Query",
+    description:
+      "Draft query for M-Pesa C2B float reconciliation — pending stub activation.",
     stubId: "stub-006",
     stubName: "M-Pesa C2B MySQL",
-    glMaintenanceId: 6,
-    glName: "Mobile Money Float",
-    fileConfigId: 15,
-    fileConfigName: "MPESA_C2B_FILE",
+    stubType: "DATABASE",
+    profileType: "SQL_QUERY",
     sourceType: "DESTINATION",
+    outputFormat: "CSV",
     queryText: `SELECT
   txn_id,
   txn_date,
@@ -613,151 +634,90 @@ ORDER BY txn_date ASC`,
       { name: "start_date", type: "DATE", label: "Start Date", required: true },
       { name: "end_date", type: "DATE", label: "End Date", required: true },
     ],
-    lastRunAt: undefined,
-    lastRunStatus: undefined,
-    description:
-      "Draft query for M-Pesa C2B float reconciliation - pending stub activation.",
+    status: "DRAFT",
     createdAt: "2026-03-01T12:30:00",
     createdBy: "james.m",
-    status: "DRAFT",
   },
-];
 
-const MOCK_SCHEDULERS: SchedulerConfig[] = [
+  // ── SFTP profile ──────────────────────────────────────────────────────────
   {
-    id: "sch-001",
-    name: "Core Banking EOD Pull",
-    stubId: "stub-001",
-    stubName: "Core Banking DB - Oracle",
-    stubType: "DATABASE",
-    triggerMode: "CRON",
-    cronExpression: "0 30 23 * * ?",
-    stagingPath: "/data/staging/core-banking/mmoney/",
-    outputFormat: "CSV",
-    enabled: true,
-    maxRetries: 3,
-    backoffPolicy: "EXPONENTIAL",
-    backoffDelaySeconds: 60,
-    escalationEmails: ["recon-ops@bank.ke", "it-support@bank.ke"],
-    status: "SUCCESS",
-    lastRunAt: "2026-08-26T23:30:00",
-    nextRunAt: "2026-08-27T23:30:00",
-    createdAt: "2026-01-10T10:00:00",
-  },
-  {
-    id: "sch-002",
-    name: "Pesalink Near-Realtime",
-    stubId: "stub-002",
-    stubName: "Pesalink PostgreSQL",
-    stubType: "DATABASE",
-    triggerMode: "INTERVAL",
-    intervalMinutes: 5,
-    stagingPath: "/data/staging/pesalink/",
-    outputFormat: "CSV",
-    enabled: true,
-    maxRetries: 5,
-    backoffPolicy: "LINEAR",
-    backoffDelaySeconds: 30,
-    escalationEmails: ["recon-ops@bank.ke"],
-    status: "RUNNING",
-    lastRunAt: "2026-08-27T14:55:00",
-    nextRunAt: "2026-08-27T15:00:00",
-    createdAt: "2026-01-15T12:00:00",
-  },
-  {
-    id: "sch-003",
-    name: "Visa SFTP Daily Pull",
+    id: "prof-004",
+    name: "Visa Daily Settlement Pull",
+    description:
+      "Pulls Visa end-of-day settlement DAT file. Overrides pattern to date-stamped filename.",
     stubId: "stub-003",
     stubName: "Card Scheme SFTP - Visa",
     stubType: "SFTP",
-    triggerMode: "CRON",
-    cronExpression: "0 0 6 * * ?",
-    stagingPath: "/data/staging/visa/",
+    profileType: "FILE_PULL",
+    sourceType: "DESTINATION",
     outputFormat: "TXT",
-    enabled: true,
-    maxRetries: 3,
-    backoffPolicy: "EXPONENTIAL",
-    backoffDelaySeconds: 120,
-    escalationEmails: ["cards-recon@bank.ke", "recon-ops@bank.ke"],
-    status: "SUCCESS",
+    remotePathOverride: "/outgoing/settlements/daily/",
+    filePatternOverride: "VISA_SETTLEMENT_{yyyyMMdd}.dat",
+    expectedFileCount: 1,
+    postDownloadActionOverride: "ARCHIVE",
     lastRunAt: "2026-08-27T06:00:00",
-    nextRunAt: "2026-08-28T06:00:00",
+    lastRunStatus: "SUCCESS",
+    lastRunRowCount: 4203,
+    lastRunDurationMs: 135000,
+    status: "ACTIVE",
     createdAt: "2026-01-20T09:00:00",
+    createdBy: "admin",
   },
+
+  // ── API profile ───────────────────────────────────────────────────────────
   {
-    id: "sch-004",
-    name: "ATM API Polling",
+    id: "prof-005",
+    name: "ATM Transactions Daily Poll",
+    description:
+      "Fetches ATM transaction records from Intermac API. Date-filtered, paginated.",
     stubId: "stub-004",
     stubName: "ATM Switch API - Intermac",
     stubType: "API",
-    triggerMode: "INTERVAL",
-    intervalMinutes: 15,
-    stagingPath: "/data/staging/atm/",
+    profileType: "API_CALL",
+    sourceType: "SOURCE",
     outputFormat: "CSV",
-    enabled: false,
-    maxRetries: 3,
-    backoffPolicy: "FIXED",
-    backoffDelaySeconds: 60,
-    escalationEmails: ["atm-ops@bank.ke"],
-    status: "PAUSED",
+    endpointOverride: "/v2/transactions/settlement",
+    httpMethodOverride: "GET",
+    queryParams: [
+      { key: "channel", value: "ATM" },
+      { key: "status", value: "SETTLED" },
+    ],
+    responseDataPath: "$.data.transactions",
+    dateRangeParamName: "from_date",
+    dateRangeEndParamName: "to_date",
+    dateFormat: "yyyy-MM-dd",
     lastRunAt: "2026-08-26T18:00:00",
-    nextRunAt: undefined,
+    lastRunStatus: "SUCCESS",
+    lastRunRowCount: 2341,
+    lastRunDurationMs: 4200,
+    status: "ACTIVE",
     createdAt: "2026-02-01T11:00:00",
+    createdBy: "admin",
   },
-];
 
-const MOCK_RUNS: SchedulerRun[] = [
+  // ── EMAIL profile ─────────────────────────────────────────────────────────
   {
-    id: "run_cb_20260826_233000_a3f2c8",
-    schedulerId: "sch-001",
-    schedulerName: "Core Banking EOD Pull",
-    startedAt: "2026-08-26T23:30:00",
-    completedAt: "2026-08-26T23:30:52",
-    status: "SUCCESS",
-    rowsPulled: 12847,
-    outputFile: "/data/staging/core-banking/mmoney/20260826.csv",
-    attempt: 1,
-  },
-  {
-    id: "run_cb_20260825_233000_b7d4e1",
-    schedulerId: "sch-001",
-    schedulerName: "Core Banking EOD Pull",
-    startedAt: "2026-08-25T23:30:00",
-    completedAt: "2026-08-25T23:31:10",
-    status: "SUCCESS",
-    rowsPulled: 11203,
-    outputFile: "/data/staging/core-banking/mmoney/20260825.csv",
-    attempt: 1,
-  },
-  {
-    id: "run_pl_20260827_145500_c8e2f1",
-    schedulerId: "sch-002",
-    schedulerName: "Pesalink Near-Realtime",
-    startedAt: "2026-08-27T14:55:00",
-    status: "RUNNING",
-    rowsPulled: undefined,
-    attempt: 1,
-  },
-  {
-    id: "run_vs_20260827_060000_d9f3a2",
-    schedulerId: "sch-003",
-    schedulerName: "Visa SFTP Daily Pull",
-    startedAt: "2026-08-27T06:00:00",
-    completedAt: "2026-08-27T06:02:15",
-    status: "SUCCESS",
-    rowsPulled: 4203,
-    outputFile: "/data/staging/visa/20260827.txt",
-    attempt: 3,
-  },
-  {
-    id: "run_cb_20260824_233000_e1a4b3",
-    schedulerId: "sch-001",
-    schedulerName: "Core Banking EOD Pull",
-    startedAt: "2026-08-24T23:30:00",
-    completedAt: "2026-08-24T23:32:00",
-    status: "FAILED",
-    errorMessage: "ORA-12541: TNS:no listener — database unreachable",
-    attempt: 3,
+    id: "prof-006",
+    name: "NOSTRO Statement Ingestion",
+    description:
+      "Fetches monthly NOSTRO statement Excel attachments from correspondent bank emails.",
+    stubId: "stub-005",
+    stubName: "Correspondent Bank Email",
+    stubType: "EMAIL",
+    profileType: "EMAIL_PULL",
+    sourceType: "SOURCE",
+    outputFormat: "XLSX",
+    subjectFilterOverride: "NOSTRO STATEMENT",
+    senderFilterOverride: "statements@correspondent.com",
+    attachmentPatternOverride: "NOSTRO_STMT_*.xlsx",
+    folderOverride: "INBOX/STATEMENTS",
+    lastRunAt: "2026-08-01T07:30:00",
+    lastRunStatus: "SUCCESS",
+    lastRunRowCount: 892,
+    lastRunDurationMs: 8100,
+    status: "ACTIVE",
+    createdAt: "2026-02-10T08:00:00",
+    createdBy: "admin",
   },
 ];
 
@@ -773,8 +733,9 @@ const MOCK_MAPPINGS: GlSourceMapping[] = [
     stubId: "stub-001",
     stubName: "Core Banking DB - Oracle",
     stubType: "DATABASE",
-    hostedQueryId: "qry-001",
-    hostedQueryName: "Core Banking Daily Transactions",
+    profileId: "prof-001",
+    profileName: "Core Banking Daily Transactions",
+    profileType: "SQL_QUERY",
     status: "ACTIVE",
     createdAt: "2026-01-10T10:00:00",
   },
@@ -789,8 +750,9 @@ const MOCK_MAPPINGS: GlSourceMapping[] = [
     stubId: "stub-002",
     stubName: "Pesalink PostgreSQL",
     stubType: "DATABASE",
-    hostedQueryId: "qry-002",
-    hostedQueryName: "Pesalink Settlement Query",
+    profileId: "prof-002",
+    profileName: "Pesalink Settlement Query",
+    profileType: "SQL_QUERY",
     status: "ACTIVE",
     createdAt: "2026-01-15T12:00:00",
   },
@@ -805,6 +767,9 @@ const MOCK_MAPPINGS: GlSourceMapping[] = [
     stubId: "stub-003",
     stubName: "Card Scheme SFTP - Visa",
     stubType: "SFTP",
+    profileId: "prof-004",
+    profileName: "Visa Daily Settlement Pull",
+    profileType: "FILE_PULL",
     status: "ACTIVE",
     createdAt: "2026-01-20T09:00:00",
   },
@@ -819,12 +784,203 @@ const MOCK_MAPPINGS: GlSourceMapping[] = [
     stubId: "stub-004",
     stubName: "ATM Switch API - Intermac",
     stubType: "API",
+    profileId: "prof-005",
+    profileName: "ATM Transactions Daily Poll",
+    profileType: "API_CALL",
     status: "INACTIVE",
+    createdAt: "2026-02-01T11:00:00",
+  },
+  {
+    id: "map-005",
+    glMaintenanceId: 5,
+    glName: "NOSTRO Accounts GL",
+    glNumber: "GL-5001",
+    fileConfigId: 14,
+    fileConfigName: "NOSTRO_STMT_FILE",
+    sourceType: "SOURCE",
+    stubId: "stub-005",
+    stubName: "Correspondent Bank Email",
+    stubType: "EMAIL",
+    profileId: "prof-006",
+    profileName: "NOSTRO Statement Ingestion",
+    profileType: "EMAIL_PULL",
+    status: "ACTIVE",
+    createdAt: "2026-02-10T08:00:00",
+  },
+];
+
+const MOCK_SCHEDULERS: SchedulerConfig[] = [
+  {
+    id: "sch-001",
+    name: "Core Banking EOD Pull",
+    sourceMappingId: "map-001",
+    sourceMappingName: "Mobile Money Clearing",
+    glName: "Mobile Money Clearing",
+    glNumber: "GL-1001",
+    stubId: "stub-001",
+    stubName: "Core Banking DB - Oracle",
+    stubType: "DATABASE",
+    profileId: "prof-001",
+    profileName: "Core Banking Daily Transactions",
+    profileType: "SQL_QUERY",
+    triggerMode: "CRON",
+    cronExpression: "0 30 23 * * ?",
+    timeZone: "Africa/Nairobi",
+    stagingPath: "/data/staging/core-banking/mmoney/",
+    outputFormat: "CSV",
+    enabled: true,
+    maxRetries: 3,
+    backoffPolicy: "EXPONENTIAL",
+    backoffDelaySeconds: 60,
+    escalationEmails: ["recon-ops@bank.ke", "it-support@bank.ke"],
+    escalationTrigger: "RETRIES_EXHAUSTED",
+    status: "SUCCESS",
+    lastRunAt: "2026-08-26T23:30:00",
+    nextRunAt: "2026-08-27T23:30:00",
+    createdAt: "2026-01-10T10:00:00",
+  },
+  {
+    id: "sch-002",
+    name: "Pesalink Near-Realtime",
+    sourceMappingId: "map-002",
+    sourceMappingName: "Pesalink Settlement GL",
+    glName: "Pesalink Settlement GL",
+    glNumber: "GL-2001",
+    stubId: "stub-002",
+    stubName: "Pesalink PostgreSQL",
+    stubType: "DATABASE",
+    profileId: "prof-002",
+    profileName: "Pesalink Settlement Query",
+    profileType: "SQL_QUERY",
+    triggerMode: "INTERVAL",
+    intervalValue: 5,
+    intervalUnit: "MINUTES",
+    intervalMinutes: 5,
+    timeZone: "Africa/Nairobi",
+    stagingPath: "/data/staging/pesalink/",
+    outputFormat: "CSV",
+    enabled: true,
+    maxRetries: 5,
+    backoffPolicy: "LINEAR",
+    backoffDelaySeconds: 30,
+    escalationEmails: ["recon-ops@bank.ke"],
+    status: "RUNNING",
+    lastRunAt: "2026-08-27T14:55:00",
+    nextRunAt: "2026-08-27T15:00:00",
+    createdAt: "2026-01-15T12:00:00",
+  },
+  {
+    id: "sch-003",
+    name: "Visa SFTP Daily Pull",
+    sourceMappingId: "map-003",
+    sourceMappingName: "Visa Cards Clearing",
+    glName: "Visa Cards Clearing",
+    glNumber: "GL-3001",
+    stubId: "stub-003",
+    stubName: "Card Scheme SFTP - Visa",
+    stubType: "SFTP",
+    profileId: "prof-004",
+    profileName: "Visa Daily Settlement Pull",
+    profileType: "FILE_PULL",
+    triggerMode: "CRON",
+    cronExpression: "0 0 6 * * ?",
+    timeZone: "Africa/Nairobi",
+    stagingPath: "/data/staging/visa/",
+    outputFormat: "TXT",
+    enabled: true,
+    maxRetries: 3,
+    backoffPolicy: "EXPONENTIAL",
+    backoffDelaySeconds: 120,
+    escalationEmails: ["cards-recon@bank.ke", "recon-ops@bank.ke"],
+    status: "SUCCESS",
+    lastRunAt: "2026-08-27T06:00:00",
+    nextRunAt: "2026-08-28T06:00:00",
+    createdAt: "2026-01-20T09:00:00",
+  },
+  {
+    id: "sch-004",
+    name: "ATM API Polling",
+    sourceMappingId: "map-004",
+    sourceMappingName: "ATM Settlement GL",
+    glName: "ATM Settlement GL",
+    glNumber: "GL-4001",
+    stubId: "stub-004",
+    stubName: "ATM Switch API - Intermac",
+    stubType: "API",
+    profileId: "prof-005",
+    profileName: "ATM Transactions Daily Poll",
+    profileType: "API_CALL",
+    triggerMode: "INTERVAL",
+    intervalValue: 15,
+    intervalUnit: "MINUTES",
+    intervalMinutes: 15,
+    timeZone: "Africa/Nairobi",
+    stagingPath: "/data/staging/atm/",
+    outputFormat: "CSV",
+    enabled: false,
+    maxRetries: 3,
+    backoffPolicy: "FIXED",
+    backoffDelaySeconds: 60,
+    escalationEmails: ["atm-ops@bank.ke"],
+    status: "PAUSED",
+    lastRunAt: "2026-08-26T18:00:00",
     createdAt: "2026-02-01T11:00:00",
   },
 ];
 
-// ─── Mock Query Result ────────────────────────────────────────────────────────
+const MOCK_RUNS = [
+  {
+    id: "run_cb_20260826_233000_a3f2c8",
+    schedulerId: "sch-001",
+    schedulerName: "Core Banking EOD Pull",
+    startedAt: "2026-08-26T23:30:00",
+    completedAt: "2026-08-26T23:30:52",
+    status: "SUCCESS" as ScheduleStatus,
+    rowsPulled: 12847,
+    outputFile: "/data/staging/core-banking/mmoney/20260826.csv",
+    attempt: 1,
+  },
+  {
+    id: "run_cb_20260825_233000_b7d4e1",
+    schedulerId: "sch-001",
+    schedulerName: "Core Banking EOD Pull",
+    startedAt: "2026-08-25T23:30:00",
+    completedAt: "2026-08-25T23:31:10",
+    status: "SUCCESS" as ScheduleStatus,
+    rowsPulled: 11203,
+    outputFile: "/data/staging/core-banking/mmoney/20260825.csv",
+    attempt: 1,
+  },
+  {
+    id: "run_pl_20260827_145500_c8e2f1",
+    schedulerId: "sch-002",
+    schedulerName: "Pesalink Near-Realtime",
+    startedAt: "2026-08-27T14:55:00",
+    status: "RUNNING" as ScheduleStatus,
+    attempt: 1,
+  },
+  {
+    id: "run_vs_20260827_060000_d9f3a2",
+    schedulerId: "sch-003",
+    schedulerName: "Visa SFTP Daily Pull",
+    startedAt: "2026-08-27T06:00:00",
+    completedAt: "2026-08-27T06:02:15",
+    status: "SUCCESS" as ScheduleStatus,
+    rowsPulled: 4203,
+    outputFile: "/data/staging/visa/20260827.txt",
+    attempt: 3,
+  },
+  {
+    id: "run_cb_20260824_233000_e1a4b3",
+    schedulerId: "sch-001",
+    schedulerName: "Core Banking EOD Pull",
+    startedAt: "2026-08-24T23:30:00",
+    completedAt: "2026-08-24T23:32:00",
+    status: "FAILED" as ScheduleStatus,
+    errorMessage: "ORA-12541: TNS:no listener — database unreachable",
+    attempt: 3,
+  },
+];
 
 const MOCK_QUERY_RESULT: QueryRunResult = {
   columns: [
@@ -857,8 +1013,6 @@ const MOCK_QUERY_RESULT: QueryRunResult = {
   truncated: true,
 };
 
-// ─── Service ──────────────────────────────────────────────────────────────────
-
 const MOCK_LOGS: Record<string, SchedulerLog[]> = {
   "sch-001": [
     {
@@ -869,64 +1023,38 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
     {
       timestamp: "2026-08-26 23:30:00.045",
       level: "INFO",
-      message: "Connecting to SFTP server sftp.core-bank.ke:22",
+      message: "Connecting to Oracle database 10.0.1.50:1521",
     },
     {
       timestamp: "2026-08-26 23:30:01.230",
       level: "INFO",
-      message: "Authentication successful (key-based)",
+      message: "Connection established (pool: 1/10)",
     },
     {
       timestamp: "2026-08-26 23:30:01.450",
       level: "DEBUG",
-      message: "Navigating to /outbound/eod/20260826/",
+      message: "Executing profile: Core Banking Daily Transactions",
     },
     {
       timestamp: "2026-08-26 23:30:02.100",
       level: "INFO",
-      message:
-        "Found 3 files: mmoney_eod_20260826.csv, mmoney_eod_20260826.sha256, manifest.xml",
-    },
-    {
-      timestamp: "2026-08-26 23:30:02.150",
-      level: "INFO",
-      message: "Downloading mmoney_eod_20260826.csv (14.2 MB)",
-    },
-    {
-      timestamp: "2026-08-26 23:30:15.800",
-      level: "INFO",
-      message: "Download complete: 14,892,416 bytes",
-    },
-    {
-      timestamp: "2026-08-26 23:30:16.100",
-      level: "INFO",
-      message: "Verifying SHA-256 checksum...",
+      message: "Query executed: 12,847 rows returned in 650ms",
     },
     {
       timestamp: "2026-08-26 23:30:16.450",
       level: "INFO",
-      message: "Checksum verified: a3f2c8...91e4 matches",
-    },
-    {
-      timestamp: "2026-08-26 23:30:16.500",
-      level: "INFO",
-      message: "Parsing CSV: 128,456 records detected",
+      message: "Writing to /data/staging/core-banking/mmoney/20260826.csv",
     },
     {
       timestamp: "2026-08-26 23:30:18.200",
       level: "WARN",
       message:
-        "Row 45,892: missing reference number, using fallback TXN-20260826-45892",
-    },
-    {
-      timestamp: "2026-08-26 23:30:22.100",
-      level: "INFO",
-      message: "Writing to /data/staging/core-banking/mmoney/20260826.csv",
+        "Row 4,592: missing reference number, using fallback TXN-20260826-4592",
     },
     {
       timestamp: "2026-08-26 23:30:24.800",
       level: "INFO",
-      message: "Database insert: 128,456 rows committed",
+      message: "Staging write complete: 12,847 rows",
     },
     {
       timestamp: "2026-08-26 23:30:25.100",
@@ -934,14 +1062,9 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
       message: "Triggering downstream: reconciliation_engine",
     },
     {
-      timestamp: "2026-08-26 23:30:25.400",
-      level: "INFO",
-      message: "Sending notification to recon-ops@bank.ke, it-support@bank.ke",
-    },
-    {
       timestamp: "2026-08-26 23:30:26.000",
       level: "INFO",
-      message: "Job completed successfully in 4m 12s",
+      message: "✓ Job completed successfully in 52s",
     },
   ],
   "sch-002": [
@@ -953,38 +1076,17 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
     {
       timestamp: "2026-08-27 14:55:00.050",
       level: "INFO",
-      message:
-        "GET https://api.pesalink.co.ke/v2/transactions?since=2026-08-27T14:50:00Z",
+      message: "Executing profile: Pesalink Settlement Query",
     },
     {
       timestamp: "2026-08-27 14:55:00.420",
       level: "INFO",
-      message: "Response: 200 OK (370ms)",
-    },
-    {
-      timestamp: "2026-08-27 14:55:00.450",
-      level: "INFO",
-      message: "Received 847 transactions",
-    },
-    {
-      timestamp: "2026-08-27 14:55:00.500",
-      level: "DEBUG",
-      message: "Validating transaction signatures...",
+      message: "PostgreSQL query returned 847 rows in 370ms",
     },
     {
       timestamp: "2026-08-27 14:55:00.680",
       level: "INFO",
-      message: "847/847 signatures valid",
-    },
-    {
-      timestamp: "2026-08-27 14:55:00.720",
-      level: "INFO",
       message: "Deduplication check: 0 duplicates found",
-    },
-    {
-      timestamp: "2026-08-27 14:55:00.800",
-      level: "INFO",
-      message: "Batch insert: 847 rows into pesalink_transactions",
     },
     {
       timestamp: "2026-08-27 14:55:01.150",
@@ -994,22 +1096,12 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
     {
       timestamp: "2026-08-27 14:50:00.300",
       level: "ERROR",
-      message: "Connection timeout after 5000ms -- retry 1/5",
+      message: "Connection timeout after 5000ms — retry 1/5",
     },
     {
       timestamp: "2026-08-27 14:50:05.400",
       level: "INFO",
       message: "Retry 1/5 succeeded (5.1s)",
-    },
-    {
-      timestamp: "2026-08-27 14:50:05.450",
-      level: "INFO",
-      message: "Received 956 transactions",
-    },
-    {
-      timestamp: "2026-08-27 14:50:05.700",
-      level: "INFO",
-      message: "Poll cycle completed in 5.7s",
     },
   ],
   "sch-003": [
@@ -1021,19 +1113,17 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
     {
       timestamp: "2026-08-27 06:00:02.400",
       level: "INFO",
-      message: "TLS handshake complete (TLS 1.3)",
-    },
-    {
-      timestamp: "2026-08-27 06:00:02.500",
-      level: "INFO",
-      message:
-        "Certificate validation: OK (issuer: DigiCert, expires: 2027-03-15)",
+      message: "SFTP connection established (TLS 1.3)",
     },
     {
       timestamp: "2026-08-27 06:00:04.200",
       level: "INFO",
-      message:
-        "Found: VISA_SETTLEMENT_20260826.dat (89.4 MB), VISA_DISPUTE_20260826.dat (2.1 MB)",
+      message: "Executing profile: Visa Daily Settlement Pull",
+    },
+    {
+      timestamp: "2026-08-27 06:00:04.300",
+      level: "INFO",
+      message: "Pattern match: VISA_SETTLEMENT_20260826.dat (89.4 MB)",
     },
     {
       timestamp: "2026-08-27 06:02:15.800",
@@ -1043,22 +1133,12 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
     {
       timestamp: "2026-08-27 06:02:38.900",
       level: "INFO",
-      message: "All 3 files: signature valid (Visa Inc. root CA)",
-    },
-    {
-      timestamp: "2026-08-27 06:02:39.000",
-      level: "INFO",
-      message: "Parsing settlement file: 245,892 transactions",
-    },
-    {
-      timestamp: "2026-08-27 06:05:20.100",
-      level: "INFO",
-      message: "Database commit: 260,195 total rows",
+      message: "Checksum verified (SHA-256)",
     },
     {
       timestamp: "2026-08-27 06:05:21.000",
       level: "INFO",
-      message: "Job completed successfully in 12m 04s",
+      message: "✓ Job completed successfully in 5m 21s",
     },
   ],
   "sch-004": [
@@ -1068,34 +1148,24 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
       message: "Poll cycle #9,201 started",
     },
     {
+      timestamp: "2026-08-26 18:00:00.050",
+      level: "INFO",
+      message: "Executing profile: ATM Transactions Daily Poll",
+    },
+    {
       timestamp: "2026-08-26 18:00:00.380",
       level: "INFO",
-      message: "Response: 200 OK (330ms) -- 234 cashout events received",
+      message: "GET /v2/transactions/settlement → 200 OK (330ms)",
     },
     {
       timestamp: "2026-08-26 18:00:00.500",
       level: "INFO",
-      message: "Batch insert: 234 rows into atm_cashouts",
-    },
-    {
-      timestamp: "2026-08-26 18:00:00.700",
-      level: "INFO",
-      message: "Scheduler paused by user: atm-ops@bank.ke",
-    },
-    {
-      timestamp: "2026-08-26 18:00:00.750",
-      level: "INFO",
-      message: "Reason: Maintenance window -- ATM switch upgrade",
-    },
-    {
-      timestamp: "2026-08-26 18:00:00.850",
-      level: "INFO",
-      message: "Scheduler state: PAUSED",
+      message: "234 ATM transactions received",
     },
     {
       timestamp: "2026-08-26 17:30:00.100",
       level: "WARN",
-      message: "Response: 429 Too Many Requests -- rate limit approaching",
+      message: "429 Too Many Requests — rate limit reached",
     },
     {
       timestamp: "2026-08-26 17:30:00.150",
@@ -1110,19 +1180,11 @@ const MOCK_LOGS: Record<string, SchedulerLog[]> = {
   ],
 };
 
-// ─── Scheduler Logs ───────────────────────────────────────────────────────────
-
-export type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
-
-export interface SchedulerLog {
-  timestamp: string;
-  level: LogLevel;
-  message: string;
-}
+// ─── Service ──────────────────────────────────────────────────────────────────
 
 @Injectable({ providedIn: "root" })
 export class DatabridgeService {
-  // ── Stubs ────────────────────────────────────────────────────────────────
+  // ── Stubs ─────────────────────────────────────────────────────────────────
 
   getStubs(): Observable<DataStub[]> {
     return of([...MOCK_STUBS]).pipe(delay(400));
@@ -1170,47 +1232,60 @@ export class DatabridgeService {
     }).pipe(delay(1200));
   }
 
-  // ── Hosted Queries ───────────────────────────────────────────────────────
+  // ── Ingestion Profiles ────────────────────────────────────────────────────
 
-  getQueries(): Observable<HostedQuery[]> {
-    return of([...MOCK_QUERIES]).pipe(delay(400));
+  getProfiles(): Observable<IngestionProfile[]> {
+    return of([...MOCK_PROFILES]).pipe(delay(400));
   }
 
-  getQueryById(id: string): Observable<HostedQuery | undefined> {
-    return of(MOCK_QUERIES.find((q) => q.id === id)).pipe(delay(200));
+  getProfileById(id: string): Observable<IngestionProfile | undefined> {
+    return of(MOCK_PROFILES.find((p) => p.id === id)).pipe(delay(200));
   }
 
-  createQuery(query: Partial<HostedQuery>): Observable<HostedQuery> {
-    const newQ = {
-      ...query,
-      id: `qry-${Date.now()}`,
+  getProfilesByStub(stubId: string): Observable<IngestionProfile[]> {
+    return of(MOCK_PROFILES.filter((p) => p.stubId === stubId)).pipe(
+      delay(200),
+    );
+  }
+
+  createProfile(
+    profile: Partial<IngestionProfile>,
+  ): Observable<IngestionProfile> {
+    const newP = {
+      ...profile,
+      id: `prof-${Date.now()}`,
       createdAt: new Date().toISOString(),
       status: "DRAFT",
-    } as HostedQuery;
-    MOCK_QUERIES.push(newQ);
-    return of(newQ).pipe(delay(500));
+    } as IngestionProfile;
+    MOCK_PROFILES.push(newP);
+    return of(newP).pipe(delay(500));
   }
 
-  updateQuery(
+  updateProfile(
     id: string,
-    query: Partial<HostedQuery>,
-  ): Observable<HostedQuery> {
-    const idx = MOCK_QUERIES.findIndex((q) => q.id === id);
-    if (idx > -1) MOCK_QUERIES[idx] = { ...MOCK_QUERIES[idx], ...query };
-    return of(MOCK_QUERIES[idx]).pipe(delay(500));
+    profile: Partial<IngestionProfile>,
+  ): Observable<IngestionProfile> {
+    const idx = MOCK_PROFILES.findIndex((p) => p.id === id);
+    if (idx > -1) MOCK_PROFILES[idx] = { ...MOCK_PROFILES[idx], ...profile };
+    return of(MOCK_PROFILES[idx]).pipe(delay(500));
   }
 
-  runQuery(
-    queryId: string,
+  deleteProfile(id: string): Observable<void> {
+    const idx = MOCK_PROFILES.findIndex((p) => p.id === id);
+    if (idx > -1) MOCK_PROFILES.splice(idx, 1);
+    return of(undefined).pipe(delay(300));
+  }
+
+  runProfile(
+    profileId: string,
     params: Record<string, any>,
   ): Observable<QueryRunResult> {
-    // Update last run metadata in mock
-    const idx = MOCK_QUERIES.findIndex((q) => q.id === queryId);
+    const idx = MOCK_PROFILES.findIndex((p) => p.id === profileId);
     if (idx > -1) {
-      MOCK_QUERIES[idx].lastRunAt = new Date().toISOString();
-      MOCK_QUERIES[idx].lastRunStatus = "SUCCESS";
-      MOCK_QUERIES[idx].lastRunRowCount = MOCK_QUERY_RESULT.rowCount;
-      MOCK_QUERIES[idx].lastRunDurationMs = MOCK_QUERY_RESULT.durationMs;
+      MOCK_PROFILES[idx].lastRunAt = new Date().toISOString();
+      MOCK_PROFILES[idx].lastRunStatus = "SUCCESS";
+      MOCK_PROFILES[idx].lastRunRowCount = MOCK_QUERY_RESULT.rowCount;
+      MOCK_PROFILES[idx].lastRunDurationMs = MOCK_QUERY_RESULT.durationMs;
     }
     return of({
       ...MOCK_QUERY_RESULT,
@@ -1218,7 +1293,54 @@ export class DatabridgeService {
     }).pipe(delay(2000));
   }
 
-  // ── Scheduler ────────────────────────────────────────────────────────────
+  // ── Legacy: keep getQueries/runQuery for anything still referencing them ──
+
+  getQueries(): Observable<IngestionProfile[]> {
+    return this.getProfiles();
+  }
+
+  runQuery(
+    queryId: string,
+    params: Record<string, any>,
+  ): Observable<QueryRunResult> {
+    return this.runProfile(queryId, params);
+  }
+
+  // ── GL Source Mappings ────────────────────────────────────────────────────
+
+  getMappings(): Observable<GlSourceMapping[]> {
+    return of([...MOCK_MAPPINGS]).pipe(delay(400));
+  }
+
+  createMapping(
+    mapping: Partial<GlSourceMapping>,
+  ): Observable<GlSourceMapping> {
+    const newM = {
+      ...mapping,
+      id: `map-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      status: "ACTIVE",
+    } as GlSourceMapping;
+    MOCK_MAPPINGS.push(newM);
+    return of(newM).pipe(delay(500));
+  }
+
+  updateMapping(
+    id: string,
+    mapping: Partial<GlSourceMapping>,
+  ): Observable<GlSourceMapping> {
+    const idx = MOCK_MAPPINGS.findIndex((m) => m.id === id);
+    if (idx > -1) MOCK_MAPPINGS[idx] = { ...MOCK_MAPPINGS[idx], ...mapping };
+    return of(MOCK_MAPPINGS[idx]).pipe(delay(500));
+  }
+
+  deleteMapping(id: string): Observable<void> {
+    const idx = MOCK_MAPPINGS.findIndex((m) => m.id === id);
+    if (idx > -1) MOCK_MAPPINGS.splice(idx, 1);
+    return of(undefined).pipe(delay(300));
+  }
+
+  // ── Scheduler ─────────────────────────────────────────────────────────────
 
   getSchedulers(): Observable<SchedulerConfig[]> {
     return of([...MOCK_SCHEDULERS]).pipe(delay(400));
@@ -1257,35 +1379,13 @@ export class DatabridgeService {
     return of(MOCK_SCHEDULERS[idx]).pipe(delay(300));
   }
 
-  // ── GL Source Mapping ────────────────────────────────────────────────────
+  // ── Scheduler Runs & Logs ─────────────────────────────────────────────────
 
-  getMappings(): Observable<GlSourceMapping[]> {
-    return of([...MOCK_MAPPINGS]).pipe(delay(400));
-  }
-
-  createMapping(
-    mapping: Partial<GlSourceMapping>,
-  ): Observable<GlSourceMapping> {
-    const newM = {
-      ...mapping,
-      id: `map-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      status: "ACTIVE",
-    } as GlSourceMapping;
-    MOCK_MAPPINGS.push(newM);
-    return of(newM).pipe(delay(500));
-  }
-
-  deleteMapping(id: string): Observable<void> {
-    const idx = MOCK_MAPPINGS.findIndex((m) => m.id === id);
-    if (idx > -1) MOCK_MAPPINGS.splice(idx, 1);
-    return of(undefined).pipe(delay(300));
-  }
   getSchedulerRuns(schedulerId?: string): Observable<SchedulerRun[]> {
     const runs = schedulerId
       ? MOCK_RUNS.filter((r) => r.schedulerId === schedulerId)
       : MOCK_RUNS;
-    return of([...runs]).pipe(delay(400));
+    return of([...runs] as SchedulerRun[]).pipe(delay(400));
   }
 
   getLogs(schedulerId: string): Observable<SchedulerLog[]> {
