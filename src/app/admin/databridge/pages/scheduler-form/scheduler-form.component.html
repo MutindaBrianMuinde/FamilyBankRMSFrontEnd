@@ -1,0 +1,1115 @@
+<section
+  class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col"
+  style="font-family: Inter, Helvetica, Arial, sans-serif"
+>
+  <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col min-h-0">
+    <!-- Page Header -->
+    <div class="mb-4 flex items-start justify-between flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <button
+          (click)="onCancel()"
+          class="p-1.5 rounded-lg text-gray-400 hover:text-[#2A5CAA] hover:bg-[#2A5CAA]/8 transition"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 19l-7-7 7-7"
+            />
+          </svg>
+        </button>
+        <div>
+          <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+            {{ mode === "add" ? "New Scheduler" : "Edit Scheduler" }}
+          </h4>
+          <p class="text-sm text-gray-500">
+            {{
+              mode === "add"
+                ? "Configure a new scheduled data pull job"
+                : "Update scheduler configuration"
+            }}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          (click)="onCancel()"
+          class="px-4 py-2 rounded-md text-sm border border-gray-300 text-gray-600 hover:bg-gray-100 transition"
+        >
+          Cancel
+        </button>
+        <button
+          (click)="onSubmit()"
+          [disabled]="saving"
+          class="px-5 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] transition disabled:opacity-60 flex items-center gap-2"
+        >
+          <svg
+            *ngIf="saving"
+            class="animate-spin w-4 h-4"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            />
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
+          </svg>
+          {{
+            saving
+              ? "Saving…"
+              : mode === "add"
+                ? "Create Scheduler"
+                : "Update Scheduler"
+          }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div
+      *ngIf="loadingScheduler"
+      class="flex-1 flex items-center justify-center"
+    >
+      <svg
+        class="animate-spin h-7 w-7 text-[#2A5CAA]"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        />
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        />
+      </svg>
+    </div>
+
+    <!-- Main Layout: Sidebar + Content -->
+    <div *ngIf="!loadingScheduler" class="flex gap-4 flex-1 min-h-0">
+      <!-- ── LEFT SIDEBAR ─────────────────────────────────────────────── -->
+      <div class="w-56 flex-shrink-0">
+        <div
+          class="bg-white rounded-lg border border-blue-200 p-4 sticky top-4"
+        >
+          <h3
+            class="text-sm font-semibold !text-gray-700 mb-4 uppercase tracking-wide"
+          >
+            Sections
+          </h3>
+          <nav class="space-y-1">
+            <a
+              href="#sec-identity"
+              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
+            >
+              <div
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
+              >
+                <span class="text-xs font-bold">1</span>
+              </div>
+              <div>
+                <div>Identity</div>
+                <div class="text-[10px] text-gray-500 opacity-75">
+                  Name &amp; stub
+                </div>
+              </div>
+            </a>
+            <a
+              href="#sec-trigger"
+              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
+            >
+              <div
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
+              >
+                <span class="text-xs font-bold">2</span>
+              </div>
+              <div>
+                <div>Trigger</div>
+                <div class="text-[10px] text-gray-500 opacity-75">
+                  Cron / interval
+                </div>
+              </div>
+            </a>
+            <a
+              href="#sec-concurrency"
+              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
+            >
+              <div
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
+              >
+                <span class="text-xs font-bold">3</span>
+              </div>
+              <div>
+                <div>Concurrency</div>
+                <div class="text-[10px] text-gray-500 opacity-75">
+                  Overlap &amp; timeout
+                </div>
+              </div>
+            </a>
+            <a
+              href="#sec-output"
+              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
+            >
+              <div
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
+              >
+                <span class="text-xs font-bold">4</span>
+              </div>
+              <div>
+                <div>Output</div>
+                <div class="text-[10px] text-gray-500 opacity-75">
+                  Path &amp; format
+                </div>
+              </div>
+            </a>
+            <a
+              href="#sec-retry"
+              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
+            >
+              <div
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
+              >
+                <span class="text-xs font-bold">5</span>
+              </div>
+              <div>
+                <div>Retry</div>
+                <div class="text-[10px] text-gray-500 opacity-75">
+                  Backoff policy
+                </div>
+              </div>
+            </a>
+            <a
+              href="#sec-escalation"
+              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
+            >
+              <div
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
+              >
+                <span class="text-xs font-bold">6</span>
+              </div>
+              <div>
+                <div>Escalation</div>
+                <div class="text-[10px] text-gray-500 opacity-75">
+                  Notifications
+                </div>
+              </div>
+            </a>
+          </nav>
+
+          <!-- Status toggle -->
+          <div class="mt-5 pt-4 border-t border-gray-200">
+            <p
+              class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
+            >
+              Status
+            </p>
+            <form [formGroup]="form">
+              <div class="flex items-center gap-3">
+                <mat-slide-toggle
+                  formControlName="enabled"
+                  color="primary"
+                ></mat-slide-toggle>
+                <div>
+                  <p class="text-xs font-medium text-gray-700">
+                    {{ ctrl("enabled").value ? "Enabled" : "Disabled" }}
+                  </p>
+                  <p class="text-[10px] text-gray-400">
+                    {{
+                      ctrl("enabled").value
+                        ? "Will fire on schedule"
+                        : "Saved but paused"
+                    }}
+                  </p>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RIGHT CONTENT ────────────────────────────────────────────── -->
+      <div class="flex-1 overflow-y-auto space-y-5 pb-6">
+        <form [formGroup]="form" class="space-y-5">
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <!-- § 1 — IDENTITY                                            -->
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <div
+            id="sec-identity"
+            class="bg-white rounded-lg border border-blue-200 p-6"
+          >
+            <div class="mb-5">
+              <span
+                class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+              >
+                <svg
+                  class="w-5 h-5 text-blue-600 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                  />
+                </svg>
+                Identity
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Name this scheduler and choose the data source it will pull
+                from.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Scheduler Name <span class="text-red-400">*</span></label
+                >
+                <input
+                  formControlName="name"
+                  type="text"
+                  placeholder="e.g. Core Banking EOD Pull"
+                  class="w-full h-10 px-3 text-sm border rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] focus:border-[#00A5E4] outline-none"
+                  [ngClass]="
+                    isInvalid('name') ? 'border-red-400' : 'border-gray-300'
+                  "
+                />
+                <p
+                  *ngIf="isInvalid('name')"
+                  class="text-[10px] text-red-500 mt-1"
+                >
+                  Min 3 characters required
+                </p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Data Source (Stub) <span class="text-red-400">*</span></label
+                >
+                <mat-select
+                  formControlName="stubId"
+                  placeholder="Select a configured stub"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white text-gray-900"
+                >
+                  <mat-option *ngIf="loadingStubs" disabled
+                    >Loading stubs…</mat-option
+                  >
+                  <mat-option *ngFor="let stub of stubs" [value]="stub.id">
+                    <span class="flex items-center gap-2">
+                      <mat-icon class="!text-sm text-gray-500">{{
+                        getStubIcon(stub)
+                      }}</mat-icon>
+                      {{ stub.name }}
+                      <span class="text-gray-400 text-xs"
+                        >· {{ stub.stubType }}</span
+                      >
+                    </span>
+                  </mat-option>
+                </mat-select>
+                <p
+                  *ngIf="isInvalid('stubId')"
+                  class="text-[10px] text-red-500 mt-1"
+                >
+                  Required
+                </p>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Description
+                <span class="text-gray-400 font-normal">(optional)</span></label
+              >
+              <textarea
+                formControlName="description"
+                rows="2"
+                placeholder="What does this scheduler do?"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none resize-none"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <!-- § 2 — TRIGGER SCHEDULE                                    -->
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <div
+            id="sec-trigger"
+            class="bg-white rounded-lg border border-blue-200 p-6"
+          >
+            <div class="mb-5">
+              <span
+                class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+              >
+                <svg
+                  class="w-5 h-5 text-blue-600 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                Trigger Schedule
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Choose how and when this job fires.
+              </p>
+            </div>
+
+            <!-- Mode picker -->
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <button
+                type="button"
+                (click)="form.patchValue({ triggerMode: 'CRON' })"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition"
+                [ngClass]="
+                  isCron
+                    ? 'border-[#00A5E4] bg-[#00A5E4]/5'
+                    : 'border-gray-200 hover:border-gray-300'
+                "
+              >
+                <mat-icon
+                  [ngClass]="isCron ? 'text-[#00A5E4]' : 'text-gray-400'"
+                  class="!text-xl"
+                  >event_repeat</mat-icon
+                >
+                <div class="text-left">
+                  <p
+                    class="text-sm font-semibold"
+                    [ngClass]="isCron ? 'text-[#2A5CAA]' : 'text-gray-600'"
+                  >
+                    Cron Expression
+                  </p>
+                  <p class="text-xs text-gray-400">Batch / scheduled runs</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                (click)="form.patchValue({ triggerMode: 'INTERVAL' })"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition"
+                [ngClass]="
+                  isInterval
+                    ? 'border-[#00A5E4] bg-[#00A5E4]/5'
+                    : 'border-gray-200 hover:border-gray-300'
+                "
+              >
+                <mat-icon
+                  [ngClass]="isInterval ? 'text-[#00A5E4]' : 'text-gray-400'"
+                  class="!text-xl"
+                  >timer</mat-icon
+                >
+                <div class="text-left">
+                  <p
+                    class="text-sm font-semibold"
+                    [ngClass]="isInterval ? 'text-[#2A5CAA]' : 'text-gray-600'"
+                  >
+                    Fixed Interval
+                  </p>
+                  <p class="text-xs text-gray-400">Near real-time polling</p>
+                </div>
+              </button>
+            </div>
+
+            <!-- CRON -->
+            <ng-container *ngIf="isCron">
+              <div class="grid grid-cols-3 gap-4 mb-4">
+                <div class="col-span-2">
+                  <label class="block text-xs font-medium text-gray-600 mb-1"
+                    >Cron Expression <span class="text-red-400">*</span></label
+                  >
+                  <input
+                    formControlName="cronExpression"
+                    type="text"
+                    placeholder="0 30 23 * * ?"
+                    class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                  />
+                  <div class="flex flex-wrap gap-1.5 mt-2">
+                    <button
+                      *ngFor="let c of commonCrons"
+                      type="button"
+                      (click)="setCron(c.value)"
+                      class="px-2.5 py-1.5 rounded-md border border-[#2A5CAA]/30 hover:bg-[#2A5CAA]/5 transition"
+                    >
+                      <span
+                        class="font-mono font-semibold text-[#2A5CAA] text-[11px]"
+                        >{{ c.value }}</span
+                      >
+                      <span class="text-gray-400 text-[10px] ml-1">{{
+                        c.label
+                      }}</span>
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1"
+                    >Next 5 Runs</label
+                  >
+                  <div *ngIf="cronPreview.length > 0" class="space-y-1.5">
+                    <div
+                      *ngFor="let run of cronPreview; let i = index"
+                      class="flex items-center gap-2 text-xs"
+                    >
+                      <span
+                        class="w-4 h-4 rounded-full bg-[#2A5CAA]/10 text-[#2A5CAA] text-[9px] font-bold flex items-center justify-center flex-shrink-0"
+                        >{{ i + 1 }}</span
+                      >
+                      <span class="font-mono text-gray-600 text-[11px]">{{
+                        run
+                      }}</span>
+                    </div>
+                  </div>
+                  <p
+                    *ngIf="!cronPreview.length"
+                    class="text-[10px] text-gray-400"
+                  >
+                    Type a cron expression to preview
+                  </p>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- INTERVAL -->
+            <ng-container *ngIf="isInterval">
+              <div class="grid grid-cols-4 gap-4 mb-4">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1"
+                    >Value <span class="text-red-400">*</span></label
+                  >
+                  <input
+                    formControlName="intervalValue"
+                    type="number"
+                    min="1"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1"
+                    >Unit</label
+                  >
+                  <mat-select
+                    formControlName="intervalUnit"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white"
+                  >
+                    <mat-option
+                      *ngFor="let u of intervalUnits"
+                      [value]="u.value"
+                      >{{ u.label }}</mat-option
+                    >
+                  </mat-select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1"
+                    >Repeat Count</label
+                  >
+                  <input
+                    formControlName="repeatCount"
+                    type="number"
+                    min="1"
+                    placeholder="∞"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                  />
+                </div>
+                <div class="flex items-end pb-1">
+                  <span
+                    *ngIf="intervalSummary !== '—'"
+                    class="text-xs text-[#2A5CAA] font-medium"
+                    >{{ intervalSummary }}</span
+                  >
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- Timezone · Misfire · Start/End -->
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Time Zone <span class="text-red-400">*</span></label
+                >
+                <mat-select
+                  formControlName="timeZone"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white"
+                >
+                  <mat-option *ngFor="let tz of timeZones" [value]="tz">{{
+                    tz
+                  }}</mat-option>
+                </mat-select>
+                <p class="text-[10px] text-gray-400 mt-1">
+                  Cron times are relative to this zone
+                </p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Misfire Instruction</label
+                >
+                <mat-select
+                  formControlName="misfireInstruction"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white"
+                >
+                  <mat-option
+                    *ngFor="let m of misfireOptions"
+                    [value]="m.value"
+                    >{{ m.label }}</mat-option
+                  >
+                </mat-select>
+                <p class="text-[10px] text-gray-400 mt-1">
+                  What to do if the scheduler was down when this was due
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Start Date
+                  <span class="text-gray-400 font-normal"
+                    >(optional)</span
+                  ></label
+                >
+                <input
+                  formControlName="startDate"
+                  type="datetime-local"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >End Date
+                  <span class="text-gray-400 font-normal"
+                    >(optional)</span
+                  ></label
+                >
+                <input
+                  formControlName="endDate"
+                  type="datetime-local"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <!-- § 3 — CONCURRENCY & EXECUTION                             -->
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <div
+            id="sec-concurrency"
+            class="bg-white rounded-lg border border-blue-200 p-6"
+          >
+            <div class="mb-5">
+              <span
+                class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+              >
+                <svg
+                  class="w-5 h-5 text-blue-600 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                Concurrency &amp; Execution
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Control what happens when a trigger fires while a previous run
+                is still active.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <!-- Overlap toggle -->
+              <div
+                class="border border-gray-200 rounded-md p-4 cursor-pointer hover:border-amber-300 transition"
+                [ngClass]="
+                  ctrl('allowConcurrentExecution').value
+                    ? 'border-amber-400 bg-amber-50'
+                    : ''
+                "
+                (click)="
+                  form.patchValue({
+                    allowConcurrentExecution: !ctrl('allowConcurrentExecution')
+                      .value,
+                  })
+                "
+              >
+                <div class="flex items-start gap-3">
+                  <div class="flex-shrink-0 mt-0.5">
+                    <div
+                      class="w-4 h-4 rounded border-2 flex items-center justify-center transition"
+                      [ngClass]="
+                        ctrl('allowConcurrentExecution').value
+                          ? 'border-amber-500 bg-amber-500'
+                          : 'border-gray-300 bg-white'
+                      "
+                    >
+                      <svg
+                        *ngIf="ctrl('allowConcurrentExecution').value"
+                        class="w-2.5 h-2.5 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="3"
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                  <div>
+                    <p
+                      class="text-sm font-medium"
+                      [ngClass]="
+                        ctrl('allowConcurrentExecution').value
+                          ? 'text-amber-700'
+                          : 'text-gray-700'
+                      "
+                    >
+                      Allow Overlapping Runs
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                      If unchecked, the next trigger waits for the current run
+                      to finish. Recommended off for jobs writing to the same
+                      staging path.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Timeout -->
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Job Timeout
+                  <span class="text-gray-400 font-normal"
+                    >(seconds)</span
+                  ></label
+                >
+                <input
+                  formControlName="jobTimeoutSeconds"
+                  type="number"
+                  min="30"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+                <p class="text-[10px] text-gray-400 mt-1">
+                  Job is killed if it runs past this limit. Minimum 30s.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <!-- § 4 — OUTPUT & STAGING                                    -->
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <div
+            id="sec-output"
+            class="bg-white rounded-lg border border-blue-200 p-6"
+          >
+            <div class="mb-5">
+              <span
+                class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+              >
+                <svg
+                  class="w-5 h-5 text-blue-600 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                  />
+                </svg>
+                Output &amp; Staging
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Where pulled data lands and in what format.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Staging Path <span class="text-red-400">*</span></label
+                >
+                <input
+                  formControlName="stagingPath"
+                  type="text"
+                  placeholder="/data/staging/module/"
+                  class="w-full h-10 px-3 text-sm font-mono border rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                  [ngClass]="
+                    isInvalid('stagingPath')
+                      ? 'border-red-400'
+                      : 'border-gray-300'
+                  "
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Output Format <span class="text-red-400">*</span></label
+                >
+                <mat-select
+                  formControlName="outputFormat"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white"
+                >
+                  <mat-option *ngFor="let fmt of outputFormats" [value]="fmt">{{
+                    fmt
+                  }}</mat-option>
+                </mat-select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                File Naming Pattern
+                <span class="text-gray-400 font-normal ml-1"
+                  >— prevents overwriting on repeat runs</span
+                >
+              </label>
+              <input
+                formControlName="fileNamingPattern"
+                type="text"
+                placeholder="{stub_name}_{yyyyMMdd_HHmmss}"
+                class="w-full h-10 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+              />
+              <p class="text-[10px] text-gray-400 mt-1">
+                Tokens:
+                <code class="bg-gray-100 px-1 rounded"
+                  >&#123;stub_name&#125;</code
+                >
+                <code class="bg-gray-100 px-1 rounded ml-1"
+                  >&#123;yyyyMMdd&#125;</code
+                >
+                <code class="bg-gray-100 px-1 rounded ml-1"
+                  >&#123;HHmmss&#125;</code
+                >
+                <code class="bg-gray-100 px-1 rounded ml-1"
+                  >&#123;run_id&#125;</code
+                >
+              </p>
+            </div>
+          </div>
+
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <!-- § 5 — RETRY & BACKOFF                                     -->
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <div
+            id="sec-retry"
+            class="bg-white rounded-lg border border-blue-200 p-6"
+          >
+            <div class="mb-5">
+              <span
+                class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+              >
+                <svg
+                  class="w-5 h-5 text-blue-600 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                Retry &amp; Backoff Policy
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                How the job recovers from failure before escalating.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-4 gap-4 mb-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Max Retries</label
+                >
+                <input
+                  formControlName="maxRetries"
+                  type="number"
+                  min="0"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Policy</label
+                >
+                <mat-select
+                  formControlName="backoffPolicy"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white"
+                >
+                  <mat-option value="FIXED">Fixed</mat-option>
+                  <mat-option value="LINEAR">Linear</mat-option>
+                  <mat-option value="EXPONENTIAL">Exponential</mat-option>
+                </mat-select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Initial Delay (s)</label
+                >
+                <input
+                  formControlName="backoffDelaySeconds"
+                  type="number"
+                  min="5"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Max Delay Cap (s)</label
+                >
+                <input
+                  formControlName="maxBackoffDelaySeconds"
+                  type="number"
+                  min="5"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+              </div>
+            </div>
+            <div
+              *ngIf="ctrl('maxRetries').value > 0"
+              class="bg-blue-50 border border-blue-200 rounded-md p-3 flex items-center gap-2 text-xs"
+            >
+              <span
+                class="text-gray-500 uppercase font-semibold tracking-wide text-[10px]"
+                >Retry delays:</span
+              >
+              <span class="font-mono text-[#2A5CAA]">{{ backoffPreview }}</span>
+            </div>
+            <p
+              *ngIf="ctrl('maxRetries').value === 0"
+              class="text-xs text-gray-400 mt-1"
+            >
+              No retries — job fails immediately without retry.
+            </p>
+          </div>
+
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <!-- § 6 — ESCALATION                                          -->
+          <!-- ══════════════════════════════════════════════════════════ -->
+          <div
+            id="sec-escalation"
+            class="bg-white rounded-lg border border-blue-200 p-6"
+          >
+            <div class="mb-5">
+              <span
+                class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+              >
+                <svg
+                  class="w-5 h-5 text-blue-600 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                  />
+                </svg>
+                Escalation
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Who gets notified and when.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-5">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Escalate When</label
+                >
+                <mat-select
+                  formControlName="escalationTrigger"
+                  class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white"
+                >
+                  <mat-option
+                    *ngFor="let t of escalationTriggers"
+                    [value]="t.value"
+                    >{{ t.label }}</mat-option
+                  >
+                </mat-select>
+                <p class="text-[10px] text-gray-400 mt-1">
+                  "After retries exhausted" avoids noise from transient
+                  failures.
+                </p>
+              </div>
+              <div
+                class="flex items-start gap-3 border border-gray-200 rounded-md p-3 cursor-pointer hover:border-green-400 transition"
+                [ngClass]="
+                  ctrl('notifyOnSuccess').value
+                    ? 'border-green-400 bg-green-50'
+                    : ''
+                "
+                (click)="
+                  form.patchValue({
+                    notifyOnSuccess: !ctrl('notifyOnSuccess').value,
+                  })
+                "
+              >
+                <div class="flex-shrink-0 mt-0.5">
+                  <div
+                    class="w-4 h-4 rounded border-2 flex items-center justify-center"
+                    [ngClass]="
+                      ctrl('notifyOnSuccess').value
+                        ? 'border-green-500 bg-green-500'
+                        : 'border-gray-300 bg-white'
+                    "
+                  >
+                    <svg
+                      *ngIf="ctrl('notifyOnSuccess').value"
+                      class="w-2.5 h-2.5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="3"
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-sm font-medium text-gray-700">
+                    Notify on Success
+                  </p>
+                  <p class="text-xs text-gray-400 mt-0.5">
+                    Send a confirmation ping when this job completes
+                    successfully.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Email list -->
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-medium text-gray-600"
+                >Notification Emails</label
+              >
+              <button
+                type="button"
+                (click)="addEmail()"
+                class="px-3 py-1.5 text-xs text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition flex items-center gap-1"
+              >
+                <mat-icon class="!text-xs">add</mat-icon> Add email
+              </button>
+            </div>
+            <div formArrayName="escalationEmails" class="space-y-2">
+              <div
+                *ngFor="let c of escalationEmails.controls; let i = index"
+                class="flex items-center gap-2"
+              >
+                <input
+                  [formControlName]="i"
+                  type="email"
+                  placeholder="ops@bank.ke"
+                  class="flex-1 h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
+                />
+                <button
+                  type="button"
+                  (click)="removeEmail(i)"
+                  class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition"
+                >
+                  <mat-icon class="!text-sm">close</mat-icon>
+                </button>
+              </div>
+              <p
+                *ngIf="escalationEmails.length === 0"
+                class="text-xs text-gray-400 italic"
+              >
+                No emails added — failures will only be logged.
+              </p>
+            </div>
+          </div>
+
+          <!-- Bottom actions -->
+          <div class="flex items-center justify-between py-2">
+            <p class="text-xs text-gray-400">
+              <span class="text-red-400">*</span> Required fields
+            </p>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                (click)="onCancel()"
+                class="px-4 py-2 rounded-md text-sm border border-gray-300 text-gray-600 hover:bg-gray-100 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="onSubmit()"
+                [disabled]="saving"
+                class="px-6 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] transition disabled:opacity-60 flex items-center gap-2"
+              >
+                <svg
+                  *ngIf="saving"
+                  class="animate-spin w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                  />
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
+                {{
+                  saving
+                    ? "Saving…"
+                    : mode === "add"
+                      ? "Create Scheduler"
+                      : "Update Scheduler"
+                }}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

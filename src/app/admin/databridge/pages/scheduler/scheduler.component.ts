@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
-import { MatDialog } from "@angular/material/dialog";
+import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
 
@@ -10,7 +10,8 @@ import {
   SchedulerLog,
   LogLevel,
 } from "../../databridge.service";
-import { AddSchedulerDialogComponent } from "../../dialogs/add-scheduler-dialog/add-scheduler-dialog.component";
+// AddSchedulerDialogComponent kept for any remaining dialog usages
+
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
 @Component({
@@ -21,6 +22,12 @@ import { NotificationToastService } from "src/app/data/services/notification-toa
 })
 export class SchedulerComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
+  constructor(
+    private svc: DatabridgeService,
+    private router: Router,
+    private toast: NotificationToastService,
+  ) {}
 
   isLoading = false;
   isLoadingRuns = false;
@@ -123,12 +130,6 @@ export class SchedulerComponent implements OnInit, OnDestroy {
     this.pagedSchedulers = this.schedulers.slice(start, start + this.pageSize);
   }
 
-  constructor(
-    private svc: DatabridgeService,
-    private dialog: MatDialog,
-    private toast: NotificationToastService,
-  ) {}
-
   ngOnInit(): void {
     this.loadSchedulers();
     this.loadRuns();
@@ -176,41 +177,15 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   }
 
   openAddDialog(scheduler?: SchedulerConfig): void {
-    const ref = this.dialog.open(AddSchedulerDialogComponent, {
-      width: "720px",
-      maxWidth: "95vw",
-      maxHeight: "92vh",
-      panelClass: "app-databridge-dialog",
-      disableClose: true,
-      data: { scheduler: scheduler ?? null, mode: scheduler ? "edit" : "add" },
-    });
-
-    ref.afterClosed().subscribe((result: Partial<SchedulerConfig> | null) => {
-      if (!result) return;
-      if (scheduler) {
-        this.svc
-          .updateScheduler(scheduler.id, result)
-          .pipe(takeUntil(this.destroy$))
-          .subscribe({
-            next: () => {
-              this.toast.alertSuccess("Scheduler updated");
-              this.loadSchedulers();
-            },
-            error: () => this.toast.alertError("Failed to update scheduler"),
-          });
-      } else {
-        this.svc
-          .createScheduler(result)
-          .pipe(takeUntil(this.destroy$))
-          .subscribe({
-            next: () => {
-              this.toast.alertSuccess("Scheduler created");
-              this.loadSchedulers();
-            },
-            error: () => this.toast.alertError("Failed to create scheduler"),
-          });
-      }
-    });
+    if (scheduler) {
+      this.router.navigate([
+        "/admin/databridge/scheduler",
+        scheduler.id,
+        "edit",
+      ]);
+    } else {
+      this.router.navigate(["/admin/databridge/scheduler/new"]);
+    }
   }
 
   onToggle(scheduler: SchedulerConfig): void {
