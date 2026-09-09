@@ -119,127 +119,29 @@
             Sections
           </h3>
           <nav class="space-y-1">
-            <button
-              type="button"
-              (click)="
-                $event.preventDefault();
-                document
-                  .getElementById('sec-identity')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              "
-              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
-            >
-              <div
-                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
-              >
-                <span class="text-xs font-bold">1</span>
-              </div>
-              <div>
-                <div class="text-gray-700">Identity</div>
-                <div class="text-[10px] text-gray-400">Name &amp; stub</div>
-              </div>
+            <button type="button" (click)="scrollTo('sec-identity')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium" [ngClass]="activeSection === 'sec-identity' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition" [ngClass]="activeSection === 'sec-identity' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'"><span class="text-xs font-bold">1</span></div>
+              <div><div class="text-gray-700">Identity</div><div class="text-[10px] text-gray-400">Name &amp; stub</div></div>
             </button>
-            <button
-              type="button"
-              (click)="
-                $event.preventDefault();
-                document
-                  .getElementById('sec-trigger')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              "
-              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
-            >
-              <div
-                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
-              >
-                <span class="text-xs font-bold">2</span>
-              </div>
-              <div>
-                <div class="text-gray-700">Trigger</div>
-                <div class="text-[10px] text-gray-400">Cron / interval</div>
-              </div>
+            <button type="button" (click)="scrollTo('sec-trigger')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium" [ngClass]="activeSection === 'sec-trigger' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition" [ngClass]="activeSection === 'sec-trigger' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'"><span class="text-xs font-bold">2</span></div>
+              <div><div class="text-gray-700">Trigger</div><div class="text-[10px] text-gray-400">Cron / interval</div></div>
             </button>
-            <button
-              type="button"
-              (click)="
-                $event.preventDefault();
-                document
-                  .getElementById('sec-concurrency')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              "
-              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
-            >
-              <div
-                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
-              >
-                <span class="text-xs font-bold">3</span>
-              </div>
-              <div>
-                <div class="text-gray-700">Concurrency</div>
-                <div class="text-[10px] text-gray-400">
-                  Overlap &amp; timeout
-                </div>
-              </div>
+            <button type="button" (click)="scrollTo('sec-concurrency')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium" [ngClass]="activeSection === 'sec-concurrency' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition" [ngClass]="activeSection === 'sec-concurrency' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'"><span class="text-xs font-bold">3</span></div>
+              <div><div class="text-gray-700">Concurrency</div><div class="text-[10px] text-gray-400">Overlap &amp; timeout</div></div>
             </button>
-            <button
-              type="button"
-              (click)="
-                $event.preventDefault();
-                document
-                  .getElementById('sec-output')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              "
-              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
-            >
-              <div
-                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
-              >
-                <span class="text-xs font-bold">4</span>
-              </div>
-              <div>
-                <div class="text-gray-700">Output</div>
-                <div class="text-[10px] text-gray-400">Path &amp; format</div>
-              </div>
+            <button type="button" (click)="scrollTo('sec-output')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium" [ngClass]="activeSection === 'sec-output' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition" [ngClass]="activeSection === 'sec-output' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'"><span class="text-xs font-bold">4</span></div>
+              <div><div class="text-gray-700">Output</div><div class="text-[10px] text-gray-400">Path &amp; format</div></div>
             </button>
-            <button
-              type="button"
-              (click)="
-                $event.preventDefault();
-                document
-                  .getElementById('sec-retry')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              "
-              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
-            >
-              <div
-                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
-              >
-                <span class="text-xs font-bold">5</span>
-              </div>
-              <div>
-                <div class="text-gray-700">Retry</div>
-                <div class="text-[10px] text-gray-400">Backoff policy</div>
-              </div>
+            <button type="button" (click)="scrollTo('sec-retry')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium" [ngClass]="activeSection === 'sec-retry' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition" [ngClass]="activeSection === 'sec-retry' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'"><span class="text-xs font-bold">5</span></div>
+              <div><div class="text-gray-700">Retry</div><div class="text-[10px] text-gray-400">Backoff policy</div></div>
             </button>
-            <button
-              type="button"
-              (click)="
-                $event.preventDefault();
-                document
-                  .getElementById('sec-escalation')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              "
-              class="w-full text-left px-3 py-2.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10 flex items-center gap-3 transition text-[12px] font-medium"
-            >
-              <div
-                class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center"
-              >
-                <span class="text-xs font-bold">6</span>
-              </div>
-              <div>
-                <div class="text-gray-700">Escalation</div>
-                <div class="text-[10px] text-gray-400">Notifications</div>
-              </div>
+            <button type="button" (click)="scrollTo('sec-escalation')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3 transition text-[12px] font-medium" [ngClass]="activeSection === 'sec-escalation' ? 'bg-[#00A5E4]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-700 hover:bg-[#00A5E4]/10'">
+              <div class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition" [ngClass]="activeSection === 'sec-escalation' ? 'bg-[#2A5CAA] text-white' : 'bg-gray-300'"><span class="text-xs font-bold">6</span></div>
+              <div><div class="text-gray-700">Escalation</div><div class="text-[10px] text-gray-400">Notifications</div></div>
             </button>
           </nav>
 
@@ -275,7 +177,7 @@
       </div>
 
       <!-- ── RIGHT CONTENT ────────────────────────────────────────────── -->
-      <div class="flex-1 overflow-y-auto space-y-5 pb-6">
+      <div #scrollContainer class="flex-1 overflow-y-auto space-y-5 pb-6">
         <form [formGroup]="form" class="space-y-5">
           <!-- ══════════════════════════════════════════════════════════ -->
           <!-- § 1 — IDENTITY                                            -->

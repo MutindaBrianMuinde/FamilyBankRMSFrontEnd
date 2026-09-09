@@ -1,4 +1,11 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  ElementRef,
+  AfterViewInit,
+} from "@angular/core";
 import {
   FormBuilder,
   FormGroup,
@@ -28,8 +35,23 @@ import { NotificationToastService } from "src/app/data/services/notification-toa
   templateUrl: "./scheduler-form.component.html",
   styleUrls: ["./scheduler-form.component.scss"],
 })
-export class SchedulerFormComponent implements OnInit, OnDestroy {
+export class SchedulerFormComponent
+  implements OnInit, OnDestroy, AfterViewInit
+{
   private destroy$ = new Subject<void>();
+  private observer?: IntersectionObserver;
+
+  @ViewChild("scrollContainer") scrollContainerRef!: ElementRef<HTMLElement>;
+
+  activeSection = "sec-identity";
+  readonly sections = [
+    "sec-identity",
+    "sec-trigger",
+    "sec-concurrency",
+    "sec-output",
+    "sec-retry",
+    "sec-escalation",
+  ];
 
   form!: FormGroup;
   mode: "add" | "edit" = "add";
@@ -130,6 +152,28 @@ export class SchedulerFormComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    this.observer?.disconnect();
+  }
+
+  ngAfterViewInit(): void {
+    // Use IntersectionObserver to track which section is currently visible
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            this.activeSection = entry.target.id;
+          }
+        });
+      },
+      {
+        root: this.scrollContainerRef.nativeElement,
+        threshold: 0.25,
+      },
+    );
+    this.sections.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) this.observer!.observe(el);
+    });
   }
 
   // ── Form builder ──────────────────────────────────────────────────────────
@@ -416,9 +460,14 @@ export class SchedulerFormComponent implements OnInit, OnDestroy {
   }
 
   scrollTo(id: string): void {
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    this.activeSection = id;
+    const container = this.scrollContainerRef?.nativeElement;
+    const el = document.getElementById(id);
+    if (!container || !el) return;
+    const containerTop = container.getBoundingClientRect().top;
+    const elTop = el.getBoundingClientRect().top;
+    const offset = elTop - containerTop + container.scrollTop - 16;
+    container.scrollTo({ top: offset, behavior: "smooth" });
   }
 
   onCancel(): void {
