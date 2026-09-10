@@ -660,48 +660,92 @@ section.content .content-block {
 // Base dark mode body styles - Only apply when html or body has dark class
 html.dark body,
 body.dark {
-  background-color: var(--bg-primary) !important;
-  color: var(--text-primary) !important;
+  background-color: #111827 !important;
+  color: #f9fafb !important;
 }
 
 // Dark mode styles - ONLY when html element has dark class
 html.dark {
+  // Main content area background
+  .content,
+  section.content,
+  .content-block,
+  main,
+  [class*="container"] {
+    background-color: #111827 !important;
+  }
+
+  // Page titles and headings
+  h1, h2, h3, h4, h5, h6,
+  .page-title,
+  .card-title,
+  [class*="title"],
+  [class*="heading"] {
+    color: #f9fafb !important;
+  }
+
+  // Paragraphs and general text
+  p, span, label, .text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900,
+  .text-black, [class*="description"], [class*="subtitle"] {
+    color: #e5e7eb !important;
+  }
+
+  // Muted/secondary text
+  .text-gray-400, .text-gray-500, small, .text-muted, [class*="hint"] {
+    color: #9ca3af !important;
+  }
+
   // Cards and panels
   .card,
   .mat-card,
   .mat-mdc-card,
-  .panel {
-    background-color: var(--bg-card) !important;
-    color: var(--text-primary) !important;
-    border-color: var(--border-primary) !important;
+  .panel,
+  .bg-white,
+  [class*="card"],
+  [class*="panel"],
+  .rounded-lg,
+  .rounded-xl,
+  .rounded-2xl {
+    background-color: #1f2937 !important;
+    border-color: #374151 !important;
+  }
+
+  // Specific card styling with shadows
+  .shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3) !important;
   }
 
   // Tables
   table,
   .mat-table,
   .mat-mdc-table {
-    background-color: var(--bg-card) !important;
+    background-color: #1f2937 !important;
     
     th, td {
-      color: var(--text-primary) !important;
-      border-color: var(--border-primary) !important;
+      color: #e5e7eb !important;
+      border-color: #374151 !important;
     }
     
-    thead, th {
-      background-color: var(--bg-secondary) !important;
+    thead, th,
+    .mat-header-row,
+    .mat-mdc-header-row {
+      background-color: #374151 !important;
+      color: #f9fafb !important;
     }
     
-    tbody tr:hover {
-      background-color: var(--bg-hover) !important;
+    tbody tr:hover,
+    .mat-row:hover,
+    .mat-mdc-row:hover {
+      background-color: #374151 !important;
     }
   }
 
   .odd-row {
-    background-color: var(--bg-card) !important;
+    background-color: #1f2937 !important;
   }
 
   .even-row {
-    background-color: var(--bg-secondary) !important;
+    background-color: #263043 !important;
   }
 
   // Form inputs
@@ -709,81 +753,107 @@ html.dark {
   textarea,
   select,
   .mat-mdc-input-element,
-  .mat-mdc-select {
-    background-color: var(--bg-input) !important;
-    color: var(--text-primary) !important;
-    border-color: var(--border-secondary) !important;
+  .mat-mdc-select,
+  .mat-input-element,
+  .form-control,
+  [type="text"],
+  [type="email"],
+  [type="password"],
+  [type="number"],
+  [type="date"],
+  [type="search"] {
+    background-color: #374151 !important;
+    color: #f9fafb !important;
+    border-color: #4b5563 !important;
     
     &::placeholder {
-      color: var(--text-muted) !important;
+      color: #9ca3af !important;
     }
     
     &:focus {
-      border-color: var(--border-focus) !important;
+      border-color: var(--light-blue) !important;
+      box-shadow: 0 0 0 2px rgba(0, 165, 228, 0.2) !important;
     }
+  }
+
+  // Input labels
+  label,
+  .mat-form-field-label,
+  .mat-mdc-floating-label {
+    color: #d1d5db !important;
   }
 
   // Select panels and dropdowns
   .mat-mdc-select-panel,
   .mat-mdc-autocomplete-panel,
-  .cdk-overlay-pane .mat-mdc-select-panel {
-    background-color: var(--bg-card) !important;
-    border-color: var(--border-primary) !important;
+  .cdk-overlay-pane .mat-mdc-select-panel,
+  .mat-select-panel {
+    background-color: #1f2937 !important;
+    border-color: #374151 !important;
   }
 
-  .mat-mdc-option {
-    color: var(--text-primary) !important;
+  .mat-mdc-option,
+  .mat-option {
+    color: #e5e7eb !important;
     
     &:hover {
-      background-color: var(--bg-hover) !important;
+      background-color: #374151 !important;
     }
     
     &.mat-mdc-option-active,
-    &.mdc-list-item--selected {
-      background-color: var(--bg-tertiary) !important;
+    &.mdc-list-item--selected,
+    &.mat-active {
+      background-color: #374151 !important;
+      color: var(--light-blue) !important;
     }
   }
 
-  // Buttons
+  // Buttons - outline/secondary style
   .btn-outline,
-  button.outline {
-    border-color: var(--border-secondary) !important;
-    color: var(--text-primary) !important;
+  button.outline,
+  .btn-secondary,
+  [class*="btn-outline"] {
+    border-color: #4b5563 !important;
+    color: #e5e7eb !important;
+    background-color: transparent !important;
     
     &:hover {
-      background-color: var(--bg-hover) !important;
+      background-color: #374151 !important;
     }
   }
 
   // Dialogs and modals
   .mat-mdc-dialog-container,
   .mat-dialog-container,
-  .cdk-overlay-pane .mat-mdc-dialog-surface {
-    background-color: var(--bg-card) !important;
-    color: var(--text-primary) !important;
+  .cdk-overlay-pane .mat-mdc-dialog-surface,
+  .modal,
+  .modal-content,
+  [class*="dialog"] {
+    background-color: #1f2937 !important;
+    color: #f9fafb !important;
   }
 
   // Custom date field
   .custom-date-field .mat-mdc-text-field-wrapper {
-    background: var(--bg-input) !important;
-    border-color: var(--border-secondary) !important;
+    background: #374151 !important;
+    border-color: #4b5563 !important;
   }
 
   .custom-date-field input.mat-mdc-input-element {
-    color: var(--text-primary) !important;
+    color: #f9fafb !important;
   }
 
   // Mat-menu and dropdowns
   .mat-mdc-menu-panel,
   .mat-menu-panel {
-    background-color: var(--bg-card) !important;
+    background-color: #1f2937 !important;
     
     .mat-mdc-menu-item,
     .mat-menu-item {
-      color: var(--text-primary) !important;
+      color: #e5e7eb !important;
       
       &:hover {
-        background-color: var(--bg-hover) !important;
+        background-color: #374151 !important;
       }
     }
   }
@@ -791,71 +861,130 @@ html.dark {
   // Tabs
   .mat-mdc-tab,
   .mat-tab-label {
-    color: var(--text-secondary) !important;
+    color: #9ca3af !important;
     
     &.mat-mdc-tab-label-active,
-    &.mat-tab-label-active {
-      color: var(--text-primary) !important;
+    &.mat-tab-label-active,
+    &.mdc-tab--active {
+      color: #f9fafb !important;
     }
   }
 
   .mat-mdc-tab-header,
   .mat-tab-header {
-    border-color: var(--border-primary) !important;
+    border-color: #374151 !important;
   }
 
   // Expansion panels
   .mat-expansion-panel {
-    background-color: var(--bg-card) !important;
-    color: var(--text-primary) !important;
+    background-color: #1f2937 !important;
+    color: #f9fafb !important;
   }
 
   .mat-expansion-panel-header-title,
   .mat-expansion-panel-header-description {
-    color: var(--text-primary) !important;
+    color: #e5e7eb !important;
   }
 
   // Chips
   .mat-mdc-chip,
   .mat-chip {
-    background-color: var(--bg-tertiary) !important;
-    color: var(--text-primary) !important;
+    background-color: #374151 !important;
+    color: #e5e7eb !important;
   }
 
   // Datepicker
   .mat-datepicker-content {
-    background-color: var(--bg-card) !important;
-    color: var(--text-primary) !important;
+    background-color: #1f2937 !important;
+    color: #f9fafb !important;
   }
 
   .mat-calendar {
-    background-color: var(--bg-card) !important;
+    background-color: #1f2937 !important;
   }
 
   .mat-calendar-body-cell-content {
-    color: var(--text-primary) !important;
+    color: #f9fafb !important;
   }
 
   .mat-calendar-body-disabled > .mat-calendar-body-cell-content {
-    color: var(--text-muted) !important;
+    color: #6b7280 !important;
+  }
+
+  // Borders - make them visible but subtle
+  .border,
+  .border-gray-100,
+  .border-gray-200,
+  .border-gray-300,
+  [class*="border-gray"] {
+    border-color: #374151 !important;
+  }
+
+  // Dividers
+  hr, .divider, .mat-divider {
+    border-color: #374151 !important;
+    background-color: #374151 !important;
+  }
+
+  // Links
+  a:not([class*="btn"]):not([class*="text-blue"]):not([class*="text-red"]) {
+    color: #60a5fa !important;
+    
+    &:hover {
+      color: #93c5fd !important;
+    }
+  }
+
+  // Stats cards icons background
+  .bg-blue-50, .bg-green-50, .bg-red-50, .bg-yellow-50, .bg-purple-50 {
+    background-color: rgba(59, 130, 246, 0.2) !important;
+  }
+
+  // Pagination
+  .mat-paginator,
+  .mat-mdc-paginator {
+    background-color: #1f2937 !important;
+    color: #e5e7eb !important;
+  }
+
+  // Tooltips
+  .mat-tooltip,
+  .mat-mdc-tooltip {
+    background-color: #374151 !important;
+    color: #f9fafb !important;
+  }
+
+  // Snackbars in dark mode
+  .mat-mdc-snack-bar-container {
+    background-color: #374151 !important;
+  }
+
+  // Progress bars
+  .mat-progress-bar {
+    background-color: #374151 !important;
   }
 
   // Scrollbar styling for dark mode
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #4b5563 #1f2937;
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--bg-secondary);
+    background: #1f2937;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--border-secondary);
+    background: #4b5563;
     border-radius: 4px;
     
     &:hover {
-      background: var(--text-muted);
+      background: #6b7280;
     }
   }
 }
