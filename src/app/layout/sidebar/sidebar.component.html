@@ -1,5 +1,5 @@
 <aside
-  class="!sidebar fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col transition-transform duration-300 font-inter"
+  class="!sidebar fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-700 flex flex-col transition-all duration-300 font-inter"
   [class.-translate-x-full]="isSidebarCollapsed"
 >
   <!-- <div class="flex items-center justify-center py-3 px-4 border-b border-gray-100">
@@ -16,7 +16,7 @@
     />
   </div> -->
 
-  <div class="flex items-center justify-start border-b ps-4 border-gray-100">
+  <div class="flex items-center justify-start border-b ps-4 border-gray-100 dark:border-gray-700 dark:bg-gray-900">
     <img
       src="assets/images/EmTechHouse.png"
       alt="Reconmaster Logo"
@@ -27,24 +27,24 @@
 
   <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-2 sidebar-scroll">
     <div class="mx-auto w-full max-w-[220px]">
-      <div class="mb-3 sticky top-0 z-10 bg-white pb-2">
+      <div class="mb-3 sticky top-0 z-10 bg-white dark:bg-gray-900 pb-2">
         <div class="relative">
           <i-feather
             name="search"
-            class="absolute left-3 top-1/2 -translate-y-1/2 !w-4 !h-4 text-gray-400"
+            class="absolute left-3 top-1/2 -translate-y-1/2 !w-4 !h-4 text-gray-400 dark:text-gray-500"
           ></i-feather>
           <input
             type="text"
             [ngModel]="sidebarSearchTerm"
             (ngModelChange)="onSidebarSearch($event)"
             placeholder="Search menu..."
-            class="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-300 focus:bg-white focus:outline-none"
+            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 py-2 pl-9 pr-9 text-sm text-gray-700 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-blue-300 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700 focus:outline-none"
           />
           <button
             *ngIf="isSearchActive()"
             type="button"
             (click)="clearSidebarSearch()"
-            class="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+            class="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 dark:text-gray-500 transition hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300"
             aria-label="Clear sidebar search"
           >
             <i-feather name="x" class="!w-4 !h-4"></i-feather>
@@ -56,7 +56,7 @@
         <li *ngFor="let sidebarItem of filteredSidebarItems">
           <div
             *ngIf="sidebarItem.groupTitle"
-            class="mt-6 mb-1 px-3 text-[11px] font-semibold text-gray-400 capitalize tracking-widest"
+            class="mt-6 mb-1 px-3 text-[11px] font-semibold text-gray-400 dark:text-gray-500 capitalize tracking-widest"
           >
             {{ sidebarItem.title | translate }}
           </div>
@@ -71,7 +71,7 @@
               [routerLinkActiveOptions]="{ exact: true }"
               [state]="{ data: { permissions: sidebarItem.permissions } }"
               [attr.data-tour-target]="sidebarItem.moduleName"
-              class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
+              class="flex items-center justify-between px-2 py-1.5 rounded-xl !text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition group"
               [class.bg-blue-50]="isLevel1Expanded(sidebarItem)"
             >
               <div class="flex items-center gap-3">
@@ -119,10 +119,10 @@
                     data: { permissions: sidebarSubItem.permissions },
                   }"
                   [attr.data-tour-target]="sidebarSubItem.moduleName"
-                  class="flex items-center justify-between px-4 py-1.5 rounded-xl !text-sm font-medium text-gray-700 hover:bg-gray-50 transition group"
+                  class="flex items-center justify-between px-4 py-1.5 rounded-xl !text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition group"
                 >
                   <span
-                    class="font-medium text-[11px] tracking-wide text-gray-600"
+                    class="font-medium text-[11px] tracking-wide text-gray-600 dark:text-gray-300"
                   >
                     {{ sidebarSubItem.title | translate }}
                   </span>
@@ -150,7 +150,7 @@
                         callLevel3Toggle($event, sidebarSubsubItem.moduleName)
                       "
                       [attr.data-tour-target]="sidebarSubsubItem.moduleName"
-                      class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition"
+                      class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
                       [class.text-blue-600]="
                         level3Menu === sidebarSubsubItem.moduleName
                       "
@@ -175,17 +175,17 @@
 
       <div
         *ngIf="isSearchActive() && filteredSidebarItems.length === 0"
-        class="px-3 py-6 text-center text-xs font-medium text-gray-400"
+        class="px-3 py-6 text-center text-xs font-medium text-gray-400 dark:text-gray-500"
       >
         No menu items found.
       </div>
     </div>
   </nav>
-  <div class="h-14 border-t border-gray-100 mt-auto">
+  <div class="h-14 border-t border-gray-100 dark:border-gray-700 mt-auto">
     <button
       (click)="logout()"
       [disabled]="isLoggingOut"
-      class="flex items-center justify-center gap-3 w-full h-full text-sm font-medium text-red-600 hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+      class="flex items-center justify-center gap-3 w-full h-full text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <i-feather name="log-out" class="w-4 h-4"></i-feather>
       <span>{{ isLoggingOut ? "Logging out..." : "Log Out" }}</span>
