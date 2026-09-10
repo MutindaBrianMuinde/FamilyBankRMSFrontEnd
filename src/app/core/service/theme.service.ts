@@ -24,25 +24,21 @@ export class ThemeService {
   }
 
   /**
-   * Initialize theme from storage or system preference
+   * Initialize theme from storage or default to light
    */
   private initializeTheme(): void {
+    // Clear any existing dark classes first to ensure clean state
+    this.renderer.removeClass(this.document.documentElement, 'dark');
+    this.renderer.removeClass(this.document.body, 'dark');
+    
     const savedTheme = sessionStorage.getItem(THEME_KEY) as ThemeMode | null;
     
     if (savedTheme) {
       this.setTheme(savedTheme);
     } else {
-      // Check system preference
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      this.setTheme(prefersDark ? 'dark' : 'light');
+      // Default to light mode - user can toggle to dark if they want
+      this.setTheme('light');
     }
-
-    // Listen for system theme changes
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!sessionStorage.getItem(THEME_KEY)) {
-        this.setTheme(e.matches ? 'dark' : 'light');
-      }
-    });
   }
 
   /**

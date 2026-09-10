@@ -14,6 +14,10 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
 @import "material-icons-font/sass/main";
 @import "material-icons-font/sass/Regular";
 @import "tailwindcss";
+
+/* Enable the dark: variant for Tailwind v4 */
+@custom-variant dark (&:where(.dark, .dark *));
+
 // @tailwind base;
 // @tailwind components;
 // @tailwind utilities;
@@ -26,6 +30,8 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
   --green: rgba(5, 175, 33, 1);
   --orange: rgba(245, 126, 32, 1);
   --red: rgba(237, 29, 36, 1);
+  
+  color-scheme: light;
   
   // Light mode colors (default)
   --bg-primary: #ffffff;
@@ -49,8 +55,10 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
-// Dark mode colors
-html.dark, body.dark, .dark {
+// Dark mode colors - ONLY when html element has dark class
+html.dark {
+  color-scheme: dark;
+  
   --bg-primary: #111827;
   --bg-secondary: #1f2937;
   --bg-tertiary: #374151;
@@ -649,24 +657,20 @@ section.content .content-block {
 // DARK MODE STYLES
 // ============================================
 
-// Base dark mode body styles
-body.dark,
-html.dark body {
+// Base dark mode body styles - Only apply when html or body has dark class
+html.dark body,
+body.dark {
   background-color: var(--bg-primary) !important;
   color: var(--text-primary) !important;
 }
 
-// Dark mode for main content areas
-.dark {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-
+// Dark mode styles - ONLY when html element has dark class
+html.dark {
   // Cards and panels
   .card,
   .mat-card,
   .mat-mdc-card,
-  .panel,
-  .bg-white {
+  .panel {
     background-color: var(--bg-card) !important;
     color: var(--text-primary) !important;
     border-color: var(--border-primary) !important;
