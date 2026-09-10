@@ -11,6 +11,16 @@
 
     <!-- Right: User -->
     <div class="flex items-center gap-2">
+      <!-- Theme Toggle Button -->
+      <button mat-icon-button (click)="toggleTheme()"
+        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+        [attr.title]="themeService.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+        <!-- Sun Icon (shown in dark mode) -->
+        <app-feather-icons *ngIf="themeService.isDarkMode" [icon]="'sun'" class="w-5 h-5 text-yellow-400"></app-feather-icons>
+        <!-- Moon Icon (shown in light mode) -->
+        <app-feather-icons *ngIf="!themeService.isDarkMode" [icon]="'moon'" class="w-5 h-5 text-gray-700"></app-feather-icons>
+      </button>
+
       <!-- Buttons -->
       <button mat-icon-button (click)="callFullscreen()"
         class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors">

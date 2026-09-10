@@ -22,6 +22,7 @@ import { NotificationToastService } from "src/app/data/services/notification-toa
 import { TourService } from "src/app/core/service/tour.service";
 import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
 import { SidebarStateService } from "src/app/core/service/sidebar-state.service";
+import { ThemeService } from "src/app/core/service/theme.service";
 
 const document: any = window.document;
 
@@ -82,7 +83,8 @@ export class HeaderComponent
     public notificationService: NotificationService,
     public notificationToast: NotificationToastService,
     private tourService: TourService,
-    public sidebarStateService: SidebarStateService
+    public sidebarStateService: SidebarStateService,
+    public themeService: ThemeService
   ) {
     super();
   }
@@ -180,6 +182,10 @@ export class HeaderComponent
 
   checkIfCurrentPageIsHome(url: string): void {
     this.isHomePage = url === "/recon-dashboard/home" || url.endsWith("/home");
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
   }
 
   callFullscreen() {
