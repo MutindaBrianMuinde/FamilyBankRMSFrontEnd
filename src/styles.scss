@@ -26,6 +26,50 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
   --green: rgba(5, 175, 33, 1);
   --orange: rgba(245, 126, 32, 1);
   --red: rgba(237, 29, 36, 1);
+  
+  // Light mode colors (default)
+  --bg-primary: #ffffff;
+  --bg-secondary: #f9fafb;
+  --bg-tertiary: #f3f4f6;
+  --bg-card: #ffffff;
+  --bg-hover: #f3f4f6;
+  --bg-input: #ffffff;
+  
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-tertiary: #6b7280;
+  --text-muted: #9ca3af;
+  
+  --border-primary: #e5e7eb;
+  --border-secondary: #d1d5db;
+  --border-focus: var(--dark-blue);
+  
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+// Dark mode colors
+html.dark, body.dark, .dark {
+  --bg-primary: #111827;
+  --bg-secondary: #1f2937;
+  --bg-tertiary: #374151;
+  --bg-card: #1f2937;
+  --bg-hover: #374151;
+  --bg-input: #1f2937;
+  
+  --text-primary: #f9fafb;
+  --text-secondary: #e5e7eb;
+  --text-tertiary: #d1d5db;
+  --text-muted: #9ca3af;
+  
+  --border-primary: #374151;
+  --border-secondary: #4b5563;
+  --border-focus: var(--light-blue);
+  
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
 }
 
 
@@ -598,4 +642,225 @@ section.content .content-block {
     padding: 6px !important;
     border-radius: 0.5em !important;
   }
+}
+
+
+// ============================================
+// DARK MODE STYLES
+// ============================================
+
+// Base dark mode body styles
+body.dark,
+html.dark body {
+  background-color: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+// Dark mode for main content areas
+.dark {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+
+  // Cards and panels
+  .card,
+  .mat-card,
+  .mat-mdc-card,
+  .panel,
+  .bg-white {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-primary) !important;
+  }
+
+  // Tables
+  table,
+  .mat-table,
+  .mat-mdc-table {
+    background-color: var(--bg-card) !important;
+    
+    th, td {
+      color: var(--text-primary) !important;
+      border-color: var(--border-primary) !important;
+    }
+    
+    thead, th {
+      background-color: var(--bg-secondary) !important;
+    }
+    
+    tbody tr:hover {
+      background-color: var(--bg-hover) !important;
+    }
+  }
+
+  .odd-row {
+    background-color: var(--bg-card) !important;
+  }
+
+  .even-row {
+    background-color: var(--bg-secondary) !important;
+  }
+
+  // Form inputs
+  input,
+  textarea,
+  select,
+  .mat-mdc-input-element,
+  .mat-mdc-select {
+    background-color: var(--bg-input) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-secondary) !important;
+    
+    &::placeholder {
+      color: var(--text-muted) !important;
+    }
+    
+    &:focus {
+      border-color: var(--border-focus) !important;
+    }
+  }
+
+  // Select panels and dropdowns
+  .mat-mdc-select-panel,
+  .mat-mdc-autocomplete-panel,
+  .cdk-overlay-pane .mat-mdc-select-panel {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-primary) !important;
+  }
+
+  .mat-mdc-option {
+    color: var(--text-primary) !important;
+    
+    &:hover {
+      background-color: var(--bg-hover) !important;
+    }
+    
+    &.mat-mdc-option-active,
+    &.mdc-list-item--selected {
+      background-color: var(--bg-tertiary) !important;
+    }
+  }
+
+  // Buttons
+  .btn-outline,
+  button.outline {
+    border-color: var(--border-secondary) !important;
+    color: var(--text-primary) !important;
+    
+    &:hover {
+      background-color: var(--bg-hover) !important;
+    }
+  }
+
+  // Dialogs and modals
+  .mat-mdc-dialog-container,
+  .mat-dialog-container,
+  .cdk-overlay-pane .mat-mdc-dialog-surface {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+  }
+
+  // Custom date field
+  .custom-date-field .mat-mdc-text-field-wrapper {
+    background: var(--bg-input) !important;
+    border-color: var(--border-secondary) !important;
+  }
+
+  .custom-date-field input.mat-mdc-input-element {
+    color: var(--text-primary) !important;
+  }
+
+  // Mat-menu and dropdowns
+  .mat-mdc-menu-panel,
+  .mat-menu-panel {
+    background-color: var(--bg-card) !important;
+    
+    .mat-mdc-menu-item,
+    .mat-menu-item {
+      color: var(--text-primary) !important;
+      
+      &:hover {
+        background-color: var(--bg-hover) !important;
+      }
+    }
+  }
+
+  // Tabs
+  .mat-mdc-tab,
+  .mat-tab-label {
+    color: var(--text-secondary) !important;
+    
+    &.mat-mdc-tab-label-active,
+    &.mat-tab-label-active {
+      color: var(--text-primary) !important;
+    }
+  }
+
+  .mat-mdc-tab-header,
+  .mat-tab-header {
+    border-color: var(--border-primary) !important;
+  }
+
+  // Expansion panels
+  .mat-expansion-panel {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+  }
+
+  .mat-expansion-panel-header-title,
+  .mat-expansion-panel-header-description {
+    color: var(--text-primary) !important;
+  }
+
+  // Chips
+  .mat-mdc-chip,
+  .mat-chip {
+    background-color: var(--bg-tertiary) !important;
+    color: var(--text-primary) !important;
+  }
+
+  // Datepicker
+  .mat-datepicker-content {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+  }
+
+  .mat-calendar {
+    background-color: var(--bg-card) !important;
+  }
+
+  .mat-calendar-body-cell-content {
+    color: var(--text-primary) !important;
+  }
+
+  .mat-calendar-body-disabled > .mat-calendar-body-cell-content {
+    color: var(--text-muted) !important;
+  }
+
+  // Scrollbar styling for dark mode
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--bg-secondary);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-secondary);
+    border-radius: 4px;
+    
+    &:hover {
+      background: var(--text-muted);
+    }
+  }
+}
+
+// Smooth transition for theme changes
+html, body, 
+.card, .mat-card, .panel,
+input, textarea, select,
+.mat-mdc-dialog-container,
+nav, aside, header, main, section {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
