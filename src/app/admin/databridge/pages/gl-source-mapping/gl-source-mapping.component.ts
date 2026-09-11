@@ -159,24 +159,11 @@ export class GlSourceMappingComponent implements OnInit, OnDestroy {
     );
   }
 
-  getStubColor(type: string): string {
-    return (
-      (
-        {
-          DATABASE: "#2A5CAA",
-          SFTP: "#00A5E4",
-          EMAIL: "#6C48C0",
-          API: "#0F9B6E",
-        } as any
-      )[type] ?? "#888"
-    );
-  }
-
   getProfileIcon(type?: string): string {
     return (
       (
         {
-          SQL_QUERY: "terminal",
+          SQL_QUERY: "code",
           FILE_PULL: "folder_open",
           API_CALL: "api",
           EMAIL_PULL: "mail_outline",
@@ -195,19 +182,6 @@ export class GlSourceMappingComponent implements OnInit, OnDestroy {
           EMAIL_PULL: "Email Pull",
         } as any
       )[type ?? ""] ?? "—"
-    );
-  }
-
-  getProfileColor(type?: string): string {
-    return (
-      (
-        {
-          SQL_QUERY: "text-indigo-600",
-          FILE_PULL: "text-blue-600",
-          API_CALL: "text-emerald-600",
-          EMAIL_PULL: "text-purple-600",
-        } as any
-      )[type ?? ""] ?? "text-gray-500"
     );
   }
 

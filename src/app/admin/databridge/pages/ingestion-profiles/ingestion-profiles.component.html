@@ -291,7 +291,7 @@
               <!-- Type -->
               <td class="px-3 py-2">
                 <span class="flex items-center gap-1.5 text-sm text-gray-700">
-                  <mat-icon class="!text-[14px] text-gray-400">{{
+                  <mat-icon class="!text-[14px]" style="color: #9ca3af">{{
                     getProfileTypeIcon(p.profileType)
                   }}</mat-icon>
                   {{ getProfileTypeLabel(p.profileType) }}
@@ -301,14 +301,15 @@
               <!-- Stub -->
               <td class="px-3 py-2">
                 <div class="flex items-center gap-1.5">
-                  <mat-icon class="!text-[14px] text-gray-400">{{
+                  <mat-icon class="!text-[14px] !text-[#2A5CAA]">{{
                     getStubIcon(p.stubType)
                   }}</mat-icon>
                   <div>
                     <span class="text-sm text-gray-900">{{ p.stubName }}</span>
-                    <span class="text-[11px] text-gray-400 block">{{
-                      p.stubType
-                    }}</span>
+                    <span
+                      class="text-[11px] font-semibold text-[#2A5CAA] block"
+                      >{{ p.stubType }}</span
+                    >
                   </div>
                 </div>
               </td>

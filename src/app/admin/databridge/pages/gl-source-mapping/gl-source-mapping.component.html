@@ -184,33 +184,19 @@
 
               <!-- Source Type -->
               <td class="px-3 py-2">
-                <span
-                  class="text-xs font-semibold px-2 py-0.5 rounded-full"
-                  [ngClass]="{
-                    'bg-blue-100 text-blue-700': m.sourceType === 'SOURCE',
-                    'bg-purple-100 text-purple-700':
-                      m.sourceType === 'DESTINATION',
-                    'bg-orange-100 text-orange-700': m.sourceType === 'BRIDGE',
-                  }"
-                  >{{ m.sourceType }}</span
-                >
+                <span class="text-sm text-gray-700">{{ m.sourceType }}</span>
               </td>
 
               <!-- Data Stub -->
-              <td class="px-3 py-0.5">
+              <td class="px-3 py-2">
                 <div class="flex items-center gap-1.5">
-                  <mat-icon
-                    class="!text-[13px]"
-                    [style.color]="getStubColor(m.stubType)"
-                    >{{ getStubIcon(m.stubType) }}</mat-icon
-                  >
+                  <mat-icon class="!text-[14px] !text-[#2A5CAA]">{{
+                    getStubIcon(m.stubType)
+                  }}</mat-icon>
                   <div>
-                    <span class="text-sm font-normal text-gray-900 block">{{
-                      m.stubName
-                    }}</span>
+                    <span class="text-sm text-gray-900">{{ m.stubName }}</span>
                     <span
-                      class="text-[11px] font-semibold block"
-                      [style.color]="getStubColor(m.stubType)"
+                      class="text-[11px] font-semibold text-[#2A5CAA] block"
                       >{{ m.stubType }}</span
                     >
                   </div>
@@ -218,15 +204,13 @@
               </td>
 
               <!-- Ingestion Profile -->
-              <td class="px-3 py-0.5">
+              <td class="px-3 py-2">
                 <div *ngIf="m.profileName" class="flex items-center gap-1.5">
-                  <mat-icon
-                    class="!text-[13px]"
-                    [ngClass]="getProfileColor(m.profileType)"
-                    >{{ getProfileIcon(m.profileType) }}</mat-icon
-                  >
+                  <mat-icon class="!text-[14px]" style="color: #9ca3af">{{
+                    getProfileIcon(m.profileType)
+                  }}</mat-icon>
                   <div>
-                    <span class="text-sm font-normal text-gray-900 block">{{
+                    <span class="text-sm text-gray-900">{{
                       m.profileName
                     }}</span>
                     <span class="text-[11px] text-gray-400 block">{{
