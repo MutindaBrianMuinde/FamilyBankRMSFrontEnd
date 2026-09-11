@@ -43,12 +43,13 @@ export class IngestionProfilesComponent implements OnInit, OnDestroy {
     { value: "EMAIL_PULL", label: "Email Pull", icon: "mail_outline" },
   ];
 
-  readonly addProfileOptions: { value: string; label: string }[] = [
-    { value: "sql-query", label: "SQL Query" },
-    { value: "file-transfer", label: "File Transfer" },
-    { value: "api-call", label: "API Call" },
-    { value: "email-pull", label: "Email Pull" },
-  ];
+  readonly addProfileOptions: { value: string; label: string; icon: string }[] =
+    [
+      { value: "sql-query", label: "SQL Query", icon: "code" },
+      { value: "file-transfer", label: "File Transfer", icon: "folder_open" },
+      { value: "api-call", label: "API Call", icon: "api" },
+      { value: "email-pull", label: "Email Pull", icon: "mail_outline" },
+    ];
 
   constructor(
     private svc: DatabridgeService,
