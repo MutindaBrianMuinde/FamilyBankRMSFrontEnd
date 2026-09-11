@@ -34,6 +34,13 @@ import {
  * existing HTTP node). The whole graph is saved under one name as a CompositeToolDefinition.
  * A Test panel runs the graph with user-provided inputs using the caller's auth context.
  */
+interface ParsedCurl {
+  method: HttpMethod;
+  url: string;
+  headers: { name: string; value: string }[];
+  body: string;
+}
+
 @Component({
   selector: "app-tool-canvas",
   templateUrl: "./tool-canvas.component.html",
@@ -69,6 +76,12 @@ export class ToolCanvasComponent implements OnInit {
   showSaveDialog = false;
   showTestPanel = false;
   saving = false;
+
+  // ── HTTP node config drawer tabs (Preview | Curl) ────────────────────────────
+  /** Active tab in the HTTP node config drawer. */
+  httpTab: "preview" | "curl" = "preview";
+  /** Raw curl command pasted by the user, waiting to be applied. */
+  curlText = "";
 
   // ── Free-form canvas interaction state ───────────────────────────────────────
   /** Node currently being dragged (moved). */
@@ -499,12 +512,16 @@ export class ToolCanvasComponent implements OnInit {
   closeConfig(): void {
     this.selectedNodeId = null;
     this.bindingEdgeId = null;
+    this.httpTab = "preview";
+    this.curlText = "";
   }
 
   /** Select a node for the config drawer, closing the edge-binding editor to avoid drawer overlap. */
   selectNode(node: GraphNode): void {
     this.bindingEdgeId = null;
     this.selectedNodeId = node.id;
+    this.httpTab = "preview";
+    this.curlText = "";
   }
 
   // HTTP schema builders (operate on the selected node's inline http config)
@@ -570,6 +587,364 @@ export class ToolCanvasComponent implements OnInit {
   }
   removeSuccessCode(i: number): void {
     this.httpCfg()?.httpStatusMapping?.successCodes?.splice(i, 1);
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // Curl import — parse a pasted curl command and prefill the inline HTTP config
+  // ══════════════════════════════════════════════════════════════════════════
+
+  /** True when there's something to apply and the selected node accepts inline edits. */
+  get canApplyCurl(): boolean {
+    const n = this.selectedNode;
+    return !!this.curlText.trim() && !!n && n.type === "http" && n.httpMode === "inline";
+  }
+
+  /**
+   * Parse the pasted curl command and prefill the selected inline HTTP node.
+   * Extracts: method, endpoint (path only), query parameters, headers → body
+   * content-type, JSON body fields (with inferred types + defaults), and path
+   * variables from `{placeholder}` / `:param` segments.
+   */
+  applyCurl(): void {
+    const cfg = this.httpCfg();
+    const node = this.selectedNode;
+    if (!cfg || !node) return;
+
+    let parsed: ParsedCurl;
+    try {
+      parsed = this.parseCurl(this.curlText);
+    } catch (e) {
+      this.toastr.error("Could not parse the curl command. Check the syntax.", "Invalid curl");
+      return;
+    }
+
+    if (!parsed.url) {
+      this.toastr.warning("No URL found in the curl command.", "Nothing to import");
+      return;
+    }
+
+    // Method
+    cfg.httpMethod = parsed.method;
+
+    // URL → endpoint path + query params
+    const { path, query } = this.splitUrl(parsed.url);
+    cfg.endpoint = path;
+
+    // Query parameters
+    cfg.requestParameters = query.map((q) => ({
+      name: q.name,
+      type: this.inferType(q.value),
+      required: false,
+      defaultValue: q.value,
+      example: q.value,
+      description: "",
+    }));
+
+    // Path variables from {name} or :name segments in the path
+    const pathVarNames = this.extractPathVariables(path);
+    cfg.pathVariables = pathVarNames.map((name) => ({
+      name,
+      type: "string",
+      required: true,
+      defaultValue: "",
+      description: "",
+    }));
+
+    // Content type from headers (default application/json)
+    const contentType =
+      this.findHeader(parsed.headers, "content-type") || "application/json";
+
+    // Body → fields
+    const fields: SchemaField[] = [];
+    if (parsed.body) {
+      const jsonBody = this.tryParseJson(parsed.body);
+      if (jsonBody && typeof jsonBody === "object" && !Array.isArray(jsonBody)) {
+        for (const key of Object.keys(jsonBody)) {
+          const val = (jsonBody as Record<string, any>)[key];
+          fields.push({
+            name: key,
+            type: this.inferTypeFromValue(val),
+            required: false,
+            defaultValue: this.stringifyDefault(val),
+            description: "",
+            example: this.stringifyDefault(val),
+          });
+        }
+      } else if (contentType.includes("application/x-www-form-urlencoded")) {
+        this.parseFormUrlEncoded(parsed.body).forEach((kv) => {
+          fields.push({
+            name: kv.name,
+            type: this.inferType(kv.value),
+            required: false,
+            defaultValue: kv.value,
+            description: "",
+            example: kv.value,
+          });
+        });
+      }
+    }
+
+    cfg.requestBody = {
+      contentType: contentType.split(";")[0].trim() || "application/json",
+      fields,
+    };
+
+    // Keep the node label meaningful.
+    if (!node.label || node.label === "HTTP Request") {
+      node.label = `${cfg.httpMethod} ${cfg.endpoint}`;
+    }
+
+    this.toastr.success("Curl imported. Review and adjust below.", "Prefilled");
+    this.httpTab = "preview";
+  }
+
+  /** Tokenize + interpret a curl command string. */
+  private parseCurl(raw: string): ParsedCurl {
+    // Windows "Copy as cURL (cmd)" uses the caret (^) as an escape/continuation
+    // character and wraps args as ^"..."^ with ^\^" for inner quotes. Normalize
+    // that to a plain bash-style command before tokenizing.
+    const deCaret = this.stripCmdCarets(raw);
+
+    // Normalize line continuations (\ + newline) and stray newlines.
+    const cleaned = deCaret
+      .replace(/\\\r?\n/g, " ")
+      .replace(/\r?\n/g, " ")
+      .trim();
+
+    const tokens = this.tokenize(cleaned);
+
+    const result: ParsedCurl = {
+      method: "GET",
+      url: "",
+      headers: [],
+      body: "",
+    };
+    let explicitMethod = false;
+
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (t === "curl") continue;
+
+      if (t === "-X" || t === "--request") {
+        const m = (tokens[++i] || "").trim().toUpperCase();
+        if (this.httpMethods.includes(m as HttpMethod)) {
+          result.method = m as HttpMethod;
+          explicitMethod = true;
+        }
+      } else if (t === "-H" || t === "--header") {
+        const h = tokens[++i] || "";
+        const idx = h.indexOf(":");
+        if (idx > -1) {
+          result.headers.push({ name: h.slice(0, idx).trim(), value: h.slice(idx + 1).trim() });
+        }
+      } else if (t === "-d" || t === "--data" || t === "--data-raw" || t === "--data-binary" || t === "--data-ascii") {
+        result.body += (result.body ? "&" : "") + (tokens[++i] || "");
+        if (!explicitMethod) result.method = "POST";
+      } else if (t === "--data-urlencode") {
+        result.body += (result.body ? "&" : "") + (tokens[++i] || "");
+        if (!explicitMethod) result.method = "POST";
+      } else if (t === "--url") {
+        result.url = tokens[++i] || "";
+      } else if (t === "-G" || t === "--get") {
+        result.method = "GET";
+        explicitMethod = true;
+      } else if (t.startsWith("-")) {
+        // Skip flags we don't handle; consume a value for known value-taking flags.
+        if (["-u", "--user", "-A", "--user-agent", "-e", "--referer", "-b", "--cookie", "--connect-timeout", "-m", "--max-time"].includes(t)) {
+          i++;
+        }
+        // boolean flags (-k, --insecure, -L, --location, -s, --silent, -v, ...) take no value.
+      } else if (!result.url) {
+        // First bare token that isn't a flag value is the URL.
+        result.url = t;
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Remove Windows CMD caret-escaping from a pasted curl command.
+   *
+   * The "Copy as cURL (cmd)" format escapes special characters with a leading
+   * caret (^), e.g. ^" for a quote, ^% for a percent sign, ^{ / ^} for braces,
+   * and ^\^" for an escaped inner quote. A caret at end-of-line is a line
+   * continuation. In CMD the caret simply escapes the following character, so
+   * dropping each caret (and keeping the char after it) yields the equivalent
+   * bash-style command. We only apply this when the input actually looks like
+   * CMD output, so normal bash curl commands are left untouched.
+   */
+  private stripCmdCarets(raw: string): string {
+    if (!/\^["%{}\\]/.test(raw)) {
+      return raw; // not CMD-style — leave as-is
+    }
+    let out = "";
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch === "^") {
+        const next = raw[i + 1];
+        if (next === undefined || next === "\r" || next === "\n") {
+          // caret line-continuation: drop the caret, keep the newline
+          continue;
+        }
+        // escaped character: drop the caret, keep the next char verbatim
+        out += next;
+        i++;
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Split a command line into tokens, honoring single/double quotes so that
+   * quoted headers and JSON bodies survive intact.
+   */
+  private tokenize(input: string): string[] {
+    const tokens: string[] = [];
+    let current = "";
+    let quote: '"' | "'" | null = null;
+    let hasContent = false;
+
+    for (let i = 0; i < input.length; i++) {
+      const ch = input[i];
+      if (quote) {
+        if (ch === quote) {
+          quote = null;
+        } else if (ch === "\\" && quote === '"' && i + 1 < input.length) {
+          // preserve escaped char inside double quotes
+          current += input[++i];
+        } else {
+          current += ch;
+        }
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+        hasContent = true;
+      } else if (ch === " " || ch === "\t") {
+        if (hasContent) {
+          tokens.push(current);
+          current = "";
+          hasContent = false;
+        }
+      } else {
+        current += ch;
+        hasContent = true;
+      }
+    }
+    if (hasContent) tokens.push(current);
+    return tokens;
+  }
+
+  /** Split a URL into path (with placeholders preserved) and query params. */
+  private splitUrl(url: string): { path: string; query: { name: string; value: string }[] } {
+    let working = url.trim();
+    const query: { name: string; value: string }[] = [];
+
+    const qIdx = working.indexOf("?");
+    let queryString = "";
+    if (qIdx > -1) {
+      queryString = working.slice(qIdx + 1);
+      working = working.slice(0, qIdx);
+    }
+
+    // Strip scheme + host, keep only the path.
+    let path = working;
+    const schemeMatch = working.match(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^/]+(\/.*)?$/);
+    if (schemeMatch) {
+      path = schemeMatch[1] || "/";
+    }
+
+    if (queryString) {
+      queryString.split("&").forEach((pair) => {
+        if (!pair) return;
+        const eq = pair.indexOf("=");
+        const name = eq > -1 ? pair.slice(0, eq) : pair;
+        const value = eq > -1 ? pair.slice(eq + 1) : "";
+        query.push({
+          name: this.safeDecode(name),
+          value: this.safeDecode(value),
+        });
+      });
+    }
+
+    return { path, query };
+  }
+
+  /** Extract `{name}` and `:name` style path variables from a path. */
+  private extractPathVariables(path: string): string[] {
+    const names = new Set<string>();
+    const braceRe = /\{([a-zA-Z0-9_]+)\}/g;
+    let m: RegExpExecArray | null;
+    while ((m = braceRe.exec(path)) !== null) names.add(m[1]);
+    const colonRe = /\/:([a-zA-Z0-9_]+)/g;
+    while ((m = colonRe.exec(path)) !== null) names.add(m[1]);
+    return Array.from(names);
+  }
+
+  private findHeader(headers: { name: string; value: string }[], name: string): string | null {
+    const h = headers.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    return h ? h.value : null;
+  }
+
+  private parseFormUrlEncoded(body: string): { name: string; value: string }[] {
+    return body
+      .split("&")
+      .filter((p) => p.length > 0)
+      .map((pair) => {
+        const eq = pair.indexOf("=");
+        const name = eq > -1 ? pair.slice(0, eq) : pair;
+        const value = eq > -1 ? pair.slice(eq + 1) : "";
+        return { name: this.safeDecode(name), value: this.safeDecode(value) };
+      });
+  }
+
+  private tryParseJson(text: string): any | null {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+
+  private safeDecode(s: string): string {
+    try {
+      return decodeURIComponent(s.replace(/\+/g, " "));
+    } catch {
+      return s;
+    }
+  }
+
+  /** Infer a schema type from a raw string value (query param / form value). */
+  private inferType(value: string): string {
+    if (value === "true" || value === "false") return "boolean";
+    if (value !== "" && !isNaN(Number(value))) {
+      return Number.isInteger(Number(value)) ? "integer" : "number";
+    }
+    return "string";
+  }
+
+  /** Infer a schema type from a parsed JSON value. */
+  private inferTypeFromValue(value: any): string {
+    if (typeof value === "boolean") return "boolean";
+    if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
+    if (Array.isArray(value)) return "array";
+    if (value !== null && typeof value === "object") return "object";
+    // string values: still detect numeric/boolean-looking strings
+    if (typeof value === "string") return this.inferType(value);
+    return "string";
+  }
+
+  /** Render a JSON value into the string form our defaultValue inputs expect. */
+  private stringifyDefault(value: any): string {
+    if (value == null) return "";
+    if (typeof value === "string") return value;
+    if (typeof value === "boolean" || typeof value === "number") return String(value);
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
   }
 
   // ══════════════════════════════════════════════════════════════════════════
