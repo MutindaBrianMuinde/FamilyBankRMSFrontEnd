@@ -1,79 +1,294 @@
-<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
-  <div class="flex items-center justify-between px-8 pt-4 border-b">
-    <div>
-      <h3 class="text-[15px] font-semibold !text-[#2A5CAA]">
-        {{ dialogTitle() }}
-      </h3>
-      <p class="text-sm text-gray-500 mb-1">
-        Fill in the form below to add currency
-      </p>
+<div class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden">
+  <div class="flex items-center justify-between px-6 sm:px-7 pt-6 pb-3 border-b border-slate-100">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <!-- Currency Icon -->
+      <div
+        class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#2A5CAA] shadow-sm shrink-0">
+        <mat-icon class="!text-[22px] flex items-center justify-center">
+          payments
+        </mat-icon>
+      </div>
+
+      <!-- Title -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-lg font-semibold !text-[#2A5CAA] tracking-tight m-0">
+            {{ dialogTitle() }}
+          </h3>
+          <span
+            class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-blue-50 text-[#2A5CAA] border border-blue-200/70">
+            ISO 4217
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 m-0 leading-relaxed">
+          Configure currency identification and display rules for multi-currency transactions.
+        </p>
+      </div>
     </div>
 
-    <button (click)="onClose()" class="text-gray-400 !text-[20px] hover:text-gray-600 transition">
-      <mat-icon class="text-xl">close</mat-icon>
+    <!-- Close -->
+    <button type="button" (click)="onClose()" aria-label="Close dialog"
+      class="flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-1.5 rounded-lg transition-colors ml-2 shrink-0">
+      <mat-icon class="!text-[20px] flex items-center justify-center">
+        close
+      </mat-icon>
     </button>
   </div>
-  <mat-dialog-content class="overflow-visible">
-    <div class="px-4 py-2">
-      <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-          <div>
-  <label class="block text-xs font-medium text-gray-600 mb-1">
-    Currency Name*
-  </label>
-  <input type="text" id="currencyName" name="currencyName" required maxlength="3" minlength="3"
-    [(ngModel)]="currencyName" #currencyNameModel="ngModel"
-    [disabled]="isReadonly" placeholder="Enter Currency Name"
-    (input)="currencyName = currencyName.toUpperCase()"
-    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600" />
 
-  <p *ngIf="currencyNameModel.invalid && (currencyNameModel.dirty || currencyNameModel.touched)"
-     class="text-xs text-red-500 mt-1">
-    <span *ngIf="currencyNameModel.errors?.['minlength'] || currencyNameModel.errors?.['maxlength']">
-      Currency Name must be exactly 3 characters (KSH)
-    </span>
-    <span *ngIf="currencyNameModel.errors?.['required']">
-      Currency Name is required
-    </span>
-  </p>
-</div>
+  <!--  FORM CONTENT -->
+  <mat-dialog-content class="!p-0 !m-0 !max-h-none overflow-visible">
+    <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="px-6 sm:px-7 pt-6 pb-5 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-<div>
-  <label class="block text-xs font-medium text-gray-600 mb-1">
-    Currency Code*
-  </label>
-  <input type="text" id="currencyCode" name="currencyCode" required maxlength="3" minlength="3"
-    [(ngModel)]="currencyCode" #currencyCodeModel="ngModel"
-    [disabled]="isReadonly" placeholder="Enter Currency Code"
-    (input)="currencyCode = currencyCode.toUpperCase()"
-    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600" />
+        <!-- CURRENCY NAME -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="currencyName" class="block !text-[12px] font-semibold
+                     text-slate-700 uppercase tracking-wider">
+              Currency Name
+              <span class="text-rose-500">*</span>
+            </label>
+            <span class="text-[10px] font-medium text-slate-400
+                     tabular-nums">
+              {{ currencyName?.length || 0 }} / 3
+            </span>
+          </div>
 
-  <p *ngIf="currencyCodeModel.invalid && (currencyCodeModel.dirty || currencyCodeModel.touched)"
-     class="text-xs text-red-500 mt-1">
-    <span *ngIf="currencyCodeModel.errors?.['minlength'] || currencyCodeModel.errors?.['maxlength']">
-      Currency Code must be exactly 3 digits (404) 
-    </span>
-    <span *ngIf="currencyCodeModel.errors?.['required']">
-      Currency Code is required
-    </span>
-  </p>
-</div>
-    </div>
-        <div class="flex justify-end gap-4 pt-2">
-          <button type="button" (click)="onClose()"
-            class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">
-            Cancel
-          </button>
+          <!-- Input -->
+          <div class="relative group">
+            <!-- Left icon -->
+            <div class="absolute inset-y-0 left-0 pl-3
+                     flex items-center pointer-events-none
+                     text-slate-400
+                     group-focus-within:text-[#2A5CAA]
+                     transition-colors">
+              <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">
+                translate
+              </mat-icon>
+            </div>
 
-          <button *ngIf="!isReadonly" type="submit" [disabled]="!currencyForm.valid || loading"
-            class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
-            {{
-            loading ? "Saving..." : mode === "update" ? "Update" : "Submit"
-            }}
-          </button>
+            <input type="text" id="currencyName" name="currencyName" required maxlength="3" minlength="3"
+              [(ngModel)]="currencyName" #currencyNameModel="ngModel" [disabled]="isReadonly" placeholder="e.g. USD"
+              autocomplete="off" (input)="currencyName = currencyName.toUpperCase()" class="block w-full
+                     pl-9 pr-16 py-2.5
+                     text-sm font-medium
+                     tracking-wide uppercase
+                     text-slate-900
+                     bg-slate-50/60
+                     border border-slate-200
+                     rounded-xl
+                     placeholder-slate-400
+                     focus:bg-white
+                     focus:outline-none
+                     focus:ring-2
+                     focus:ring-[#2A5CAA]/15
+                     focus:border-[#2A5CAA]
+                     disabled:bg-slate-100
+                     disabled:text-slate-500
+                     disabled:cursor-not-allowed
+                     transition" />
+
+            <!-- Alpha 3 Badge -->
+            <div class="absolute inset-y-0 right-0 pr-2.5
+                     flex items-center pointer-events-none">
+              <span class="text-[9px] font-bold px-1.5 py-0.5
+                       rounded-md bg-slate-100
+                       text-slate-500
+                       uppercase tracking-wide
+                       border border-slate-200">
+                ALPHA-3
+              </span>
+            </div>
+          </div>
+
+          <!-- Validation -->
+          <p *ngIf="currencyNameModel.invalid &&
+                   (currencyNameModel.dirty ||
+                    currencyNameModel.touched)" class="text-[11px] text-rose-500 mt-1.5">
+            <span *ngIf="currencyNameModel.errors?.['minlength'] ||
+                     currencyNameModel.errors?.['maxlength']">
+              Currency Name must be exactly 3 characters.
+            </span>
+            <span *ngIf="currencyNameModel.errors?.['required']">
+              Currency Name is required.
+            </span>
+          </p>
+
+          <!-- Helper -->
+          <p *ngIf="currencyNameModel.valid ||
+                   !currencyNameModel.touched" class="text-[11px] text-slate-500 mt-1.5
+                   flex items-center gap-1">
+            <mat-icon class="!text-[14px] !w-[14px] !h-[14px]
+                     text-slate-400">
+              info
+            </mat-icon>
+            3-letter alphabetic ISO code, e.g. USD, EUR, KES
+          </p>
         </div>
-      </form>
-    </div>
+
+        <!--  CURRENCY CODE -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="currencyCode" class="block !text-[12px] font-semibold
+                     text-slate-700 uppercase tracking-wider">
+              Currency Code
+              <span class="text-rose-500">*</span>
+            </label>
+            <span class="text-[10px] font-medium text-slate-400
+                     tabular-nums">
+              {{ currencyCode?.length || 0 }} / 3
+            </span>
+          </div>
+
+          <!-- Input -->
+          <div class="relative group">
+            <!-- Left icon -->
+            <div class="absolute inset-y-0 left-0 pl-3
+                     flex items-center pointer-events-none
+                     text-slate-400
+                     group-focus-within:text-[#2A5CAA]
+                     transition-colors">
+              <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">
+                flag
+              </mat-icon>
+            </div>
+
+            <input type="text" id="currencyCode" name="currencyCode" required maxlength="3" minlength="3"
+              pattern="[0-9]{3}" [(ngModel)]="currencyCode" #currencyCodeModel="ngModel" [disabled]="isReadonly"
+              placeholder="e.g. 404" autocomplete="off" class="block w-full
+                     pl-9 pr-16 py-2.5
+                     text-sm font-medium
+                     tracking-wide
+                     text-slate-900
+                     bg-slate-50/60
+                     border border-slate-200
+                     rounded-xl
+                     placeholder-slate-400
+                     focus:bg-white
+                     focus:outline-none
+                     focus:ring-2
+                     focus:ring-[#2A5CAA]/15
+                     focus:border-[#2A5CAA]
+                     disabled:bg-slate-100
+                     disabled:text-slate-500
+                     disabled:cursor-not-allowed
+                     transition" />
+
+            <!-- Numeric Badge -->
+            <div class="absolute inset-y-0 right-0 pr-2.5
+                     flex items-center pointer-events-none">
+              <span class="text-[9px] font-bold px-1.5 py-0.5
+                       rounded-md bg-slate-100
+                       text-slate-500
+                       uppercase tracking-wide
+                       border border-slate-200">
+                NUM-3
+              </span>
+            </div>
+          </div>
+
+          <!-- Validation -->
+          <p *ngIf="currencyCodeModel.invalid &&
+                   (currencyCodeModel.dirty ||
+                    currencyCodeModel.touched)" class="text-[11px] text-rose-500 mt-1.5">
+            <span *ngIf="currencyCodeModel.errors?.['minlength'] ||
+                     currencyCodeModel.errors?.['maxlength'] ||
+                     currencyCodeModel.errors?.['pattern']">
+              Currency Code must be exactly 3 digits.
+            </span>
+            <span *ngIf="currencyCodeModel.errors?.['required']">
+              Currency Code is required.
+            </span>
+          </p>
+
+          <!-- Helper -->
+          <p *ngIf="currencyCodeModel.valid ||
+                   !currencyCodeModel.touched" class="text-[11px] text-slate-500 mt-1.5
+                   flex items-center gap-1">
+            <mat-icon class="!text-[14px] !w-[14px] !h-[14px]
+                     text-slate-400">
+              tag
+            </mat-icon>
+            3-digit ISO numeric code, e.g. 404 for KES
+          </p>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="flex items-center
+               justify-end gap-3
+               pt-4
+               border-t border-slate-100">
+        <!-- Cancel -->
+        <button type="button" (click)="onClose()" class="px-5 py-2.5
+                 text-sm font-medium
+                 !text-slate-700
+                 bg-white
+                 border border-slate-200
+                 hover:bg-slate-50
+                 hover:border-slate-300
+                 active:bg-slate-100
+                 !rounded-xl
+                 transition
+                 shadow-sm
+                 focus:outline-none
+                 focus:ring-2
+                 focus:ring-slate-300">
+
+          Cancel
+
+        </button>
+
+
+        <!-- Submit -->
+        <button *ngIf="!isReadonly" type="submit" [disabled]="!currencyForm.valid || loading" class="px-5 py-2.5
+                 text-sm font-semibold
+                 text-white
+                 bg-[#00A5E4]
+                 hover:bg-[#2A5CAA]
+                 active:bg-[#1D427B]
+                 disabled:opacity-50
+                 disabled:cursor-not-allowed
+                 !rounded-xl
+                 transition
+                 shadow-sm
+                 shadow-blue-900/20
+                 flex items-center
+                 gap-2
+                 focus:outline-none
+                 focus:ring-2
+                 focus:ring-[#2A5CAA]
+                 focus:ring-offset-2">
+
+          <mat-icon *ngIf="!loading" class="!text-[18px] !w-[18px] !h-[18px]">
+
+            {{ mode === 'update' ? 'save' : 'add_circle' }}
+
+          </mat-icon>
+
+          <mat-icon *ngIf="loading" class="!text-[18px] !w-[18px] !h-[18px] animate-spin">
+
+            sync
+
+          </mat-icon>
+
+          <span>
+            {{
+            loading
+            ? 'Saving...'
+            : mode === 'update'
+            ? 'Update Currency'
+            : 'Submit Currency'
+            }}
+          </span>
+
+        </button>
+
+      </div>
+
+    </form>
+
   </mat-dialog-content>
+
 </div>
