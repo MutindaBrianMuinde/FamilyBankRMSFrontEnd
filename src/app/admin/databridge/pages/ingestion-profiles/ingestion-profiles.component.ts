@@ -43,6 +43,13 @@ export class IngestionProfilesComponent implements OnInit, OnDestroy {
     { value: "EMAIL_PULL", label: "Email Pull", icon: "mail_outline" },
   ];
 
+  readonly addProfileOptions: { value: string; label: string }[] = [
+    { value: "sql-query", label: "SQL Query" },
+    { value: "file-transfer", label: "File Transfer" },
+    { value: "api-call", label: "API Call" },
+    { value: "email-pull", label: "Email Pull" },
+  ];
+
   constructor(
     private svc: DatabridgeService,
     private router: Router,
@@ -129,9 +136,20 @@ export class IngestionProfilesComponent implements OnInit, OnDestroy {
     this.applyFilter();
   }
 
-  openNew(): void {
-    this.router.navigate(["/admin/databridge/ingestion-profiles/new"]);
+  openNewWithType(profileType: string): void {
+    this.router.navigate([
+      "/admin/databridge/ingestion-profiles/new",
+      profileType,
+    ]);
   }
+
+  openNew(): void {
+    // Default to SQL query if called directly
+    this.router.navigate([
+      "/admin/databridge/ingestion-profiles/new/sql-query",
+    ]);
+  }
+
   openEdit(p: any): void {
     this.router.navigate([
       "/admin/databridge/ingestion-profiles",

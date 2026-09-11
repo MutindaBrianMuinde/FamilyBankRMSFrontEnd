@@ -12,7 +12,17 @@ const routes: Routes = [
   { path: "", redirectTo: "data-sources", pathMatch: "full" },
   { path: "data-sources", component: DataSourcesComponent },
   { path: "ingestion-profiles", component: IngestionProfilesComponent },
-  { path: "ingestion-profiles/new", component: IngestionProfileFormComponent },
+  // New profile routes with type in URL
+  {
+    path: "ingestion-profiles/new/:profileType",
+    component: IngestionProfileFormComponent,
+  },
+  // Legacy redirect
+  {
+    path: "ingestion-profiles/new",
+    redirectTo: "ingestion-profiles/new/sql-query",
+    pathMatch: "full",
+  },
   {
     path: "ingestion-profiles/:id/edit",
     component: IngestionProfileFormComponent,
