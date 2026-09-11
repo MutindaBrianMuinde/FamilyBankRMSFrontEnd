@@ -1,4 +1,11 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  ElementRef,
+  ViewEncapsulation,
+} from "@angular/core";
 import {
   FormBuilder,
   FormGroup,
@@ -35,6 +42,7 @@ type RouteProfileType =
   selector: "app-ingestion-profile-form",
   templateUrl: "./ingestion-profile-form.component.html",
   styleUrls: ["./ingestion-profile-form.component.scss"],
+  encapsulation: ViewEncapsulation.None,
 })
 export class IngestionProfileFormComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -56,7 +64,20 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
   testParamValues: Record<string, string> = {};
   showTestParams = false;
   resultCurrentPage = 0;
-  readonly resultPageSize = 10;
+  resultPageSize = 10;
+
+  // SQL editor
+  sqlSortKey: string | null = null;
+  sqlSortDir: "asc" | "desc" = "asc";
+  highlightedSql = "";
+  sqlLineNumbers = "1\n2\n3\n4\n5\n6\n7\n8";
+  sqlDarkMode = true;
+  sqlAutoFormat = true;
+  sqlDetectParams = true;
+
+  // ViewChild refs
+  sqlTextareaEl: HTMLTextAreaElement | null = null;
+  sqlHighlightEl: HTMLDivElement | null = null;
 
   readonly sourceTypes: SourceType[] = ["SOURCE", "DESTINATION", "BRIDGE"];
   readonly outputFormats: OutputFormat[] = ["CSV", "TXT", "XLSX", "JSON"];
@@ -80,6 +101,17 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
     EMAIL_PULL: "email-pull",
   };
 
+  @ViewChild("sqlTextarea") set sqlTextareaRef(
+    el: ElementRef<HTMLTextAreaElement>,
+  ) {
+    if (el) this.sqlTextareaEl = el.nativeElement;
+  }
+  @ViewChild("sqlHighlight") set sqlHighlightRef(
+    el: ElementRef<HTMLDivElement>,
+  ) {
+    if (el) this.sqlHighlightEl = el.nativeElement;
+  }
+
   constructor(
     private fb: FormBuilder,
     private route: ActivatedRoute,
@@ -102,6 +134,9 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
 
     this.buildForm(null);
     this.loadStubs();
+    // initialize syntax highlight and line numbers
+    this.highlightedSql = this.buildHighlightedSql("");
+    this.updateLineNumbers("");
 
     if (this.mode === "edit") {
       this.loadProfile();
@@ -196,7 +231,7 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
 
   get resultTotalPages(): number {
     return this.runResult
-      ? Math.ceil(this.runResult.rows.length / this.resultPageSize)
+      ? Math.max(1, Math.ceil(this.runResult.rows.length / this.resultPageSize))
       : 0;
   }
 
@@ -325,6 +360,8 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
             // Set the route profile type based on loaded profile
             this.routeProfileType = this.profileTypeToRoute[p.profileType];
             this.buildForm(p);
+            this.highlightedSql = this.buildHighlightedSql(p.queryText ?? "");
+            this.updateLineNumbers(p.queryText ?? "");
           }
           this.loading = false;
         },
@@ -357,6 +394,9 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
         next: (r) => {
           this.runResult = r;
           this.isRunning = false;
+          this.sqlSortKey = null;
+          this.sqlSortDir = "asc";
+          this.resultCurrentPage = 0;
           this.toast.alertSuccess(
             `${r.rowCount.toLocaleString()} rows in ${r.durationMs}ms`,
           );
@@ -410,6 +450,161 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
 
   onCancel(): void {
     this.router.navigate(["/admin/databridge/ingestion-profiles"]);
+  }
+
+  // ── SQL editor helpers ────────────────────────────────────────────────────
+
+  private readonly SQL_KEYWORDS = [
+    "SELECT",
+    "FROM",
+    "WHERE",
+    "AND",
+    "OR",
+    "JOIN",
+    "LEFT",
+    "RIGHT",
+    "INNER",
+    "OUTER",
+    "ON",
+    "GROUP BY",
+    "ORDER BY",
+    "LIMIT",
+    "OFFSET",
+    "INSERT",
+    "INTO",
+    "VALUES",
+    "UPDATE",
+    "SET",
+    "DELETE",
+    "AS",
+    "IN",
+    "LIKE",
+    "NOT",
+    "NULL",
+    "IS",
+    "HAVING",
+    "DISTINCT",
+    "COUNT",
+    "SUM",
+    "AVG",
+    "MAX",
+    "MIN",
+    "ASC",
+    "DESC",
+    "WITH",
+    "CASE",
+    "WHEN",
+    "THEN",
+    "ELSE",
+    "END",
+    "EXISTS",
+    "UNION",
+    "ALL",
+    "TOP",
+    "CREATE",
+    "TABLE",
+  ];
+
+  private buildHighlightedSql(sql: string): string {
+    if (!sql) return "\n";
+
+    let out = sql
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    // strings
+    out = out.replace(/('[^']*')/g, '<span class="sql-str">$1</span>');
+    // bind params :name
+    out = out.replace(
+      /(:[a-zA-Z_][a-zA-Z0-9_]*)/g,
+      '<span class="sql-param">$1</span>',
+    );
+    // numbers
+    out = out.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="sql-num">$1</span>');
+    // keywords
+    const kwRegex = new RegExp(`\\b(${this.SQL_KEYWORDS.join("|")})\\b`, "gi");
+    out = out.replace(kwRegex, '<span class="sql-kw">$1</span>');
+    // comments
+    out = out.replace(/(--[^\n]*)/g, '<span class="sql-cmt">$1</span>');
+
+    return out + "\n";
+  }
+
+  onSqlInput(): void {
+    const sql = this.form.get("queryText")?.value ?? "";
+    this.highlightedSql = this.buildHighlightedSql(sql);
+    this.updateLineNumbers(sql);
+  }
+
+  private updateLineNumbers(sql: string): void {
+    const lines = (sql || "").split("\n").length;
+    const minLines = 8; // Show at least 8 line numbers
+    const count = Math.max(lines, minLines);
+    this.sqlLineNumbers = Array.from({ length: count }, (_, i) => i + 1).join(
+      "\n",
+    );
+  }
+
+  toggleSqlDarkMode(): void {
+    this.sqlDarkMode = !this.sqlDarkMode;
+  }
+
+  onSqlScroll(): void {
+    if (this.sqlHighlightEl && this.sqlTextareaEl) {
+      this.sqlHighlightEl.scrollTop = this.sqlTextareaEl.scrollTop;
+      this.sqlHighlightEl.scrollLeft = this.sqlTextareaEl.scrollLeft;
+    }
+  }
+
+  syncSqlScroll(): void {
+    // Alias for onSqlScroll - kept for compatibility
+    this.onSqlScroll();
+  }
+
+  onSqlKeydown(e: KeyboardEvent): void {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      this.onRunQuery();
+    }
+  }
+
+  setSqlSort(col: string): void {
+    if (this.sqlSortKey === col) {
+      this.sqlSortDir = this.sqlSortDir === "asc" ? "desc" : "asc";
+    } else {
+      this.sqlSortKey = col;
+      this.sqlSortDir = "asc";
+    }
+    this.resultCurrentPage = 0;
+    this.applySqlSort();
+  }
+
+  private applySqlSort(): void {
+    if (!this.runResult || !this.sqlSortKey) return;
+    const key = this.sqlSortKey;
+    const dir = this.sqlSortDir;
+    this.runResult = {
+      ...this.runResult,
+      rows: [...this.runResult.rows].sort((a, b) => {
+        const av = a[key],
+          bv = b[key];
+        if (typeof av === "number" && typeof bv === "number") {
+          return dir === "asc" ? av - bv : bv - av;
+        }
+        return dir === "asc"
+          ? String(av).localeCompare(String(bv))
+          : String(bv).localeCompare(String(av));
+      }),
+    };
+  }
+
+  getResultRangeEnd(): number {
+    if (!this.runResult) return 0;
+    return Math.min(
+      (this.resultCurrentPage + 1) * this.resultPageSize,
+      this.runResult.rows.length,
+    );
   }
 
   getStubIcon(t: StubType): string {

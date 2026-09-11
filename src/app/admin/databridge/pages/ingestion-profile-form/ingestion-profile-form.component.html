@@ -259,13 +259,330 @@
       <!-- ══════════════════════════════════════════════════════════════ -->
       <!-- § 2 — SQL QUERY                                               -->
       <!-- ══════════════════════════════════════════════════════════════ -->
-      <div *ngIf="isSql" class="bg-white rounded-lg border border-blue-200 p-6">
-        <div class="mb-5">
-          <span
-            class="text-lg font-semibold text-gray-900 flex items-center gap-2"
+      <ng-container *ngIf="isSql">
+        <!-- ── Editor card ── -->
+        <div
+          class="sql-editor-container"
+          [class.dark-mode]="sqlDarkMode"
+          [class.light-mode]="!sqlDarkMode"
+        >
+          <!-- Header bar -->
+          <div class="sql-editor-header">
+            <div class="sql-editor-header-left">
+              <span *ngIf="!form.get('stubId')?.value" class="text-amber-500"
+                >⚠ No stub selected</span
+              >
+              <span *ngIf="form.get('stubId')?.value">query.sql</span>
+              <span *ngIf="form.get('stubId')?.value" class="opacity-50"
+                >·</span
+              >
+              <span *ngIf="form.get('stubId')?.value" class="opacity-70">{{
+                selectedStubName
+              }}</span>
+            </div>
+            <div class="sql-editor-header-right">
+              <!-- Auto-format checkbox -->
+              <label class="sql-editor-checkbox-label">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="sqlAutoFormat"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                Auto-format
+              </label>
+              <!-- Detect parameters checkbox -->
+              <label class="sql-editor-checkbox-label">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="sqlDetectParams"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                Detect parameters
+              </label>
+              <!-- Dark/Light mode toggle -->
+              <button
+                type="button"
+                class="sql-mode-toggle"
+                (click)="toggleSqlDarkMode()"
+              >
+                <svg
+                  *ngIf="sqlDarkMode"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                  />
+                </svg>
+                <svg
+                  *ngIf="!sqlDarkMode"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                  />
+                </svg>
+                {{ sqlDarkMode ? "Light" : "Dark" }}
+              </button>
+              <!-- Run button -->
+              <button
+                type="button"
+                (click)="onRunQuery()"
+                [disabled]="isRunning"
+                class="sql-run-btn"
+              >
+                <svg
+                  *ngIf="isRunning"
+                  class="animate-spin"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    style="opacity: 0.25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                  />
+                  <path
+                    style="opacity: 0.75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
+                <svg
+                  *ngIf="!isRunning"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                {{ isRunning ? "Running…" : "Run" }}
+                <span *ngIf="!isRunning" class="sql-run-shortcut">⌘</span>
+              </button>
+            </div>
+          </div>
+          <!-- Editor body with line numbers -->
+          <div class="sql-editor-body">
+            <!-- Line numbers gutter -->
+            <div class="sql-line-numbers" [innerText]="sqlLineNumbers"></div>
+            <!-- Simple textarea like the HTML reference - NO overlay -->
+            <textarea
+              #sqlTextarea
+              formControlName="queryText"
+              class="sql-editor-simple"
+              (input)="onSqlInput()"
+              (keydown)="onSqlKeydown($event)"
+              spellcheck="false"
+              rows="8"
+              placeholder="SELECT * FROM users WHERE status = :status"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- ── Parameters card ── -->
+        <div class="rounded-lg border border-[#E3E5EA] bg-white">
+          <!-- Parameters header -->
+          <div
+            class="flex items-center justify-between px-4 py-3 border-b border-[#E3E5EA]"
+          >
+            <div>
+              <p class="text-sm font-semibold text-gray-800">Parameters</p>
+              <p class="text-xs text-gray-500 mt-0.5">
+                Bind
+                <code class="font-mono text-[#2A5CAA]">:name</code> placeholders
+                in the SQL to a value
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="addParameter()"
+              class="inline-flex items-center gap-1 rounded-md border border-[#D8DAE0] px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 transition"
+            >
+              <svg
+                style="width: 13px; height: 13px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Add parameter
+            </button>
+          </div>
+
+          <!-- Parameters rows -->
+          <div formArrayName="parameters" class="divide-y divide-[#EEEFF2]">
+            <div
+              *ngIf="parameters.length === 0"
+              class="px-4 py-6 text-sm text-gray-400 text-center"
+            >
+              No parameters bound. Add one to match a
+              <code class="font-mono">:name</code> in your query.
+            </div>
+            <div
+              *ngFor="let param of parameters.controls; let i = index"
+              [formGroupName]="i"
+              class="flex flex-wrap items-center gap-2 px-4 py-2.5"
+            >
+              <!-- :name input -->
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="text-gray-400 font-mono text-sm">:</span>
+                <input
+                  formControlName="name"
+                  type="text"
+                  placeholder="param_name"
+                  class="w-28 h-8 rounded-md border border-[#D8DAE0] px-2 text-sm font-mono outline-none focus:border-[#2A5CAA]"
+                />
+              </div>
+              <!-- Type select -->
+              <select
+                formControlName="type"
+                class="h-8 rounded-md border border-[#D8DAE0] px-2 text-xs outline-none focus:border-[#2A5CAA] bg-white text-gray-700"
+              >
+                <option *ngFor="let t of paramTypes" [value]="t">
+                  {{ t }}
+                </option>
+              </select>
+              <!-- Label -->
+              <input
+                formControlName="label"
+                type="text"
+                placeholder="Label"
+                class="w-28 h-8 rounded-md border border-[#D8DAE0] px-2 text-sm outline-none focus:border-[#2A5CAA]"
+              />
+              <!-- Test value -->
+              <input
+                type="text"
+                [(ngModel)]="testParamValues[param.get('name')?.value]"
+                [ngModelOptions]="{ standalone: true }"
+                [placeholder]="
+                  param.get('type')?.value === 'DATE'
+                    ? '2026-08-01'
+                    : 'test value'
+                "
+                class="flex-1 min-w-[120px] h-8 rounded-md border border-[#D8DAE0] px-2.5 text-sm outline-none focus:border-[#2A5CAA]"
+              />
+              <!-- Required toggle -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <mat-slide-toggle
+                  formControlName="required"
+                  color="primary"
+                ></mat-slide-toggle>
+                <span class="text-xs text-gray-500">Req</span>
+              </div>
+              <!-- Remove -->
+              <button
+                type="button"
+                (click)="removeParameter(i)"
+                class="p-1.5 text-gray-400 hover:text-red-500 transition shrink-0"
+              >
+                <svg
+                  style="width: 15px; height: 15px"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Results card ── -->
+        <div
+          class="rounded-lg border border-[#E3E5EA] bg-white overflow-hidden"
+        >
+          <!-- Results header -->
+          <div
+            class="flex items-center justify-between px-4 py-3 border-b border-[#E3E5EA]"
+          >
+            <p class="text-sm font-semibold text-gray-800">Results</p>
+            <span
+              *ngIf="runResult && !isRunning"
+              class="text-xs text-gray-400 font-mono"
+            >
+              {{ runResult.rowCount.toLocaleString() }} row{{
+                runResult.rowCount !== 1 ? "s" : ""
+              }}
+              · {{ runResult.durationMs }}ms
+            </span>
+          </div>
+
+          <!-- Running -->
+          <div
+            *ngIf="isRunning"
+            class="flex items-center justify-center gap-3 py-14 text-gray-400"
           >
             <svg
-              class="w-5 h-5 text-blue-600 flex-shrink-0"
+              class="animate-spin"
+              style="width: 20px; height: 20px; color: #2a5caa"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                style="opacity: 0.25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="4"
+              />
+              <path
+                style="opacity: 0.75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              />
+            </svg>
+            <span class="text-sm">Executing query…</span>
+          </div>
+
+          <!-- Error -->
+          <div
+            *ngIf="runError && !isRunning"
+            class="m-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3"
+          >
+            <svg
+              style="
+                width: 16px;
+                height: 16px;
+                color: #ef4444;
+                margin-top: 2px;
+                flex-shrink: 0;
+              "
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -274,255 +591,110 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
-                d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            SQL Query
-          </span>
-          <p class="text-gray-600 text-sm mt-1">
-            Write the SQL to run against the selected database. Use
-            <code class="bg-gray-100 px-1 rounded text-xs">:param_name</code>
-            for bind parameters.
-          </p>
-        </div>
-
-        <!-- Dark terminal editor -->
-        <div
-          class="rounded-xl overflow-hidden border border-[#2d3344] shadow-lg mb-5"
-        >
-          <!-- Toolbar -->
-          <div
-            class="flex items-center justify-between px-4 py-2.5 bg-[#1a1f2e]"
-          >
-            <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded-full bg-[#FF5F57]"></div>
-              <div class="w-3 h-3 rounded-full bg-[#FEBC2E]"></div>
-              <div class="w-3 h-3 rounded-full bg-[#28C840]"></div>
-              <span class="ml-3 text-xs text-gray-400 font-mono"
-                >SQL Editor — {{ selectedStubName }}</span
-              >
-            </div>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                (click)="toggleTestParams()"
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-300 border border-gray-600 hover:bg-gray-700 transition"
-              >
-                <mat-icon class="!text-xs">tune</mat-icon>
-                {{ showTestParams ? "Hide Params" : "Test Params" }}
-              </button>
-              <button
-                type="button"
-                (click)="onRunQuery()"
-                [disabled]="isRunning"
-                class="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#28C840] hover:bg-[#22aa36] transition disabled:opacity-50"
-              >
-                <svg
-                  *ngIf="isRunning"
-                  class="animate-spin w-3 h-3"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                  />
-                  <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-                <mat-icon *ngIf="!isRunning" class="!text-xs"
-                  >play_arrow</mat-icon
-                >
-                {{ isRunning ? "Running…" : "Run" }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Test params panel -->
-          <div
-            *ngIf="showTestParams && parameters.length > 0"
-            class="bg-[#252b3b] border-b border-[#2d3344] px-4 py-3"
-          >
-            <p class="text-xs text-gray-400 mb-2 font-mono">
-              // Test parameter values
-            </p>
-            <div class="flex flex-wrap gap-3">
-              <div
-                *ngFor="let param of parameters.controls; let i = index"
-                class="flex items-center gap-2"
-              >
-                <label class="text-xs text-gray-400 font-mono whitespace-nowrap"
-                  >:{{ param.get("name")?.value }}</label
-                >
-                <input
-                  type="text"
-                  [(ngModel)]="testParamValues[param.get('name')?.value]"
-                  [ngModelOptions]="{ standalone: true }"
-                  [placeholder]="
-                    param.get('type')?.value === 'DATE' ? '2026-08-01' : 'value'
-                  "
-                  class="h-7 px-2 text-xs font-mono bg-[#1a1f2e] border border-[#3d4558] rounded text-white focus:outline-none focus:border-[#00A5E4] w-32"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- SQL textarea -->
-          <textarea
-            formControlName="queryText"
-            spellcheck="false"
-            rows="14"
-            placeholder="-- Write your SQL query here&#10;-- Use :param_name for parameters, e.g.:&#10;-- WHERE transaction_date >= :start_date&#10;-- AND gl_account = :gl_code"
-            class="w-full px-5 py-4 text-sm font-mono bg-[#1e2330] text-[#d4d4d4] placeholder-[#555e73] focus:outline-none resize-y leading-6 border-0"
-            style="tab-size: 4"
-          ></textarea>
-
-          <!-- Status bar -->
-          <div
-            class="flex items-center justify-between px-4 py-1.5 bg-[#1a1f2e] border-t border-[#2d3344]"
-          >
-            <div
-              class="flex items-center gap-4 text-[10px] text-gray-500 font-mono"
-            >
-              <span *ngIf="form.get('stubId')?.value">
-                <mat-icon class="!text-[10px] mr-0.5">storage</mat-icon
-                >{{ selectedStubName }}
-              </span>
-              <span *ngIf="!form.get('stubId')?.value" class="text-yellow-500"
-                >No stub selected</span
-              >
-            </div>
-            <div
-              *ngIf="runResult"
-              class="flex items-center gap-3 text-[10px] text-gray-500 font-mono"
-            >
-              <span class="text-green-400"
-                >{{ runResult.rowCount.toLocaleString() }} rows total</span
-              >
-              <span>{{ runResult.durationMs }}ms</span>
-              <span *ngIf="runResult.truncated" class="text-yellow-400"
-                >Preview: {{ runResult.rows.length }} shown</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- Results -->
-        <div class="mb-5">
-          <div
-            *ngIf="isRunning"
-            class="flex items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-200"
-          >
-            <svg
-              class="animate-spin h-6 w-6 text-[#2A5CAA] mr-3"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                class="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              />
-              <path
-                class="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span class="text-sm text-gray-500">Executing query…</span>
-          </div>
-
-          <div
-            *ngIf="runError && !isRunning"
-            class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3"
-          >
-            <mat-icon class="text-red-500 !text-lg mt-0.5"
-              >error_outline</mat-icon
-            >
             <div>
-              <p class="text-sm font-medium text-red-700">Query Failed</p>
+              <p class="text-sm font-medium text-red-700">Query failed</p>
               <p class="text-xs text-red-600 mt-1 font-mono">{{ runError }}</p>
             </div>
           </div>
 
+          <!-- Empty state -->
           <div
-            *ngIf="runResult && !isRunning"
-            class="bg-white rounded-lg border border-gray-200 overflow-hidden"
+            *ngIf="!runResult && !isRunning && !runError"
+            class="flex flex-col items-center justify-center py-14 text-center px-4"
           >
-            <div
-              class="flex items-center justify-between px-4 py-2.5 border-b border-gray-100 bg-gray-50"
+            <svg
+              style="
+                width: 32px;
+                height: 32px;
+                color: #d1d5db;
+                margin-bottom: 10px;
+              "
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
             >
-              <div class="flex items-center gap-2">
-                <mat-icon class="!text-sm text-green-600"
-                  >check_circle</mat-icon
-                >
-                <span class="text-xs font-semibold text-gray-700"
-                  >{{ runResult.rowCount.toLocaleString() }} rows</span
-                >
-                <span class="text-xs text-gray-400"
-                  >· {{ runResult.durationMs }}ms</span
-                >
-              </div>
-              <div class="flex items-center gap-1 text-xs text-gray-500">
-                <button
-                  type="button"
-                  (click)="prevResultPage()"
-                  [disabled]="resultCurrentPage === 0"
-                  class="p-1 rounded hover:bg-gray-200 disabled:opacity-40"
-                >
-                  <mat-icon class="!text-sm">chevron_left</mat-icon>
-                </button>
-                <span
-                  >{{ resultCurrentPage + 1 }} / {{ resultTotalPages }}</span
-                >
-                <button
-                  type="button"
-                  (click)="nextResultPage()"
-                  [disabled]="resultCurrentPage >= resultTotalPages - 1"
-                  class="p-1 rounded hover:bg-gray-200 disabled:opacity-40"
-                >
-                  <mat-icon class="!text-sm">chevron_right</mat-icon>
-                </button>
-              </div>
-            </div>
-            <div class="overflow-x-auto max-h-64">
-              <table class="w-full text-xs">
-                <thead class="sticky top-0">
-                  <tr class="bg-[#2A5CAA]/5 border-b border-gray-100">
-                    <th
-                      class="px-3 py-2 text-left font-semibold text-[#2A5CAA]"
-                    >
-                      #
-                    </th>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm0 5h16M9 4v16"
+              />
+            </svg>
+            <p class="text-sm text-gray-400">
+              Run your query to see results here.
+            </p>
+          </div>
+
+          <!-- Table -->
+          <ng-container *ngIf="runResult && !isRunning">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="bg-[#F9FAFB] border-b border-[#E3E5EA]">
                     <th
                       *ngFor="let col of runResult.columns"
-                      class="px-3 py-2 text-left font-semibold text-[#2A5CAA] whitespace-nowrap"
+                      (click)="setSqlSort(col)"
+                      class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 cursor-pointer select-none whitespace-nowrap hover:text-gray-800"
                     >
-                      {{ col }}
+                      <span class="inline-flex items-center gap-1">
+                        {{ col }}
+                        <svg
+                          *ngIf="sqlSortKey === col && sqlSortDir === 'asc'"
+                          style="width: 12px; height: 12px"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M5 15l7-7 7 7"
+                          />
+                        </svg>
+                        <svg
+                          *ngIf="sqlSortKey === col && sqlSortDir === 'desc'"
+                          style="width: 12px; height: 12px"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M19 9l-7 7-7-7"
+                          />
+                        </svg>
+                        <svg
+                          *ngIf="sqlSortKey !== col"
+                          style="width: 12px; height: 12px; color: #d1d5db"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"
+                          />
+                        </svg>
+                      </span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr
                     *ngFor="let row of pagedResultRows; let i = index"
-                    class="border-b border-gray-50 odd:bg-white even:bg-gray-50 hover:bg-[#2A5CAA]/5"
+                    class="border-b border-[#EEEFF2] last:border-0 hover:bg-[#F5F6FF] odd:bg-white even:bg-[#FBFBFC]"
                   >
-                    <td class="px-3 py-2 text-gray-400 font-mono">
-                      {{ resultCurrentPage * resultPageSize + i + 1 }}
-                    </td>
                     <td
                       *ngFor="let col of runResult.columns"
-                      class="px-3 py-2 text-gray-700 font-mono whitespace-nowrap max-w-[160px] truncate"
+                      class="px-4 py-2 text-xs text-gray-700 font-mono whitespace-nowrap max-w-40 truncate"
                       [title]="row[col]"
                     >
                       {{ row[col] ?? "NULL" }}
@@ -531,105 +703,81 @@
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
 
-        <!-- Parameters -->
-        <div class="border-t border-gray-200 pt-5">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <p class="text-sm font-semibold text-gray-800">
-                Query Parameters
-              </p>
-              <p class="text-xs text-gray-400 mt-0.5">
-                Bind parameters using
-                <code class="bg-gray-100 px-1 rounded">:name</code> syntax in
-                the SQL
-              </p>
-            </div>
-            <button
-              type="button"
-              (click)="addParameter()"
-              class="px-3 py-1.5 text-xs font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] rounded-md transition flex items-center gap-1"
-            >
-              <mat-icon class="!text-xs">add</mat-icon> Add Parameter
-            </button>
-          </div>
-          <div formArrayName="parameters" class="space-y-3">
+            <!-- Pagination -->
             <div
-              *ngFor="let param of parameters.controls; let i = index"
-              [formGroupName]="i"
-              class="grid grid-cols-6 gap-3 items-start p-3 bg-gray-50 border border-gray-200 rounded-lg"
+              class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[#E3E5EA]"
             >
-              <div>
-                <label class="block text-[10px] text-gray-500 mb-1"
-                  >Name <span class="text-red-400">*</span></label
+              <div class="flex items-center gap-2 text-xs text-gray-500">
+                <span>Rows per page</span>
+                <select
+                  [(ngModel)]="resultPageSize"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="resultCurrentPage = 0"
+                  class="rounded-md border border-[#D8DAE0] px-2 py-1 text-xs outline-none bg-white"
                 >
-                <input
-                  formControlName="name"
-                  type="text"
-                  placeholder="start_date"
-                  class="w-full h-9 px-3 text-sm font-mono border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
-                />
+                  <option *ngFor="let n of [10, 20, 50, 100]" [value]="n">
+                    {{ n }}
+                  </option>
+                </select>
               </div>
-              <div>
-                <label class="block text-[10px] text-gray-500 mb-1">Type</label>
-                <mat-select
-                  formControlName="type"
-                  class="w-full h-9 text-sm border border-gray-300 rounded-md bg-white"
-                >
-                  <mat-option *ngFor="let t of paramTypes" [value]="t">{{
-                    t
-                  }}</mat-option>
-                </mat-select>
-              </div>
-              <div>
-                <label class="block text-[10px] text-gray-500 mb-1"
-                  >Label <span class="text-red-400">*</span></label
-                >
-                <input
-                  formControlName="label"
-                  type="text"
-                  placeholder="Start Date"
-                  class="w-full h-9 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-[10px] text-gray-500 mb-1"
-                  >Default</label
-                >
-                <input
-                  formControlName="defaultValue"
-                  type="text"
-                  class="w-full h-9 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-[#00A5E4] outline-none"
-                />
-              </div>
-              <div class="flex items-center gap-2 pt-5">
-                <mat-slide-toggle
-                  formControlName="required"
-                  color="primary"
-                ></mat-slide-toggle>
-                <span class="text-xs text-gray-500">Required</span>
-              </div>
-              <div class="flex items-center justify-end pt-5">
-                <button
-                  type="button"
-                  (click)="removeParameter(i)"
-                  class="p-1.5 text-red-400 hover:bg-red-50 rounded transition"
-                >
-                  <mat-icon class="!text-sm">close</mat-icon>
-                </button>
+              <div class="flex items-center gap-3 text-xs text-gray-500">
+                <span class="font-mono">
+                  {{ resultCurrentPage * resultPageSize + 1 }}–{{
+                    getResultRangeEnd()
+                  }}
+                  of {{ runResult.rows.length }}
+                </span>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="prevResultPage()"
+                    [disabled]="resultCurrentPage === 0"
+                    class="p-1.5 rounded-md border border-[#D8DAE0] disabled:opacity-40 hover:bg-gray-50"
+                  >
+                    <svg
+                      style="width: 13px; height: 13px"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 19l-7-7 7-7"
+                      />
+                    </svg>
+                  </button>
+                  <span class="px-1 font-mono"
+                    >{{ resultCurrentPage + 1 }} / {{ resultTotalPages }}</span
+                  >
+                  <button
+                    type="button"
+                    (click)="nextResultPage()"
+                    [disabled]="resultCurrentPage >= resultTotalPages - 1"
+                    class="p-1.5 rounded-md border border-[#D8DAE0] disabled:opacity-40 hover:bg-gray-50"
+                  >
+                    <svg
+                      style="width: 13px; height: 13px"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
-            <p
-              *ngIf="parameters.length === 0"
-              class="text-xs text-gray-400 italic py-3 text-center"
-            >
-              No parameters defined — query runs without bind variables.
-            </p>
-          </div>
+          </ng-container>
         </div>
-      </div>
+      </ng-container>
 
       <!-- ══════════════════════════════════════════════════════════════ -->
       <!-- § 2 — FILE TRANSFER                                           -->
