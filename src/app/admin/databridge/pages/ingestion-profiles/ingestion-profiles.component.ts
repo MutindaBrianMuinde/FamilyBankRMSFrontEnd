@@ -1,37 +1,46 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Router } from '@angular/router';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Component, OnInit, OnDestroy, HostListener } from "@angular/core";
+import { Router } from "@angular/router";
+import { Subject } from "rxjs";
+import { takeUntil } from "rxjs/operators";
 
 import {
   DatabridgeService,
   IngestionProfile,
   ProfileType,
   StubType,
-} from '../../databridge.service';
-import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+} from "../../databridge.service";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
 @Component({
   standalone: false,
-  selector: 'app-ingestion-profiles',
-  templateUrl: './ingestion-profiles.component.html',
-  styleUrls: ['./ingestion-profiles.component.scss'],
+  selector: "app-ingestion-profiles",
+  templateUrl: "./ingestion-profiles.component.html",
+  styleUrls: ["./ingestion-profiles.component.scss"],
 })
 export class IngestionProfilesComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   isLoading = false;
-  profiles: IngestionProfile[] = [];
-  filteredProfiles: IngestionProfile[] = [];
-  searchTerm = '';
-  activeFilter: ProfileType | 'ALL' = 'ALL';
+  profiles: any[] = [];
+  filteredProfiles: any[] = [];
+  pagedProfiles: any[] = [];
 
-  readonly profileTypeFilters: { value: ProfileType | 'ALL'; label: string; icon: string }[] = [
-    { value: 'ALL',        label: 'All',        icon: 'apps' },
-    { value: 'SQL_QUERY',  label: 'SQL Query',  icon: 'terminal' },
-    { value: 'FILE_PULL',  label: 'File Pull',  icon: 'folder_open' },
-    { value: 'API_CALL',   label: 'API Call',   icon: 'api' },
-    { value: 'EMAIL_PULL', label: 'Email Pull', icon: 'mail_outline' },
+  searchTerm = "";
+  activeFilter: ProfileType | "ALL" = "ALL";
+
+  pageIndex = 0;
+  readonly pageSize = 5;
+
+  readonly typeFilterOptions: {
+    value: ProfileType | "ALL";
+    label: string;
+    icon: string;
+  }[] = [
+    { value: "ALL", label: "All Types", icon: "apps" },
+    { value: "SQL_QUERY", label: "SQL Query", icon: "terminal" },
+    { value: "FILE_PULL", label: "File Pull", icon: "folder_open" },
+    { value: "API_CALL", label: "API Call", icon: "api" },
+    { value: "EMAIL_PULL", label: "Email Pull", icon: "mail_outline" },
   ];
 
   constructor(
@@ -40,103 +49,195 @@ export class IngestionProfilesComponent implements OnInit, OnDestroy {
     private toast: NotificationToastService,
   ) {}
 
-  ngOnInit(): void { this.load(); }
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+  ngOnInit(): void {
+    this.load();
+  }
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  @HostListener("document:click")
+  closeAllMenus(): void {
+    this.pagedProfiles.forEach((p) => (p.showMoreActions = false));
+  }
 
   load(): void {
     this.isLoading = true;
-    this.svc.getProfiles().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (p) => { this.profiles = p; this.applyFilter(); this.isLoading = false; },
-      error: () => { this.toast.alertError('Failed to load ingestion profiles'); this.isLoading = false; },
-    });
+    this.svc
+      .getProfiles()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (p) => {
+          this.profiles = p.map((x: any) => ({ ...x, showMoreActions: false }));
+          this.applyFilter();
+          this.isLoading = false;
+        },
+        error: () => {
+          this.toast.alertError("Failed to load ingestion profiles");
+          this.isLoading = false;
+        },
+      });
   }
 
   applyFilter(): void {
     let result = [...this.profiles];
-    if (this.activeFilter !== 'ALL') {
-      result = result.filter(p => p.profileType === this.activeFilter);
+    if (this.activeFilter !== "ALL") {
+      result = result.filter((p) => p.profileType === this.activeFilter);
     }
     if (this.searchTerm.trim()) {
       const t = this.searchTerm.toLowerCase();
-      result = result.filter(p =>
-        p.name.toLowerCase().includes(t) ||
-        p.stubName.toLowerCase().includes(t) ||
-        (p.description ?? '').toLowerCase().includes(t),
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(t) ||
+          p.stubName.toLowerCase().includes(t) ||
+          (p.description ?? "").toLowerCase().includes(t),
       );
     }
     this.filteredProfiles = result;
+    this.pageIndex = 0;
+    this.updatePage();
   }
 
-  setFilter(f: ProfileType | 'ALL'): void {
+  updatePage(): void {
+    const start = this.pageIndex * this.pageSize;
+    this.pagedProfiles = this.filteredProfiles.slice(
+      start,
+      start + this.pageSize,
+    );
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredProfiles.length / this.pageSize));
+  }
+
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
+      this.updatePage();
+    }
+  }
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages - 1) {
+      this.pageIndex++;
+      this.updatePage();
+    }
+  }
+
+  setFilter(f: ProfileType | "ALL"): void {
     this.activeFilter = f;
     this.applyFilter();
   }
 
   openNew(): void {
-    this.router.navigate(['/admin/databridge/ingestion-profiles/new']);
+    this.router.navigate(["/admin/databridge/ingestion-profiles/new"]);
+  }
+  openEdit(p: any): void {
+    this.router.navigate([
+      "/admin/databridge/ingestion-profiles",
+      p.id,
+      "edit",
+    ]);
   }
 
-  openEdit(p: IngestionProfile): void {
-    this.router.navigate(['/admin/databridge/ingestion-profiles', p.id, 'edit']);
-  }
-
-  onDelete(p: IngestionProfile): void {
+  onDelete(p: any): void {
     if (!confirm(`Delete profile "${p.name}"?`)) return;
-    this.svc.deleteProfile(p.id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => { this.toast.alertSuccess('Profile deleted'); this.load(); },
-      error: () => this.toast.alertError('Failed to delete profile'),
-    });
+    this.svc
+      .deleteProfile(p.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.toast.alertSuccess("Profile deleted");
+          this.load();
+        },
+        error: () => this.toast.alertError("Failed to delete profile"),
+      });
   }
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
+  // ── Helpers ───────────────────────────────────────────────────────────────
 
-  getProfileTypeLabel(t: ProfileType): string {
-    const map: Record<ProfileType, string> = {
-      SQL_QUERY:  'SQL Query',
-      FILE_PULL:  'File Pull',
-      API_CALL:   'API Call',
-      EMAIL_PULL: 'Email Pull',
-    };
-    return map[t] ?? t;
+  getProfileTypeLabel(t: string): string {
+    return (
+      (
+        {
+          SQL_QUERY: "SQL Query",
+          FILE_PULL: "File Pull",
+          API_CALL: "API Call",
+          EMAIL_PULL: "Email Pull",
+        } as any
+      )[t] ?? t
+    );
   }
 
-  getProfileTypeIcon(t: ProfileType): string {
-    const map: Record<ProfileType, string> = {
-      SQL_QUERY:  'terminal',
-      FILE_PULL:  'folder_open',
-      API_CALL:   'api',
-      EMAIL_PULL: 'mail_outline',
-    };
-    return map[t] ?? 'device_hub';
+  getProfileTypeIcon(t: string): string {
+    return (
+      (
+        {
+          SQL_QUERY: "terminal",
+          FILE_PULL: "folder_open",
+          API_CALL: "api",
+          EMAIL_PULL: "mail_outline",
+        } as any
+      )[t] ?? "cloud_download"
+    );
   }
 
-  getProfileTypeColor(t: ProfileType): string {
-    const map: Record<ProfileType, string> = {
-      SQL_QUERY:  'bg-indigo-100 text-indigo-700',
-      FILE_PULL:  'bg-blue-100 text-blue-700',
-      API_CALL:   'bg-emerald-100 text-emerald-700',
-      EMAIL_PULL: 'bg-purple-100 text-purple-700',
-    };
-    return map[t] ?? 'bg-gray-100 text-gray-600';
+  getProfileTypeColor(t: string): string {
+    return (
+      (
+        {
+          SQL_QUERY: "#4f46e5",
+          FILE_PULL: "#0ea5e9",
+          API_CALL: "#10b981",
+          EMAIL_PULL: "#a855f7",
+        } as any
+      )[t] ?? "#6b7280"
+    );
   }
 
-  getStubIcon(t: StubType): string {
-    const map: Record<string, string> = {
-      DATABASE: 'storage', SFTP: 'folder_open', EMAIL: 'mail_outline', API: 'api',
-    };
-    return map[t] ?? 'device_hub';
+  getStubIcon(t: string): string {
+    return (
+      (
+        {
+          DATABASE: "storage",
+          SFTP: "folder_open",
+          EMAIL: "mail_outline",
+          API: "api",
+        } as any
+      )[t] ?? "device_hub"
+    );
+  }
+
+  getStubColor(t: string): string {
+    return (
+      (
+        {
+          DATABASE: "#2A5CAA",
+          SFTP: "#00A5E4",
+          EMAIL: "#6C48C0",
+          API: "#0F9B6E",
+        } as any
+      )[t] ?? "#888"
+    );
   }
 
   getStatusClass(s: string): string {
-    const map: Record<string, string> = {
-      SUCCESS: 'text-[#2A5CAA] bg-[#2A5CAA]/10',
-      FAILED:  'text-red-500 bg-red-50',
-      RUNNING: 'text-white bg-[#2A5CAA]',
-    };
-    return map[s] ?? 'text-gray-500 bg-gray-100';
+    return (
+      (
+        {
+          SUCCESS: "text-[#2A5CAA] bg-[#2A5CAA]/10",
+          FAILED: "text-red-500 bg-red-50",
+          RUNNING: "text-white bg-[#2A5CAA]",
+        } as any
+      )[s] ?? "text-gray-500 bg-gray-100"
+    );
   }
 
   countByType(t: ProfileType): number {
-    return this.profiles.filter(p => p.profileType === t).length;
+    return this.profiles.filter((p) => p.profileType === t).length;
+  }
+
+  trackById(_: number, p: any): string {
+    return p.id;
   }
 }

@@ -3,217 +3,429 @@
   style="font-family: Inter, Helvetica, Arial, sans-serif"
 >
   <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
-
     <!-- Page Header -->
     <div class="mb-4 flex items-start justify-between">
       <div>
-        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Ingestion Profiles</h4>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+          Ingestion Profiles
+        </h4>
         <p class="text-sm text-gray-500">
-          Define how data is pulled for each stub — SQL queries, SFTP file pulls, API calls, and email ingestion.
+          Define how data is pulled for each stub — SQL queries, SFTP file
+          pulls, API calls, and email ingestion.
         </p>
       </div>
-      <button (click)="openNew()"
-        class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition">
+      <button
+        (click)="openNew()"
+        class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition"
+      >
         + New Profile
       </button>
     </div>
 
-    <!-- Stat Strip -->
-    <div class="flex items-center gap-5 mb-4 px-4 py-2 bg-white border border-[#2A5CAA] rounded-lg flex-wrap">
+    <!-- Stat strip -->
+    <div
+      class="flex items-center gap-5 mb-4 px-4 py-2 bg-white border border-[#2A5CAA] rounded-lg flex-wrap"
+    >
       <div class="flex items-center gap-1.5">
         <span class="text-xs text-gray-500">Total</span>
-        <span class="text-sm font-bold !text-[#2A5CAA]">{{ profiles.length }}</span>
+        <span class="text-sm font-bold !text-[#2A5CAA]">{{
+          profiles.length
+        }}</span>
       </div>
       <span class="text-gray-200 select-none">|</span>
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-indigo-500 inline-block"></span>
         <span class="text-xs text-gray-500">SQL</span>
-        <span class="text-sm font-bold text-indigo-600">{{ countByType('SQL_QUERY') }}</span>
+        <span class="text-sm font-bold text-indigo-600">{{
+          countByType("SQL_QUERY")
+        }}</span>
       </div>
       <span class="text-gray-200 select-none">|</span>
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>
         <span class="text-xs text-gray-500">File</span>
-        <span class="text-sm font-bold text-blue-600">{{ countByType('FILE_PULL') }}</span>
+        <span class="text-sm font-bold text-blue-600">{{
+          countByType("FILE_PULL")
+        }}</span>
       </div>
       <span class="text-gray-200 select-none">|</span>
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
         <span class="text-xs text-gray-500">API</span>
-        <span class="text-sm font-bold text-emerald-600">{{ countByType('API_CALL') }}</span>
+        <span class="text-sm font-bold text-emerald-600">{{
+          countByType("API_CALL")
+        }}</span>
       </div>
       <span class="text-gray-200 select-none">|</span>
       <div class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-purple-500 inline-block"></span>
         <span class="text-xs text-gray-500">Email</span>
-        <span class="text-sm font-bold text-purple-600">{{ countByType('EMAIL_PULL') }}</span>
+        <span class="text-sm font-bold text-purple-600">{{
+          countByType("EMAIL_PULL")
+        }}</span>
       </div>
-    </div>
-
-    <!-- Filter + Search bar -->
-    <div class="flex items-center gap-3 mb-4 flex-wrap">
-      <!-- Type filter pills -->
-      <div class="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
-        <button *ngFor="let f of profileTypeFilters" type="button"
-          (click)="setFilter(f.value)"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition"
-          [ngClass]="activeFilter === f.value
-            ? 'bg-[#2A5CAA] text-white'
-            : 'text-gray-600 hover:bg-gray-100'">
-          <mat-icon class="!text-xs">{{ f.icon }}</mat-icon>
-          {{ f.label }}
-        </button>
-      </div>
-
-      <!-- Search -->
-      <div class="relative flex-1 max-w-sm">
-        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
-        </svg>
-        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()"
-          placeholder="Search profiles..."
-          class="w-full h-9 pl-9 pr-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2A5CAA] bg-white" />
-      </div>
-
-      <p class="text-xs text-gray-400 ml-auto">{{ filteredProfiles.length }} result{{ filteredProfiles.length !== 1 ? 's' : '' }}</p>
     </div>
 
     <!-- Loading -->
-    <div *ngIf="isLoading" class="flex items-center justify-center py-16">
-      <svg class="animate-spin h-7 w-7 text-[#2A5CAA]" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+    <div
+      *ngIf="isLoading"
+      class="flex-1 flex flex-col items-center justify-center"
+    >
+      <svg
+        class="animate-spin h-8 w-8 text-[#2A5CAA] mb-2"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        />
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        />
       </svg>
+      <span class="text-sm text-gray-500">Loading profiles...</span>
     </div>
 
     <!-- Empty -->
-    <div *ngIf="!isLoading && filteredProfiles.length === 0"
-      class="flex flex-col items-center justify-center py-16 text-gray-400">
+    <div
+      *ngIf="
+        !isLoading && filteredProfiles.length === 0 && profiles.length === 0
+      "
+      class="flex flex-col items-center justify-center py-16 text-gray-400"
+    >
       <mat-icon class="!text-5xl mb-3">cloud_download</mat-icon>
-      <p class="text-sm font-medium text-gray-600">No ingestion profiles found</p>
-      <p class="text-xs text-gray-400 mt-1">Create a profile to define how data is pulled from a stub.</p>
-      <button (click)="openNew()"
-        class="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition">
+      <p class="text-sm font-medium text-gray-600">
+        No ingestion profiles yet.
+      </p>
+      <button
+        (click)="openNew()"
+        class="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition"
+      >
         Create First Profile
       </button>
     </div>
 
     <!-- Table -->
-    <div *ngIf="!isLoading && filteredProfiles.length > 0"
-      class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div
+      *ngIf="!isLoading && profiles.length > 0"
+      class="bg-white rounded-xl border border-gray-200 flex-1 flex flex-col overflow-hidden"
+    >
+      <!-- Toolbar: search + type filter -->
+      <div
+        class="flex items-center gap-3 px-4 py-3 border-b border-gray-200 flex-shrink-0"
+      >
+        <div class="relative max-w-xs w-full">
+          <input
+            type="text"
+            [value]="searchTerm"
+            (input)="searchTerm = $any($event.target).value; applyFilter()"
+            placeholder="Search profiles..."
+            class="w-full pl-9 pr-8 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400"
+          />
+          <div
+            class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
+          >
+            <mat-icon class="!text-gray-400 text-base leading-none"
+              >search</mat-icon
+            >
+          </div>
+          <button
+            *ngIf="searchTerm"
+            (click)="searchTerm = ''; applyFilter()"
+            class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+          >
+            <mat-icon class="text-base leading-none">close</mat-icon>
+          </button>
+        </div>
 
-      <!-- Header -->
-      <div class="grid grid-cols-12 gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200
-                  text-xs font-semibold text-gray-500 uppercase tracking-wide">
-        <div class="col-span-1">#</div>
-        <div class="col-span-3">Profile Name</div>
-        <div class="col-span-1">Type</div>
-        <div class="col-span-2">Stub</div>
-        <div class="col-span-1">Source</div>
-        <div class="col-span-1">Format</div>
-        <div class="col-span-1 text-right">Last Rows</div>
-        <div class="col-span-1">Last Run</div>
-        <div class="col-span-1 text-center">Actions</div>
+        <!-- Type filter pills -->
+        <div class="flex gap-1.5 flex-wrap">
+          <button
+            *ngFor="let opt of typeFilterOptions"
+            (click)="setFilter(opt.value)"
+            class="px-3 py-1 text-xs font-medium rounded-full border transition-all"
+            [ngClass]="
+              activeFilter === opt.value
+                ? 'bg-[#2A5CAA] text-white border-[#2A5CAA]'
+                : '!text-[#2A5CAA] border-[#2A5CAA] bg-white hover:bg-[#2A5CAA]/5'
+            "
+          >
+            {{ opt.label }}
+          </button>
+        </div>
       </div>
 
-      <!-- Rows -->
-      <div *ngFor="let p of filteredProfiles; let i = index"
-        class="grid grid-cols-12 gap-4 px-5 py-3.5 items-center border-b border-gray-100 odd:bg-white even:bg-gray-50 hover:bg-[#2A5CAA]/5 transition-colors">
+      <!-- No results for filter -->
+      <div
+        *ngIf="filteredProfiles.length === 0"
+        class="flex flex-col items-center justify-center py-12 text-gray-400"
+      >
+        <mat-icon class="!text-4xl mb-2">search_off</mat-icon>
+        <p class="text-sm">No profiles match your filter.</p>
+      </div>
 
-        <!-- # -->
-        <div class="col-span-1 text-xs text-gray-400">{{ i + 1 }}</div>
+      <!-- Table -->
+      <div
+        *ngIf="filteredProfiles.length > 0"
+        class="flex-1 overflow-y-auto overflow-x-auto"
+      >
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="!border-b border-gray-400">
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Profile Name
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Type
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Stub
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Source
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Format
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Last Rows
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Last Run
+              </th>
+              <th
+                class="!border-b-2 px-3 py-2 text-left text-sm font-semibold text-[#1f4aa8]"
+              >
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let p of pagedProfiles; trackBy: trackById"
+              class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100 border-b border-gray-100"
+            >
+              <!-- Profile Name -->
+              <td class="px-3 py-2 text-sm text-gray-900">
+                <span class="font-medium">{{ p.name }}</span>
+                <p
+                  *ngIf="p.description"
+                  class="text-[11px] text-gray-400 truncate max-w-[26ch]"
+                >
+                  {{ p.description }}
+                </p>
+                <p
+                  *ngIf="p.profileType === 'SQL_QUERY' && p.parameters?.length"
+                  class="text-[10px] text-gray-400 font-mono"
+                >
+                  {{ p.parameters.length }} param{{
+                    p.parameters.length !== 1 ? "s" : ""
+                  }}
+                </p>
+              </td>
 
-        <!-- Name -->
-        <div class="col-span-3">
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
-              [ngClass]="{
-                'bg-indigo-50 text-indigo-600': p.profileType === 'SQL_QUERY',
-                'bg-blue-50 text-blue-600':    p.profileType === 'FILE_PULL',
-                'bg-emerald-50 text-emerald-600': p.profileType === 'API_CALL',
-                'bg-purple-50 text-purple-600': p.profileType === 'EMAIL_PULL'
-              }">
-              <mat-icon class="!text-sm">{{ getProfileTypeIcon(p.profileType) }}</mat-icon>
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-medium text-gray-900 truncate">{{ p.name }}</p>
-              <p *ngIf="p.description" class="text-[10px] text-gray-400 truncate">{{ p.description }}</p>
-              <p *ngIf="p.profileType === 'SQL_QUERY' && p.parameters?.length"
-                class="text-[10px] text-gray-400 font-mono">
-                {{ p.parameters!.length }} param{{ p.parameters!.length !== 1 ? 's' : '' }}
-              </p>
-            </div>
-          </div>
-        </div>
+              <!-- Type -->
+              <td class="px-3 py-2">
+                <span
+                  class="flex items-center gap-1 text-xs font-semibold w-max"
+                  [style.color]="getProfileTypeColor(p.profileType)"
+                >
+                  <mat-icon class="!text-[13px]">{{
+                    getProfileTypeIcon(p.profileType)
+                  }}</mat-icon>
+                  {{ getProfileTypeLabel(p.profileType) }}
+                </span>
+              </td>
 
-        <!-- Type -->
-        <div class="col-span-1">
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
-            [ngClass]="getProfileTypeColor(p.profileType)">
-            {{ getProfileTypeLabel(p.profileType) }}
-          </span>
-        </div>
+              <!-- Stub -->
+              <td class="px-3 py-0.5">
+                <div class="flex items-center gap-1.5">
+                  <mat-icon
+                    class="!text-[13px]"
+                    [style.color]="getStubColor(p.stubType)"
+                    >{{ getStubIcon(p.stubType) }}</mat-icon
+                  >
+                  <div>
+                    <span class="text-sm font-normal text-gray-900 block">{{
+                      p.stubName
+                    }}</span>
+                    <span
+                      class="text-[11px] font-semibold block"
+                      [style.color]="getStubColor(p.stubType)"
+                      >{{ p.stubType }}</span
+                    >
+                  </div>
+                </div>
+              </td>
 
-        <!-- Stub -->
-        <div class="col-span-2">
-          <div class="flex items-center gap-1.5 text-xs text-gray-600">
-            <mat-icon class="!text-xs text-gray-400">{{ getStubIcon(p.stubType) }}</mat-icon>
-            <span class="truncate">{{ p.stubName }}</span>
-          </div>
-          <span class="text-[10px] text-gray-400">{{ p.stubType }}</span>
-        </div>
+              <!-- Source -->
+              <td class="px-3 py-2">
+                <span
+                  class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  [ngClass]="{
+                    'bg-blue-100 text-blue-700': p.sourceType === 'SOURCE',
+                    'bg-purple-100 text-purple-700':
+                      p.sourceType === 'DESTINATION',
+                    'bg-orange-100 text-orange-700': p.sourceType === 'BRIDGE',
+                  }"
+                  >{{ p.sourceType }}</span
+                >
+              </td>
 
-        <!-- Source Type -->
-        <div class="col-span-1">
-          <span class="text-[10px] font-medium px-2 py-0.5 rounded"
-            [ngClass]="{
-              'bg-blue-100 text-blue-700':   p.sourceType === 'SOURCE',
-              'bg-purple-100 text-purple-700': p.sourceType === 'DESTINATION',
-              'bg-orange-100 text-orange-700': p.sourceType === 'BRIDGE'
-            }">{{ p.sourceType }}</span>
-        </div>
+              <!-- Format -->
+              <td class="px-3 py-2 text-[11px] text-gray-500 font-mono">
+                {{ p.outputFormat }}
+              </td>
 
-        <!-- Format -->
-        <div class="col-span-1 text-xs text-gray-500 font-mono">{{ p.outputFormat }}</div>
+              <!-- Last Rows -->
+              <td class="px-3 py-2">
+                <span
+                  *ngIf="p.lastRunRowCount != null"
+                  class="text-sm font-medium text-gray-900 block"
+                >
+                  {{ p.lastRunRowCount | number }}
+                </span>
+                <span
+                  *ngIf="p.lastRunDurationMs"
+                  class="text-[10px] text-gray-400"
+                  >{{ p.lastRunDurationMs }}ms</span
+                >
+                <span
+                  *ngIf="p.lastRunRowCount == null"
+                  class="text-[11px] text-gray-400"
+                  >—</span
+                >
+              </td>
 
-        <!-- Last Rows -->
-        <div class="col-span-1 text-right">
-          <span *ngIf="p.lastRunRowCount != null" class="text-sm font-semibold text-gray-800">
-            {{ p.lastRunRowCount | number }}
-          </span>
-          <span *ngIf="p.lastRunRowCount == null" class="text-xs text-gray-400">—</span>
-          <div *ngIf="p.lastRunDurationMs" class="text-[10px] text-gray-400">{{ p.lastRunDurationMs }}ms</div>
-        </div>
+              <!-- Last Run -->
+              <td class="px-3 py-2">
+                <span
+                  *ngIf="p.lastRunStatus"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold block w-max mb-0.5"
+                  [ngClass]="getStatusClass(p.lastRunStatus)"
+                  >{{ p.lastRunStatus }}</span
+                >
+                <span *ngIf="p.lastRunAt" class="text-[10px] text-gray-400">
+                  {{ p.lastRunAt | date: "dd/MM/yy HH:mm" }}
+                </span>
+                <span *ngIf="!p.lastRunStatus" class="text-[11px] text-gray-400"
+                  >Not run</span
+                >
+              </td>
 
-        <!-- Last Run -->
-        <div class="col-span-1">
-          <div *ngIf="p.lastRunStatus" class="flex flex-col gap-1">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold w-fit"
-              [ngClass]="getStatusClass(p.lastRunStatus)">
-              {{ p.lastRunStatus }}
-            </span>
-            <span *ngIf="p.lastRunAt" class="text-[10px] text-gray-400">
-              {{ p.lastRunAt | date: 'dd/MM/yy HH:mm' }}
-            </span>
-          </div>
-          <span *ngIf="!p.lastRunStatus" class="text-xs text-gray-400">Not run</span>
-        </div>
+              <!-- Actions -->
+              <td class="px-2 py-2 align-middle">
+                <div class="flex items-center gap-1.5 relative">
+                  <button
+                    (click)="openEdit(p)"
+                    matTooltip="Edit"
+                    matTooltipPosition="below"
+                    class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                    style="font-family: Inter, Helvetica, Arial, sans-serif"
+                  >
+                    <mat-icon class="!text-[14px] leading-none text-black"
+                      >edit</mat-icon
+                    >
+                    <span
+                      class="text-[11px] leading-none tracking-tight text-black ml-0.5"
+                      >Edit</span
+                    >
+                  </button>
+                  <div class="relative">
+                    <button
+                      class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
+                      (click)="
+                        p.showMoreActions = !p.showMoreActions;
+                        $event.stopPropagation()
+                      "
+                    >
+                      ⋮
+                    </button>
+                    <div
+                      *ngIf="p.showMoreActions"
+                      class="absolute right-0 z-[10000] w-40 bg-white border border-gray-300 rounded shadow-lg overflow-hidden"
+                      style="top: 100%; margin-top: 4px"
+                    >
+                      <button
+                        (click)="
+                          onDelete(p);
+                          p.showMoreActions = false;
+                          $event.stopPropagation()
+                        "
+                        class="flex items-center gap-1 px-2 py-1.5 w-full text-left text-sm text-red-600 font-normal hover:bg-red-50 transition-colors"
+                        style="font-family: &quot;Inter&quot;, sans-serif"
+                      >
+                        <mat-icon class="!text-[14px] text-red-500"
+                          >delete</mat-icon
+                        >
+                        <span class="text-[12px]">Delete</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <!-- Actions -->
-        <div class="col-span-1 flex items-center justify-center gap-1">
-          <button (click)="openEdit(p)"
-            class="p-1.5 rounded hover:bg-[#2A5CAA]/10 text-[#2A5CAA] transition"
-            matTooltip="Edit Profile">
-            <mat-icon class="!text-sm">edit</mat-icon>
+      <!-- Footer: count left, pagination right -->
+      <div
+        class="flex items-center justify-between px-4 py-2 border-t border-gray-200 bg-white flex-shrink-0"
+      >
+        <span class="text-sm text-gray-500">
+          {{ filteredProfiles.length }} profile{{
+            filteredProfiles.length !== 1 ? "s" : ""
+          }}
+          <span
+            *ngIf="activeFilter !== 'ALL'"
+            class="text-[#2A5CAA] font-medium"
+            >({{ activeFilter }})</span
+          >
+        </span>
+        <div class="flex items-center gap-1">
+          <button
+            [disabled]="pageIndex === 0"
+            (click)="prevPage()"
+            class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            &#8249;
           </button>
-          <button (click)="onDelete(p)"
-            class="p-1.5 rounded hover:bg-red-50 text-red-400 transition"
-            matTooltip="Delete Profile">
-            <mat-icon class="!text-sm">delete_outline</mat-icon>
+          <span
+            class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 text-sm font-medium"
+          >
+            {{ pageIndex + 1 }}
+          </span>
+          <button
+            [disabled]="pageIndex >= totalPages - 1"
+            (click)="nextPage()"
+            class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            &#8250;
           </button>
         </div>
       </div>
     </div>
-
   </div>
 </section>
