@@ -192,25 +192,12 @@ export class IngestionProfilesComponent implements OnInit, OnDestroy {
     return (
       (
         {
-          SQL_QUERY: "terminal",
+          SQL_QUERY: "code",
           FILE_PULL: "folder_open",
           API_CALL: "api",
           EMAIL_PULL: "mail_outline",
         } as any
       )[t] ?? "cloud_download"
-    );
-  }
-
-  getProfileTypeColor(t: string): string {
-    return (
-      (
-        {
-          SQL_QUERY: "#4f46e5",
-          FILE_PULL: "#0ea5e9",
-          API_CALL: "#10b981",
-          EMAIL_PULL: "#a855f7",
-        } as any
-      )[t] ?? "#6b7280"
     );
   }
 
@@ -224,19 +211,6 @@ export class IngestionProfilesComponent implements OnInit, OnDestroy {
           API: "api",
         } as any
       )[t] ?? "device_hub"
-    );
-  }
-
-  getStubColor(t: string): string {
-    return (
-      (
-        {
-          DATABASE: "#2A5CAA",
-          SFTP: "#00A5E4",
-          EMAIL: "#6C48C0",
-          API: "#0F9B6E",
-        } as any
-      )[t] ?? "#888"
     );
   }
 

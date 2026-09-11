@@ -290,11 +290,8 @@
 
               <!-- Type -->
               <td class="px-3 py-2">
-                <span
-                  class="flex items-center gap-1 text-xs font-semibold w-max"
-                  [style.color]="getProfileTypeColor(p.profileType)"
-                >
-                  <mat-icon class="!text-[13px]">{{
+                <span class="flex items-center gap-1.5 text-sm text-gray-700">
+                  <mat-icon class="!text-[14px] text-gray-400">{{
                     getProfileTypeIcon(p.profileType)
                   }}</mat-icon>
                   {{ getProfileTypeLabel(p.profileType) }}
@@ -302,38 +299,23 @@
               </td>
 
               <!-- Stub -->
-              <td class="px-3 py-0.5">
+              <td class="px-3 py-2">
                 <div class="flex items-center gap-1.5">
-                  <mat-icon
-                    class="!text-[13px]"
-                    [style.color]="getStubColor(p.stubType)"
-                    >{{ getStubIcon(p.stubType) }}</mat-icon
-                  >
+                  <mat-icon class="!text-[14px] text-gray-400">{{
+                    getStubIcon(p.stubType)
+                  }}</mat-icon>
                   <div>
-                    <span class="text-sm font-normal text-gray-900 block">{{
-                      p.stubName
+                    <span class="text-sm text-gray-900">{{ p.stubName }}</span>
+                    <span class="text-[11px] text-gray-400 block">{{
+                      p.stubType
                     }}</span>
-                    <span
-                      class="text-[11px] font-semibold block"
-                      [style.color]="getStubColor(p.stubType)"
-                      >{{ p.stubType }}</span
-                    >
                   </div>
                 </div>
               </td>
 
               <!-- Source -->
               <td class="px-3 py-2">
-                <span
-                  class="text-xs font-semibold px-2 py-0.5 rounded-full"
-                  [ngClass]="{
-                    'bg-blue-100 text-blue-700': p.sourceType === 'SOURCE',
-                    'bg-purple-100 text-purple-700':
-                      p.sourceType === 'DESTINATION',
-                    'bg-orange-100 text-orange-700': p.sourceType === 'BRIDGE',
-                  }"
-                  >{{ p.sourceType }}</span
-                >
+                <span class="text-sm text-gray-700">{{ p.sourceType }}</span>
               </td>
 
               <!-- Format -->
