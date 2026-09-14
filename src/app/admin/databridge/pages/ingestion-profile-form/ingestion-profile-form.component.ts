@@ -82,6 +82,13 @@ export class IngestionProfileFormComponent
   private editorView: any = null;
   @ViewChild("codemirrorHost") codemirrorHost!: ElementRef<HTMLDivElement>;
 
+  // SQL Console state
+  sqlFullscreen = false;
+  sqlEditorHeight = 250; // Initial editor height in pixels
+  private isDragging = false;
+  private startY = 0;
+  private startHeight = 0;
+
   // ViewChild refs
   sqlTextareaEl: HTMLTextAreaElement | null = null;
   sqlHighlightEl: HTMLDivElement | null = null;
@@ -641,6 +648,39 @@ export class IngestionProfileFormComponent
         parent: this.codemirrorHost.nativeElement,
       });
     }
+  }
+
+  toggleSqlFullscreen(): void {
+    this.sqlFullscreen = !this.sqlFullscreen;
+    // Adjust editor height for fullscreen
+    if (this.sqlFullscreen) {
+      this.sqlEditorHeight = Math.max(300, window.innerHeight * 0.4);
+    } else {
+      this.sqlEditorHeight = 250;
+    }
+  }
+
+  onDividerMouseDown(event: MouseEvent): void {
+    event.preventDefault();
+    this.isDragging = true;
+    this.startY = event.clientY;
+    this.startHeight = this.sqlEditorHeight;
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!this.isDragging) return;
+      const deltaY = e.clientY - this.startY;
+      const newHeight = Math.max(100, Math.min(600, this.startHeight + deltaY));
+      this.sqlEditorHeight = newHeight;
+    };
+
+    const onMouseUp = () => {
+      this.isDragging = false;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
   }
 
   onSqlScroll(): void {

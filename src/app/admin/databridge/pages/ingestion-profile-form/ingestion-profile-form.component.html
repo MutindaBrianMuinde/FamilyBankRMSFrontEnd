@@ -257,23 +257,21 @@
       </div>
 
       <!-- ══════════════════════════════════════════════════════════════ -->
-      <!-- § 2 — SQL QUERY                                               -->
+      <!-- § 2 — SQL QUERY (DataGrip-style Console)                      -->
       <!-- ══════════════════════════════════════════════════════════════ -->
       <ng-container *ngIf="isSql">
-        <!-- ── Editor card (EXACT React structure) ── -->
-        <div class="sql-editor-card" [class.light-mode]="!sqlDarkMode">
-          <!-- Header bar (light bg like reference image) -->
-          <div class="sql-editor-header">
-            <!-- Left: query.sql · stub name -->
-            <div class="sql-editor-header-left">
+        <!-- SQL Console Container (supports fullscreen) -->
+        <div class="sql-console" [class.sql-console-fullscreen]="sqlFullscreen">
+          <!-- Console Header -->
+          <div class="sql-console-header">
+            <div class="sql-console-header-left">
               <span class="sql-file-name">query.sql</span>
               <span *ngIf="selectedStubName" class="sql-stub-separator">·</span>
               <span *ngIf="selectedStubName" class="sql-stub-name">{{
                 selectedStubName
               }}</span>
             </div>
-            <!-- Right: Auto-format, Dark/Light toggle, Run button -->
-            <div class="sql-editor-header-right">
+            <div class="sql-console-header-right">
               <!-- Auto-format checkbox -->
               <label class="sql-checkbox-label">
                 <input
@@ -289,12 +287,12 @@
                 class="sql-mode-toggle"
                 (click)="toggleSqlDarkMode()"
               >
-                <!-- Sun icon for dark mode (click to go light) -->
                 <svg
                   *ngIf="sqlDarkMode"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  style="width: 14px; height: 14px"
                 >
                   <path
                     stroke-linecap="round"
@@ -303,12 +301,12 @@
                     d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
                   />
                 </svg>
-                <!-- Moon icon for light mode (click to go dark) -->
                 <svg
                   *ngIf="!sqlDarkMode"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  style="width: 14px; height: 14px"
                 >
                   <path
                     stroke-linecap="round"
@@ -319,6 +317,42 @@
                 </svg>
                 <span>{{ sqlDarkMode ? "Light" : "Dark" }}</span>
               </button>
+              <!-- Fullscreen toggle -->
+              <button
+                type="button"
+                class="sql-mode-toggle"
+                (click)="toggleSqlFullscreen()"
+              >
+                <svg
+                  *ngIf="!sqlFullscreen"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  style="width: 14px; height: 14px"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"
+                  />
+                </svg>
+                <svg
+                  *ngIf="sqlFullscreen"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  style="width: 14px; height: 14px"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 9V4H4m0 0l5 5M15 9V4h5m0 0l-5 5M9 15v5H4m0 0l5-5m6 5v-5h5m0 5l-5-5"
+                  />
+                </svg>
+                <span>{{ sqlFullscreen ? "Exit" : "Expand" }}</span>
+              </button>
               <!-- Run button -->
               <button
                 type="button"
@@ -326,12 +360,12 @@
                 (click)="onRunQuery()"
                 [disabled]="isRunning"
               >
-                <!-- Spinner when running -->
                 <svg
                   *ngIf="isRunning"
                   class="animate-spin"
                   fill="none"
                   viewBox="0 0 24 24"
+                  style="width: 14px; height: 14px"
                 >
                   <circle
                     style="opacity: 0.25"
@@ -347,20 +381,289 @@
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                   />
                 </svg>
-                <!-- Play icon when not running -->
-                <svg *ngIf="!isRunning" fill="currentColor" viewBox="0 0 24 24">
+                <svg
+                  *ngIf="!isRunning"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                  style="width: 14px; height: 14px"
+                >
                   <path d="M8 5v14l11-7z" />
                 </svg>
                 <span>{{ isRunning ? "Running…" : "Run" }}</span>
+                <span *ngIf="!isRunning" class="sql-shortcut">⌘↵</span>
               </button>
             </div>
           </div>
-          <!-- CodeMirror Editor -->
-          <div #codemirrorHost class="codemirror-host"></div>
+
+          <!-- Split Panel: Editor + Results -->
+          <div class="sql-split-container">
+            <!-- Editor Panel -->
+            <div class="sql-editor-panel" [style.height.px]="sqlEditorHeight">
+              <div #codemirrorHost class="codemirror-host"></div>
+            </div>
+
+            <!-- Draggable Divider -->
+            <div class="sql-divider" (mousedown)="onDividerMouseDown($event)">
+              <div class="sql-divider-handle"></div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="sql-results-panel">
+              <!-- Results Toolbar -->
+              <div class="sql-results-toolbar">
+                <div class="sql-results-toolbar-left">
+                  <span class="sql-results-title">Results</span>
+                  <span
+                    *ngIf="runResult && !isRunning"
+                    class="sql-results-stats"
+                  >
+                    {{ runResult.rowCount.toLocaleString() }} row{{
+                      runResult.rowCount !== 1 ? "s" : ""
+                    }}
+                    · {{ runResult.durationMs }}ms
+                  </span>
+                </div>
+                <div
+                  *ngIf="runResult && !isRunning"
+                  class="sql-results-toolbar-right"
+                >
+                  <!-- Export button placeholder -->
+                  <button
+                    type="button"
+                    class="sql-toolbar-btn"
+                    title="Export results"
+                  >
+                    <svg
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      style="width: 14px; height: 14px"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Results Content -->
+              <div class="sql-results-content">
+                <!-- Running -->
+                <div *ngIf="isRunning" class="sql-results-loading">
+                  <svg
+                    class="animate-spin"
+                    style="width: 20px; height: 20px; color: #2a5caa"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      style="opacity: 0.25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      stroke-width="4"
+                    />
+                    <path
+                      style="opacity: 0.75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                  <span>Executing query…</span>
+                </div>
+
+                <!-- Error -->
+                <div *ngIf="runError && !isRunning" class="sql-results-error">
+                  <svg
+                    style="
+                      width: 16px;
+                      height: 16px;
+                      color: #ef4444;
+                      flex-shrink: 0;
+                    "
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                  <div>
+                    <p class="sql-error-title">Query failed</p>
+                    <p class="sql-error-message">{{ runError }}</p>
+                  </div>
+                </div>
+
+                <!-- Empty state -->
+                <div
+                  *ngIf="!runResult && !isRunning && !runError"
+                  class="sql-results-empty"
+                >
+                  <svg
+                    style="width: 32px; height: 32px; color: #d1d5db"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.5"
+                      d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm0 5h16M9 4v16"
+                    />
+                  </svg>
+                  <p>Run your query to see results here</p>
+                  <p class="sql-results-hint">Press ⌘+Enter or click Run</p>
+                </div>
+
+                <!-- Table -->
+                <ng-container *ngIf="runResult && !isRunning">
+                  <div class="sql-results-table-wrapper">
+                    <table class="sql-results-table">
+                      <thead>
+                        <tr>
+                          <th
+                            *ngFor="let col of runResult.columns"
+                            (click)="setSqlSort(col)"
+                          >
+                            <span class="sql-th-content">
+                              {{ col }}
+                              <svg
+                                *ngIf="
+                                  sqlSortKey === col && sqlSortDir === 'asc'
+                                "
+                                style="width: 12px; height: 12px"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  stroke-width="2"
+                                  d="M5 15l7-7 7 7"
+                                />
+                              </svg>
+                              <svg
+                                *ngIf="
+                                  sqlSortKey === col && sqlSortDir === 'desc'
+                                "
+                                style="width: 12px; height: 12px"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  stroke-width="2"
+                                  d="M19 9l-7 7-7-7"
+                                />
+                              </svg>
+                            </span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let row of pagedResultRows; let i = index">
+                          <td
+                            *ngFor="let col of runResult.columns"
+                            [title]="row[col]"
+                          >
+                            {{ row[col] ?? "NULL" }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Pagination -->
+                  <div class="sql-results-pagination">
+                    <div class="sql-pagination-left">
+                      <span>Rows per page</span>
+                      <select
+                        [(ngModel)]="resultPageSize"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="resultCurrentPage = 0"
+                      >
+                        <option *ngFor="let n of [10, 20, 50, 100]" [value]="n">
+                          {{ n }}
+                        </option>
+                      </select>
+                    </div>
+                    <div class="sql-pagination-right">
+                      <span class="sql-pagination-info">
+                        {{ resultCurrentPage * resultPageSize + 1 }}–{{
+                          getResultRangeEnd()
+                        }}
+                        of {{ runResult.rows.length }}
+                      </span>
+                      <button
+                        type="button"
+                        (click)="prevResultPage()"
+                        [disabled]="resultCurrentPage === 0"
+                        class="sql-pagination-btn"
+                      >
+                        <svg
+                          style="width: 13px; height: 13px"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M15 19l-7-7 7-7"
+                          />
+                        </svg>
+                      </button>
+                      <span class="sql-pagination-pages"
+                        >{{ resultCurrentPage + 1 }} /
+                        {{ resultTotalPages }}</span
+                      >
+                      <button
+                        type="button"
+                        (click)="nextResultPage()"
+                        [disabled]="resultCurrentPage >= resultTotalPages - 1"
+                        class="sql-pagination-btn"
+                      >
+                        <svg
+                          style="width: 13px; height: 13px"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- ── Parameters card ── -->
-        <div class="rounded-lg border border-[#E3E5EA] bg-white">
+        <!-- ── Parameters card (outside console, only shown when not fullscreen) ── -->
+        <div
+          *ngIf="!sqlFullscreen"
+          class="rounded-lg border border-[#E3E5EA] bg-white mt-4"
+        >
           <!-- Parameters header -->
           <div
             class="flex items-center justify-between px-4 py-3 border-b border-[#E3E5EA]"
@@ -477,262 +780,6 @@
               </button>
             </div>
           </div>
-        </div>
-
-        <!-- ── Results card ── -->
-        <div
-          class="rounded-lg border border-[#E3E5EA] bg-white overflow-hidden"
-        >
-          <!-- Results header -->
-          <div
-            class="flex items-center justify-between px-4 py-3 border-b border-[#E3E5EA]"
-          >
-            <p class="text-sm font-semibold text-gray-800">Results</p>
-            <span
-              *ngIf="runResult && !isRunning"
-              class="text-xs text-gray-400 font-mono"
-            >
-              {{ runResult.rowCount.toLocaleString() }} row{{
-                runResult.rowCount !== 1 ? "s" : ""
-              }}
-              · {{ runResult.durationMs }}ms
-            </span>
-          </div>
-
-          <!-- Running -->
-          <div
-            *ngIf="isRunning"
-            class="flex items-center justify-center gap-3 py-14 text-gray-400"
-          >
-            <svg
-              class="animate-spin"
-              style="width: 20px; height: 20px; color: #2a5caa"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                style="opacity: 0.25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              />
-              <path
-                style="opacity: 0.75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span class="text-sm">Executing query…</span>
-          </div>
-
-          <!-- Error -->
-          <div
-            *ngIf="runError && !isRunning"
-            class="m-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3"
-          >
-            <svg
-              style="
-                width: 16px;
-                height: 16px;
-                color: #ef4444;
-                margin-top: 2px;
-                flex-shrink: 0;
-              "
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <div>
-              <p class="text-sm font-medium text-red-700">Query failed</p>
-              <p class="text-xs text-red-600 mt-1 font-mono">{{ runError }}</p>
-            </div>
-          </div>
-
-          <!-- Empty state -->
-          <div
-            *ngIf="!runResult && !isRunning && !runError"
-            class="flex flex-col items-center justify-center py-14 text-center px-4"
-          >
-            <svg
-              style="
-                width: 32px;
-                height: 32px;
-                color: #d1d5db;
-                margin-bottom: 10px;
-              "
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-                d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm0 5h16M9 4v16"
-              />
-            </svg>
-            <p class="text-sm text-gray-400">
-              Run your query to see results here.
-            </p>
-          </div>
-
-          <!-- Table -->
-          <ng-container *ngIf="runResult && !isRunning">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="bg-[#F9FAFB] border-b border-[#E3E5EA]">
-                    <th
-                      *ngFor="let col of runResult.columns"
-                      (click)="setSqlSort(col)"
-                      class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 cursor-pointer select-none whitespace-nowrap hover:text-gray-800"
-                    >
-                      <span class="inline-flex items-center gap-1">
-                        {{ col }}
-                        <svg
-                          *ngIf="sqlSortKey === col && sqlSortDir === 'asc'"
-                          style="width: 12px; height: 12px"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M5 15l7-7 7 7"
-                          />
-                        </svg>
-                        <svg
-                          *ngIf="sqlSortKey === col && sqlSortDir === 'desc'"
-                          style="width: 12px; height: 12px"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M19 9l-7 7-7-7"
-                          />
-                        </svg>
-                        <svg
-                          *ngIf="sqlSortKey !== col"
-                          style="width: 12px; height: 12px; color: #d1d5db"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"
-                          />
-                        </svg>
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    *ngFor="let row of pagedResultRows; let i = index"
-                    class="border-b border-[#EEEFF2] last:border-0 hover:bg-[#F5F6FF] odd:bg-white even:bg-[#FBFBFC]"
-                  >
-                    <td
-                      *ngFor="let col of runResult.columns"
-                      class="px-4 py-2 text-xs text-gray-700 font-mono whitespace-nowrap max-w-40 truncate"
-                      [title]="row[col]"
-                    >
-                      {{ row[col] ?? "NULL" }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Pagination -->
-            <div
-              class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[#E3E5EA]"
-            >
-              <div class="flex items-center gap-2 text-xs text-gray-500">
-                <span>Rows per page</span>
-                <select
-                  [(ngModel)]="resultPageSize"
-                  [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="resultCurrentPage = 0"
-                  class="rounded-md border border-[#D8DAE0] px-2 py-1 text-xs outline-none bg-white"
-                >
-                  <option *ngFor="let n of [10, 20, 50, 100]" [value]="n">
-                    {{ n }}
-                  </option>
-                </select>
-              </div>
-              <div class="flex items-center gap-3 text-xs text-gray-500">
-                <span class="font-mono">
-                  {{ resultCurrentPage * resultPageSize + 1 }}–{{
-                    getResultRangeEnd()
-                  }}
-                  of {{ runResult.rows.length }}
-                </span>
-                <div class="flex items-center gap-1">
-                  <button
-                    type="button"
-                    (click)="prevResultPage()"
-                    [disabled]="resultCurrentPage === 0"
-                    class="p-1.5 rounded-md border border-[#D8DAE0] disabled:opacity-40 hover:bg-gray-50"
-                  >
-                    <svg
-                      style="width: 13px; height: 13px"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M15 19l-7-7 7-7"
-                      />
-                    </svg>
-                  </button>
-                  <span class="px-1 font-mono"
-                    >{{ resultCurrentPage + 1 }} / {{ resultTotalPages }}</span
-                  >
-                  <button
-                    type="button"
-                    (click)="nextResultPage()"
-                    [disabled]="resultCurrentPage >= resultTotalPages - 1"
-                    class="p-1.5 rounded-md border border-[#D8DAE0] disabled:opacity-40 hover:bg-gray-50"
-                  >
-                    <svg
-                      style="width: 13px; height: 13px"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </ng-container>
         </div>
       </ng-container>
 
