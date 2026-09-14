@@ -54,7 +54,6 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
 
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
-    { label: 'GL Account', field: 'glAccount', width: '10ch' },
     { label: 'GL Name', field: 'glName', width: '14ch', sortable: false },
     { label: 'Module', field: 'moduleName', width: '12ch', sortable: false },
     {
@@ -67,19 +66,6 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     { label: 'Recon Date', field: 'reconDate', type: 'date', width: '10ch' },
     { label: 'Opening Balance', field: 'openingBalance', width: '10ch' },
     { label: 'Closing Balance', field: 'closingBalance', width: '10ch' },
-    {
-      label: 'Branch',
-      field: 'branchName',
-      formatter: (row: ManualBalanceRecord) => row.branchName || 'N/A',
-      width: '10ch',
-    },
-    {
-      label: 'Currency',
-      field: 'currencyName',
-      formatter: (row: ManualBalanceRecord) => row.currencyName || 'N/A',
-      width: '8ch',
-      sortable: false
-    },
   ];
   requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
   approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };

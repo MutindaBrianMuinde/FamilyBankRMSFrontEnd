@@ -8,6 +8,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -430,30 +431,28 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  onCancel(): void {
-    if (this.moduleForm.dirty || this.moduleForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        disableClose: true,
-        width: "520px",
-
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
-      });
-
-      dialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          this.router.navigate(["/admin/configurations/module-types"]);
-        }
-      });
-    } else {
-      this.router.navigate(["/admin/configurations/module-types"]);
+    onCancel(): void {
+      if (this.moduleForm.dirty || this.moduleForm.dirty) {
+        const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+          width: '900px',
+          maxWidth: '90vw',
+          disableClose: true,
+          panelClass: 'app-unsaved-dialog'
+        });
+  
+        dialogRef.afterClosed().subscribe((leave: boolean) => {
+          if (leave) {
+            this.router.navigate([
+              '/admin/configurations/module-types'
+            ]);
+          }
+        });
+  
+        return;
+      }
+  
+      this.router.navigate([
+        '/admin/configurations/module-types'
+      ]);
     }
-  }
 }

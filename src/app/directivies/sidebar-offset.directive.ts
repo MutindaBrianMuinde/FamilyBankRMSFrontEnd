@@ -1,17 +1,3 @@
-/**
- * SidebarOffsetDirective
- *
- * Apply `[appSidebarOffset]` to any page root element to make it
- * automatically reflow around the fixed sidebar.
- *
- * Uses margin-left (not padding-left) so the element itself shifts
- * rightward to clear the sidebar — padding-left would keep the element
- * starting at left:0 and just compress its inner content.
- *
- * Usage:
- *   <section appSidebarOffset class="min-h-screen bg-gray-100 pt-17 ...">
- *   Remove any static  pl-0 / lg:pl-64  Tailwind classes — this replaces them.
- */
 import { Directive, ElementRef, OnInit, OnDestroy, Renderer2 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { SidebarStateService } from 'src/app/core/service/sidebar-state.service';

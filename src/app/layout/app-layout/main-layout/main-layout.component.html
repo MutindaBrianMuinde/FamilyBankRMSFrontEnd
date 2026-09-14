@@ -1,17 +1,9 @@
 <app-header></app-header>
 <app-sidebar></app-sidebar>
 <app-right-sidebar></app-right-sidebar>
-
-<!--
-  This wrapper shifts ALL routed content away from the fixed sidebar and
-  below the fixed header. Margin-left tracks the current sidebar width
-  reactively (16rem expanded → 4rem icon → 0 hidden).
-  Individual pages keep their own pt-17 for the header height;
-  the margin-left here is the single source of truth for horizontal offset.
--->
 <div [dir]="direction" [style.margin-left]="(sidebarStateService.sidebarWidth$ | async)"
-    style="transition: margin-left 0.3s ease;">
-    <router-outlet></router-outlet>
+  style="padding-top: 4.25rem; transition: margin-left 0.3s ease;">
+  <router-outlet></router-outlet>
 </div>
 
 <app-tour-overlay></app-tour-overlay>

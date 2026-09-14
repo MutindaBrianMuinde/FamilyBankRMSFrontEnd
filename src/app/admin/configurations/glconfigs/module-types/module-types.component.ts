@@ -267,16 +267,12 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
       width: "920px",
       maxWidth: "calc(100vw - 32px)",
       maxHeight: "85vh",
-
       panelClass: "confirm-dialog-panel",
-
       autoFocus: false,
       restoreFocus: true,
       disableClose: false,
-
       data: {
         title: "Delete Module Type",
-
         message: `
         Are you sure you want to delete
         "<strong>${data.moduleName}</strong>"?
@@ -286,32 +282,23 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
         hard delete it and remove its associated configuration.
         Please choose the appropriate action below.
       `,
-
-        // Primary action
         confirmText: "Hard Delete",
+        confirmResult: "hard-delete",
+        confirmPermission: this.permissionsReference.HARD_DELETE_MODULE_TYPE,
 
-        // Secondary action
         secondaryConfirmText: "Soft Delete",
+        secondaryResult: "soft-delete",
+        secondaryPermission: this.permissionsReference.DELETE_MODULE_TYPE,
 
         cancelText: "Cancel",
-
-        // Used by the dialog to show destructive styling
         isWarning: true,
       },
     });
 
     dialogRef.afterClosed().subscribe((result: any) => {
-      if (!result) {
-        return;
-      }
-
-      if (result === "soft-delete") {
-        this.performSoftDelete(data);
-      }
-
-      if (result === "hard-delete") {
-        this.performHardDelete(data);
-      }
+      if (!result) return;
+      if (result === "soft-delete") this.performSoftDelete(data);
+      if (result === "hard-delete") this.performHardDelete(data);
     });
   }
 

@@ -11,6 +11,7 @@ import { NotificationToastService } from 'src/app/data/services/notification-toa
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ReconBranch } from "../../../recon-branch-maintenance/recon-branch-service/recon-branch";
 import { MatSelectChange } from "@angular/material/select";
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 interface LookupItem {
   id: number;
@@ -880,28 +881,26 @@ private shouldEnableStatementField(
 
   onCancel(): void {
     if (this.step1Form.dirty || this.step2Form.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
-      dialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          this.router.navigate(["/admin/configurations/gl-maintenance"]);
+      dialogRef.afterClosed().subscribe((leave: boolean) => {
+        if (leave) {
+          this.router.navigate([
+            '/admin/configurations/gl-maintenance'
+          ]);
         }
       });
-    } else {
-      this.router.navigate(["/admin/configurations/gl-maintenance"]);
+
+      return;
     }
+
+    this.router.navigate([
+      '/admin/configurations/gl-maintenance'
+    ]);
   }
 }

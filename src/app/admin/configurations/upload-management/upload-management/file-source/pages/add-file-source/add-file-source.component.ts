@@ -10,7 +10,8 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 import { MoverService } from "../../mover.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -209,7 +210,7 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
     private router: Router,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private http: HttpClient,
     private dialog: MatDialog,
     private moveService: MoverService
@@ -523,7 +524,7 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
         this.statusCode = response.status;
         this.apiResponse = response.body;
         this.apiLoading = false;
-        this.snackbar.showNotification(`Request successful - ${response.status}`, 'snackbar-success');
+        this.snackbar.alertSuccess(`Request successful - ${response.status}`);
       },
       error: (error: any) => {
         this.responseTime = Date.now() - startTime;
@@ -729,7 +730,7 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
             ? `${sourceType} Source updated successfully!`
             : `${sourceType} Source created successfully!`;
 
-          this.snackbar.showNotification(successMessage, 'snackbar-success');
+          this.snackbar.alertSuccess(successMessage);
           this.router.navigate(["/admin/configurations/upload-management/file-sources"]);
 
           // AUTO-OPEN MOVE FILES DIALOG for all source types
@@ -780,7 +781,7 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
           next: (response: any) => {
             this.testingConnection = false;
             this.connectionTested = true;
-            this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
+            this.snackbar.alertSuccess("Connection test successful! You can now submit the configuration.");
           },
           error: (error: any) => {
             this.testingConnection = false;
@@ -809,7 +810,7 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
           next: (response: any) => {
             this.testingConnection = false;
             this.connectionTested = true;
-            this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
+            this.snackbar.alertSuccess("Connection test successful! You can now submit the configuration.");
           },
           error: (error: any) => {
             this.testingConnection = false;
@@ -990,7 +991,7 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        this.snackbar.showNotification("API Configuration saved successfully!", 'snackbar-success');
+        this.snackbar.alertSuccess("API Configuration saved successfully!");
         this.router.navigate(["/admin/configurations/upload-management/file-sources"]);
       },
       error: (error: any) => {
@@ -1096,30 +1097,55 @@ export class AddFileSourceUpdateComponent implements OnInit, OnDestroy {
     }
   }
 
+  // onCancel(): void {
+  //   if (this.mainForm.dirty || this.apiConfigForm.dirty) {
+  //     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+  //       disableClose: true,
+  //       width: "520px",
+  //       maxWidth: "90vw",
+  //       panelClass: "app-confirm-dialog",
+  //       data: {
+  //         title: "Unsaved Changes",
+  //         message:
+  //           "You have unsaved changes. If you leave now, your changes will be lost.",
+  //         confirmText: "Leave",
+  //         cancelText: "Stay",
+  //       },
+  //     });
+
+  //     dialogRef.afterClosed().subscribe((confirmed) => {
+  //       if (confirmed) {
+  //         this.router.navigate(["/admin/configurations/upload-management/file-sources"]);
+  //       }
+  //     });
+  //   } else {
+  //     this.router.navigate(["/admin/configurations/upload-management/file-sources"]);
+  //   }
+  // }
+
   onCancel(): void {
     if (this.mainForm.dirty || this.apiConfigForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '480px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
-      dialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          this.router.navigate(["/admin/configurations/upload-management/file-sources"]);
+      dialogRef.afterClosed().subscribe((leave: boolean) => {
+        if (leave) {
+          this.router.navigate([
+            '/admin/configurations/upload-management/file-sources'
+          ]);
         }
       });
-    } else {
-      this.router.navigate(["/admin/configurations/upload-management/file-sources"]);
+
+      return;
     }
+
+    this.router.navigate([
+      '/admin/configurations/upload-management/file-sources'
+    ]);
   }
 
 

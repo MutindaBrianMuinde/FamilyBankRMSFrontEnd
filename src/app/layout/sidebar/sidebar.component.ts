@@ -128,9 +128,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
   onResize() {
     const isDesktop = window.innerWidth >= 1024;
     if (!isDesktop) {
+      // Collapse to drawer on small screens
       this.sidebarStateService.setMode('hidden');
+    } else if (this.sidebarStateService.mode === 'hidden') {
+      // Crossing back to desktop: restore sidebar (default to expanded)
+      this.sidebarStateService.setMode('expanded');
     }
-    // On desktop we leave whatever mode the user chose (expanded or icon)
+    // If already expanded or icon on desktop, leave the user's chosen state alone
   }
 
   @HostListener("document:mousedown", ["$event"])

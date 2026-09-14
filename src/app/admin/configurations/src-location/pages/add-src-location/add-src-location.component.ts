@@ -11,6 +11,7 @@ import { ReconService } from "../../../recon-status/recon.service";
 import { MoverService } from "../mover.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -1100,28 +1101,27 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   onCancel(): void {
     if (this.mainForm.dirty || this.apiConfigForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
-      dialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+      dialogRef.afterClosed().subscribe((leave: boolean) => {
+        if (leave) {
+          this.router.navigate([
+            '/admin/configurations/src-location/file-sources'
+          ]);
         }
       });
-    } else {
-      this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+
+      return;
     }
+
+    this.router.navigate([
+      '/admin/configurations/src-location/file-sources'
+    ]);
   }
 
 

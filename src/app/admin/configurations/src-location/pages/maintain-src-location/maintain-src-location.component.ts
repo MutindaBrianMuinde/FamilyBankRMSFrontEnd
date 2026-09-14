@@ -52,29 +52,29 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "#",
       field: "index",
-      width: "2ch"
+      width: "5ch"
     },
     {
       label: "Source Type",
       field: "sourceType",
-      width: "4ch"
+      width: "20ch"
     },
     {
       label: "Hostname",
       field: "hostname",
       fallback: "N/A",
-      width: "10ch"
+      width: "30ch"
     },
     {
       label: "Port",
       field: "port",
       fallback: "N/A",
-      width: "2ch"
+      width: "5ch"
     },
     {
       label: "File Name",
       field: "reconFileConfigName",
-      width: "10ch",
+      width: "30ch",
       soratble: false
     },
     {
@@ -86,6 +86,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "Date Intervals",
       field: "dateOffsetDays",
+      width: "20ch",
     },
     {
       label: "Status",
@@ -313,29 +314,42 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         this.refresh();
       },
       row.id,
-      row.jobId,       
+      row.jobId,
       row.username,
       row.reconFileConfig?.hasDateFormat
     );
   }
 
-
-  deactivateFileSource(row: any) {
+  deactivateFileSource(row: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete File Source',
-        message: `Are you sure you want to delete the file source "${row.sourceType}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete File Configuration",
+        message: `
+    Are you sure you want to delete
+    "<strong>${row.sourceType}</strong> - <strong>${row.reconFileConfigName}</strong>"?
+    This will delete this source location configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
     });
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.configService.deleteFileSource(row.id).subscribe({
           next: () => {
-            this.snackbar.alertSuccess(`source type "${row.sourceType}" deleted successfully!`);
+            this.snackbar.alertSuccess(`Recon file "${row.reconFileConfigName}" deleted successfully!`);
             this.refresh();
           },
           error: (err) => {
