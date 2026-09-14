@@ -714,18 +714,112 @@ html.dark {
   [class~="bg-white"],
   .bg-white {
     background-color: #1e293b !important;
+    
+    // Ensure text inside white bg cards is visible
+    color: #e5e7eb !important;
+    
+    // Labels and muted text inside cards
+    .text-gray-400, .text-gray-500, .text-gray-600 {
+      color: #94a3b8 !important;
+    }
+    
+    // Values and primary text inside cards
+    .text-gray-700, .text-gray-800, .text-gray-900, .text-black {
+      color: #f1f5f9 !important;
+    }
   }
 
   [class*="bg-gray-50"],
   [class~="bg-gray-50"],
   .bg-gray-50 {
     background-color: #1e293b !important;
+    color: #e5e7eb !important;
   }
 
   [class*="bg-gray-100"],
   [class~="bg-gray-100"],
   .bg-gray-100 {
     background-color: #273449 !important;
+    color: #e5e7eb !important;
+  }
+
+  // Info/detail cards with label-value pairs
+  // These often have very light text that's hard to see
+  [class*="rounded-lg"],
+  [class*="rounded-xl"],
+  [class*="rounded-2xl"] {
+    // Labels (like "Email:", "Role:", etc.)
+    .text-gray-400, .text-gray-500 {
+      color: #94a3b8 !important;
+    }
+    
+    // Values (like the actual email, role name, etc.)
+    .text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900 {
+      color: #e2e8f0 !important;
+    }
+  }
+
+  // ========================================
+  // View Details Component Specific Fixes
+  // ========================================
+  
+  // Main section background
+  section.bg-gray-100,
+  [class*="bg-gray-100"] {
+    background-color: #0f172a !important;
+  }
+
+  // Force all text in detail cards to be visible
+  // Target the specific view-details structure
+  section[class*="bg-gray-100"] {
+    // Card wrapper backgrounds
+    > div > div[class*="bg-"] {
+      background-color: #1e293b !important;
+    }
+
+    // All text inside should be light
+    span, p, h4, label, div {
+      &[class*="text-"] {
+        color: #e2e8f0 !important;
+      }
+    }
+
+    // Specifically target the info columns
+    div[class*="border"][class*="rounded-lg"] {
+      background-color: #1e3a5f !important;
+      
+      span {
+        color: #f1f5f9 !important;
+      }
+    }
+  }
+
+  // Global fix for arbitrary black text color classes
+  // Tailwind generates these as specific class names
+  *[class*="text-[#000]"],
+  *[class*="text-[#000000]"] {
+    color: #f1f5f9 !important;
+  }
+
+  // Table rows in dark mode
+  tr[class*="odd:bg-white"],
+  tr[class*="even:bg-gray"] {
+    &:nth-child(odd) {
+      background-color: #1e293b !important;
+    }
+    &:nth-child(even) {
+      background-color: #273449 !important;
+    }
+  }
+
+  // Table cells text
+  td {
+    color: #e2e8f0 !important;
+  }
+
+  // Pagination and footer backgrounds
+  div[class*="border-t"][class*="bg-white"] {
+    background-color: #1e293b !important;
   }
 
   // Border colors for cards - keep subtle
