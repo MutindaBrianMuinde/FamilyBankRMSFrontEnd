@@ -660,19 +660,18 @@ section.content .content-block {
 // Base dark mode body styles - Only apply when html or body has dark class
 html.dark body,
 body.dark {
-  background-color: #111827 !important;
+  background-color: #0f172a !important;
   color: #f9fafb !important;
 }
 
 // Dark mode styles - ONLY when html element has dark class
 html.dark {
-  // Main content area background
+  // Main content area background - slightly lighter than body for depth
   .content,
   section.content,
   .content-block,
-  main,
-  [class*="container"] {
-    background-color: #111827 !important;
+  main {
+    background-color: #0f172a !important;
   }
 
   // Page titles and headings
@@ -695,24 +694,57 @@ html.dark {
     color: #9ca3af !important;
   }
 
-  // Cards and panels
+  // Cards and panels - clean flat appearance matching light mode style
   .card,
   .mat-card,
   .mat-mdc-card,
-  .panel,
-  .bg-white,
-  [class*="card"],
-  [class*="panel"],
-  .rounded-lg,
-  .rounded-xl,
-  .rounded-2xl {
-    background-color: #1f2937 !important;
-    border-color: #374151 !important;
+  .panel {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
   }
 
-  // Specific card styling with shadows
+  // Remove dark overlay from shadow elements - keep shadows subtle
   .shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3) !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2) !important;
+  }
+
+  // Override Tailwind's bg-white, bg-gray-50, etc. for dark mode
+  // Using attribute selectors to increase specificity
+  [class*="bg-white"],
+  [class~="bg-white"],
+  .bg-white {
+    background-color: #1e293b !important;
+  }
+
+  [class*="bg-gray-50"],
+  [class~="bg-gray-50"],
+  .bg-gray-50 {
+    background-color: #1e293b !important;
+  }
+
+  [class*="bg-gray-100"],
+  [class~="bg-gray-100"],
+  .bg-gray-100 {
+    background-color: #273449 !important;
+  }
+
+  // Border colors for cards - keep subtle
+  [class*="border-blue-50"],
+  [class~="border-blue-50"],
+  .border-blue-50 {
+    border-color: #334155 !important;
+  }
+
+  [class*="border-gray-200"],
+  [class~="border-gray-200"],
+  .border-gray-200 {
+    border-color: #334155 !important;
+  }
+
+  [class*="border-gray-100"],
+  [class~="border-gray-100"],
+  .border-gray-100 {
+    border-color: #334155 !important;
   }
 
   // Tables
