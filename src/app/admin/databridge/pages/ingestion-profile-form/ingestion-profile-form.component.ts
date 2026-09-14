@@ -93,12 +93,16 @@ export class IngestionProfileFormComponent
 
   // SQL Console state
   sqlFullscreen = false;
-  sqlEditorHeight = 250; // Initial editor height in pixels
+  sqlEditorHeight = 250; // Initial editor height in pixels (updated based on screen size)
   private isDragging = false;
   private startY = 0;
   private startHeight = 0;
   sqlHasRun = false; // Track if query has been run at least once
   sqlResultsSearch = ""; // Search filter for results
+
+  // Default heights based on screen size
+  private readonly DEFAULT_HEIGHT_SM = 250; // md and below
+  private readonly DEFAULT_HEIGHT_LG = 300; // lg and xl screens
 
   // ViewChild refs
   sqlTextareaEl: HTMLTextAreaElement | null = null;
@@ -156,6 +160,12 @@ export class IngestionProfileFormComponent
     if (this.mode === "add" && routeType) {
       this.routeProfileType = routeType;
     }
+
+    // Set editor height based on screen size (lg breakpoint is 1024px)
+    this.sqlEditorHeight =
+      window.innerWidth >= 1024
+        ? this.DEFAULT_HEIGHT_LG
+        : this.DEFAULT_HEIGHT_SM;
 
     this.buildForm(null);
     this.loadStubs();
@@ -684,7 +694,11 @@ export class IngestionProfileFormComponent
     if (this.sqlFullscreen) {
       this.sqlEditorHeight = Math.max(300, window.innerHeight * 0.4);
     } else {
-      this.sqlEditorHeight = 250;
+      // Reset to screen-appropriate default
+      this.sqlEditorHeight =
+        window.innerWidth >= 1024
+          ? this.DEFAULT_HEIGHT_LG
+          : this.DEFAULT_HEIGHT_SM;
     }
   }
 
