@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize } from 'rxjs';
 import { SettlementService } from '../../../services/settlement-service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { RateConfig } from '../add-rate-configs/add-rate-configs.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
@@ -31,7 +31,7 @@ export class ViewRateConfigsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private settlementService: SettlementService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {}
 
   ngOnInit(): void {

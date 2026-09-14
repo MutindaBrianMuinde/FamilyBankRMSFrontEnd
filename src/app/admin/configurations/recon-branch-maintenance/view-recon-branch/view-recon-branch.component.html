@@ -8,7 +8,7 @@
             [actions]="actions" [buttonPermission]="PermissionsReference.CREATE_RECON_BRANCH"
             [totalDataCount]="totalDataCount" [pageIndex]="page" [pageSize]="size"
             (paginationChange)="pageChangeEvent($event)" (search)="searchEvent($event)" (add)="createBranchConfig()"
-            [isLoading]="isLoading">
+            [isLoading]="isLoading" (sortChange)="onSortChange($event)" [serverSideSearch]="true" [serverSideSorting]="true">
         </app-dynamic-tables>
     </div>
 </section>

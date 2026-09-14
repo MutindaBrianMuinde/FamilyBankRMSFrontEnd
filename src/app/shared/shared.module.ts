@@ -45,6 +45,7 @@ import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-dire
 import { HasPermissionDirective } from '../directivies/has-permission-directive/has-permission.directive';
 import { AmountPipe } from './pipes/amount.pipe';
 import { NotifUnreadPipe } from './pipes/notif-unread.pipe';
+import { NotifLabelPipe } from './pipes/notif-label.pipe';
 import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
 
 @NgModule({
@@ -54,6 +55,7 @@ import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
     HorizontalScrollDirective,
     AmountPipe,
     NotifUnreadPipe,
+    NotifLabelPipe,
     HasPermissionDirective,
     TourOverlayComponent
   ],
@@ -100,6 +102,7 @@ import { TourOverlayComponent } from './tour-overlay/tour-overlay.component';
     // ------ Custom Pipes--------------------------------------------------
     AmountPipe,
     NotifUnreadPipe,
+    NotifLabelPipe,
     // ---- Angular core ----------------------------------------------------
     CommonModule,
     FormsModule,

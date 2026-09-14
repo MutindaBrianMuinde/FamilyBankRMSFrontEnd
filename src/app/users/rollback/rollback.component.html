@@ -20,6 +20,8 @@
       [pageSize]="pageSize"
       [totalDataCount]="selectedTotalCount"
       (paginationChange)="onRollbackPaginationChange($event)"
+      (sortChange)="onSortChange($event)"
+      [serverSideSort]="true"
       [serverSideSearch]="true">
       <div page-widgets class="kpi-grid mb-4">
         <app-card

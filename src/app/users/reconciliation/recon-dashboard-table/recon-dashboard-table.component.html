@@ -121,8 +121,17 @@
             <table class="w-full border-collapse">
                 <thead>
                     <tr class="!border-b border-gray-400">
-                        <th *ngFor="let col of columns"
-                            class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
+                        <th
+                            *ngFor="let col of columns"
+                            class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
+                            [class.cursor-pointer]="isSortable(col)"
+                            [class.select-none]="isSortable(col)"
+                            [class.hover:bg-gray-50]="isSortable(col)"
+                            [attr.aria-sort]="sortField === col.field
+                                ? (sortDirection === 'asc' ? 'ascending' : 'descending')
+                                : 'none'
+                            "
+                            (click)="onSort(col)">
                             <ng-container [ngSwitch]="col.type">
                                 <!-- SELECT ALL CHECKBOX -->
                                 <ng-container *ngSwitchCase="'checkbox'">
@@ -135,9 +144,21 @@
                                     />
                                 </ng-container>
 
-                                <!-- NORMAL HEADER -->
+                                <!-- NORMAL / SORTABLE HEADER -->
                                 <ng-container *ngSwitchDefault>
-                                    {{ col.label }}
+                                    <div class="flex items-center gap-1"
+                                        [class.justify-center]="col.align === 'center'">
+
+                                        <span>
+                                            {{ col.label }}
+                                        </span>
+
+                                        <mat-icon
+                                            *ngIf="isSortable(col) && sortField === col.field"
+                                            class="!text-[16px] !w-4 !h-4 !leading-none !text-[#1f4aa8]">
+                                            {{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+                                        </mat-icon>
+                                    </div>
                                 </ng-container>
                             </ng-container>
                         </th>

@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { Subject, forkJoin, takeUntil } from 'rxjs';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
 import { GfrService } from '../../gfr.service';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
@@ -42,7 +42,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private gfrService: GfrService,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) {}
 
   ngOnInit(): void {

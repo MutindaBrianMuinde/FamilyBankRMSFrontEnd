@@ -2,7 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { Account } from "../../data/types/account";
 import { UserService } from "../../../../data/services/user.service";
-import { SnackbarService } from "../../../../shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { UserError } from "../../../../shared/data/error";
 
 @Component({
@@ -16,7 +16,7 @@ export class ResetPasswordComponent implements OnInit {
     loading = false;
     error = ""
 
-    constructor(@Inject(MAT_DIALOG_DATA) private data: any, private userService: UserService, private snackbar: SnackbarService, private dialogRef: MatDialogRef<ResetPasswordComponent>) {
+    constructor(@Inject(MAT_DIALOG_DATA) private data: any, private userService: UserService, private snackbar: NotificationToastService, private dialogRef: MatDialogRef<ResetPasswordComponent>) {
         this.account = data.account;
     }
 
@@ -26,7 +26,7 @@ export class ResetPasswordComponent implements OnInit {
         this.userService.resetUserPassword(this.account.email).subscribe({
             next: (res) => {
                 if (res.statusCode == 200) {
-                    this.snackbar.showNotification("Password reset email sent", "snackbar-success");
+                    this.snackbar.alertSuccess("Password reset email sent");
                 } else {
                     this.error = res.message;
                 }

@@ -1,6 +1,6 @@
 import { Component, Inject} from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 @Component({
   selector: 'app-transaction-profile',
@@ -12,7 +12,7 @@ export class TransactionProfileComponent {
 
   constructor(
     public dialogRef: MatDialogRef<TransactionProfileComponent>,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     @Inject(MAT_DIALOG_DATA) public transactionData: any
   ){}
 
@@ -33,7 +33,7 @@ export class TransactionProfileComponent {
 
   copyRRN(rrn: string, item: string){
     navigator.clipboard.writeText(rrn)
-    this.snackbar.alertSuccess(`${item} copied to clipboard!`, 'center');
+    this.snackbar.alertSuccess(`${item} copied to clipboard!`);
   }
 
   formatDotNetDate(dateArray: number[]): string {

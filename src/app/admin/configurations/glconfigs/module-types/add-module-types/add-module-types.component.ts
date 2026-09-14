@@ -7,7 +7,7 @@ import { ConfigshandlerService } from "../../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -24,13 +24,42 @@ export enum ReconType {
   CLEARING = 'CLEARING',
   VISASETTLEMENTS="VISA SETTLEMENTS",
   HR = 'HR',
-  CREDIT = 'CREDIT'
+  CREDIT = 'CREDIT',
+  DEAL_MATCHING = 'DEAL_MATCHING'
 }
 
 interface LookupItem {
   id: number;
   name: string;
   code?: string;
+}
+
+interface ModuleTypeData {
+  moduleName: string;
+  status: boolean;
+  isThirdPartyCombinedFiles: boolean;
+  isCoreCombinedFiles: boolean;
+  hasManyToManyMatching: boolean;
+  byPassNormalMatching: boolean;
+  hasManyToManyManualMatching: boolean;
+  openManualMatching: boolean;
+  skipBalanceCarryForward: boolean;
+  glNumberMatchWithStatementAccount: boolean;
+  varianceCheck: boolean;
+  hasSourceBalance: boolean;
+  hasDestBalance: boolean;
+  autoPosting: boolean;
+  postingFile: boolean;
+  hasBridgeFile: boolean;
+  hasSessions: boolean;
+  sessions: string[];
+  processType: string;
+  reconType: ReconType;
+  subsidiaryId: number;
+  autoBalanceMatching?: boolean;
+  autoCleanDuplicates?: boolean;
+  creditAmortizationEnabled?: boolean;
+  amortizeCredits?: boolean;
 }
 
 @Component({
@@ -70,7 +99,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
-    private snackbar: SnackbarService,
+    private snackbar: NotificationToastService,
     private dialog: MatDialog
   ) {
     this.moduleForm = this.createModuleForm();
@@ -129,6 +158,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       autoCleanDuplicates: [false],
       autoBalanceMatching: [false],
       creditAmortizationEnabled: [false],
+      amortizeCredits: [false],
       sessions: this.fb.array([])
     });
 
@@ -276,7 +306,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSessions: moduleType.hasSessions || false,
       autoBalanceMatching: moduleType.autoBalanceMatching || false,
       autoCleanDuplicates: moduleType.autoCleanDuplicates || false,
-      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false
+      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false,
+      amortizeCredits: moduleType.amortizeCredits || false
     });
 
     // CLEAR EXISTING
@@ -340,7 +371,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
     // Guard: if hasSessions is true, at least one non-empty session must exist
     if (hasSessions && this.sessions.value.filter((s: any) => s.sessionName?.trim()).length === 0) {
-      this.snackbar.showNotification('Please add at least one session when "Has Sessions" is enabled', 'snackbar-success');
+      this.snackbar.alertSuccess('Please add at least one session when "Has Sessions" is enabled');
       return;
     }
 
@@ -372,7 +403,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
       autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
       autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false,
-      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false
+      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false,
+      amortizeCredits: this.moduleForm.value.amortizeCredits ?? false
     };
 
     const apiCall = this.mode === 'edit'
@@ -385,7 +417,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
         const successMessage = this.mode === 'edit'
           ? 'Module Type updated successfully!'
           : 'Module Type added successfully!';
-        this.snackbar.showNotification(successMessage, 'snackbar-success');
+        this.snackbar.alertSuccess(successMessage);
         this.router.navigate(['/admin/configurations/module-types']);
       },
       error: (error: any) => {

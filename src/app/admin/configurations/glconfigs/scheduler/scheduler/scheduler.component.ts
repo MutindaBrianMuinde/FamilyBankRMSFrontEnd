@@ -106,7 +106,6 @@ export class SchedulerComponent {
   constructor(
     public dialog: MatDialog,
     private router: Router,
-    private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
   ) {
@@ -115,8 +114,8 @@ export class SchedulerComponent {
 
   ngOnInit(): void {
     this.loadFileSchedulers();
-
     this.loadFileSources();
+    this.onSearch();
   }
 
   ngOnDestroy(): void {
@@ -162,6 +161,69 @@ export class SchedulerComponent {
     });
   }
 
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
+      return;
+    }
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          this.loadFileSchedulers();
+
+          return new Observable(observer => {
+            observer.next(null);
+            observer.complete();
+          });
+        }
+
+        return this.configService.searchAllSchedulerConfigs({
+          search: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection
+        });
+      })
+    ).subscribe({
+      next: (result: any) => {
+        // Empty search is handled by loadFileSchedulers()
+        if (!result) {
+          return;
+        }
+
+        const data = result.data || [];
+
+        this.fileSchedulers = data.map((row: any) => ({
+          ...row,
+          status: row.enabled
+        }));
+
+        this.dataSource.data = this.fileSchedulers;
+
+        this.totalDataCount = result.totalItems ?? this.fileSchedulers.length;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+        this.isLoading = false;
+      },
+
+      error: (err) => {
+        console.error('Scheduler search failed:', err);
+
+        this.isLoading = false;
+
+        this.notificationService.alertError(
+          err.error?.message || 'Search failed'
+        );
+      }
+    });
+  }
+
   loadFileSources(): void {
     this.isLoading = true;
 
@@ -199,6 +261,13 @@ export class SchedulerComponent {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
+    this.loadFileSchedulers();
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.sortDirection = event.direction || 'asc';
+    this.currentPage = 0;
     this.loadFileSchedulers();
   }
 

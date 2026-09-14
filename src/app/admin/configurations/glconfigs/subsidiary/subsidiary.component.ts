@@ -3,7 +3,7 @@ import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -73,7 +73,7 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     public dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: NotificationToastService
   ) { }
 
   ngOnInit(): void {
@@ -119,6 +119,13 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
     this.page = event.pageNumber;
     this.size = event.pageSize;
+    this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+  }
+
+  onSortChange(event: { field: string; direction: 'asc' | 'desc' | null }) {
+    this.sortBy = event.field;
+    this.direction = event.direction || 'asc';
+    this.page = 0;
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
