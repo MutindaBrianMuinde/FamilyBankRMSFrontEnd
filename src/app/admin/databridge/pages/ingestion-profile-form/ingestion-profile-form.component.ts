@@ -80,7 +80,16 @@ export class IngestionProfileFormComponent
 
   // CodeMirror Editor
   private editorView: any = null;
-  @ViewChild("codemirrorHost") codemirrorHost!: ElementRef<HTMLDivElement>;
+  private codemirrorHostEl: HTMLDivElement | null = null;
+
+  @ViewChild("codemirrorHost") set codemirrorHostRef(
+    el: ElementRef<HTMLDivElement>,
+  ) {
+    if (el && !this.editorView) {
+      this.codemirrorHostEl = el.nativeElement;
+      this.initCodeMirror();
+    }
+  }
 
   // SQL Console state
   sqlFullscreen = false;
@@ -88,6 +97,8 @@ export class IngestionProfileFormComponent
   private isDragging = false;
   private startY = 0;
   private startHeight = 0;
+  sqlHasRun = false; // Track if query has been run at least once
+  sqlResultsSearch = ""; // Search filter for results
 
   // ViewChild refs
   sqlTextareaEl: HTMLTextAreaElement | null = null;
@@ -167,13 +178,13 @@ export class IngestionProfileFormComponent
   }
 
   ngAfterViewInit(): void {
-    // Initialize CodeMirror after view is ready
-    if (this.codemirrorHost && this.isSql) {
-      this.initCodeMirror();
-    }
+    // CodeMirror initialization is now handled by the ViewChild setter
+    // since the element may appear after ngAfterViewInit due to *ngIf
   }
 
   private async initCodeMirror(): Promise<void> {
+    if (!this.codemirrorHostEl) return;
+
     const { EditorView, basicSetup } = await import("codemirror");
     const { sql } = await import("@codemirror/lang-sql");
     const { oneDark } = await import("@codemirror/theme-one-dark");
@@ -201,7 +212,7 @@ export class IngestionProfileFormComponent
         doc: initialValue,
         extensions,
       }),
-      parent: this.codemirrorHost.nativeElement,
+      parent: this.codemirrorHostEl,
     });
   }
 
@@ -278,17 +289,32 @@ export class IngestionProfileFormComponent
     return this.selectedStub?.name ?? "No stub selected";
   }
 
-  get pagedResultRows(): Record<string, any>[] {
+  get filteredResultRows(): Record<string, any>[] {
     if (!this.runResult) return [];
-    return this.runResult.rows.slice(
+    if (!this.sqlResultsSearch.trim()) return this.runResult.rows;
+
+    const search = this.sqlResultsSearch.toLowerCase().trim();
+    return this.runResult.rows.filter((row) =>
+      Object.values(row).some((val) =>
+        String(val ?? "")
+          .toLowerCase()
+          .includes(search),
+      ),
+    );
+  }
+
+  get pagedResultRows(): Record<string, any>[] {
+    const filtered = this.filteredResultRows;
+    return filtered.slice(
       this.resultCurrentPage * this.resultPageSize,
       (this.resultCurrentPage + 1) * this.resultPageSize,
     );
   }
 
   get resultTotalPages(): number {
-    return this.runResult
-      ? Math.max(1, Math.ceil(this.runResult.rows.length / this.resultPageSize))
+    const filtered = this.filteredResultRows;
+    return filtered.length
+      ? Math.max(1, Math.ceil(filtered.length / this.resultPageSize))
       : 0;
   }
 
@@ -451,9 +477,11 @@ export class IngestionProfileFormComponent
       return;
     }
     this.isRunning = true;
+    this.sqlHasRun = true; // Mark that query has been run at least once
     this.runResult = null;
     this.runError = null;
     this.resultCurrentPage = 0;
+    this.sqlResultsSearch = ""; // Reset search on new query
     this.svc
       .runProfile(this.profileId ?? "preview", this.testParamValues)
       .pipe(takeUntil(this.destroy$))
@@ -616,7 +644,7 @@ export class IngestionProfileFormComponent
   async toggleSqlDarkMode(): Promise<void> {
     this.sqlDarkMode = !this.sqlDarkMode;
     // Rebuild CodeMirror with new theme
-    if (this.editorView && this.codemirrorHost) {
+    if (this.editorView && this.codemirrorHostEl) {
       const currentValue = this.editorView.state.doc.toString();
       this.editorView.destroy();
 
@@ -645,7 +673,7 @@ export class IngestionProfileFormComponent
           doc: currentValue,
           extensions,
         }),
-        parent: this.codemirrorHost.nativeElement,
+        parent: this.codemirrorHostEl,
       });
     }
   }
@@ -733,10 +761,11 @@ export class IngestionProfileFormComponent
   }
 
   getResultRangeEnd(): number {
-    if (!this.runResult) return 0;
+    const filtered = this.filteredResultRows;
+    if (!filtered.length) return 0;
     return Math.min(
       (this.resultCurrentPage + 1) * this.resultPageSize,
-      this.runResult.rows.length,
+      filtered.length,
     );
   }
 

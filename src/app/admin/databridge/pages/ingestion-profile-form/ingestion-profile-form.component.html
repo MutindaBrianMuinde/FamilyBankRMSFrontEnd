@@ -402,13 +402,17 @@
               <div #codemirrorHost class="codemirror-host"></div>
             </div>
 
-            <!-- Draggable Divider -->
-            <div class="sql-divider" (mousedown)="onDividerMouseDown($event)">
+            <!-- Draggable Divider (only show if results panel visible) -->
+            <div
+              *ngIf="sqlHasRun || isRunning"
+              class="sql-divider"
+              (mousedown)="onDividerMouseDown($event)"
+            >
               <div class="sql-divider-handle"></div>
             </div>
 
-            <!-- Results Panel -->
-            <div class="sql-results-panel">
+            <!-- Results Panel (only show after first run or while loading) -->
+            <div *ngIf="sqlHasRun || isRunning" class="sql-results-panel">
               <!-- Results Toolbar -->
               <div class="sql-results-toolbar">
                 <div class="sql-results-toolbar-left">
@@ -417,8 +421,15 @@
                     *ngIf="runResult && !isRunning"
                     class="sql-results-stats"
                   >
-                    {{ runResult.rowCount.toLocaleString() }} row{{
-                      runResult.rowCount !== 1 ? "s" : ""
+                    {{
+                      filteredResultRows.length === runResult.rows.length
+                        ? runResult.rowCount.toLocaleString() +
+                          " row" +
+                          (runResult.rowCount !== 1 ? "s" : "")
+                        : filteredResultRows.length.toLocaleString() +
+                          " of " +
+                          runResult.rowCount.toLocaleString() +
+                          " rows"
                     }}
                     · {{ runResult.durationMs }}ms
                   </span>
@@ -427,6 +438,50 @@
                   *ngIf="runResult && !isRunning"
                   class="sql-results-toolbar-right"
                 >
+                  <!-- Search input -->
+                  <div class="sql-search-wrapper">
+                    <svg
+                      class="sql-search-icon"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                      />
+                    </svg>
+                    <input
+                      type="text"
+                      [(ngModel)]="sqlResultsSearch"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="resultCurrentPage = 0"
+                      placeholder="Search results..."
+                      class="sql-search-input"
+                    />
+                    <button
+                      *ngIf="sqlResultsSearch"
+                      type="button"
+                      class="sql-search-clear"
+                      (click)="sqlResultsSearch = ''; resultCurrentPage = 0"
+                    >
+                      <svg
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        style="width: 12px; height: 12px"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </div>
                   <!-- Export button placeholder -->
                   <button
                     type="button"
@@ -503,9 +558,14 @@
                   </div>
                 </div>
 
-                <!-- Empty state -->
+                <!-- No results after search -->
                 <div
-                  *ngIf="!runResult && !isRunning && !runError"
+                  *ngIf="
+                    runResult &&
+                    !isRunning &&
+                    filteredResultRows.length === 0 &&
+                    sqlResultsSearch
+                  "
                   class="sql-results-empty"
                 >
                   <svg
@@ -518,15 +578,25 @@
                       stroke-linecap="round"
                       stroke-linejoin="round"
                       stroke-width="1.5"
-                      d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm0 5h16M9 4v16"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                     />
                   </svg>
-                  <p>Run your query to see results here</p>
-                  <p class="sql-results-hint">Press ⌘+Enter or click Run</p>
+                  <p>No results match "{{ sqlResultsSearch }}"</p>
+                  <button
+                    type="button"
+                    class="sql-clear-search-btn"
+                    (click)="sqlResultsSearch = ''"
+                  >
+                    Clear search
+                  </button>
                 </div>
 
                 <!-- Table -->
-                <ng-container *ngIf="runResult && !isRunning">
+                <ng-container
+                  *ngIf="
+                    runResult && !isRunning && filteredResultRows.length > 0
+                  "
+                >
                   <div class="sql-results-table-wrapper">
                     <table class="sql-results-table">
                       <thead>
@@ -605,7 +675,7 @@
                         {{ resultCurrentPage * resultPageSize + 1 }}–{{
                           getResultRangeEnd()
                         }}
-                        of {{ runResult.rows.length }}
+                        of {{ filteredResultRows.length }}
                       </span>
                       <button
                         type="button"
@@ -714,18 +784,20 @@
             >
               <!-- :name input -->
               <div class="flex items-center gap-1 shrink-0">
-                <span class="text-gray-400 font-mono text-sm">:</span>
+                <span class="text-gray-400 font-mono text-sm lg:text-base"
+                  >:</span
+                >
                 <input
                   formControlName="name"
                   type="text"
                   placeholder="param_name"
-                  class="w-28 h-8 rounded-md border border-[#D8DAE0] px-2 text-sm font-mono outline-none focus:border-[#2A5CAA]"
+                  class="w-28 h-8 lg:h-9 rounded-md border border-[#D8DAE0] px-2 text-sm lg:text-base font-mono text-gray-800 bg-white outline-none focus:border-[#2A5CAA]"
                 />
               </div>
               <!-- Type select -->
               <select
                 formControlName="type"
-                class="h-8 rounded-md border border-[#D8DAE0] px-2 text-xs outline-none focus:border-[#2A5CAA] bg-white text-gray-700"
+                class="h-8 lg:h-9 rounded-md border border-[#D8DAE0] px-2 text-xs lg:text-sm outline-none focus:border-[#2A5CAA] bg-white text-gray-700"
               >
                 <option *ngFor="let t of paramTypes" [value]="t">
                   {{ t }}
@@ -736,7 +808,7 @@
                 formControlName="label"
                 type="text"
                 placeholder="Label"
-                class="w-28 h-8 rounded-md border border-[#D8DAE0] px-2 text-sm outline-none focus:border-[#2A5CAA]"
+                class="w-28 h-8 lg:h-9 rounded-md border border-[#D8DAE0] px-2 text-sm lg:text-base text-gray-800 bg-white outline-none focus:border-[#2A5CAA]"
               />
               <!-- Test value -->
               <input
@@ -748,7 +820,7 @@
                     ? '2026-08-01'
                     : 'test value'
                 "
-                class="flex-1 min-w-[120px] h-8 rounded-md border border-[#D8DAE0] px-2.5 text-sm outline-none focus:border-[#2A5CAA]"
+                class="flex-1 min-w-[120px] h-8 lg:h-9 rounded-md border border-[#D8DAE0] px-2.5 text-sm lg:text-base text-gray-800 bg-white outline-none focus:border-[#2A5CAA]"
               />
               <!-- Required toggle -->
               <div class="flex items-center gap-1.5 shrink-0">
