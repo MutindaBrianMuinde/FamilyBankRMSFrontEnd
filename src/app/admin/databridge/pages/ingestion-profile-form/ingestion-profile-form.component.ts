@@ -74,7 +74,7 @@ export class IngestionProfileFormComponent
   sqlSortDir: "asc" | "desc" = "asc";
   highlightedSql = "";
   sqlLineNumbers = "1\n2\n3\n4\n5\n6\n7\n8";
-  sqlDarkMode = true;
+  sqlDarkMode = false; // Default to light theme
   sqlAutoFormat = true;
   sqlDetectParams = true;
 
@@ -199,6 +199,7 @@ export class IngestionProfileFormComponent
     const { sql } = await import("@codemirror/lang-sql");
     const { oneDark } = await import("@codemirror/theme-one-dark");
     const { EditorState } = await import("@codemirror/state");
+    const { placeholder } = await import("@codemirror/view");
 
     const initialValue = this.form.get("queryText")?.value || "";
 
@@ -214,6 +215,9 @@ export class IngestionProfileFormComponent
       sql(),
       updateListener,
       EditorView.lineWrapping,
+      placeholder(
+        "-- Write your SQL query here...\n-- Use :param_name for parameters",
+      ),
       ...(this.sqlDarkMode ? [oneDark] : []),
     ];
 
@@ -662,6 +666,7 @@ export class IngestionProfileFormComponent
       const { sql } = await import("@codemirror/lang-sql");
       const { oneDark } = await import("@codemirror/theme-one-dark");
       const { EditorState } = await import("@codemirror/state");
+      const { placeholder } = await import("@codemirror/view");
 
       const updateListener = EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -675,6 +680,9 @@ export class IngestionProfileFormComponent
         sql(),
         updateListener,
         EditorView.lineWrapping,
+        placeholder(
+          "-- Write your SQL query here...\n-- Use :param_name for parameters",
+        ),
         ...(this.sqlDarkMode ? [oneDark] : []),
       ];
 
