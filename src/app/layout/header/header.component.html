@@ -1,24 +1,34 @@
-<nav class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
+<nav class="fixed top-0 z-40 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 h-17 mb-20 transition-all duration-300"
   [ngStyle]="{ left: (sidebarStateService.isCollapsed$ | async) ? '0' : '15rem', right: '0' }">
   <div class="flex items-center justify-between h-full px-6">
     <!-- Left: Search + Refresh/Export -->
     <div class="flex items-center gap-4">
       <!-- Mobile Menu Button -->
-      <button (click)="callSidemenuCollapse()" class="lg:hidden p-2 rounded-md hover:bg-gray-100 transition-colors">
-        <app-feather-icons [icon]="'menu'" class="w-6 h-6 text-gray-800"></app-feather-icons>
+      <button (click)="callSidemenuCollapse()" class="lg:hidden p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+        <app-feather-icons [icon]="'menu'" class="w-6 h-6 text-gray-800 dark:text-gray-200"></app-feather-icons>
       </button>
     </div>
 
     <!-- Right: User -->
     <div class="flex items-center gap-2">
+      <!-- Theme Toggle Button -->
+      <button mat-icon-button (click)="toggleTheme()"
+        class="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+        [attr.title]="themeService.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+        <!-- Sun Icon (shown in dark mode) -->
+        <app-feather-icons *ngIf="themeService.isDarkMode" [icon]="'sun'" class="w-5 h-5 text-yellow-400"></app-feather-icons>
+        <!-- Moon Icon (shown in light mode) -->
+        <app-feather-icons *ngIf="!themeService.isDarkMode" [icon]="'moon'" class="w-5 h-5 text-gray-700 dark:text-gray-300"></app-feather-icons>
+      </button>
+
       <!-- Buttons -->
       <button mat-icon-button (click)="callFullscreen()"
-        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors">
-        <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900"></app-feather-icons>
+        class="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100/20 dark:hover:bg-gray-700 transition-colors">
+        <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900 dark:text-gray-100"></app-feather-icons>
       </button>
 
       <button mat-icon-button (click)="toggleNotifications()"
-        class="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors">
+        class="relative p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
         <img src="assets/images/notifications.png" alt="Notifications" class="w-5 h-5" />
         <span *ngIf="unreadCount > 0"
           class="absolute top-0.5 right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center px-0.5">{{
@@ -317,11 +327,11 @@
       <!-- User Info trigger + dropdown -->
       <div class="relative">
         <button (click)="toggleProfileMenu(); $event.stopPropagation()"
-          class="flex items-center gap-2 mr-6 rounded-lg px-1 py-1 hover:bg-gray-100 transition-colors">
-          <img src="assets/images/avatar.png" alt="User" class="w-8 h-8 rounded-full ring-2 ring-white shadow" />
+          class="flex items-center gap-2 mr-6 rounded-lg px-1 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <img src="assets/images/avatar.png" alt="User" class="w-8 h-8 rounded-full ring-2 ring-white dark:ring-gray-700 shadow" />
           <div class="flex flex-col leading-tight text-left">
-            <span class="text-sm font-semibold text-gray-700">{{ firstName }} {{ lastName }}</span>
-            <span class="text-xs text-gray-500">{{ email }}</span>
+            <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ firstName }} {{ lastName }}</span>
+            <span class="text-xs text-gray-500 dark:text-gray-400">{{ email }}</span>
           </div>
         </button>
 
@@ -330,30 +340,30 @@
 
         <!-- Dropdown -->
         <div *ngIf="isProfileMenuOpen"
-          class="absolute right-0 top-[52px] z-50 w-56 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden"
+          class="absolute right-0 top-[52px] z-50 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
           style="font-family: 'Inter', system-ui, sans-serif; animation: dropdownReveal 0.25s cubic-bezier(0.18,0.89,0.32,1.1);"
           (click)="$event.stopPropagation()">
           <button (click)="viewProfile()"
-            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-            <app-feather-icons [icon]="'user'" class="!w-4 !h-4 text-gray-500"></app-feather-icons>
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+            <app-feather-icons [icon]="'user'" class="!w-4 !h-4 text-gray-500 dark:text-gray-400"></app-feather-icons>
             View Profile
           </button>
 
           <button (click)="downloadUserGuide()"
-            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-t border-gray-100">
-            <app-feather-icons [icon]="'download'" class="!w-4 !h-4 text-gray-500"></app-feather-icons>
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-t border-gray-100 dark:border-gray-700">
+            <app-feather-icons [icon]="'download'" class="!w-4 !h-4 text-gray-500 dark:text-gray-400"></app-feather-icons>
             User Guide
           </button>
 
           <button (click)="startConfigTour()"
-            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-t border-gray-100">
-            <app-feather-icons [icon]="'compass'" class="!w-4 !h-4 text-gray-500"></app-feather-icons>
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-t border-gray-100 dark:border-gray-700">
+            <app-feather-icons [icon]="'compass'" class="!w-4 !h-4 text-gray-500 dark:text-gray-400"></app-feather-icons>
             Take a Guided Tour
           </button>
 
           <button (click)="logout()"
-            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors border-t border-gray-100">
-            <app-feather-icons [icon]="'log-out'" class="!w-4 !h-4 text-red-500"></app-feather-icons>
+            class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors border-t border-gray-100 dark:border-gray-700">
+            <app-feather-icons [icon]="'log-out'" class="!w-4 !h-4 text-red-500 dark:text-red-400"></app-feather-icons>
             Logout
           </button>
         </div>
