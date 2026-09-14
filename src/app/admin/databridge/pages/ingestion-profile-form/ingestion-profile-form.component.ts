@@ -5,6 +5,7 @@ import {
   ViewChild,
   ElementRef,
   ViewEncapsulation,
+  AfterViewInit,
 } from "@angular/core";
 import {
   FormBuilder,
@@ -44,7 +45,9 @@ type RouteProfileType =
   styleUrls: ["./ingestion-profile-form.component.scss"],
   encapsulation: ViewEncapsulation.None,
 })
-export class IngestionProfileFormComponent implements OnInit, OnDestroy {
+export class IngestionProfileFormComponent
+  implements OnInit, OnDestroy, AfterViewInit
+{
   private destroy$ = new Subject<void>();
 
   mode: "add" | "edit" = "add";
@@ -74,6 +77,10 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
   sqlDarkMode = true;
   sqlAutoFormat = true;
   sqlDetectParams = true;
+
+  // CodeMirror Editor
+  private editorView: any = null;
+  @ViewChild("codemirrorHost") codemirrorHost!: ElementRef<HTMLDivElement>;
 
   // ViewChild refs
   sqlTextareaEl: HTMLTextAreaElement | null = null;
@@ -146,6 +153,49 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    // Destroy CodeMirror
+    if (this.editorView) {
+      this.editorView.destroy();
+    }
+  }
+
+  ngAfterViewInit(): void {
+    // Initialize CodeMirror after view is ready
+    if (this.codemirrorHost && this.isSql) {
+      this.initCodeMirror();
+    }
+  }
+
+  private async initCodeMirror(): Promise<void> {
+    const { EditorView, basicSetup } = await import("codemirror");
+    const { sql } = await import("@codemirror/lang-sql");
+    const { oneDark } = await import("@codemirror/theme-one-dark");
+    const { EditorState } = await import("@codemirror/state");
+
+    const initialValue = this.form.get("queryText")?.value || "";
+
+    const updateListener = EditorView.updateListener.of((update) => {
+      if (update.docChanged) {
+        const value = update.state.doc.toString();
+        this.form.get("queryText")?.setValue(value);
+      }
+    });
+
+    const extensions = [
+      basicSetup,
+      sql(),
+      updateListener,
+      EditorView.lineWrapping,
+      ...(this.sqlDarkMode ? [oneDark] : []),
+    ];
+
+    this.editorView = new EditorView({
+      state: EditorState.create({
+        doc: initialValue,
+        extensions,
+      }),
+      parent: this.codemirrorHost.nativeElement,
+    });
   }
 
   // ── Getters ──────────────────────────────────────────────────────────────
@@ -362,6 +412,16 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
             this.buildForm(p);
             this.highlightedSql = this.buildHighlightedSql(p.queryText ?? "");
             this.updateLineNumbers(p.queryText ?? "");
+            // Update CodeMirror if already initialized
+            if (this.editorView) {
+              this.editorView.dispatch({
+                changes: {
+                  from: 0,
+                  to: this.editorView.state.doc.length,
+                  insert: p.queryText ?? "",
+                },
+              });
+            }
           }
           this.loading = false;
         },
@@ -513,16 +573,16 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
 
-    // strings
+    // strings - emerald
     out = out.replace(/('[^']*')/g, '<span class="sql-str">$1</span>');
-    // bind params :name
+    // bind params :name - fuchsia
     out = out.replace(
       /(:[a-zA-Z_][a-zA-Z0-9_]*)/g,
       '<span class="sql-param">$1</span>',
     );
-    // numbers
+    // numbers - sky
     out = out.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="sql-num">$1</span>');
-    // keywords
+    // keywords - amber
     const kwRegex = new RegExp(`\\b(${this.SQL_KEYWORDS.join("|")})\\b`, "gi");
     out = out.replace(kwRegex, '<span class="sql-kw">$1</span>');
     // comments
@@ -546,8 +606,41 @@ export class IngestionProfileFormComponent implements OnInit, OnDestroy {
     );
   }
 
-  toggleSqlDarkMode(): void {
+  async toggleSqlDarkMode(): Promise<void> {
     this.sqlDarkMode = !this.sqlDarkMode;
+    // Rebuild CodeMirror with new theme
+    if (this.editorView && this.codemirrorHost) {
+      const currentValue = this.editorView.state.doc.toString();
+      this.editorView.destroy();
+
+      const { EditorView, basicSetup } = await import("codemirror");
+      const { sql } = await import("@codemirror/lang-sql");
+      const { oneDark } = await import("@codemirror/theme-one-dark");
+      const { EditorState } = await import("@codemirror/state");
+
+      const updateListener = EditorView.updateListener.of((update) => {
+        if (update.docChanged) {
+          const value = update.state.doc.toString();
+          this.form.get("queryText")?.setValue(value);
+        }
+      });
+
+      const extensions = [
+        basicSetup,
+        sql(),
+        updateListener,
+        EditorView.lineWrapping,
+        ...(this.sqlDarkMode ? [oneDark] : []),
+      ];
+
+      this.editorView = new EditorView({
+        state: EditorState.create({
+          doc: currentValue,
+          extensions,
+        }),
+        parent: this.codemirrorHost.nativeElement,
+      });
+    }
   }
 
   onSqlScroll(): void {
