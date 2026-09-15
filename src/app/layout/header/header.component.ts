@@ -14,7 +14,6 @@ import { AuthService } from "src/app/core/service/auth.service";
 import { LanguageService } from "src/app/core/service/language.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
-import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
 import { NotificationService } from "src/app/core/service/notification.service";
 import { Notification } from "src/app/core/models/notification.model";
@@ -22,6 +21,7 @@ import { NotificationToastService } from "src/app/data/services/notification-toa
 import { TourService } from "src/app/core/service/tour.service";
 import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
 import { SidebarStateService } from "src/app/core/service/sidebar-state.service";
+import { getCookie } from "src/app/dashboard/recon-main-dashboard/recon-main-dashboard/globalFxn";
 
 const document: any = window.document;
 

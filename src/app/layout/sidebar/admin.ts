@@ -2,7 +2,7 @@ import { PermissionsReference } from "src/app/data/types/permissions-reference";
 const permissions = PermissionsReference;
 const admin = [
   {
-    path: "/recon-dashboard/home",
+    path: "/dashboard/home",
     title: "Dashboard",
     moduleName: "gfr-management",
     iconType: "feather",

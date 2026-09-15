@@ -17,7 +17,6 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { RouteInfo } from "./sidebar.metadata";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
-import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 import { TourService } from "src/app/core/service/tour.service";

@@ -3,7 +3,6 @@ import { CommonModule, DatePipe } from "@angular/common";
 
 import { ReconMainDashboardRoutingModule } from "./recon-main-dashboard-routing.module";
 import { ReconMainDashboardComponent } from "./recon-main-dashboard/recon-main-dashboard.component";
-import { LandingComponent } from "./landing/landing.component";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatCheckboxModule } from "@angular/material/checkbox";
@@ -22,7 +21,6 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { ComponentsModule } from "src/app/shared/components/components.module";
 import { SharedModule } from "src/app/shared/shared.module";
-import { IntermidiateDashboardComponent } from "./intermidiate-dashboard/intermidiate-dashboard.component";
 import { NgChartsModule } from "ng2-charts";
 import { NgApexchartsModule } from "ng-apexcharts";
 import {
@@ -37,8 +35,6 @@ import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 @NgModule({
   declarations: [
     ReconMainDashboardComponent,
-    LandingComponent,
-    IntermidiateDashboardComponent,
   ],
   imports: [
     CommonModule,
