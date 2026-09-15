@@ -106,7 +106,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     }));
     
     this.applyFilter();
-    this.canInitiate = data.canInitiate || false;
+    this.canInitiate = data.canInitiate !== false;
     this.updateProgress();
   }
 
@@ -153,6 +153,8 @@ export class MissingFilesDialogComponent implements OnDestroy {
     }
     this.dialogRef.close({ confirmed: false });
   }
+
+
 
   async downloadFileSource(source: FileSourceWithStatus): Promise<void> {
     if (!source || !source.id || source.isDownloading || source.isDownloaded) {
@@ -307,16 +309,22 @@ export class MissingFilesDialogComponent implements OnDestroy {
     const message = err?.error?.message || err?.message;
     this.snackbar.alertError(message);
   }
+  
 
-  private updateProgress(): void {
-    this.totalFiles = this.filteredSources.length;
-    this.downloadedFiles = this.filteredSources.filter(s => s.isDownloaded).length;
-    this.failedFilesCount = this.filteredSources.filter(s => s.downloadFailed).length;
-    this.downloadProgress = this.totalFiles > 0 ? (this.downloadedFiles / this.totalFiles) * 100 : 0;
-    
-    this.allFilesDownloaded = this.totalFiles > 0 && this.downloadedFiles === this.totalFiles && this.failedFilesCount === 0;
-    this.canInitiate = this.allFilesDownloaded;
-  }
+   private updateProgress(): void {
+      this.totalFiles = this.filteredSources.length;
+
+      this.downloadedFiles = this.filteredSources.filter(s => s.isDownloaded).length;
+      this.failedFilesCount = this.filteredSources.filter(s => s.downloadFailed).length;
+      this.downloadProgress = this.totalFiles > 0 ? (this.downloadedFiles / this.totalFiles) * 100 : 0;
+      this.allFilesDownloaded = this.totalFiles > 0 && this.downloadedFiles === this.totalFiles && this.failedFilesCount === 0;
+
+      // IMPORTANT:
+      // Downloading files is OPTIONAL.
+      // Do NOT override canInitiate based on download status.
+      this.canInitiate = this.data.canInitiate !== false;
+   }
+
 
   onInitiateRecon(): void {
     this.dialogRef.close({confirmed: true});
