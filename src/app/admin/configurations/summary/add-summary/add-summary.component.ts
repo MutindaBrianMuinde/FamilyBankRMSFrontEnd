@@ -16,6 +16,7 @@ import {
 } from './worksheet-cell-config-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ConfigshandlerService } from '../../glconfigs/services/configshandler.service';
+import { UnsavedChangesDialogComponent } from 'src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component';
 
 interface CalculationOperand {
     source: string;
@@ -600,7 +601,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             size: 1000,
             direction: 'asc',
             sortBy: 'moduleName',
-            keyword: searchTerm ? searchTerm : ''    
+            keyword: searchTerm ? searchTerm : ''
         };
 
         this.configservice.searchAllModuleTypes(params).subscribe({
@@ -654,7 +655,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.showSummaryScopeSelector = activeGlOptions.length > 1
             || (this.mode !== 'add' && currentScope === 'PER_GL');
         this.syncSelectAllState();
-        
+
         if (moduleType && !isBranchModule) {
             this.step1Form.patchValue({ branchMode: 'ACCUMULATED' }, { emitEvent: false });
         }
@@ -1977,22 +1978,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     onCancel(): void {
-        if (this.step1Form.dirty || this.calculationForm.dirty || this.balanceForm.dirty || this.headerForm.dirty || 
-            this.statusForm.dirty || this.balances.length > 0 || this.statuses.length > 0 || 
+        if (this.step1Form.dirty || this.calculationForm.dirty || this.balanceForm.dirty || this.headerForm.dirty ||
+            this.statusForm.dirty || this.balances.length > 0 || this.statuses.length > 0 ||
             this.calculations.length > 0 || this.headerRows.length > 0) {
-            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+                width: '900px',
+                maxWidth: '90vw',
                 disableClose: true,
-                width: "70vw",
-                maxWidth: "90vw",
-                panelClass: "app-confirm-dialog",
-                data: {
-                    title: "Unsaved Changes",
-                    message: "You have unsaved changes. If you leave now, your changes will be lost.",
-                    confirmText: "Leave",
-                    cancelText: "Stay",
-                },
+                panelClass: 'app-unsaved-dialog'
             });
-        
+
             dialogRef.afterClosed().subscribe((confirmed) => {
                 if (confirmed) {
                     this.router.navigate(["/admin/configurations/summary"]);

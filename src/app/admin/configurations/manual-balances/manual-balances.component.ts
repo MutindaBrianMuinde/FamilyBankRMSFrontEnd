@@ -102,7 +102,7 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private reconService: ServiceService,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadModuleTypes();
@@ -314,14 +314,27 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
   deleteBalance(row: ManualBalanceRecord): void {
     const sourceLabel =
       row.sourceType === 'OTHER' ? row.customSource || 'OTHER' : row.sourceType;
-
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete Manual Balance',
-        message: `Are you sure you want to delete the manual balance for "${row.glName}" with source "${String(sourceLabel).toUpperCase()}"?`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
+        title: "Delete Manual Balance",
+        message: `
+    Are you sure you want to delete
+    "<strong>${row.glName}</strong>"?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
       },
     });
 

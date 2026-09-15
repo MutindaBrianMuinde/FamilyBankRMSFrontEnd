@@ -229,16 +229,27 @@ export class BranchesListComponent implements OnInit, OnDestroy {
     const name = row.branchType === BranchType.FLOAT
       ? row.branchName
       : (row.name ?? row.branchName);
-
     this.dialog.open(ConfirmDialogComponent, {
-      width: '520px',
-      maxWidth: '90vw',
-      panelClass: 'app-confirm-dialog',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete Branch',
-        message: `Are you sure you want to delete "${name}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
+        title: "Delete Branch",
+        message: `
+    Are you sure you want to delete
+    "<strong>${name}</strong>"?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
       },
     }).afterClosed().subscribe((confirmed: boolean) => {
       if (!confirmed) return;

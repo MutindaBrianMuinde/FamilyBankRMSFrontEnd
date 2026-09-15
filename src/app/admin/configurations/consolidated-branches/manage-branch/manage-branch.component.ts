@@ -9,6 +9,7 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { BranchType, ConsolidatedBranchesService } from '../consolidated-branches.service';
+import { UnsavedChangesDialogComponent } from 'src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component';
 
 @Component({
   selector: 'app-manage-branch',
@@ -372,13 +373,11 @@ export class ManageBranchComponent implements OnInit, OnDestroy {
       : this.reconForm.dirty;
 
     if (dirty) {
-      this.dialog.open(ConfirmDialogComponent, {
-        disableClose: true, width: '520px', maxWidth: '90vw', panelClass: 'app-confirm-dialog',
-        data: {
-          title: 'Unsaved Changes',
-          message: 'You have unsaved changes. If you leave now, your changes will be lost.',
-          confirmText: 'Leave', cancelText: 'Stay',
-        },
+      this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
+        disableClose: true,
+        panelClass: 'app-unsaved-dialog'
       }).afterClosed().subscribe((confirmed: boolean) => { if (confirmed) this.navigateBack(); });
     } else {
       this.navigateBack();

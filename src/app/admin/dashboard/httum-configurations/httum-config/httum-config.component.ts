@@ -46,10 +46,10 @@ export class HttumConfigComponent implements OnInit {
   baseColumns = [
     { label: "#", field: "index" },
     { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
+    { label: "Transaction Category", field: "transactionCategory" },
     { label: "Source Type", field: "sourceType" },
     { label: "Customer Account", field: "customerAccountColumn" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
+    { label: "Status", field: "approvalStatus", type: "badge" },
   ];
 
   view = [
@@ -115,7 +115,7 @@ export class HttumConfigComponent implements OnInit {
     private dialog: MatDialog,
     private snackbar: NotificationToastService,
     private httumService: ServiceService,
-  ) {}
+  ) { }
 
   statusCards = [
     {
@@ -221,7 +221,7 @@ export class HttumConfigComponent implements OnInit {
         this.approved = this.allData.APPROVED;
         this.pending = this.allData.PENDING;
         this.pendingDeletion = this.allData.PENDING_DELETE;
-        
+
         this.onApprovalStatusFilterChange(this.selectedStatus);
         this.isLoading = false;
       },
@@ -248,7 +248,7 @@ export class HttumConfigComponent implements OnInit {
 
   editHTTUMConfig(row: any): void {
     console.log('Edit clicked for row:', row);
-    this.router.navigate(['edit', row.id], { 
+    this.router.navigate(['edit', row.id], {
       relativeTo: this.route,
       state: { httumConfig: row }
     });
@@ -317,7 +317,7 @@ export class HttumConfigComponent implements OnInit {
           cancelText: 'Cancel',
         }
       });
-    
+
       dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(result => {
         this.isLoading = true;
         this.httumService.verifyHTTUMConfig(data.id).subscribe({
@@ -325,12 +325,12 @@ export class HttumConfigComponent implements OnInit {
             this.isLoading = false;
             dialogRef.close(true);
             this.snackbar.alertSuccess(`Successfully deleted Upload File Configuration: "${data.moduleName}"`);
-            this.loadAllHTTUMConfig(); 
+            this.loadAllHTTUMConfig();
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||  
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
             this.isLoading = false;
@@ -350,7 +350,7 @@ export class HttumConfigComponent implements OnInit {
           cancelText: 'Cancel',
         }
       });
-    
+
       dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(result => {
         this.isLoading = true;
         this.httumService.verifyHTTUMConfig(data.id).subscribe({
@@ -358,7 +358,7 @@ export class HttumConfigComponent implements OnInit {
             this.isLoading = false;
             dialogRef.close(true);
             this.snackbar.alertSuccess(res.message);
-            this.loadAllHTTUMConfig(); 
+            this.loadAllHTTUMConfig();
           },
           error: (err) => {
             console.error('Delete failed:', err);
@@ -376,18 +376,30 @@ export class HttumConfigComponent implements OnInit {
   }
 
   deleteHTTUMConfig(data) {
-    console.log('data', data);
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
-      disableClose: true,
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete Upload File Configuration',
-        message: `Are you sure you want to delete this configuration "${data.moduleName}"?`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete Upload File Configuration",
+        message: `
+    Are you sure you want to delete
+    "<strong>${data.moduleName}</strong>"?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
     });
-    
+
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(result => {
       this.isLoading = true;
       this.httumService.deleteHTTUMConfig(data.id).subscribe({
@@ -395,12 +407,12 @@ export class HttumConfigComponent implements OnInit {
           this.isLoading = false;
           dialogRef.close(true);
           this.snackbar.alertSuccess(res.message);
-          this.loadAllHTTUMConfig(); 
+          this.loadAllHTTUMConfig();
         },
         error: (err) => {
           console.error('Delete failed:', err);
           const errorMessage =
-            err?.error?.error || 
+            err?.error?.error ||
             err?.error?.message ||
             'Delete failed';
           this.isLoading = false;

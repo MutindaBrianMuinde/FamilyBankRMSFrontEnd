@@ -97,11 +97,11 @@ export class SummaryListComponent implements OnInit {
                 // Store module types (getAllModuleTypes returns ModuleType[] directly)
                 this.moduleTypes = moduleTypes;
                 this.moduleTypeOptions = (this.moduleTypes || [])
-                .filter((moduleType: any) => moduleType.status === true && moduleType.processType === 'RECONCILIATION')
-                .map((moduleType: any) => ({
-                    id: moduleType.id,
-                    name: moduleType.moduleName || moduleType.name || `Module ${moduleType.id}`
-                }));
+                    .filter((moduleType: any) => moduleType.status === true && moduleType.processType === 'RECONCILIATION')
+                    .map((moduleType: any) => ({
+                        id: moduleType.id,
+                        name: moduleType.moduleName || moduleType.name || `Module ${moduleType.id}`
+                    }));
 
                 // Handle EntityResponse structure: { statusCode, message, entity: [...] }
                 if (summaries && summaries.entity) {
@@ -160,10 +160,24 @@ export class SummaryListComponent implements OnInit {
 
     deleteSummary(row: SummaryConfig): void {
         const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-            width: "600px",
+            width: "820px",
+            maxWidth: "calc(100vw - 32px)",
+            maxHeight: "85vh",
+
+            panelClass: "confirm-dialog-panel",
+
+            autoFocus: false,
+            restoreFocus: true,
+            disableClose: false,
+
             data: {
                 title: "Delete Summary",
-                message: `Are you sure you want to delete the summary for "${row.moduleTypeName}"? This action cannot be undone.`,
+                message: `
+            Are you sure you want to delete
+            "<strong>${row.moduleTypeName}</strong>"?
+            This will delete the configuration from the system. Please ensure you
+            no longer need this configuration before proceeding.
+          `,
                 confirmText: "Delete",
                 cancelText: "Cancel",
             },
