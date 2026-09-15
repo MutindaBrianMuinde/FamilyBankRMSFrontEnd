@@ -1,43 +1,263 @@
 <section class="h-screen bg-gray-100 appSidebarOffset flex flex-col ">
   <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col">
-    <div>
-      <h2 class="text-lg font-semibold !text-[#2A5CAA]">Audit Trail</h2>
-      <p class="text-sm text-gray-500">Manage system audit trail</p>
-      <form
-        [formGroup]="dateForm"
-        (ngSubmit)="fetchByDate()"
-        class="flex flex-row gap-4 items-end mt-8">
-        <div class="w-64">
-          <label
-            for="audit-date"
-            class="block text-sm font-medium text-gray-700 mb-1">
-            Choose a date
-          </label>
-          <input
-            type="date"
-            id="audit-date"
-            formControlName="date"
-            class="block w-full border border-gray-300 rounded-md p-2 focus:ring focus:ring-blue-500"
-            [max]="maxDate"
-          />
+    <!-- PAGE HEADER -->
+    <div class="mb-3">
+      <div class="flex items-start justify-between gap-4">
+        <!-- LEFT — TITLE -->
+        <div class="flex items-start gap-3 min-w-0">
+          <!-- Header icon -->
+          <div class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center
+                   rounded-xl
+                   border border-[#2A5CAA]/15
+                   bg-[#2A5CAA]/10
+                   text-[#2A5CAA]">
+
+            <mat-icon class="!m-0 !flex !h-5 !w-5 !items-center !justify-center !text-[20px]">
+              history
+            </mat-icon>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="!m-0 text-xl font-semibold tracking-tight text-slate-900">
+                Audit Trail
+              </h2>
+              <span class="inline-flex items-center rounded-full
+                       border border-[#2A5CAA]/15
+                       bg-[#2A5CAA]/10
+                       px-2.5 py-1
+                       text-[10px] font-semibold
+                       text-[#2A5CAA]">
+                System Activity
+              </span>
+            </div>
+            <p class="!m-0 mt-1 text-sm text-slate-500">
+              Immutable system activity and user authentication logging stream.
+            </p>
+          </div>
         </div>
 
-        <button
-          type="submit"
-          class="bg-[#0693e3] text-white px-4 py-2 rounded hover:bg-cyan-500 disabled:opacity-50"
-          [disabled]="dateForm.invalid || loading">
-          Fetch
-        </button>
-      </form>
+        <!-- RIGHT — TOTAL EVENTS -->
+        <div class="shrink-0">
+          <div class="flex items-center gap-3
+                   rounded-xl
+                   border border-slate-200/80
+                   bg-white
+                   px-4 py-2.5
+                   shadow-sm">
+            <!-- Icon -->
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center
+                             rounded-lg
+                             border border-[#2A5CAA]/15
+                             bg-[#2A5CAA]/10
+                             text-[#2A5CAA]
+                             shadow-sm">
+
+              <mat-icon class="!m-0
+                               !flex
+                               !h-4
+                               !w-4
+                               !items-center
+                               !justify-center
+                               !text-[24px]
+                               !leading-none">
+                list_alt
+              </mat-icon>
+            </div>
+            <!-- Count -->
+            <div>
+              <div class="text-[10px]
+                       font-semibold
+                       uppercase
+                       tracking-wider
+                       text-slate-400">
+                Total Events
+              </div>
+              <div class="text-sm
+                       font-bold
+                       leading-5
+                       text-slate-900">
+
+                {{ totalRows }}
+                {{ totalRows === 1 ? 'Record' : 'Records' }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div
-      class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-x-auto mt-6">
+
+    <!-- AUDIT FILTER TOOLBAR -->
+    <div class="bg-white rounded-2xl
+             border border-slate-200/80
+             p-4
+             shadow-sm">
+    
+      <form [formGroup]="dateForm" (ngSubmit)="fetchByDate()" class="w-full">
+    
+        <div class="grid
+                 grid-cols-1
+                 lg:grid-cols-[220px_minmax(280px,1fr)_auto]
+                 gap-3
+                 items-end">
+    
+          <!-- DATE -->
+          <div class="min-w-0">
+    
+            <label for="audit-date" class="block mb-1.5
+                     text-[11px]
+                     font-bold
+                     uppercase
+                     tracking-wider
+                     text-slate-500">
+              Filter by Date
+            </label>
+    
+            <input type="date" id="audit-date" formControlName="date" [max]="maxDate" class="block w-full h-10
+                     bg-slate-50
+                     border border-slate-200
+                     rounded-xl
+                     px-3
+                     text-xs
+                     font-medium
+                     text-slate-800
+                     hover:border-slate-300
+                     focus:outline-none
+                     focus:ring-2
+                     focus:ring-[#2A5CAA]/20
+                     focus:border-[#2A5CAA]
+                     transition" />
+    
+          </div>
+    
+    
+          <!-- SEARCH -->
+          <div class="min-w-0">
+    
+            <label for="audit-search" class="block mb-1.5
+                     text-[11px]
+                     font-bold
+                     uppercase
+                     tracking-wider
+                     leading-none
+                     text-slate-500">
+              Search Audit Trail
+            </label>
+    
+            <div class="relative">
+    
+              <mat-icon class="!absolute
+                       !left-3
+                       !top-1/2
+                       !-translate-y-1/2
+                       !m-0
+                       !h-4
+                       !w-4
+                       !leading-none
+                       !text-[17px]
+                       !text-slate-400
+                       pointer-events-none
+                       z-10">
+                search
+              </mat-icon>
+    
+              <input id="audit-search" type="text" placeholder="Search by user email, event, or activity..."
+                (keyup)="applyFilter($event)" class="w-full h-10
+                       bg-slate-50
+                       border border-slate-200
+                       rounded-xl
+                       pl-10
+                       pr-3
+                       text-xs
+                       font-medium
+                       text-slate-800
+                       placeholder:text-slate-400
+                       hover:border-slate-300
+                       focus:outline-none
+                       focus:ring-2
+                       focus:ring-[#2A5CAA]/20
+                       focus:border-[#2A5CAA]
+                       transition" />
+    
+            </div>
+    
+          </div>
+    
+    
+          <!-- ACTIONS -->
+          <div class="flex items-center gap-2">
+    
+            <!-- CLEAR -->
+            <button type="button" (click)="dateForm.reset({ date: null })" class="inline-flex
+                     items-center
+                     justify-center
+                     h-10
+                     px-4
+                     !rounded-xl
+                     border border-slate-200
+                     bg-white
+                     !text-slate-600
+                     text-xs
+                     font-semibold
+                     whitespace-nowrap
+                     hover:bg-slate-50
+                     hover:border-slate-300
+                     transition
+                     cursor-pointer">
+              Clear
+            </button>
+    
+    
+            <!-- FETCH LOGS -->
+            <button type="submit" [disabled]="dateForm.invalid || loading" class="inline-flex
+                     items-center
+                     justify-center
+                     h-10
+                     px-5
+                     !rounded-xl
+                     bg-[#2A5CAA]
+                     hover:bg-[#1e4b91]
+                     text-white
+                     text-xs
+                     font-semibold
+                     whitespace-nowrap
+                     shadow-sm
+                     transition
+                     cursor-pointer
+                     disabled:opacity-50
+                     disabled:cursor-not-allowed">
+    
+              <svg *ngIf="loading" class="mr-2 h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none"
+                viewBox="0 0 24 24">
+    
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                </circle>
+    
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 5.373 0 0 0 12h4z">
+                </path>
+    
+              </svg>
+    
+              <mat-icon *ngIf="!loading" class="!mr-1.5 !text-[17px]">
+                filter_alt
+              </mat-icon>
+    
+              {{ loading ? 'Fetching...' : 'Fetch Logs' }}
+    
+            </button>
+    
+          </div>
+    
+        </div>
+    
+      </form>
+    
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-x-auto mt-6">
       <table class="w-full text-sm border-collapse">
         <thead class="bg-[#2A5CAA]/5 border-b border-[#2A5CAA]/30">
           <tr>
-            <th
-              *ngFor="let col of columns"
-              class="px-4 py-3 text-left text-xs font-semibold uppercase text-[#2A5CAA]">
+            <th *ngFor="let col of columns" class="px-4 py-3 text-left text-xs font-semibold uppercase text-[#2A5CAA]">
               {{ col.label }}
             </th>
           </tr>
@@ -45,16 +265,13 @@
         <tbody>
           <!-- ✅ Loading State -->
           <tr *ngIf="loading">
-            <td [colSpan]="columns.length"
-              class="px-4 py-10">
+            <td [colSpan]="columns.length" class="px-4 py-10">
               <div class="flex flex-col items-center justify-center h-full text-gray-400">
-                <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
-                  fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10"
-                    stroke="currentColor" stroke-width="4">
+                <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg" fill="none"
+                  viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
                   </circle>
-                  <path class="opacity-75" fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z">
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z">
                   </path>
                 </svg>
                 <span class="text-sm">Loading records...</span>
@@ -63,44 +280,39 @@
           </tr>
 
           <ng-container *ngIf="!loading && auditData.length > 0">
-            <tr
-            *ngFor="let audit of auditData; let i = index"
-            class="transition-colors hover:bg-gray-50"
-            [class.bg-gray-50]="i % 2 === 1">
-            <td class="px-4 py-2 text-xs text-gray-700 font-medium">
-              {{ getRowNumber(i) }}
-            </td>
-            <td class="px-4 py-2 text-xs text-gray-700">
-              {{ audit.moduleType }}
-            </td>
-            <td class="px-5 py-3 text-xs text-gray-700">
-              {{ audit.eventType }}
-            </td>
-            <td class="px-4 py-2 text-xs text-gray-700">
-              {{ audit.userEmail }}
-            </td>
-            <td class="px-4 py-2 text-xs text-gray-500 whitespace-nowrap">
-              {{ audit.timestamp | date: "MMM d, yyyy, HH:mm" }}
-            </td>
-            <td class="px-4 py-2">
-              <span
-                class="text-xs font-medium text-gray-700"
-                [class.!text-[#2A5CAA]]="audit.status === 'Success'"
-                [class.!text-yellow-500]="audit.status === 'Pending'"
-                [class.!text-red-500]="audit.status === 'Failed'">
-                {{ audit.status }}
-              </span>
-            </td>
-            <td class="px-4 py-2 text-xs text-gray-700">
-              {{ audit.activity }}
-            </td>
-          </tr>
+            <tr *ngFor="let audit of auditData; let i = index" class="transition-colors hover:bg-gray-50"
+              [class.bg-gray-50]="i % 2 === 1">
+              <td class="px-4 py-2 text-xs text-gray-700 font-medium">
+                {{ getRowNumber(i) }}
+              </td>
+              <td class="px-4 py-2 text-xs text-gray-700">
+                {{ audit.moduleType }}
+              </td>
+              <td class="px-5 py-3 text-xs text-gray-700">
+                {{ audit.eventType }}
+              </td>
+              <td class="px-4 py-2 text-xs text-gray-700">
+                {{ audit.userEmail }}
+              </td>
+              <td class="px-4 py-2 text-xs text-gray-500 whitespace-nowrap">
+                {{ audit.timestamp | date: "MMM d, yyyy, HH:mm" }}
+              </td>
+              <td class="px-4 py-2">
+                <span class="text-xs font-medium text-gray-700" [class.!text-[#2A5CAA]]="audit.status === 'Success'"
+                  [class.!text-yellow-500]="audit.status === 'Pending'"
+                  [class.!text-red-500]="audit.status === 'Failed'">
+                  {{ audit.status }}
+                </span>
+              </td>
+              <td class="px-4 py-2 text-xs text-gray-700">
+                {{ audit.activity }}
+              </td>
+            </tr>
           </ng-container>
-          
+
         </tbody>
       </table>
-      <div
-        *ngIf="auditData.length > 0"
+      <div *ngIf="auditData.length > 0"
         class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300 mt-auto bg-white">
         <span class="text-gray-500">
           Showing {{ startRecord }}–{{ endRecord }} of {{ totalRows }}
@@ -111,8 +323,7 @@
             <span class="whitespace-nowrap">Items per page:</span>
             <mat-select [(ngModel)]="rowsPerPage" (selectionChange)="setRowsPerPage(rowsPerPage)"
               class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
-              style="font-family: Inter, Helvetica, Arial, sans-serif"
-              panelClass="custom-mat-select-panel">
+              style="font-family: Inter, Helvetica, Arial, sans-serif" panelClass="custom-mat-select-panel">
               <mat-option *ngFor="let n of rowsPerPageOptions" [value]="n">
                 {{ n }}
               </mat-option>

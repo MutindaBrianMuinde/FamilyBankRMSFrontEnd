@@ -9,6 +9,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from 'src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component';
 
 interface LookupItem {
   id: number;
@@ -455,17 +456,11 @@ onSubmit(): void {
 
   onCancel(): void {
     if (this.branchForm.dirty) {
-      const ref = this.dialog.open(ConfirmDialogComponent, {
-        disableClose: true,
-        width: '520px',
+      const ref = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
         maxWidth: '90vw',
-        panelClass: 'app-confirm-dialog',
-        data: {
-          title:        'Unsaved Changes',
-          message:      'You have unsaved changes. If you leave now, your changes will be lost.',
-          confirmText:  'Leave',
-          cancelText:   'Stay',
-        },
+        disableClose: true,
+        panelClass: 'app-unsaved-dialog'
       });
       ref.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) this.navigateBack();

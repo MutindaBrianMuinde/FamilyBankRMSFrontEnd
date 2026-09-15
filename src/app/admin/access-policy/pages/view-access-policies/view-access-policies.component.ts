@@ -315,13 +315,27 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   //Delete Access Policy
   deleteAccessPolicy(policy: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete Access Policy',
-        message: `Are you sure you want to delete the Policy "${policy?.policyName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete Access Policy",
+        message: `
+    Are you sure you want to delete
+    "<strong>${policy?.policyName}</strong>" policy?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
     });
 
     dialogRef.afterClosed().subscribe(result => {
@@ -376,7 +390,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
           apiCall.pipe(
             finalize(() => {
-              setTimeout(() => dialogRef.close(),3000)}))
+              setTimeout(() => dialogRef.close(), 3000)
+            }))
             .subscribe({
               next: () => {
                 this.searchAccessPolicies()

@@ -201,13 +201,27 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
   confirmDelete(row: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete Rate Configuration',
-        message: `Are you sure you want to delete the rate configuration "${row.rateType}" for module "${row.moduleTypeName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete Rate Configuration",
+        message: `
+    Are you sure you want to delete
+    "<strong>${row.rateType}" for module "${row.moduleTypeName}</strong>"?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
     });
 
     dialogRef.afterClosed().subscribe(result => {

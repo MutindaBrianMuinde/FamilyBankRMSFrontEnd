@@ -9,6 +9,7 @@ import { SettlementService } from "../../../services/settlement-service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -253,17 +254,11 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
   }
 
   onCancel(): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+      width: '900px',
+      maxWidth: '90vw',
       disableClose: true,
-      width: "520px",
-      maxWidth: "90vw",
-      panelClass: "app-confirm-dialog",
-      data: {
-        title: "Unsaved Changes",
-        message: "You have unsaved changes. If you leave now, your changes will be lost.",
-        confirmText: "Leave",
-        cancelText: "Stay",
-      },
+      panelClass: 'app-unsaved-dialog'
     });
 
     dialogRef.afterClosed().subscribe((confirmed) => {
