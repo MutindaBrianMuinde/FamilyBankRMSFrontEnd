@@ -382,7 +382,7 @@ const admin = [
       },
       {
         path: "/admin/databridge/ingestion-profiles",
-        title: "Ingestion Profiles",
+        title: "Hosted Profiles",
         moduleName: "databridge-ingestion-profiles",
         iconType: "",
         icon: "",
