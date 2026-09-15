@@ -1,20 +1,13 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
+import { Component, computed, OnInit, signal } from "@angular/core";
 import { AuditService } from "../../services/audit.service";
-import { MatTableDataSource } from "@angular/material/table";
-import { AuditData } from "../../data/audit-data";
-import { DatePipe } from "@angular/common";
-import { MatPaginator, PageEvent } from "@angular/material/paginator";
-import { pastDateOnly } from "../../../../../Validators/date-validators";
 import {
-  UntypedFormControl,
-  UntypedFormGroup,
-  Validators,
-} from "@angular/forms";
-import { MatDialog } from "@angular/material/dialog";
-import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
-import { MatSort } from "@angular/material/sort";
-import { merge, tap } from "rxjs";
-import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+  AuditCategory,
+  AuditData,
+  AuditSeverity,
+  AuditStatus,
+  DateRange,
+} from "../../data/audit-data";
+import { SpecialSnackbarService } from "src/app/shared/services/special-snackbar";
 
 @Component({
   selector: "app-auditing",
@@ -23,224 +16,362 @@ import { NotificationToastService } from 'src/app/data/services/notification-toa
   standalone: false,
 })
 export class AuditingComponent implements OnInit {
-  auditData: AuditData[] = [];
+  readonly AuditCategory = AuditCategory;
+  readonly AuditSeverity = AuditSeverity;
+  readonly AuditStatus = AuditStatus;
 
-  columns = [
-    { label: "#", field: "index" },
-    { label: "Module", field: "moduleType" },
-    { label: "Event Type", field: "eventType" },
-    { label: "User", field: "userEmail" },
-    { label: "Timestamp", field: "timestamp" },
-    { label: "Status", field: "status" },
-    { label: "Activity", field: "activity" },
+  loading = signal<boolean>(false);
+  refreshing = signal<boolean>(false);
+  lastUpdated = signal<Date>(new Date());
+
+  logs = signal<AuditData[]>([]);
+  totalRows = signal<number>(0);
+  totalPages = signal<number>(1);
+
+  selectedRange = signal<DateRange>("24h");
+  selectedCategory = signal<AuditCategory | "ALL">("ALL");
+  selectedSeverity = signal<AuditSeverity | "ALL">("ALL");
+  selectedStatus = signal<AuditStatus | "ALL">("ALL");
+  actorQuery = signal<string>("");
+  resourceQuery = signal<string>("");
+
+  pageSize = signal<number>(15);
+  currentPage = signal<number>(0);
+
+  // ── row expansion
+  expandedId = signal<string | null>(null);
+
+  shimmerRows = Array(8);
+
+  readonly categoryTabs: Array<{
+    key: AuditCategory | "ALL";
+    label: string;
+    icon: string;
+  }> = [
+    { key: "ALL", label: "All Events", icon: "bi bi-list-ul" },
+    {
+      key: AuditCategory.RECONCILIATION,
+      label: "Reconciliation",
+      icon: "bi bi-arrow-left-right",
+    },
+    { key: AuditCategory.SETTLEMENT, label: "Settlement", icon: "bi bi-bank" },
+    {
+      key: AuditCategory.SECURITY,
+      label: "Security",
+      icon: "bi bi-shield-lock",
+    },
+    {
+      key: AuditCategory.REPORTING,
+      label: "Reporting",
+      icon: "bi bi-file-earmark-bar-graph",
+    },
+    {
+      key: AuditCategory.CONFIGURATION,
+      label: "Configuration",
+      icon: "bi bi-sliders",
+    },
   ];
 
-  date: Date = new Date();
-  maxDate = new Date().toISOString().split("T")[0];
-  readonly pastDateOnly = pastDateOnly;
-  dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
-    [],
-  );
-  totalRows = 0;
-  pageSize = 10;
-  currentPage = 0;
-  pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
-  rowsPerPage = 10;
-  rowsPerPageOptions: number[] = [10, 20, 50, 100, 500];
+  readonly rangeOptions: Array<{ key: DateRange; label: string }> = [
+    { key: "1h", label: "Last hour" },
+    { key: "24h", label: "Last 24h" },
+    { key: "7d", label: "Last 7 days" },
+    { key: "30d", label: "Last 30 days" },
+    { key: "90d", label: "Last 90 days" },
+    { key: "all", label: "All time" },
+  ];
 
-  page = 0;
-  audit: any;
-
-  get startRecord(): number {
-    return this.totalRows === 0
-      ? 0
-      : this.page * this.pageSize + 1;
-  }
-
-  get endRecord(): number {
-    return Math.min((this.page + 1) * this.pageSize, this.totalRows);
-  }
-
-  get totalPages(): number {
-    return Math.ceil(this.totalRows / this.pageSize);
-  }
-
-  get pages(): number[] {
-    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-  }
-
-  prevPage() {
-    if (this.page > 0) {
-      this.page--;
-      this.currentPage = this.page;
-      this.fetchByDate();
-    }
-  }
-
-  nextPage() {
-    if (this.page < this.totalPages - 1) {
-      this.page++;
-      this.currentPage = this.page;
-      this.fetchByDate();
-    }
-  }
-
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
-
-  dateForm: UntypedFormGroup = new UntypedFormGroup({
-    date: new UntypedFormControl(new Date(), Validators.required),
+  pages = computed<(number | "…")[]>(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i);
+    const arr: (number | "…")[] = [0];
+    if (current > 3) arr.push("…");
+    for (
+      let i = Math.max(1, current - 1);
+      i <= Math.min(total - 2, current + 1);
+      i++
+    )
+      arr.push(i);
+    if (current < total - 4) arr.push("…");
+    arr.push(total - 1);
+    return arr;
   });
-  loading: boolean = false;
 
   constructor(
-    private _auditService: AuditService,
-    private _datePipe: DatePipe,
-    public dialog: MatDialog,
-    private snackbar: NotificationToastService
+    private auditService: AuditService,
+    private snackbar: SpecialSnackbarService,
   ) {}
 
   ngOnInit(): void {
-    this.setPageSize();
-    window.addEventListener('resize', () => this.setPageSize());
+    this.fetch();
   }
 
-  ngAfterViewInit(): void {
-    const observables = [];
-    if (this.sort) {
-      observables.push(this.sort.sortChange);
-    }
-    if (this.paginator) {
-      observables.push(this.paginator.page);
-    }
-    if (observables.length > 0) {
-      merge(...observables).pipe(tap(() => this.fetchByDate())).subscribe();
-    }
-  }
-
-  setPageSize() {
-    const height = window.innerHeight;
-
-    if (height > 1200) {
-      this.pageSize = 20;
-    } else if (height > 900) {
-      this.pageSize = 15;
+  private fetch(isRefresh = false): void {
+    if (isRefresh) {
+      this.refreshing.set(true);
     } else {
-      this.pageSize = 10;
+      this.loading.set(true);
     }
 
-    this.currentPage = 0;
-    this.page = 0;
-    this.fetchByDate();
-  }
+    const { from, to } = this.rangeToInstants(this.selectedRange());
+    const category = this.selectedCategory();
+    const severity = this.selectedSeverity();
+    const status = this.selectedStatus();
 
-  applyFilter(event: any) {
-    this.dataSource.filter = event.target.value;
-  }
-
-  getRowNumber(index: number): number {
-    return index + 1 + this.page * this.pageSize;
-  }
-
-  refresh() {}
-
-  fetchByDate() {
-    this.loading = true;
-    const dateString = this._datePipe.transform(
-      this.dateForm.value.date,
-      "yyyy/MM/dd",
-    );
-
-    const sortBy = this.sort?.active || "id";
-    const direction = this.sort?.direction || "asc";
-
-    console.log('Current page:', this.currentPage);
-    console.log('Page size:', this.pageSize);
-    this._auditService
-      .getAllByDate(
-        dateString,
-        this.currentPage,
-        this.pageSize,
-        sortBy,
-        direction,
-      )
+    this.auditService
+      .filter({
+        from,
+        to,
+        category: category !== "ALL" ? category : undefined,
+        severity: severity !== "ALL" ? severity : undefined,
+        status: status !== "ALL" ? status : undefined,
+        actor: this.actorQuery() || undefined,
+        resource: this.resourceQuery() || undefined,
+        page: this.currentPage(),
+        size: this.pageSize(),
+        sortBy: "timestamp",
+        direction: "desc",
+      })
       .subscribe({
         next: (res) => {
-          this.auditData = res.result.data.map((item) => ({
-            ...item,
-            timestamp: new Date(item.timestamp).toLocaleString(),
-          }));
+          const paged = res?.result;
+          const raw: any[] = paged?.data ?? [];
 
-          this.currentPage = res.result.currentPage;
-          this.page = this.currentPage;
-          this.totalRows = res.result.totalItems;
+          this.logs.set(
+            raw.map((item: any) => ({
+              ...item,
+              timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
+              changes: Array.isArray(item.changes) ? item.changes : [],
+            })),
+          );
 
-          if (this.auditData.length === 0) {
-            this.snackbar.alertInfo("No data found for the selected period");
-          }
+          this.totalRows.set(paged?.totalItems ?? raw.length);
+          this.totalPages.set(paged?.totalPages ?? 1);
+          this.lastUpdated.set(new Date());
         },
-        complete: () => (this.loading = false),
+        error: (err) => {
+          console.error("Audit fetch error", err);
+          this.snackbar.showErrorNotification(
+            "Could not load audit events. Please try again.",
+          );
+        },
+        complete: () => {
+          this.loading.set(false);
+          this.refreshing.set(false);
+        },
       });
   }
 
-  pageChanged(event: PageEvent | number) {
-    if (typeof event === 'number') {
-      this.rowsPerPage = event;
-      this.pageSize = event;
-      this.currentPage = 0;
-      this.page = 0;
-      this.fetchByDate();
-      return;
+  // filter actions
+  refresh(): void {
+    this.fetch(true);
+  }
+
+  setRange(r: DateRange): void {
+    this.selectedRange.set(r);
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  setCategory(c: AuditCategory | "ALL"): void {
+    this.selectedCategory.set(c);
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  setSeverity(s: AuditSeverity | "ALL"): void {
+    this.selectedSeverity.set(s);
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  setStatus(s: AuditStatus | "ALL"): void {
+    this.selectedStatus.set(s);
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  onActorInput(ev: Event): void {
+    this.actorQuery.set((ev.target as HTMLInputElement).value);
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  onResourceInput(ev: Event): void {
+    this.resourceQuery.set((ev.target as HTMLInputElement).value);
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  clearFilters(): void {
+    this.selectedCategory.set("ALL");
+    this.selectedSeverity.set("ALL");
+    this.selectedStatus.set("ALL");
+    this.selectedRange.set("24h");
+    this.actorQuery.set("");
+    this.resourceQuery.set("");
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  // pagination
+  goToPage(p: number): void {
+    if (p >= 0 && p < this.totalPages()) {
+      this.currentPage.set(p);
+      this.fetch();
     }
-
-    this.rowsPerPage = event.pageSize;
-    this.pageSize = event.pageSize;
-    this.currentPage = event.pageIndex;
-    this.page = event.pageIndex;
-    this.fetchByDate();
   }
 
-  setRowsPerPage(value: number): void {
-    if (this.pageSize === value) {
-      return;
+  prevPage(): void {
+    if (this.currentPage() > 0) {
+      this.currentPage.update((v) => v - 1);
+      this.fetch();
     }
-
-    this.rowsPerPage = value;
-    this.pageSize = value;
-    this.currentPage = 0;
-    this.page = 0;
-    this.pageChanged(this.pageSize);
   }
 
-  getCategoryClass(category: string): string {
-    const map: Record<string, string> = {
-      "USER ACCOUNTS":
-        "bg-primary bg-opacity-10 text-primary border-primary border-opacity-25",
-      AUTHENTICATION:
-        "bg-blue bg-opacity-10 text-blue border-blue border-opacity-25",
-      SYSTEM:
-        "bg-secondary bg-opacity-10 text-secondary border-secondary border-opacity-25",
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages() - 1) {
+      this.currentPage.update((v) => v + 1);
+      this.fetch();
+    }
+  }
+
+  onPageSizeChange(ev: Event): void {
+    this.pageSize.set(Number((ev.target as HTMLSelectElement).value));
+    this.currentPage.set(0);
+    this.fetch();
+  }
+
+  toggleExpand(id: string): void {
+    this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  exportCsv(): void {
+    const rows = [
+      [
+        "Timestamp",
+        "Category",
+        "Severity",
+        "Status",
+        "Event Type",
+        "Activity",
+        "User",
+        "Role",
+        "Resource",
+        "Resource ID",
+        "IP",
+      ],
+      ...this.logs().map((l) => [
+        l.timestamp instanceof Date ? l.timestamp.toISOString() : l.timestamp,
+        l.category,
+        l.severity,
+        l.status,
+        l.eventType,
+        (l.activity || "").replace(/"/g, '""'),
+        l.userEmail,
+        l.actorRole ?? "",
+        l.resource ?? "",
+        l.resourceId ?? "",
+        l.ipAddress ?? "",
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `recon-audit-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  trackRow = (_: number, row: AuditData) => row.id;
+  trackPage = (_: number, p: number | "…") => p;
+  min = (a: number, b: number) => Math.min(a, b);
+
+  categoryBadge(c: AuditCategory): string {
+    const map: Partial<Record<AuditCategory, string>> = {
+      [AuditCategory.RECONCILIATION]:
+        "bg-blue-50 text-blue-700 border-blue-200",
+      [AuditCategory.SETTLEMENT]:
+        "bg-emerald-50 text-emerald-700 border-emerald-200",
+      [AuditCategory.SECURITY]: "bg-rose-50 text-rose-700 border-rose-200",
+      [AuditCategory.REPORTING]:
+        "bg-violet-50 text-violet-700 border-violet-200",
+      [AuditCategory.CONFIGURATION]:
+        "bg-amber-50 text-amber-700 border-amber-200",
     };
-    return map[category] || map["SYSTEM"];
+    return map[c] ?? "bg-gray-100 text-gray-600 border-gray-200";
   }
 
-  getEventIcon(event: string): string {
-    const map: Record<string, string> = {
-      UPDATE: "activity",
-      LOGIN: "person",
-      LOGOUT: "box-arrow-right",
-      READ: "eye",
+  severityDot(s: AuditSeverity): string {
+    const map: Record<AuditSeverity, string> = {
+      [AuditSeverity.INFO]: "bg-blue-500",
+      [AuditSeverity.WARNING]: "bg-amber-500",
+      [AuditSeverity.ERROR]: "bg-rose-500",
+      [AuditSeverity.CRITICAL]: "bg-red-600 ring-2 ring-red-300",
     };
-    return map[event] || "activity";
+    return map[s] ?? "bg-gray-400";
   }
 
-  detailsCall(data) {
-    this.dialog.open(ViewAuditDetailsComponent, {
-      data: {
-        record: data,
-        action: "details",
-      },
-      width: "700px",
-    });
+  severityBadge(s: AuditSeverity): string {
+    const map: Record<AuditSeverity, string> = {
+      [AuditSeverity.INFO]: "bg-blue-100 text-blue-800",
+      [AuditSeverity.WARNING]: "bg-yellow-100 text-yellow-800",
+      [AuditSeverity.ERROR]: "bg-rose-100 text-rose-800",
+      [AuditSeverity.CRITICAL]: "bg-red-100 text-red-800",
+    };
+    return map[s] ?? "bg-gray-100 text-gray-800";
+  }
+
+  statusBadge(s: AuditStatus): string {
+    const map: Record<AuditStatus, string> = {
+      [AuditStatus.SUCCESS]: "text-[#2A5CAA] bg-[#2A5CAA]/10",
+      [AuditStatus.FAILURE]: "text-red-500 bg-[#2A5CAA]/10",
+      [AuditStatus.BLOCKED]: "text-red-500 bg-[#2A5CAA]/10",
+      [AuditStatus.PENDING]: "text-white bg-[#2A5CAA]",
+    };
+    return map[s] ?? "text-gray-600 bg-gray-200";
+  }
+
+  relativeTime(d: Date | string): string {
+    const date = d instanceof Date ? d : new Date(d);
+    const diff = (Date.now() - date.getTime()) / 1000;
+    if (diff < 60) return `${Math.floor(diff)}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    if (diff < 7 * 86400) return `${Math.floor(diff / 86400)}d ago`;
+    return date.toLocaleDateString();
+  }
+
+  formatTimestamp(d: Date | string): string {
+    const date = d instanceof Date ? d : new Date(d);
+    return date.toLocaleString();
+  }
+
+  objectEntries(obj: any): [string, any][] {
+    return obj ? Object.entries(obj) : [];
+  }
+
+  private rangeToInstants(r: DateRange): { from?: string; to?: string } {
+    const now = new Date();
+    if (r === "all") return {};
+
+    const msMap: Record<Exclude<DateRange, "all">, number> = {
+      "1h": 1 * 3600 * 1000,
+      "24h": 24 * 3600 * 1000,
+      "7d": 7 * 24 * 3600 * 1000,
+      "30d": 30 * 24 * 3600 * 1000,
+      "90d": 90 * 24 * 3600 * 1000,
+    };
+
+    const from = new Date(
+      now.getTime() - msMap[r as Exclude<DateRange, "all">],
+    );
+    return {
+      from: from.toISOString(),
+      to: now.toISOString(),
+    };
   }
 }
