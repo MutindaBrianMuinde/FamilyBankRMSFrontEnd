@@ -1,5 +1,5 @@
 .card-wrapper {
-  // background-color: #eaf6ff; 
+  background-color: #ffffff;
   border: 1px solid #2a5caa;
   border-radius: 12px;
   min-height: 45px;
@@ -7,15 +7,14 @@
   display: flex;
   align-items: center;
   cursor: pointer;
-  box-shadow: none;          
-  transition: background-color 0.2s ease;
+  box-shadow: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .card-wrapper:hover {
   transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
 }
-
 
 .card-content {
   display: flex;
@@ -43,7 +42,28 @@
 }
 
 .card-icon img {
-    width: 2.5em;
-    height: 2.5em;
+  width: 2.5em;
+  height: 2.5em;
+}
+
+/* ── Dark mode ── */
+:host-context(html.dark) {
+  .card-wrapper {
+    background-color: #1e293b;
+    border-color: #334155;
+  }
+
+  .card-wrapper:hover {
+    background-color: #243348;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+  }
+
+  .card-title {
+    color: #94a3b8;
+  }
+
+  .card-data {
+    color: #60a5fa;
+  }
 }
 

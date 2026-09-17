@@ -35,7 +35,7 @@
           {{ data.missingFiles.length }} missing file(s) detected
         </span>
         <span class="text-xs text-amber-600 ml-auto">
-          Please download the required files before proceeding
+          Download is optional. You can proceed with reconciliation.
         </span>
       </div>
     </div>
@@ -136,7 +136,9 @@
     <div *ngIf="allFilesDownloaded" class="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
       <div class="flex items-center gap-2 text-green-700">
         <mat-icon class="text-sm">check_circle</mat-icon>
-        <span class="text-sm font-medium">All files downloaded successfully! Ready to initiate reconciliation.</span>
+        <span class="text-sm font-medium">
+          All files downloaded successfully. You can now proceed with reconciliation.
+        </span>
       </div>
     </div>
 
@@ -174,9 +176,11 @@
     </button>
     
     <!-- Initiate Recon button - enabled only when all files are downloaded or canInitiate is true -->
-    <button mat-raised-button color="primary" 
-      class="w-40 h-10 text-sm font-medium text-white rounded-md shadow-sm hover:shadow-md transition" 
-      (click)="onInitiateRecon()">
+    <button
+      mat-raised-button color="primary"
+      class="w-40 h-10 text-sm font-medium text-white rounded-md shadow-sm hover:shadow-md transition"
+      (click)="onInitiateRecon()"
+      [disabled]="!canInitiate">
       Proceed
     </button>
   </div>
