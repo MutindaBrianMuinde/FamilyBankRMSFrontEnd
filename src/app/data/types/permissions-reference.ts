@@ -253,6 +253,9 @@ export const PermissionsReference = {
   UPDATE_RECON_BRANCH: 'UPDATE_RECON_BRANCH',
   DELETE_RECON_BRANCH: 'DELETE_RECON_BRANCH',
 
+  //Management Reports
+  MANAGEMENT_REPORTS: 'MANAGEMENT_REPORTS',
+
 } as const;
 
 // This ensures the values are strictly typed and immutable
