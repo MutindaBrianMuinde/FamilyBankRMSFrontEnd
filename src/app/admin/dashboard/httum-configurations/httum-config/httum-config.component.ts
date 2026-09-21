@@ -308,8 +308,15 @@ export class HttumConfigComponent implements OnInit {
     console.log('data', data);
     if (data.approvalStatus === 'PENDING_DELETE') {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '600px',
-        disableClose: true,
+        width: "820px",
+        maxWidth: "calc(100vw - 32px)",
+        maxHeight: "85vh",
+
+        panelClass: "confirm-dialog-panel",
+
+        autoFocus: false,
+        restoreFocus: true,
+        disableClose: false,
         data: {
           title: 'Delete Upload File Configuration',
           message: `Are you sure you want to delete this configuration "${data.moduleName}"? This action cannot be undone.`,
@@ -341,8 +348,15 @@ export class HttumConfigComponent implements OnInit {
       });
     } else if (data.approvalStatus === 'PENDING') {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '600px',
-        disableClose: true,
+        width: "820px",
+        maxWidth: "calc(100vw - 32px)",
+        maxHeight: "85vh",
+
+        panelClass: "confirm-dialog-panel",
+
+        autoFocus: false,
+        restoreFocus: true,
+        disableClose: false,
         data: {
           title: 'Approve Upload File Configuration',
           message: `Are you sure you want to approve this configuration "${data.moduleName}"?`,

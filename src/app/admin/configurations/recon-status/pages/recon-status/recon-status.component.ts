@@ -211,14 +211,9 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       },
 
       {
-        label: "Approve", icon: "check_circle",
+        label: "Review", icon: "fact_check",
         permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
-        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'APPROVE'),
-      },
-      {
-        label: "Reject", icon: "cancel",
-        permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
-        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
+        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row),
       },
     ];
   }
@@ -379,47 +374,103 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
 
 
 
-  openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): void {
+  // openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): void {
+  //   const dialogRef = this.dialog.open(MakerCheckerComponent, {
+  //     disableClose: true,
+  //     width: '1000px',
+  //     maxWidth: '90vw',
+  //     panelClass: 'app-maker-checker-dialog',
+  //     data: {
+  //       title: actionType === 'APPROVE' ? 'Approve Status Condition' : 'Reject Status Condition',
+  //       subtitle: 'Review details before confirming action',
+  //       status: row.status,
+  //       preSelectedAction: actionType,
+  //       fields: [
+  //         { label: 'Status Name', value: row.statusName },
+  //         { label: 'Module Type', value: row.moduleTypeName },
+  //         { label: 'Priority', value: row.priority },
+  //       ],
+  //       onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+  //         // Use actionType from outer scope instead of re-deriving from decision
+  //         const isApprove = actionType === 'APPROVE';
+  //         const action = isApprove ? 'Approve' : 'Reject';
+
+  //         if (!isApprove && !reason?.trim()) {
+  //           this.notificationService.alertError('Rejection reason is required');
+  //           return;
+  //         }
+
+  //         this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
+  //           next: () => {
+  //             this.notificationService.alertSuccess(
+  //               `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
+  //             );
+  //             this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
+  //             this.loadAllStatuses();
+  //             dialogRef.close();
+  //           },
+  //           error: err => {
+  //             this.notificationService.alertError(
+  //               err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
+  //             );
+  //           },
+  //         });
+  //       },
+  //     },
+  //   });
+  // }
+
+  openMakerCheckerDialog(row: StatusCondition): void {
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
-      disableClose: true,
-      width: '1000px',
-      maxWidth: '90vw',
+      width: "1000px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       panelClass: 'app-maker-checker-dialog',
+
       data: {
-        title: actionType === 'APPROVE' ? 'Approve Status Condition' : 'Reject Status Condition',
-        subtitle: 'Review details before confirming action',
+        title: 'Status Condition',
+        subtitle: 'Choose to approve or reject this request',
         status: row.status,
-        preSelectedAction: actionType,
+        // decisionVocabulary omitted -> defaults to 'APPROVE_REJECT', matches onConfirm below
         fields: [
           { label: 'Status Name', value: row.statusName },
           { label: 'Module Type', value: row.moduleTypeName },
           { label: 'Priority', value: row.priority },
         ],
-        onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
-          // Use actionType from outer scope instead of re-deriving from decision
-          const isApprove = actionType === 'APPROVE';
+
+        onConfirm: (decision: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED', reason?: string) => {
+          const isApprove = decision === 'APPROVE';
           const action = isApprove ? 'Approve' : 'Reject';
 
           if (!isApprove && !reason?.trim()) {
             this.notificationService.alertError('Rejection reason is required');
+            dialogRef.componentInstance.setLoading(false);
             return;
           }
 
-          this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
-            next: () => {
-              this.notificationService.alertSuccess(
-                `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
-              );
-              this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
-              this.loadAllStatuses();
-              dialogRef.close();
-            },
-            error: err => {
-              this.notificationService.alertError(
-                err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
-              );
-            },
-          });
+          this.reconService
+            .reviewReconStatus(row.id!, action, row.moduleTypeId, reason)
+            .subscribe({
+              next: () => {
+                this.notificationService.alertSuccess(
+                  `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
+                );
+                this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
+                this.loadAllStatuses();
+                dialogRef.close();
+              },
+              error: (err) => {
+                this.notificationService.alertError(
+                  err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
+                );
+                dialogRef.componentInstance.setLoading(false);
+              },
+            });
         },
       },
     });
