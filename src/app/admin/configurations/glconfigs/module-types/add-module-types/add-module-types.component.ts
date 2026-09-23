@@ -58,6 +58,7 @@ interface ModuleTypeData {
   subsidiaryId: number;
   autoBalanceMatching?: boolean;
   autoCleanDuplicates?: boolean;
+  scanCoreFiles?: boolean;
   creditAmortizationEnabled?: boolean;
   amortizeCredits?: boolean;
 }
@@ -156,6 +157,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasBridgeFile: [false],
       hasSessions: [false],
       autoCleanDuplicates: [false],
+      scanCoreFiles: [false],
       autoBalanceMatching: [false],
       creditAmortizationEnabled: [false],
       amortizeCredits: [false],
@@ -306,6 +308,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSessions: moduleType.hasSessions || false,
       autoBalanceMatching: moduleType.autoBalanceMatching || false,
       autoCleanDuplicates: moduleType.autoCleanDuplicates || false,
+      scanCoreFiles: moduleType.scanCoreFiles || false,
       creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false,
       amortizeCredits: moduleType.amortizeCredits || false
     });
@@ -403,6 +406,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
       autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
       autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false,
+      scanCoreFiles: this.moduleForm.value.scanCoreFiles ?? false, 
       creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false,
       amortizeCredits: this.moduleForm.value.amortizeCredits ?? false
     };
