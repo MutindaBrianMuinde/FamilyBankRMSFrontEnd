@@ -22,6 +22,33 @@
       (customFilterChange)="onInitiationFilterChange($event)"
       [showExcel]="false"
       [showPdf]="false">
+
+      <!-- 7-day initiation trend: rendered below the search/filter bar, above the table -->
+      <div below-filters class="bg-white rounded-xl shadow-sm p-4 mb-4">
+        <h6 class="text-xs font-semibold !text-[#2A5CAA] uppercase mb-2">
+          Initiated vs Not Initiated (Last 30 Days)
+        </h6>
+
+        <div *ngIf="isTrendLoading" class="flex items-center justify-center h-[260px]">
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2A5CAA]"></div>
+        </div>
+
+        <apx-chart
+          *ngIf="!isTrendLoading && trendChart"
+          [series]="trendChart.series"
+          [chart]="trendChart.chart"
+          [xaxis]="trendChart.xaxis"
+          [yaxis]="trendChart.yaxis"
+          [stroke]="trendChart.stroke"
+          [fill]="trendChart.fill"
+          [dataLabels]="trendChart.dataLabels"
+          [tooltip]="trendChart.tooltip"
+          [grid]="trendChart.grid"
+          [colors]="trendChart.colors"
+          [legend]="trendChart.legend"
+          [plotOptions]="trendChart.plotOptions">
+        </apx-chart>
+      </div>
     </app-dynamic-tables>
   </div>
 </section>

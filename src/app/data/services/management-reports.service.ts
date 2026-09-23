@@ -18,4 +18,10 @@ export class ManagementReportsService {
 
     return this.http.get<any>(`${this.managementReportsUrl}/modules-by-initiation-status`, { params });
   }
+
+  getInitiationTrend(reconDate: string): Observable<any> {
+    const params = new HttpParams().set('reconDate', reconDate);
+
+    return this.http.get<any>(`${this.managementReportsUrl}/initiation-trend`, { params });
+  }
 }

@@ -14,6 +14,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { NgApexchartsModule } from 'ng-apexcharts';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
@@ -135,6 +136,7 @@ import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-br
         MatTableModule,
         MatSlideToggleModule,
         MatProgressBarModule,
+        NgApexchartsModule,
         MatPaginatorModule,
         MatSortModule,
         ComponentsModule,

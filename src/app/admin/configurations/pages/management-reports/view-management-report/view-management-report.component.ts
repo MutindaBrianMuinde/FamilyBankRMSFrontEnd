@@ -74,11 +74,23 @@ export class ViewManagementReportComponent implements OnInit {
     this.leftColumnFields = [
       { label: 'Module Name', value: record.moduleName },
       { label: 'Recon Type', value: record.reconType },
+      {
+        label: 'Retry Count',
+        value: record.retryCount === null || record.retryCount === undefined ? 'Never Attempted' : String(record.retryCount),
+      },
+      { label: 'Failure Reason', value: record.failureReason || 'None' },
     ];
 
     this.rightColumnFields = [
       { label: 'Recon Date', value: this.reconDate },
       { label: 'Initiated', value: record.initiated ? 'Yes' : 'No' },
+      { label: 'Last Initiated Date', value: record.lastInitiatedDate || 'Never' },
+      {
+        label: 'Days Elapsed',
+        value: record.daysSinceLastInitiated === null || record.daysSinceLastInitiated === undefined
+          ? 'Never'
+          : String(record.daysSinceLastInitiated),
+      },
     ];
 
     this.tabs = [
