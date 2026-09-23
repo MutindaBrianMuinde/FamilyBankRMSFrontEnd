@@ -511,8 +511,16 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   private updateFilteredCustomFilters(): void {
-    this.filteredCustomFilters = this.buildCustomFilterList(this.customFilters || []);
+    this.refreshFilteredCustomFiltersList();
     this.customFilterControl.setValue(this.resolveDefaultCustomFilter(), { emitEvent: false });
+  }
+
+  // Rebuilds the dropdown's option list only — does NOT touch the control's current value.
+  // Used on focus/input, where the currently selected value (possibly just set by
+  // onCustomFilterSelected, before the parent's defaultCustomFilterValue input has caught
+  // up on the next change-detection cycle) must not be clobbered back to the old default.
+  private refreshFilteredCustomFiltersList(): void {
+    this.filteredCustomFilters = this.buildCustomFilterList(this.customFilters || []);
   }
 
   private syncSelectedCustomFilter(): void {
@@ -544,7 +552,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   onCustomFilterFocus(): void {
-    this.updateFilteredCustomFilters();
+    this.refreshFilteredCustomFiltersList();
   }
 
   onCustomFilterInput(event: Event): void {
