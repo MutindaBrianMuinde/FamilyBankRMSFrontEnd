@@ -23,6 +23,16 @@
       [showExcel]="false"
       [showPdf]="false">
 
+      <!-- Export button — visually matches the main dashboard's banner export button (dashboard-banner.component.html), placed inline with the page title. -->
+      <button
+        title-actions
+        type="button"
+        (click)="exportRecords()"
+        class="flex items-center gap-[.8rem] px-6 py-[.6rem] rounded-[5px] text-white font-semibold text-base bg-[#2a5caa]">
+        <img src="assets/images/icons/export_icon.svg" alt="" class="w-4 h-4" />
+        <span>Export</span>
+      </button>
+
       <!-- 7-day initiation trend: rendered below the search/filter bar, above the table -->
       <div below-filters class="bg-white rounded-xl shadow-sm p-4 mb-4">
         <h6 class="text-xs font-semibold !text-[#2A5CAA] uppercase mb-2">

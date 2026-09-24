@@ -15,7 +15,8 @@
                 <img src="assets/images/icons/refresh_icon.svg" alt="." [class.spinning]="isRefreshing">
                 <span>Refresh</span>
             </button>
-            <button class="button  primary export-button" *ngIf="bannerConfig.displayExportButton">
+            <button class="button  primary export-button" *ngIf="bannerConfig.displayExportButton"
+                (click)="exportClicked.emit()">
                 <img src="assets/images/icons/export_icon.svg" alt="." >
                 <span>Export</span>
             </button>
