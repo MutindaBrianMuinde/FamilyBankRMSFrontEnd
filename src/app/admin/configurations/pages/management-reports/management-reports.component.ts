@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { takeUntil } from 'rxjs';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { take, takeUntil } from 'rxjs';
 import {
   ApexChart, ApexAxisChartSeries, ApexXAxis, ApexYAxis,
   ApexStroke, ApexFill, ApexDataLabels, ApexTooltip, ApexGrid,
@@ -11,6 +12,7 @@ import { ManagementReportsService } from 'src/app/data/services/management-repor
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 export type InitiationTrendChartOptions = {
   series: ApexAxisChartSeries;
@@ -96,7 +98,8 @@ export class ManagementReportsComponent extends BaseComponent implements OnInit 
     private managementReportsService: ManagementReportsService,
     private snackbar: NotificationToastService,
     private datePipe: DatePipe,
-    private router: Router
+    private router: Router,
+    private dialog: MatDialog
   ) {
     super();
   }
@@ -135,6 +138,47 @@ export class ManagementReportsComponent extends BaseComponent implements OnInit 
 
   refresh(): void {
     this.fetchModules();
+  }
+
+  exportRecords(): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '500px',
+      disableClose: true,
+      data: {
+        title: 'Export Module Initiation Report',
+        message: `Choose a format to export the report for <strong>${this.reconDate}</strong>.`,
+        confirmText: 'PDF',
+        secondaryConfirmText: 'Excel',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.downloadReport(dialogRef, 'pdf');
+    });
+    dialogRef.componentInstance.secondaryConfirmed.pipe(take(1)).subscribe(() => {
+      this.downloadReport(dialogRef, 'excel');
+    });
+  }
+
+  private downloadReport(dialogRef: MatDialogRef<ConfirmDialogComponent>, format: 'pdf' | 'excel'): void {
+    this.managementReportsService.exportReport(this.reconDate, format).subscribe({
+      next: (res) => {
+        const a = document.createElement('a');
+        document.body.appendChild(a);
+        const url = window.URL.createObjectURL(res.data);
+        a.href = url;
+        a.download = `Module_Initiation_Report_${this.reconDate}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        dialogRef.close(true);
+        this.snackbar.alertSuccess('Report generated successfully');
+      },
+      error: (err) => {
+        dialogRef.close(true);
+        this.snackbar.alertError(err?.error?.message || 'Report could not be generated');
+      }
+    });
   }
 
   fetchModules(): void {

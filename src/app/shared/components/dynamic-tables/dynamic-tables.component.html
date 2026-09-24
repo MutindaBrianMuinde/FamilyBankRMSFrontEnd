@@ -9,6 +9,8 @@
   </div>
 
   <div class="flex items-center gap-2">
+    <ng-content select="[title-actions]"></ng-content>
+
     <ng-container *appHasPermission="[secondaryButtonPermission]">
       <button *ngIf="showSecondaryButton" (click)="onSecondaryButton()"
         [ngClass]="secondaryButtonClass"
