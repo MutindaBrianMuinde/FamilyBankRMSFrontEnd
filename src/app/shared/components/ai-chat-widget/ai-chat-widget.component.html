@@ -142,13 +142,52 @@
               <mat-icon class="exec-step-icon ok" *ngIf="step.status === 'success'">check_circle</mat-icon>
               <mat-icon class="exec-step-icon bad" *ngIf="step.status === 'failed'">error_outline</mat-icon>
               <div class="exec-step-body">
-                <div class="exec-step-label">{{ step.label }}</div>
+                <div class="exec-step-label">
+                  <span class="exec-step-num" *ngIf="msg.execTotal">Step {{ step.index }} of {{ msg.execTotal }}</span>
+                  <span class="exec-step-num" *ngIf="!msg.execTotal">Step {{ step.index }}</span>
+                  <span class="exec-step-state" [ngClass]="step.status">
+                    {{ step.status === 'running' ? 'in progress…' : step.status === 'success' ? 'done' : 'failed' }}
+                  </span>
+                </div>
+                <div class="exec-step-tool">{{ step.label }}</div>
                 <div class="exec-step-msg" *ngIf="step.message && step.status !== 'running'">{{ step.message }}</div>
               </div>
             </li>
           </ol>
 
           <div class="exec-summary" *ngIf="msg.execSummary">{{ msg.execSummary }}</div>
+        </div>
+
+        <!-- Per-step confirmation (Phase 4): paused run awaiting the user's 'proceed' -->
+        <div *ngIf="msg.stage === 'step_confirm' && msg.pendingConfirmation as pc" class="confirm-card" @fadeDown>
+          <div class="confirm-head">
+            <mat-icon class="confirm-head-icon">pan_tool</mat-icon>
+            <span class="confirm-title">Confirm before continuing</span>
+          </div>
+          <div class="confirm-prompt">{{ pc.prompt || msg.text }}</div>
+
+          <div class="confirm-inputs" *ngIf="pc.proposedInputs && (pc.proposedInputs | keyvalue)?.length">
+            <div class="confirm-input-row" *ngFor="let kv of pc.proposedInputs | keyvalue">
+              <span class="confirm-input-key">
+                {{ kv.key }}
+                <span class="confirm-badge inferred" *ngIf="pc.inferredParams?.includes(kv.key)">inferred</span>
+              </span>
+              <span class="confirm-input-val">{{ kv.value }}</span>
+            </div>
+          </div>
+
+          <div class="confirm-missing" *ngIf="pc.missingParams?.length">
+            Still needed: <strong>{{ pc.missingParams?.join(', ') }}</strong>
+          </div>
+
+          <div class="confirm-actions">
+            <button type="button" class="confirm-btn proceed" (click)="proceedStep(msg)" [disabled]="isStreaming">
+              <mat-icon>play_arrow</mat-icon> Proceed
+            </button>
+            <button type="button" class="confirm-btn cancel" (click)="cancelStep(msg)" [disabled]="isStreaming">
+              <mat-icon>close</mat-icon> Cancel
+            </button>
+          </div>
         </div>
 
       </div>

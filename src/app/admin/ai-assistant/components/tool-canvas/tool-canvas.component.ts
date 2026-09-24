@@ -21,6 +21,7 @@ import {
   CanvasGraph,
   CompositeToolRequest,
   CompositeToolDto,
+  CompositeToolSummary,
   TestRunRequest,
   TestRunResponse,
   TestStepResult,
@@ -39,6 +40,39 @@ interface ParsedCurl {
   url: string;
   headers: { name: string; value: string }[];
   body: string;
+}
+
+/**
+ * A laid-out, read-only projection of a referenced composite tool for rendering inside a group box.
+ * `subNodes` carry positions RELATIVE to the group box's content area (already normalized + scaled).
+ */
+interface CompositeExpansion {
+  toolRef: string;
+  name: string;
+  loading: boolean;
+  error?: string;
+  /** group box size in canvas px (before zoom) */
+  width: number;
+  height: number;
+  subNodes: ExpandedSubNode[];
+  subEdges: ExpandedSubEdge[];
+}
+
+interface ExpandedSubNode {
+  id: string;
+  type: string;      // start | llm | http | end
+  label: string;
+  method?: string;   // for http
+  desc?: string;
+  refKind?: string;  // nested composite ref badge
+  x: number;         // relative to group content area
+  y: number;
+}
+
+interface ExpandedSubEdge {
+  id: string;
+  type: string;      // success | failure
+  path: string;      // svg path relative to group content area
 }
 
 @Component({
@@ -66,6 +100,8 @@ export class ToolCanvasComponent implements OnInit {
 
   // ── Existing tools (for the "existing HTTP node" picker) ──────────────────────
   availableTools: ToolInfo[] = [];
+  /** Enabled composite tools that can be referenced as building blocks. */
+  availableComposites: CompositeToolSummary[] = [];
   loadingTools = true;
 
   // ── UI panels ────────────────────────────────────────────────────────────────
@@ -96,11 +132,38 @@ export class ToolCanvasComponent implements OnInit {
   readonly NODE_W = 240;
   readonly NODE_H = 78;
 
+  // ── Canvas zoom ──────────────────────────────────────────────────────────────
+  /** Current zoom factor applied to the canvas content (1 = 100%). */
+  zoom = 1;
+  readonly MIN_ZOOM = 0.4;
+  readonly MAX_ZOOM = 2;
+  private readonly ZOOM_STEP = 0.1;
+
+  // ── Imported composite tools (read-only visual expansion) ─────────────────────
+  /**
+   * Expanded, read-only projection of each composite reference node keyed by the parent node id.
+   * This is runtime-only — nothing here is persisted. The parent graph still stores just the
+   * reference node ({@code refKind='composite'}, {@code toolRef}); we fetch the referenced tool's
+   * graph purely to render its nodes inside a greyed group box.
+   */
+  compositeExpansions: Record<string, CompositeExpansion> = {};
+  /** Geometry for an imported composite group box (must match SCSS paddings/header). */
+  readonly GROUP_PAD = 28;
+  readonly GROUP_HEADER = 34;
+  /** Sub-node size when rendered inside a group box (compact). */
+  readonly SUB_NODE_W = 180;
+  readonly SUB_NODE_H = 56;
+  readonly SUB_GAP = 26;
+
   // ── Test pipeline state ───────────────────────────────────────────────────────
   testContext = "";
   testInputRows: { key: string; value: string }[] = [];
   testRunning = false;
   testResult: TestRunResponse | null = null;
+  /** The base test request, retained so a paused run can be resumed with the same graph/inputs. */
+  private testBaseRequest: TestRunRequest | null = null;
+  /** Editable proposed-input rows shown when a test run is paused for confirmation. */
+  testProposedRows: { key: string; value: string }[] = [];
 
   // ── Static option lists ─────────────────────────────────────────────────────
   httpMethods: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -127,6 +190,7 @@ export class ToolCanvasComponent implements OnInit {
 
   private loadTools(): void {
     this.loadingTools = true;
+    // Atomic HTTP tools (ai_tool_definition) — building blocks that are a single endpoint.
     this.api.getEnabledTools().subscribe({
       next: (tools) => {
         this.availableTools = tools;
@@ -134,6 +198,21 @@ export class ToolCanvasComponent implements OnInit {
       },
       error: () => {
         this.loadingTools = false;
+      },
+    });
+    // Composite tools (ai_composite_tool_definition) — reusable workflows. Only enabled ones may be
+    // composed into another tool; a reference to a disabled composite would fail at run time.
+    // Exclude the tool currently being edited so a tool can't reference itself.
+    this.api.listCompositeTools().subscribe({
+      next: (res) => {
+        this.availableComposites = (res.tools || []).filter(
+          (t) => t.enabled && (!this.editingId || t.id !== this.editingId)
+        );
+        // When editing an existing tool, expand any composite reference nodes it already contains.
+        this.hydrateCompositeExpansions();
+      },
+      error: () => {
+        this.availableComposites = [];
       },
     });
   }
@@ -195,6 +274,170 @@ export class ToolCanvasComponent implements OnInit {
     this.selectedNodeId = node.id; // open config immediately
   }
 
+  /** Drop an existing composite tool as a read-only reference node (references its whole graph). */
+  addCompositeNode(summary: CompositeToolSummary): void {
+    const node = this.makeCompositeRefNode(summary);
+    node.position = this.nextDropPosition();
+    this.nodes.push(node);
+    this.showNodePicker = false;
+    this.loadCompositeExpansion(node.id, summary.id, summary.compositeToolId, summary.name);
+    this.selectedNodeId = node.id;
+  }
+
+  private makeCompositeRefNode(summary: CompositeToolSummary): GraphNode {
+    const id = `http-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    return {
+      id,
+      type: "http",
+      label: summary.name,
+      position: { x: 0, y: 0 },
+      httpMode: "reference",
+      refKind: "composite",
+      toolRef: summary.compositeToolId,
+      // No inline `http` contract: a composite reference resolves to its own graph at run time.
+      // It is intentionally read-only in this canvas — edit the source tool directly to change it.
+    };
+  }
+
+  /**
+   * Fetch a referenced composite tool's graph and lay it out as a read-only, greyed group box.
+   * Runtime-only projection — never persisted. Resolves the summary UUID (`toolUuid`) via the
+   * by-id endpoint; falls back to matching by compositeToolId if only that is known.
+   */
+  private loadCompositeExpansion(nodeId: string, toolUuid: string | undefined, compositeToolId: string, name: string): void {
+    this.compositeExpansions[nodeId] = {
+      toolRef: compositeToolId, name, loading: true,
+      width: 260, height: 120, subNodes: [], subEdges: [],
+    };
+    if (!toolUuid) {
+      this.compositeExpansions[nodeId].loading = false;
+      this.compositeExpansions[nodeId].error = "Cannot load referenced tool (missing id).";
+      return;
+    }
+    this.api.getCompositeToolById(toolUuid).subscribe({
+      next: (dto) => {
+        this.compositeExpansions[nodeId] = this.buildExpansion(dto);
+      },
+      error: () => {
+        this.compositeExpansions[nodeId] = {
+          toolRef: compositeToolId, name, loading: false,
+          error: "Could not load the referenced tool's steps.",
+          width: 260, height: 120, subNodes: [], subEdges: [],
+        };
+      },
+    });
+  }
+
+  /** Rebuild expansions for composite reference nodes already present (e.g. when editing a tool). */
+  private hydrateCompositeExpansions(): void {
+    const refs = this.nodes.filter((n) => n.type === "http" && n.refKind === "composite" && n.toolRef);
+    if (refs.length === 0) return;
+    // Resolve each toolRef → summary (for the UUID) from the loaded composites, then fetch its graph.
+    const fetchFor = (n: GraphNode) => {
+      const match = this.availableComposites.find((c) => c.compositeToolId === n.toolRef);
+      // availableComposites excludes the tool being edited; also try a direct list lookup fallback.
+      if (match) {
+        this.loadCompositeExpansion(n.id, match.id, n.toolRef!, n.label || n.toolRef!);
+      } else {
+        // Fall back: list all composites once to find the UUID for this toolRef.
+        this.api.listCompositeTools().subscribe({
+          next: (res) => {
+            const m = (res.tools || []).find((c) => c.compositeToolId === n.toolRef);
+            this.loadCompositeExpansion(n.id, m?.id, n.toolRef!, n.label || n.toolRef!);
+          },
+          error: () => this.loadCompositeExpansion(n.id, undefined, n.toolRef!, n.label || n.toolRef!),
+        });
+      }
+    };
+    refs.forEach(fetchFor);
+  }
+
+  /** Lay out a referenced tool's graph into a compact, read-only group projection. */
+  private buildExpansion(dto: CompositeToolDto): CompositeExpansion {
+    const graph = dto.graph || { nodes: [], edges: [] };
+    const nodes = graph.nodes || [];
+    const edges = graph.edges || [];
+
+    // Normalize source coordinates to a compact grid inside the box.
+    const xs = nodes.map((n) => n.position?.x ?? 0);
+    const ys = nodes.map((n) => n.position?.y ?? 0);
+    const minX = xs.length ? Math.min(...xs) : 0;
+    const minY = ys.length ? Math.min(...ys) : 0;
+    // Scale factor from source layout to our compact sub-node grid.
+    const SCALE = 0.7;
+
+    const posById: Record<string, { x: number; y: number }> = {};
+    const subNodes: ExpandedSubNode[] = nodes.map((n) => {
+      const x = ((n.position?.x ?? 0) - minX) * SCALE + this.GROUP_PAD;
+      const y = ((n.position?.y ?? 0) - minY) * SCALE + this.GROUP_HEADER + this.GROUP_PAD;
+      posById[n.id] = { x, y };
+      return {
+        id: n.id,
+        type: n.type,
+        label: n.label,
+        method: n.http?.httpMethod,
+        refKind: n.refKind,
+        desc: n.refKind === "composite"
+          ? "Composite · " + (n.toolRef || "")
+          : (n.type === "http" ? (n.http?.endpoint || "") : n.type === "llm" ? "Resolver" : ""),
+        x, y,
+      };
+    });
+
+    const subEdges: ExpandedSubEdge[] = edges.map((e) => {
+      const s = posById[e.sourceNodeId];
+      const t = posById[e.targetNodeId];
+      let path = "";
+      if (s && t) {
+        const ax = s.x + this.SUB_NODE_W;
+        const ay = s.y + this.SUB_NODE_H / 2;
+        const bx = t.x;
+        const by = t.y + this.SUB_NODE_H / 2;
+        const dx = Math.max(24, Math.abs(bx - ax) / 2);
+        path = `M ${ax} ${ay} C ${ax + dx} ${ay}, ${bx - dx} ${by}, ${bx} ${by}`;
+      }
+      return { id: e.id, type: e.type, path };
+    });
+
+    // Size the box to contain every sub-node.
+    const maxRight = subNodes.length
+      ? Math.max(...subNodes.map((n) => n.x + this.SUB_NODE_W)) : 200;
+    const maxBottom = subNodes.length
+      ? Math.max(...subNodes.map((n) => n.y + this.SUB_NODE_H)) : 100;
+
+    return {
+      toolRef: dto.compositeToolId,
+      name: dto.name,
+      loading: false,
+      width: Math.max(260, maxRight + this.GROUP_PAD),
+      height: Math.max(120, maxBottom + this.GROUP_PAD),
+      subNodes,
+      subEdges,
+    };
+  }
+
+  /** The expansion for a node, if any (used by the template). */
+  expansionFor(nodeId: string): CompositeExpansion | null {
+    return this.compositeExpansions[nodeId] || null;
+  }
+
+  // ── Zoom ───────────────────────────────────────────────────────────────────
+  zoomIn(): void { this.setZoom(this.zoom + this.ZOOM_STEP); }
+  zoomOut(): void { this.setZoom(this.zoom - this.ZOOM_STEP); }
+  resetZoom(): void { this.setZoom(1); }
+  get zoomPercent(): number { return Math.round(this.zoom * 100); }
+
+  private setZoom(z: number): void {
+    this.zoom = Math.min(this.MAX_ZOOM, Math.max(this.MIN_ZOOM, Math.round(z * 100) / 100));
+  }
+
+  /** Ctrl/⌘ + wheel zooms the canvas; plain wheel scrolls as usual. */
+  onSurfaceWheel(event: WheelEvent): void {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    if (event.deltaY < 0) this.zoomIn(); else this.zoomOut();
+  }
+
   /** Stagger dropped nodes so they don't stack exactly on top of each other. */
   private nextDropPosition(): CanvasPosition {
     const base = { x: 360, y: 120 };
@@ -220,6 +463,7 @@ export class ToolCanvasComponent implements OnInit {
         label: tool.name,
         position: { x: 0, y: 0 },
         httpMode: "reference",
+        refKind: "atomic",
         toolRef: tool.toolId,
         http: {
           httpMethod: tool.httpMethod,
@@ -257,6 +501,7 @@ export class ToolCanvasComponent implements OnInit {
     this.edges = this.edges.filter(
       (e) => e.sourceNodeId !== nodeId && e.targetNodeId !== nodeId
     );
+    if (this.compositeExpansions[nodeId]) delete this.compositeExpansions[nodeId];
     if (this.selectedNodeId === nodeId) this.selectedNodeId = null;
   }
 
@@ -275,9 +520,10 @@ export class ToolCanvasComponent implements OnInit {
 
   private toSurfaceCoords(event: MouseEvent, surface: HTMLElement): CanvasPosition {
     const rect = surface.getBoundingClientRect();
+    // Content is scaled by `zoom` with transform-origin 0 0, so divide back out to get canvas coords.
     return {
-      x: event.clientX - rect.left + surface.scrollLeft,
-      y: event.clientY - rect.top + surface.scrollTop,
+      x: (event.clientX - rect.left + surface.scrollLeft) / this.zoom,
+      y: (event.clientY - rect.top + surface.scrollTop) / this.zoom,
     };
   }
 
@@ -470,14 +716,32 @@ export class ToolCanvasComponent implements OnInit {
 
   /** Output port position for a node (success = lower-right, failure = further down-right). */
   portPos(node: GraphNode, type: CanvasEdgeType): CanvasPosition {
-    const x = node.position.x + this.NODE_W;
-    const y = node.position.y + (type === "success" ? this.NODE_H * 0.35 : this.NODE_H * 0.7);
+    const w = this.nodeWidth(node);
+    const h = this.nodeHeight(node);
+    const x = node.position.x + w;
+    const y = node.position.y + (type === "success" ? h * 0.35 : h * 0.7);
     return { x, y };
   }
 
   /** Input port position (left-middle of a node). */
   inputPos(node: GraphNode): CanvasPosition {
-    return { x: node.position.x, y: node.position.y + this.NODE_H / 2 };
+    return { x: node.position.x, y: node.position.y + this.nodeHeight(node) / 2 };
+  }
+
+  /** Rendered width of a node — composite reference nodes render as sized group boxes. */
+  private nodeWidth(node: GraphNode): number {
+    if (node.type === "http" && node.refKind === "composite") {
+      return this.compositeExpansions[node.id]?.width || 260;
+    }
+    return this.NODE_W;
+  }
+
+  /** Rendered height of a node — composite reference nodes render as sized group boxes. */
+  private nodeHeight(node: GraphNode): number {
+    if (node.type === "http" && node.refKind === "composite") {
+      return this.compositeExpansions[node.id]?.height || 120;
+    }
+    return this.NODE_H;
   }
 
   edgePath(edge: GraphEdge): string {
@@ -1024,18 +1288,41 @@ export class ToolCanvasComponent implements OnInit {
       if (r.key.trim()) inputs[r.key.trim()] = this.coerce(r.value);
     });
 
-    const request: TestRunRequest = {
+    // Remember the base request so a paused run can be resumed with the same graph/inputs.
+    this.testBaseRequest = {
       graph: this.buildGraph(),
       context: this.testContext.trim() || undefined,
       inputs,
     };
+    this.sendTestRequest({ ...this.testBaseRequest });
+  }
 
+  /** Resume a paused test run with the (possibly edited) proposed inputs from the pending step. */
+  proceedTest(): void {
+    if (!this.testResult?.paused || !this.testResult.resumeState || !this.testBaseRequest) return;
+    const resumeState = {
+      ...this.testResult.resumeState,
+      confirmedInputs: this.testProposedRows.reduce((acc, r) => {
+        if (r.key.trim()) acc[r.key.trim()] = this.coerce(String(r.value));
+        return acc;
+      }, {} as Record<string, any>),
+    };
+    this.sendTestRequest({ ...this.testBaseRequest, resumeState });
+  }
+
+  private sendTestRequest(request: TestRunRequest): void {
     this.testRunning = true;
     this.testResult = null;
     this.api.testToolPipeline(request).subscribe({
       next: (res) => {
         this.testResult = res;
         this.testRunning = false;
+        // Seed editable proposed-input rows when the run paused for confirmation.
+        this.testProposedRows = [];
+        if (res.paused && res.pendingConfirmation?.proposedInputs) {
+          this.testProposedRows = Object.entries(res.pendingConfirmation.proposedInputs)
+            .map(([key, value]) => ({ key, value: this.stringify(value) }));
+        }
       },
       error: (err) => {
         this.testRunning = false;

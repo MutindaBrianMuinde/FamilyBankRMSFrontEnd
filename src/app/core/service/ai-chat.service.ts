@@ -44,7 +44,7 @@ export interface AttachmentHandle {
 
 export interface AiResponseChunk {
   type: 'SOURCES' | 'CHUNK' | 'DONE' | 'NO_CONTEXT' | 'ERROR' | 'PLAN' | 'CLARIFY'
-      | 'EXEC_START' | 'STEP_START' | 'STEP_RESULT' | 'EXEC_DONE';
+      | 'EXEC_START' | 'STEP_START' | 'STEP_RESULT' | 'EXEC_DONE' | 'STEP_CONFIRM';
   sessionId: string;
   /** Token text — present on CHUNK frames only. Append to the current message. */
   content?: string;
@@ -70,6 +70,22 @@ export interface AiResponseChunk {
   /** Succeeded/failed tallies — present on EXEC_DONE. */
   succeededCount?: number;
   failedCount?: number;
+
+  /** Present on STEP_CONFIRM frames — the paused step's proposed/inferred/missing inputs (Phase 4). */
+  pendingConfirmation?: AiPendingConfirmation;
+}
+
+/** A paused composite step awaiting the user's confirmation (Phase 4). */
+export interface AiPendingConfirmation {
+  compositeToolId?: string;
+  pendingNodeId?: string;
+  pendingNodeLabel?: string;
+  proposedInputs?: { [key: string]: any };
+  inferredParams?: string[];
+  missingParams?: string[];
+  accumulatedOutputs?: { [key: string]: any };
+  depth?: number;
+  prompt?: string;
 }
 
 /**

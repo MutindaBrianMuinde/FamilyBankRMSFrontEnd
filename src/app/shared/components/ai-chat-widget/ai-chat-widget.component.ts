@@ -7,9 +7,9 @@ import {
 } from '@angular/core';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { Subscription } from 'rxjs';
-import { AiChatService, AiResponseChunk, AiToolPlan, AiPlanCandidate } from '../../../core/service/ai-chat.service';
+import { AiChatService, AiResponseChunk, AiToolPlan, AiPlanCandidate, AiPendingConfirmation } from '../../../core/service/ai-chat.service';
 
-type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing';
+type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing' | 'step_confirm';
 type Mode  = 'assistant' | 'agent';
 
 /** One live execution step rendered under an executing message (Phase 6). */
@@ -45,8 +45,12 @@ interface ChatMessage {
   candidates?: AiPlanCandidate[];
   /** Live execution steps — present while/after stage === 'executing' (Phase 6). */
   execSteps?: ExecStep[];
+  /** Total number of steps in the executing plan (for "Step i of N" progress). */
+  execTotal?: number;
   /** Overall execution outcome summary — set on EXEC_DONE. */
   execSummary?: string;
+  /** Present when stage === 'step_confirm' — a paused step awaiting confirmation (Phase 4). */
+  pendingConfirmation?: AiPendingConfirmation;
 }
 
 @Component({
@@ -109,10 +113,27 @@ export class AiChatWidgetComponent implements OnDestroy {
     this.mode = m;
   }
 
+  /** Confirm a paused step ('proceed') — resumes the run from the pending node. */
+  proceedStep(msg: ChatMessage): void {
+    if (this.isStreaming) return;
+    msg.pendingConfirmation = undefined; // hide the confirm controls immediately
+    msg.stage = 'done';
+    this.inputText = 'proceed';
+    this.send();
+  }
+
+  /** Cancel a paused step — stops the run without continuing. */
+  cancelStep(msg: ChatMessage): void {
+    if (this.isStreaming) return;
+    msg.pendingConfirmation = undefined;
+    msg.stage = 'done';
+    this.inputText = 'cancel';
+    this.send();
+  }
+
   send(): void {
     const text = this.inputText.trim();
     if (!text || this.isStreaming) return;
-
     this.inputText = '';
     this.isStreaming = true;
     this.resetTextareaHeight();
@@ -183,12 +204,14 @@ export class AiChatWidgetComponent implements OnDestroy {
             // A confirmed plan started running. Switch this message into the live-execution view.
             aiMsg.stage = 'executing';
             aiMsg.execSteps = [];
+            aiMsg.execTotal = chunk.stepCount ?? undefined;
             aiMsg.text = chunk.message ?? 'Working on it…';
             this.scrollToBottom();
             break;
 
           case 'STEP_START': {
             if (!aiMsg.execSteps) aiMsg.execSteps = [];
+            if (chunk.stepCount != null) aiMsg.execTotal = chunk.stepCount;
             const idx = chunk.stepIndex ?? aiMsg.execSteps.length + 1;
             aiMsg.execSteps.push({
               index: idx,
@@ -224,6 +247,16 @@ export class AiChatWidgetComponent implements OnDestroy {
             aiMsg.execSummary = chunk.message ?? 'Finished.';
             aiMsg.text = aiMsg.execSummary;
             // Execution is terminal for this turn; a trailing DONE also arrives, but unlock now.
+            this.isStreaming = false;
+            this.scrollToBottom();
+            break;
+
+          case 'STEP_CONFIRM':
+            // A composite step paused for the user to confirm inferred/missing inputs (Phase 4).
+            // Render proposed inputs + Proceed/Cancel; the trailing DONE unlocks the input.
+            aiMsg.stage = 'step_confirm';
+            aiMsg.pendingConfirmation = chunk.pendingConfirmation;
+            aiMsg.text = chunk.message ?? chunk.pendingConfirmation?.prompt ?? 'Please confirm to continue.';
             this.isStreaming = false;
             this.scrollToBottom();
             break;

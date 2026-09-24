@@ -37,7 +37,10 @@
     (mousemove)="onSurfaceMouseMove($event, surface)"
     (mouseup)="onSurfaceMouseUp()"
     (mouseleave)="onSurfaceMouseUp()"
+    (wheel)="onSurfaceWheel($event)"
   >
+   <!-- Zoomable content layer -->
+   <div class="canvas-content" [style.transform]="'scale(' + zoom + ')'" [style.transformOrigin]="'0 0'">
     <!-- Edges layer -->
     <svg class="edges-layer">
       <defs>
@@ -94,6 +97,7 @@
       [style.top.px]="node.position.y"
       (mousedown)="startNodeDrag(node, $event, surface)"
       (click)="node.type !== 'start' ? selectNode(node) : null; $event.stopPropagation()"
+      [hidden]="node.type === 'http' && node.refKind === 'composite'"
     >
       <!-- Input port (all except start) — drop target for connections -->
       <div
@@ -125,10 +129,13 @@
         <div class="node-icon bg-sky-100"><i-feather name="globe" class="w-5 h-5 text-sky-600"></i-feather></div>
         <div class="node-content">
           <div class="node-label flex items-center gap-1.5">
-            <span class="method-badge" [ngClass]="methodBadgeClass(node.http?.httpMethod)">{{ node.http?.httpMethod }}</span>
+            <span class="method-badge" *ngIf="node.refKind !== 'composite'" [ngClass]="methodBadgeClass(node.http?.httpMethod)">{{ node.http?.httpMethod }}</span>
+            <span class="method-badge bg-indigo-100 text-indigo-700" *ngIf="node.refKind === 'composite'">FLOW</span>
             <span class="truncate">{{ node.label }}</span>
           </div>
-          <div class="node-desc">{{ node.http?.endpoint || 'No endpoint set' }}</div>
+          <div class="node-desc">
+            {{ node.refKind === 'composite' ? 'Composite tool · ' + node.toolRef : (node.http?.endpoint || 'No endpoint set') }}
+          </div>
         </div>
         <div class="node-badge" *ngIf="node.httpMode === 'reference'"><span class="text-[9px] text-gray-400 uppercase">Ref</span></div>
       </ng-container>
@@ -146,6 +153,87 @@
       <!-- Delete (not start) -->
       <button *ngIf="node.type !== 'start'" class="node-del" (click)="deleteNode(node.id); $event.stopPropagation()" title="Delete node">
         <i-feather name="x" class="w-3 h-3"></i-feather>
+      </button>
+    </div>
+
+    <!-- Imported composite tools: read-only, greyed, deconstructed group boxes -->
+    <ng-container *ngFor="let node of nodes; trackBy: trackByNodeId">
+      <div
+        *ngIf="node.type === 'http' && node.refKind === 'composite'"
+        class="canvas-group"
+        [class.selected]="selectedNodeId === node.id"
+        [style.left.px]="node.position.x"
+        [style.top.px]="node.position.y"
+        [style.width.px]="expansionFor(node.id)?.width || 260"
+        [style.height.px]="expansionFor(node.id)?.height || 120"
+        (mousedown)="startNodeDrag(node, $event, surface)"
+        (click)="selectNode(node); $event.stopPropagation()"
+      >
+        <!-- Input port -->
+        <div class="port port-in" [class.port-armed]="connectingFromId"
+          (mouseup)="completeConnection(node, $event)" title="Input"></div>
+
+        <!-- Group header -->
+        <div class="group-head">
+          <i-feather name="git-merge" class="w-3.5 h-3.5 text-indigo-500"></i-feather>
+          <span class="group-title truncate">{{ node.label }}</span>
+          <span class="group-badge">FLOW · read-only</span>
+        </div>
+
+        <!-- Loading / error -->
+        <div *ngIf="expansionFor(node.id)?.loading" class="group-empty">Loading steps…</div>
+        <div *ngIf="expansionFor(node.id)?.error as err" class="group-empty text-red-400">{{ err }}</div>
+
+        <!-- Sub-graph edges -->
+        <svg *ngIf="expansionFor(node.id) as exp" class="group-edges"
+          [attr.width]="exp.width" [attr.height]="exp.height">
+          <path *ngFor="let se of exp.subEdges" [attr.d]="se.path" fill="none"
+            [attr.stroke]="se.type === 'success' ? '#86efac' : '#fca5a5'" stroke-width="1.5" />
+        </svg>
+
+        <!-- Sub-nodes (read-only) -->
+        <div *ngIf="expansionFor(node.id) as exp">
+          <div *ngFor="let sn of exp.subNodes" class="sub-node"
+            [class.sub-start]="sn.type === 'start'"
+            [class.sub-llm]="sn.type === 'llm'"
+            [class.sub-http]="sn.type === 'http'"
+            [style.left.px]="sn.x" [style.top.px]="sn.y">
+            <span class="sub-badge" *ngIf="sn.type === 'llm'">LLM</span>
+            <span class="sub-badge method" *ngIf="sn.type === 'http' && sn.refKind !== 'composite'">{{ sn.method || 'HTTP' }}</span>
+            <span class="sub-badge flow" *ngIf="sn.refKind === 'composite'">FLOW</span>
+            <span class="sub-badge start" *ngIf="sn.type === 'start'">▶</span>
+            <div class="sub-body">
+              <div class="sub-label truncate">{{ sn.label }}</div>
+              <div class="sub-desc truncate" *ngIf="sn.desc">{{ sn.desc }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output ports -->
+        <div class="port port-out port-success" (mousedown)="startConnection(node, 'success', $event)" title="On success">
+          <i-feather name="check" class="w-2.5 h-2.5"></i-feather>
+        </div>
+        <div class="port port-out port-failure" (mousedown)="startConnection(node, 'failure', $event)" title="On failure">
+          <i-feather name="x" class="w-2.5 h-2.5"></i-feather>
+        </div>
+
+        <!-- Delete -->
+        <button class="node-del" (click)="deleteNode(node.id); $event.stopPropagation()" title="Remove reference">
+          <i-feather name="x" class="w-3 h-3"></i-feather>
+        </button>
+      </div>
+    </ng-container>
+   </div>
+   <!-- /canvas-content -->
+
+    <!-- Zoom controls -->
+    <div class="zoom-controls" (click)="$event.stopPropagation()">
+      <button class="zoom-btn" (click)="zoomOut()" title="Zoom out" [disabled]="zoom <= MIN_ZOOM">
+        <i-feather name="minus" class="w-4 h-4"></i-feather>
+      </button>
+      <button class="zoom-level" (click)="resetZoom()" title="Reset zoom">{{ zoomPercent }}%</button>
+      <button class="zoom-btn" (click)="zoomIn()" title="Zoom in" [disabled]="zoom >= MAX_ZOOM">
+        <i-feather name="plus" class="w-4 h-4"></i-feather>
       </button>
     </div>
 
@@ -181,7 +269,7 @@
         </div>
       </button>
 
-      <div class="picker-divider">Existing HTTP nodes</div>
+      <div class="picker-divider">Existing HTTP tools</div>
       <div class="picker-existing">
         <div *ngIf="loadingTools" class="text-xs text-gray-400 py-2 text-center">Loading…</div>
         <div *ngIf="!loadingTools && availableTools.length === 0" class="text-xs text-gray-400 py-2 text-center">
@@ -197,6 +285,23 @@
           <span class="text-[11px] text-gray-400 truncate ml-auto">{{ tool.endpoint }}</span>
         </button>
       </div>
+
+      <div class="picker-divider">Existing composite tools</div>
+      <div class="picker-existing">
+        <div *ngIf="!loadingTools && availableComposites.length === 0" class="text-xs text-gray-400 py-2 text-center">
+          No composite tools to reuse yet
+        </div>
+        <button
+          *ngFor="let ct of availableComposites"
+          class="picker-existing-item"
+          (click)="addCompositeNode(ct)"
+          [title]="ct.description || ct.name"
+        >
+          <span class="method-badge bg-indigo-100 text-indigo-700">FLOW</span>
+          <span class="text-sm text-gray-700 truncate">{{ ct.name }}</span>
+          <span class="text-[11px] text-gray-400 truncate ml-auto">{{ ct.nodeCount }} step(s)</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -204,7 +309,7 @@
   <div *ngIf="selectedNode as node" class="config-drawer" (click)="$event.stopPropagation()">
     <div class="drawer-head">
       <span class="text-sm font-semibold text-gray-800">
-        {{ node.type === 'llm' ? 'LLM Resolver' : 'HTTP Node' }} settings
+        {{ node.type === 'llm' ? 'LLM Resolver' : (node.refKind === 'composite' ? 'Composite tool' : 'HTTP Node') }} settings
       </span>
 
       <div class="flex items-center gap-2">
@@ -242,6 +347,19 @@
         <p class="hint mt-2">
           The resolver receives the original request + all prior step outputs. Its output is constrained
           to parameters for the already-determined next node — it can't change the graph.
+        </p>
+      </ng-container>
+
+      <!-- Composite tool reference (read-only) -->
+      <ng-container *ngIf="node.type === 'http' && node.refKind === 'composite'">
+        <div class="ref-note">
+          <i-feather name="git-merge" class="w-3.5 h-3.5"></i-feather>
+          References composite tool <strong>{{ node.toolRef }}</strong>. It runs its own workflow.
+        </div>
+        <p class="hint mt-2">
+          This is a reference to an existing composite tool. Its steps are defined and edited in that
+          tool directly — they are read-only here. At run time this node executes that tool's whole
+          graph, and its outputs are available to subsequent nodes.
         </p>
       </ng-container>
 
@@ -503,9 +621,36 @@
 
       <!-- Results -->
       <div *ngIf="testResult" class="test-results mt-4">
-        <div class="result-summary" [class.ok]="testResult.success" [class.bad]="!testResult.success">
+        <div class="result-summary" [class.ok]="testResult.success" [class.bad]="!testResult.success"
+          [class.paused]="testResult.paused">
           {{ testResult.message }}
         </div>
+
+        <!-- Paused: confirm the pending step's inferred/missing inputs before continuing (Phase 4) -->
+        <div *ngIf="testResult.paused && testResult.pendingConfirmation as pc" class="confirm-card">
+          <div class="confirm-head">
+            <i-feather name="pause-circle" class="w-4 h-4 text-amber-500"></i-feather>
+            <span>Confirm “{{ pc.pendingNodeLabel || pc.pendingNodeId }}” before running it</span>
+          </div>
+          <p class="hint">{{ pc.prompt }}</p>
+
+          <div *ngIf="pc.missingParams?.length" class="confirm-missing">
+            Still needed: <strong>{{ pc.missingParams?.join(', ') }}</strong>
+          </div>
+
+          <div class="section-head"><span>Proposed inputs (editable)</span></div>
+          <div *ngFor="let row of testProposedRows; let i = index; trackBy: trackByIndex" class="field-row">
+            <input class="field flex-[0.5]" [(ngModel)]="row.key" placeholder="param" />
+            <input class="field flex-1" [(ngModel)]="row.value" placeholder="value" />
+            <span class="confirm-badge" *ngIf="pc.inferredParams?.includes(row.key)">inferred</span>
+          </div>
+
+          <button class="primary-btn w-full mt-2 justify-center" (click)="proceedTest()" [disabled]="testRunning">
+            <i-feather name="play" class="w-4 h-4"></i-feather>
+            {{ testRunning ? 'Running…' : 'Proceed' }}
+          </button>
+        </div>
+
         <div *ngFor="let step of testResult.steps; trackBy: trackByIndex" class="step-card">
           <div class="step-head">
             <span class="step-status" [ngClass]="stepStatusClass(step.status)">{{ step.status }}</span>

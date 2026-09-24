@@ -704,7 +704,8 @@ export interface GraphNode {
   position: CanvasPosition;
   // HTTP node
   httpMode?: HttpNodeMode;
-  toolRef?: string;          // toolId of an existing atomic tool
+  toolRef?: string;          // toolId (atomic) or compositeToolId (composite) of an existing tool
+  refKind?: "atomic" | "composite"; // kind of referenced tool when httpMode === "reference"
   http?: InlineHttpConfig;   // inline HTTP definition
   // LLM node
   llmConfig?: LlmNodeConfig;
@@ -774,6 +775,25 @@ export interface TestRunRequest {
   context?: string;
   inputs?: Record<string, any>;
   maxSteps?: number;
+  /** When resuming a paused test run: the snapshot from the prior paused response (optionally with
+   *  edited confirmedInputs). */
+  resumeState?: TestResumeState;
+}
+
+export interface TestResumeState {
+  pendingNodeId?: string;
+  confirmedInputs?: Record<string, any>;
+  accumulatedOutputs?: Record<string, any>;
+  depth?: number;
+}
+
+export interface TestPendingConfirmation {
+  pendingNodeId?: string;
+  pendingNodeLabel?: string;
+  proposedInputs?: Record<string, any>;
+  inferredParams?: string[];
+  missingParams?: string[];
+  prompt?: string;
 }
 
 export interface TestStepResult {
@@ -794,4 +814,7 @@ export interface TestRunResponse {
   success: boolean;
   message: string;
   steps: TestStepResult[];
+  paused?: boolean;
+  pendingConfirmation?: TestPendingConfirmation;
+  resumeState?: TestResumeState;
 }
