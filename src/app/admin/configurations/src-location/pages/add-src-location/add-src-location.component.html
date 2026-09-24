@@ -210,7 +210,11 @@
             <ng-container *ngFor="let field of getCurrentStepFields()">
               <!-- Checkbox fields -->
               <div *ngIf="field.type === 'checkbox'" class="col-span-2">
-                <div class="bg-gray-50 rounded-md p-4">
+                <!-- renameFilesEnabled checkbox -->
+                <div
+                  *ngIf="field.name === 'renameFilesEnabled'"
+                  class="bg-gray-50 rounded-md p-3"
+                >
                   <label class="flex items-center gap-2 text-sm text-gray-700">
                     <input
                       type="checkbox"
@@ -224,12 +228,41 @@
                     extracted from within the files before reading.
                   </p>
                 </div>
+
+                <!-- postRenameMoveEnabled checkbox (only shown when renameFilesEnabled is checked) -->
+                <div
+                  *ngIf="
+                    field.name === 'postRenameMoveEnabled' &&
+                    mainForm.get('renameFilesEnabled')?.value === true
+                  "
+                  class="bg-blue-50 rounded-md p-3 ml-4 border-l-4 border-blue-400 mt-2"
+                >
+                  <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input
+                      type="checkbox"
+                      [formControlName]="field.name"
+                      class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    {{ field.label }}
+                  </label>
+                  <p class="text-xs text-gray-500 mt-1 ml-6">
+                    When enabled, renamed files will be moved from staging path
+                    to destination subfolders based on filename (FCY →
+                    /FCY/FCY_Thirdparty, Outward → /OUTWARDS, Inward →
+                    /INWARDS).
+                  </p>
+                </div>
               </div>
 
               <!-- Regular text/number/password/textarea fields -->
               <div
                 *ngIf="field.type !== 'select' && field.type !== 'checkbox'"
-                [ngClass]="{ 'col-span-2': field.type === 'textarea' }"
+                [ngClass]="{
+                  'col-span-2': field.type === 'textarea',
+                  hidden:
+                    field.name === 'stagingPath' &&
+                    mainForm.get('postRenameMoveEnabled')?.value !== true,
+                }"
               >
                 <label class="block text-xs font-medium !text-gray-600 mb-1">
                   {{ field.label }} <span *ngIf="field.required">*</span>
@@ -252,6 +285,14 @@
                     [placeholder]="'Enter ' + field.label"
                   />
                 </ng-template>
+                <!-- Extra hint for stagingPath -->
+                <p
+                  *ngIf="field.name === 'stagingPath'"
+                  class="text-xs text-gray-500 mt-1"
+                >
+                  Path where raw files arrive before being renamed and moved to
+                  Local Path.
+                </p>
 
                 <div
                   *ngIf="
