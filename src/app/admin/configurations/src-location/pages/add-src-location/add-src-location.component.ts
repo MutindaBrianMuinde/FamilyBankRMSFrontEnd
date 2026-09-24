@@ -87,6 +87,8 @@ interface FileSourceData {
   authType?: string;
   apiAttributes?: any[];
   renameFilesEnabled?: boolean;
+  postRenameMoveEnabled?: boolean;
+  stagingPath?: string;
 }
 
 interface ReconFileConfig {
@@ -174,6 +176,18 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         type: "checkbox",
         required: false,
       },
+      {
+        name: "postRenameMoveEnabled",
+        label: "Move Files to Destination After Rename",
+        type: "checkbox",
+        required: false,
+      },
+      {
+        name: "stagingPath",
+        label: "Staging Path",
+        type: "text",
+        required: false,
+      },
     ],
     [SourceType.DATABASE]: [
       { name: "localPath", label: "Local Path", type: "text", required: true },
@@ -245,6 +259,18 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         name: "renameFilesEnabled",
         label: "Enable File Rename Before Read",
         type: "checkbox",
+        required: false,
+      },
+      {
+        name: "postRenameMoveEnabled",
+        label: "Move Files to Destination After Rename",
+        type: "checkbox",
+        required: false,
+      },
+      {
+        name: "stagingPath",
+        label: "Staging Path",
+        type: "text",
         required: false,
       },
     ],
