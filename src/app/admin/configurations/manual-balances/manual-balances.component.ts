@@ -54,7 +54,6 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
 
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
-    { label: 'GL Account', field: 'glAccount', width: '10ch' },
     { label: 'GL Name', field: 'glName', width: '14ch', sortable: false },
     { label: 'Module', field: 'moduleName', width: '12ch', sortable: false },
     {
@@ -67,19 +66,6 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     { label: 'Recon Date', field: 'reconDate', type: 'date', width: '10ch' },
     { label: 'Opening Balance', field: 'openingBalance', width: '10ch' },
     { label: 'Closing Balance', field: 'closingBalance', width: '10ch' },
-    {
-      label: 'Branch',
-      field: 'branchName',
-      formatter: (row: ManualBalanceRecord) => row.branchName || 'N/A',
-      width: '10ch',
-    },
-    {
-      label: 'Currency',
-      field: 'currencyName',
-      formatter: (row: ManualBalanceRecord) => row.currencyName || 'N/A',
-      width: '8ch',
-      sortable: false
-    },
   ];
   requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
   approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };
@@ -116,7 +102,7 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private reconService: ServiceService,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadModuleTypes();
@@ -234,7 +220,15 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
         title: 'Approve Selected Manual Balances',
         message: `Are you sure you want to approve ${this.selectedBalances.length} selected manual balance(s)?`,
@@ -273,9 +267,15 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(BulkRejectReasonDialogComponent, {
-      width: '520px',
-      maxWidth: '95vw',
-      disableClose: true,
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
         title: 'Reject Selected Manual Balances',
         count: this.selectedBalances.length,
@@ -328,14 +328,27 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
   deleteBalance(row: ManualBalanceRecord): void {
     const sourceLabel =
       row.sourceType === 'OTHER' ? row.customSource || 'OTHER' : row.sourceType;
-
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete Manual Balance',
-        message: `Are you sure you want to delete the manual balance for "${row.glName}" with source "${String(sourceLabel).toUpperCase()}"?`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
+        title: "Delete Manual Balance",
+        message: `
+    Are you sure you want to delete
+    "<strong>${row.glName}</strong>"?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
       },
     });
 
@@ -356,10 +369,9 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
     });
   }
 
-  openMakerCheckerDialog(row: ManualBalanceRecord, actionType: 'APPROVE' | 'REJECT'): void {
+  openMakerCheckerDialog(row: ManualBalanceRecord): void {
     const sourceLabel =
       row.sourceType === 'OTHER' ? row.customSource || 'OTHER' : row.sourceType;
-    const actionLabel = actionType === 'APPROVE' ? 'Approve Manual Balance' : 'Reject Manual Balance';
 
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
       disableClose: true,
@@ -367,17 +379,15 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
       maxWidth: '90vw',
       panelClass: 'app-maker-checker-dialog',
       data: {
-        title: actionLabel,
-        subtitle: 'Review manual balance details before confirming action',
-        glName: row.glName,
-        glNumber: row.glAccount,
-        glAccount: row.glAccount,
-        statementAccountNumber: '',
-        moduleTypeName: row.moduleName,
-        currencyName: '',
+        title: 'Manual Balance',
+        subtitle: 'Choose to approve or reject this manual balance',
         status: row.status,
-        preSelectedAction: actionType,
         configType: 'Manual Balance',
+        fields: [
+          { label: 'GL Name', value: row.glName },
+          { label: 'GL Account', value: row.glAccount },
+          { label: 'Module', value: row.moduleName },
+        ],
         extraFields: [
           { label: 'Recon Date', value: row.reconDate || '' },
           { label: 'Source', value: String(sourceLabel).toUpperCase() },
@@ -387,10 +397,13 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
           { label: 'Opening Balance', value: String(row.openingBalance ?? 'N/A') },
           { label: 'Closing Balance', value: String(row.closingBalance ?? 'N/A') },
         ],
+
+        // decisionVocabulary omitted -> defaults to 'APPROVE_REJECT'
         onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          const isApprove = decision === 'APPROVE';
           let apiCall: Observable<any>;
 
-          if (decision === 'APPROVE') {
+          if (isApprove) {
             apiCall = this.manualBalancesService.approveManualBalance(row.id);
           } else {
             if (!reason?.trim()) {
@@ -403,14 +416,15 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
           apiCall.subscribe({
             next: () => {
               this.notificationService.alertSuccess(
-                `Manual balance "${row.glName}" ${decision.toLowerCase()}d successfully`,
+                `Manual balance "${row.glName}" ${isApprove ? 'approved' : 'rejected'} successfully`,
               );
               this.loadBalances();
               dialogRef.close();
             },
             error: (err) => {
-              const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} manual balance`;
+              const errorMsg = err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} manual balance`;
               this.notificationService.alertError(errorMsg);
+              dialogRef.componentInstance.setLoading(false);
             },
           });
         },
@@ -502,16 +516,10 @@ export class ManualBalancesComponent implements OnInit, OnDestroy {
         onClick: (row: ManualBalanceRecord) => this.editBalance(row),
       },
       {
-        label: 'Approve',
-        icon: 'check_circle',
+        label: 'Review',
+        icon: 'fact_check',
         permission: this.PermissionsReference.APPROVE_MANUAL_BALANCE,
-        onClick: (row: ManualBalanceRecord) => this.openMakerCheckerDialog(row, 'APPROVE'),
-      },
-      {
-        label: 'Reject',
-        icon: 'cancel',
-        permission: this.PermissionsReference.REJECT_MANUAL_BALANCE,
-        onClick: (row: ManualBalanceRecord) => this.openMakerCheckerDialog(row, 'REJECT'),
+        onClick: (row: ManualBalanceRecord) => this.openMakerCheckerDialog(row),
       },
       {
         label: 'Delete',

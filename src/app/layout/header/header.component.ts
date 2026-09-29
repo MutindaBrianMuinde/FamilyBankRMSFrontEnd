@@ -14,7 +14,6 @@ import { AuthService } from "src/app/core/service/auth.service";
 import { LanguageService } from "src/app/core/service/language.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
-import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
 import { NotificationService } from "src/app/core/service/notification.service";
 import { Notification } from "src/app/core/models/notification.model";
@@ -22,6 +21,7 @@ import { NotificationToastService } from "src/app/data/services/notification-toa
 import { TourService } from "src/app/core/service/tour.service";
 import { CONFIG_TOUR_STEPS } from "src/app/core/config/config-tour-steps";
 import { SidebarStateService } from "src/app/core/service/sidebar-state.service";
+import { getCookie } from "src/app/dashboard/recon-main-dashboard/recon-main-dashboard/globalFxn";
 
 const document: any = window.document;
 
@@ -33,8 +33,7 @@ const document: any = window.document;
 })
 export class HeaderComponent
   extends UnsubscribeOnDestroyAdapter
-  implements OnInit, AfterViewInit, OnDestroy
-{
+  implements OnInit, AfterViewInit, OnDestroy {
   public config: any = {};
   userImg: string;
   homePage: string;
@@ -231,7 +230,7 @@ export class HeaderComponent
   }
 
   callSidemenuCollapse() {
-    this.sidebarStateService.toggle();
+    this.sidebarStateService.toggle(window.innerWidth < 1024);
   }
 
   toggleNavbar(): void {
@@ -298,6 +297,11 @@ export class HeaderComponent
     }
   }
 
+  /** Navigate to the full Notification Centre page (v2). */
+  goToNotificationCentre(): void {
+    this.router.navigate(['/admin/notification-centre']);
+  }
+
   // ---- Profile dropdown ----
 
   toggleProfileMenu(): void {
@@ -344,13 +348,13 @@ export class HeaderComponent
     if (!n?.navigation) return null;
     const nav = n.navigation.toUpperCase();
     const id = n.entityId;
-    if (nav.includes('USER'))           return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
-    if (nav.includes('ROLE'))           return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
-    if (nav.includes('POLICY'))         return id ? `/admin/access-policies/view/${id}` : '/admin/access-policies';
-    if (nav.includes('ROLLBACK'))       return '/users/rollback';
-    if (nav.includes('MANUAL_MATCH'))   return '/users/manual-triggers';
+    if (nav.includes('USER')) return id ? `/admin/user-accounts/view-account/${id}` : '/admin/user-accounts/all';
+    if (nav.includes('ROLE')) return id ? `/admin/roles/view-role/${id}` : '/admin/roles/view';
+    if (nav.includes('POLICY')) return id ? `/admin/access-policies/view/${id}` : '/admin/access-policies';
+    if (nav.includes('ROLLBACK')) return '/users/rollback';
+    if (nav.includes('MANUAL_MATCH')) return '/users/manual-triggers';
     if (nav.includes('GL_MAINTENANCE')) return '/admin/configurations/gl-maintenance';
-    if (nav.includes('STATUS_CLASS'))   return '/admin/configurations/recon-status/status-classification';
+    if (nav.includes('STATUS_CLASS')) return '/admin/configurations/recon-status/status-classification';
     if (nav.includes('RECONCILIATION')) return '/users/reconciliation-dashboard';
     return null;
   }

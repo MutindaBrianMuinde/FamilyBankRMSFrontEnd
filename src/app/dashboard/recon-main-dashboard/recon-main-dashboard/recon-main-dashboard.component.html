@@ -1,0 +1,210 @@
+<section class="min-h-screen bg-gray-100 appSidebarOffset flex flex-col overflow-hidden">
+  <div class="w-full max-w-none px-4 flex-1 min-w-0 min-h-0 flex flex-col overflow-y-auto">
+    <app-dashboard-banner [isRefreshing]="isRefreshing" (refreshClicked)="refresh()"></app-dashboard-banner>
+    <app-dashboard-filter [prefill]="dashboardPrefillFilters" [allowedModules]="allowedModules"
+      [restrictToAllowedModules]="true" (filtersChanged)="onFiltersChanged($event)"></app-dashboard-filter>
+
+    <div class="flex flex-col gap-4">
+
+      <!-- ── KPI Cards ──────────────────────────────────────────────────── -->
+      <div *ngIf="!isLoading && !loadingKpiCards; else kpiSkeleton" class="grid grid-cols-4 gap-3">
+        <div *ngFor="let kpi of kpiCards"
+          class="bg-white rounded-lg shadow-sm border border-blue-50 p-3 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <div class="rounded-md p-1.5" [ngClass]="kpi.bgColor">
+              <lucide-icon [name]="kpi.icon" class="w-4 h-4" [ngClass]="kpi.iconColor"></lucide-icon>
+            </div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" [ngClass]="kpi.badgeClass">
+              {{ kpi.change }}
+            </span>
+          </div>
+          <p class="text-xl font-bold text-gray-800 leading-tight">{{ kpi.value | number }}</p>
+          <p class="text-xs text-gray-500">{{ kpi.label }}</p>
+          <div class="h-1 w-full rounded-full bg-gray-100 overflow-hidden">
+            <div class="h-1 rounded-full" [ngClass]="kpi.barColor" [style.width.%]="kpi.percent"></div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #kpiSkeleton>
+        <div class="grid grid-cols-4 gap-3">
+          <div *ngFor="let _ of [1,2,3,4]"
+            class="bg-white rounded-lg shadow-sm border border-blue-50 p-3 flex flex-col gap-2.5 animate-pulse">
+            <div class="flex items-center justify-between">
+              <div class="rounded-md w-7 h-7 bg-gray-200"></div>
+              <div class="w-10 h-4 rounded-full bg-gray-200"></div>
+            </div>
+            <div class="w-16 h-5 rounded bg-gray-200"></div>
+            <div class="w-24 h-3 rounded bg-gray-200"></div>
+            <div class="h-1 w-full rounded-full bg-gray-100"></div>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- ── Trend + Module Breakdown ──────────────────────────────────── -->
+      <div *ngIf="!isLoading; else chartsSkeleton" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- Data Ingestion Trend Bar Chart -->
+        <div class="lg:col-span-8 bg-white rounded-lg shadow-sm p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h6 class="text-xs font-semibold !text-[#2A5CAA] flex items-center gap-1.5 uppercase">
+              <lucide-icon name="TrendingUp" class="w-4 h-4"></lucide-icon>
+              Data Ingestion Trend{{ selectedModuleName ? ' (' + selectedModuleName + ')' : '' }}
+            </h6>
+            <div class="flex gap-1">
+              <button *ngFor="let p of periods" type="button"
+                class="px-2 py-1 text-xs rounded-md border transition-colors" [ngClass]="activePeriod === p
+                  ? 'bg-[#2A5CAA] text-white border-[#2A5CAA]'
+                  : 'text-gray-500 border-gray-200 hover:border-[#2A5CAA] hover:text-[#2A5CAA]'"
+                (click)="setPeriod(p)">{{ p }}
+              </button>
+            </div>
+          </div>
+          <apx-chart [series]="trendChart.series" [chart]="trendChart.chart" [xaxis]="trendChart.xaxis"
+            [yaxis]="trendChart.yaxis" [stroke]="trendChart.stroke" [fill]="trendChart.fill"
+            [dataLabels]="trendChart.dataLabels" [tooltip]="trendChart.tooltip" [grid]="trendChart.grid"
+            [colors]="trendChart.colors" [legend]="trendChart.legend">
+          </apx-chart>
+        </div>
+
+        <!-- Module Breakdown Donut -->
+        <div class="lg:col-span-4 bg-white rounded-lg shadow-sm p-3 flex flex-col gap-2">
+          <h6 class="text-xs font-semibold !text-[#2A5CAA] flex items-center gap-1.5 uppercase">
+            <lucide-icon name="ChartPie" class="w-4 h-4"></lucide-icon>
+            Records by Module
+          </h6>
+          <apx-chart [series]="donutChart.series" [chart]="donutChart.chart" [labels]="donutChart.labels"
+            [colors]="donutChart.colors" [legend]="donutChart.legend" [dataLabels]="donutChart.dataLabels"
+            [plotOptions]="donutChart.plotOptions" [tooltip]="donutChart.tooltip">
+          </apx-chart>
+          <div class="flex flex-col gap-1">
+            <div *ngFor="let item of moduleBreakdown; let i = index" class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" [style.background-color]="donutColors[i]"></span>
+                <span class="text-gray-600 truncate max-w-[110px]">{{ item.name }}</span>
+              </div>
+              <span class="font-semibold text-gray-700">{{ item.count | number }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #chartsSkeleton>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-8 bg-white rounded-lg shadow-sm p-3 flex flex-col gap-2 animate-pulse">
+            <div class="flex items-center justify-between">
+              <div class="w-40 h-4 rounded bg-gray-200"></div>
+              <div class="w-32 h-6 rounded bg-gray-200"></div>
+            </div>
+            <div class="w-full h-64 rounded bg-gray-100"></div>
+          </div>
+          <div class="lg:col-span-4 bg-white rounded-lg shadow-sm p-3 flex flex-col gap-3 animate-pulse">
+            <div class="w-32 h-4 rounded bg-gray-200"></div>
+            <div class="w-full h-40 rounded-full bg-gray-100 self-center max-w-[160px] aspect-square"></div>
+            <div class="flex flex-col gap-2">
+              <div *ngFor="let _ of [1,2,3]" class="w-full h-3 rounded bg-gray-100"></div>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- ── Recent Successful Recons ──────────────────────────────────── -->
+      <div *appHasPermission="[permissionsReference.VIEW_RECON_MANAGEMENT_RECORDS]"
+        class="bg-white rounded-lg shadow-sm p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <h6 class="text-xs font-semibold !text-[#2A5CAA] flex items-center gap-1.5 uppercase">
+            <lucide-icon name="ScrollText" class="w-4 h-4"></lucide-icon>
+            Recent Successful Recons{{ selectedModuleName ? ' (' + selectedModuleName + ')' : '' }}
+          </h6>
+          <button type="button" (click)="goToReconManagement()"
+            class="text-[11px] font-semibold text-[#2A5CAA] hover:underline">View all</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs" *ngIf="!loadingRecentRecons && recentRecons.length > 0">
+            <thead>
+              <tr class="text-left text-gray-400 border-b border-gray-100">
+                <th class="py-2 pr-2 font-medium w-6"></th>
+                <th class="py-2 pr-3 font-medium">#</th>
+                <th class="py-2 pr-3 font-medium">Recon Type</th>
+                <th class="py-2 pr-3 font-medium">Module Type</th>
+                <th class="py-2 pr-3 font-medium">Recon Date</th>
+                <th class="py-2 pr-3 font-medium">Processing time(s)</th>
+                <th class="py-2 pr-3 font-medium">Retry Count</th>
+                <th class="py-2 pr-3 font-medium">GL Count</th>
+                <th class="py-2 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngFor="let recon of recentRecons; let i = index">
+                <tr class="border-b border-gray-50">
+                  <td class="py-2 pr-2">
+                    <button type="button" (click)="toggleReconExpanded(recon.id)"
+                      class="w-5 h-5 flex items-center justify-center rounded border border-gray-300 text-gray-500 font-bold text-xs leading-none hover:border-[#2A5CAA] hover:text-[#2A5CAA]">
+                      {{ isReconExpanded(recon.id) ? '−' : '+' }}
+                    </button>
+                  </td>
+                  <td class="py-2 pr-3 text-gray-500">{{ i + 1 }}</td>
+                  <td class="py-2 pr-3 text-gray-700">{{ recon.reconType }}</td>
+                  <td class="py-2 pr-3 text-gray-700">{{ recon.moduleName }}</td>
+                  <td class="py-2 pr-3 text-gray-700">{{ recon.reconDate }}</td>
+                  <td class="py-2 pr-3 text-gray-700">{{ recon.processingTimeSeconds ?? '—' }}</td>
+                  <td class="py-2 pr-3 text-gray-700">{{ recon.retryCount ?? 0 }}</td>
+                  <td class="py-2 pr-3 text-gray-700">{{ recon.glCount ?? '—' }}</td>
+                  <td class="py-2">
+                    <span
+                      class="px-3 py-1 rounded-full text-[10px] font-bold text-[#2A5CAA] bg-[#2A5CAA]/10">Completed</span>
+                  </td>
+                </tr>
+                <tr *ngIf="isReconExpanded(recon.id)" class="bg-gray-50/60 border-b border-gray-50">
+                  <td [attr.colspan]="9" class="px-3 py-2">
+                    <table class="w-full text-[11px]" *ngIf="recon.glReconMgts?.length; else noGlData">
+                      <thead>
+                        <tr class="text-left text-gray-400 border-b border-gray-200">
+                          <th class="py-1.5 pr-3 font-medium">GL</th>
+                          <th *ngFor="let status of getGlAnalyticsStatuses(recon)" class="py-1.5 pr-3 font-medium">{{
+                            status }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let gl of recon.glReconMgts" class="border-b border-gray-100 last:border-0">
+                          <td class="py-1.5 pr-3 font-semibold text-gray-700 whitespace-nowrap">{{ gl.glName }} ({{
+                            gl.glNumber }})</td>
+                          <td *ngFor="let status of getGlAnalyticsStatuses(recon)"
+                            class="py-1.5 pr-3 text-gray-700 whitespace-nowrap">
+                            {{ (gl.analyticsSummary?.[status]?.count ?? 0) | number }}
+                            <span class="text-gray-400">({{ gl.analyticsSummary?.[status]?.countPercentage ?? 0
+                              }}%)</span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <ng-template #noGlData>
+                      <p class="text-[11px] text-gray-400">No GL-level data available.</p>
+                    </ng-template>
+                  </td>
+                </tr>
+              </ng-container>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loadingRecentRecons && recentRecons.length === 0"
+            class="flex flex-col items-center justify-center gap-2 py-8 text-center">
+            <lucide-icon name="AlertCircle" class="w-6 h-6 text-gray-300"></lucide-icon>
+            <p class="text-xs text-gray-500">
+              No successful recon has been done for {{ selectedModuleName || 'this module' }}
+            </p>
+            <button type="button" (click)="goToInitiateRecon()"
+              class="mt-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#2A5CAA] text-white hover:bg-[#24508f]">
+              Get Started
+            </button>
+          </div>
+
+          <div *ngIf="loadingRecentRecons" class="flex flex-col gap-2 py-2 animate-pulse">
+            <div *ngFor="let _ of [1,2,3]" class="w-full h-4 rounded bg-gray-100"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

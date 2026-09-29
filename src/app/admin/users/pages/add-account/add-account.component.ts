@@ -11,6 +11,7 @@ import { UserError } from "../../../../shared/data/error";
 import { RoleService } from "src/app/admin/roles/data/services/role.service";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 @Component({
   selector: "app-add-account",
@@ -129,17 +130,11 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
 
   onCancel(): void {
     if (this.userForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message: "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
       dialogRef.afterClosed().subscribe((confirmed) => {

@@ -44,7 +44,8 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       field: "fileType",
       width: "10ch"
     },
-    { label: "Multiple Balances", field: "multipleBalances", type: "badge",
+    {
+      label: "Multiple Balances", field: "multipleBalances", type: "badge",
       formatter: (row: FileConfiguration) => ({
         text: row.multipleBalances ? "Yes" : "No",
         badgeClass: row.multipleBalances ? "badge-info" : "badge-secondary",
@@ -183,7 +184,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       width: '1000px',
       maxWidth: '90vw',
       maxHeight: '90vh',
-      panelClass: "app-maker-checker-dialog", 
+      panelClass: "app-maker-checker-dialog",
       disableClose: false,
       data: { fileConfig: row }
     });
@@ -198,15 +199,29 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
     );
   }
 
-  deleteFileConfiguration(row: any) {
+  deleteFileConfiguration(row: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete File Configuration',
-        message: `Are you sure you want to delete the file configuration "${row.fileName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete File Configuration",
+        message: `
+    Are you sure you want to delete
+    "<strong>${row.fileName}</strong>"?
+    This will delete the file configuration from the system. Please ensure you
+    no longer need this file configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
     });
 
     dialogRef.afterClosed().subscribe(result => {

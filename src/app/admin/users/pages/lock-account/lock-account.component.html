@@ -1,90 +1,278 @@
-<div class="bg-white rounded-xl shadow-2xl p-6 w-full">
-  <!-- Header -->
-  <div class="flex items-center justify-between mb-2">
-    <h3 class="text-2xl font-bold !text-[#2A5CAA]">
-      Lock User
-    </h3>
-    <button
-      (click)="dialogRef.close()"
-      class="text-gray-500 hover:text-gray-800 transition-colors"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M6 18L18 6M6 6l12 12"
-        />
-      </svg>
-    </button>
-  </div>
-
-  <!-- Warning Message -->
-  <div class="bg-red-50 border-l-4 border-red-500 p-2 mb-4 rounded">
-    <div class="flex">
-      <div class="flex-shrink-0">
-        <i class="fas fa-exclamation-triangle text-red-500 text-xl"></i>
+<div
+  class="w-full overflow-hidden !rounded-2xl border border-slate-200/80 bg-white shadow-[0_24px_70px_-20px_rgba(15,23,42,0.28)]">
+  <!-- HEADER-->
+  <div class="px-6 pt-6">
+    <div class="flex items-start justify-between gap-4">
+      <!-- Icon + Heading -->
+      <div class="flex items-center gap-3.5">
+        <!-- Password Reset Icon -->
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center
+                     rounded-xl
+                     border border-[#2A5CAA]/15
+                     bg-rose-50
+                     text-rose-700
+                     shadow-sm">
+    
+          <mat-icon class="!m-0
+                       !flex
+                       !h-6
+                       !w-6
+                       !items-center
+                       !justify-center
+                       !text-[24px]
+                       !leading-none">
+            lock
+          </mat-icon>
+        </div>
+        <div>
+    
+          <h3 class="font-['Plus_Jakarta_Sans',sans-serif]
+                       text-[14px]
+                       font-semibold
+                       tracking-tight
+                       leading-5
+                       !text-[#2A5CAA]">
+            Lock User Account
+          </h3>
+    
+          <p class="!m-0
+                       mt-0.5
+                       text-xs
+                       font-normal
+                       leading-4
+                       text-slate-500">
+            Suspend access and revoke the user's active session
+          </p>
+        </div>
       </div>
-      <div class="ml-3">
-        <p class="text-red-800 font-medium">
-          Are you sure you want to lock this user?
+    
+    
+      <!-- Close -->
+      <button type="button" (click)="dialogRef.close()" title="Close dialog" class="flex h-8 w-8 shrink-0
+                   items-center justify-center
+                   rounded-lg
+                   text-slate-400
+                   transition-all duration-200
+                   hover:bg-slate-100
+                   hover:text-slate-700
+                   focus:outline-none
+                   focus:ring-2
+                   focus:ring-slate-200">
+    
+        <mat-icon class="!m-0
+                     !flex
+                     !h-5
+                     !w-5
+                     !items-center
+                     !justify-center
+                     !text-[20px]
+                     !leading-none">
+          close
+        </mat-icon>
+      </button>
+    </div>
+
+    <!-- SECURITY WARNING-->
+    <div class="mt-3 flex items-start gap-3
+           rounded-xl
+           border border-rose-200/70
+           bg-rose-50/60
+           px-3.5 py-4">
+
+      <div class="w-12 h-12
+                   rounded-xl
+                   shrink-0
+                   flex items-center justify-center
+                   bg-white
+                   border border-amber-200
+                   !text-rose-600">
+
+        <mat-icon class="!w-6 !h-6
+                     !text-[24px]
+                     !leading-none
+                     !inline-flex
+                     !items-center
+                     !justify-center">
+          warning
+        </mat-icon>
+      </div>
+
+      <!-- Warning Content -->
+      <div class="min-w-0 flex-1">
+        <p class="!m-0
+               text-[12px]
+               font-semibold
+               leading-5
+               text-rose-950">
+          You're about to lock this account
         </p>
-        <p class="text-red-600 text-sm">
-          The user will no longer be able to access the system until the account is unlocked.
+
+        <p class="!m-0
+               mt-0.5
+               text-[11px]
+               font-normal
+               leading-[17px]
+               text-rose-800/80">
+          The user will be signed out immediately and will not be able
+          to sign in until an administrator unlocks the account.
         </p>
+      </div>
+    </div>
+
+
+    <!-- USER PROFILE -->
+    <div class="mt-3 overflow-hidden rounded-xl
+             border border-slate-200
+             bg-slate-50/70">
+
+    <div class="flex items-center justify-between gap-4
+             border-b border-slate-200/80
+             px-4 py-4">
+    
+      <!-- USER IDENTITY -->
+      <div class="flex min-w-0 items-center gap-3">
+    
+        <!-- Avatar -->
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center
+                 rounded-full
+                 border border-[#2A5CAA]/20
+                 bg-[#2A5CAA]/10
+                 text-sm font-bold text-[#2A5CAA]">
+          {{
+          ((account.firstName?.charAt(0) || '') +
+          (account.lastName?.charAt(0) || ''))
+          | uppercase
+          }}
+        </div>
+    
+        <!-- Name + Email -->
+        <div class="min-w-0">
+    
+          <p class="!m-0
+                   truncate
+                   font-['Plus_Jakarta_Sans',sans-serif]
+                   text-sm
+                   font-semibold
+                   leading-5
+                   text-slate-900">
+            {{ account.firstName }} {{ account.lastName }}
+          </p>
+    
+          <p class="!m-0
+                   mt-0.5
+                   truncate
+                   font-mono
+                   text-[11px]
+                   font-normal
+                   leading-4
+                   text-slate-500">
+            {{ account.email }}
+          </p>
+        </div>
+      </div>
+    
+    
+      <!-- CURRENT STATUS -->
+      <span class="inline-flex shrink-0 items-center gap-1.5
+               rounded-full
+               border border-emerald-200/70
+               bg-[#2A5CAA]/10
+               px-3 py-1
+               text-[10px]
+               font-semibold
+               leading-4
+               text-[#2A5CAA]">
+        <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2A5CAA]"></span>
+    
+        {{ account.status }}
+      </span>
+    
+    </div>
+
+      <!-- Account Metadata -->
+      <div class="px-4 py-3.5">
+
+        <div class="grid grid-cols-[120px_minmax(0,1fr)]
+                 gap-y-3 text-xs">
+
+          <!-- Username -->
+          <div class="font-medium text-slate-500">
+            Username
+          </div>
+
+          <div class="truncate text-right font-semibold
+                   text-[11px] text-slate-800">
+            {{ account.email }}
+          </div>
+
+
+          <!-- Role -->
+          <div class="font-medium text-slate-500">
+            Role
+          </div>
+
+          <div class="truncate text-right font-semibold text-slate-800">
+            {{ account.roles?.name || 'N/A' }}
+          </div>
+
+
+          <!-- Email -->
+          <div class="font-medium text-slate-500">
+            Email
+          </div>
+
+          <div class="truncate text-right font-semibold text-slate-700">
+            {{ account.email }}
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Account Details -->
-  <div>
-    <div class="grid grid-cols-2 gap-y-1 gap-x-8 bg-gray-50 p-4 rounded-lg">
-      <div class="font-normal text-[#000] text-sm">Username:</div>
-      <div class="text-[#000] text-xs">{{ account.email }}</div>
+  <!-- FOOTER -->
+  <div class="flex items-center justify-end gap-3
+           border-t border-slate-100
+           bg-slate-50/70
+           px-6 py-4">
 
-      <div class="font-normal text-[#000] text-sm">First Name:</div>
-      <div class="text-[#000] text-xs">{{ account.firstName }}</div>
-
-      <div class="font-normal text-[#000] text-sm">Last Name:</div>
-      <div class="text-[#000] text-xs">{{ account.lastName }}</div>
-
-      <div class="font-normal text-[#000] text-sm">Email:</div>
-      <div class="text-[#000] text-xs">{{ account.email }}</div>
-
-      <div class="font-normal text-[#000] text-sm">Role:</div>
-      <div class="text-[#000] text-xs">{{ account.roles?.name || 'N/A' }}</div>
-
-      <div class="font-normal text-[#000] text-sm">Status:</div>
-      <div>
-        <span class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center text-[#2A5CAA] bg-[#2A5CAA]/10">
-          {{ account.status }}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Actions -->
-  <div class="flex justify-end !space-x-4 pt-6">
-    <button 
-      mat-flat-button 
-      color="accent" 
-      class="!bg-red-50 !text-red-400 hover:!bg-gray-300 !font-medium transition px-6 py-3 min-w-[120px]"
-      (click)="onNoClick()">
+    <!-- Cancel -->
+    <button type="button" mat-flat-button (click)="onNoClick()" class="!h-10 !rounded-xl
+             !border !border-slate-300
+             !bg-white
+             !px-7
+             !text-sm !font-medium
+             !text-slate-700
+             shadow-sm
+             transition-all duration-200
+             hover:!border-slate-400
+             hover:!bg-slate-50
+             hover:!text-slate-900">
       Cancel
     </button>
-      <button 
-      mat-flat-button 
-      color="primary" 
-      [class.auth-spinner]="loading"
-      class="!bg-[#00A5E4] !text-white hover:!bg-[#2A5CAA] !font-medium transition px-6 py-3 min-w-[120px]"
-      (click)="confirmLock()">
-      Lock User
+
+    <!-- Lock -->
+    <button type="button" mat-flat-button [class.auth-spinner]="loading" (click)="confirmLock()" class="!flex !h-10 !items-center !justify-center !gap-1.5
+             !rounded-xl
+             !border !border-rose-600
+             !bg-rose-600
+             !px-8
+             !text-sm
+             !font-semibold
+             !leading-none
+             !text-white
+             shadow-[0_4px_12px_-3px_rgba(225,29,72,0.35)]
+             transition-all duration-200
+             hover:!border-rose-700
+             hover:!bg-rose-700
+             active:!bg-rose-800">
+      <mat-icon class="!m-0 !flex !h-[18px] !w-[18px]
+               !items-center !justify-center
+               !text-[18px] !leading-[18px]">
+        lock
+      </mat-icon>
+      <span class="!leading-none">
+        Lock User
+      </span>
     </button>
   </div>
 </div>

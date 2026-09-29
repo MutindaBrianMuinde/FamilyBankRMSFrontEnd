@@ -69,3 +69,18 @@
     }
   }
 }
+
+::ng-deep .currency-dialog-panel {
+  .mat-mdc-dialog-container {
+    padding: 0 !important;
+  }
+
+  .mdc-dialog__surface {
+    padding: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    box-shadow:
+      0 25px 50px -12px rgba(15, 23, 42, 0.25),
+      0 8px 24px rgba(15, 23, 42, 0.08) !important;
+  }
+}

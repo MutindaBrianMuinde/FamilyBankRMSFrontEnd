@@ -18,6 +18,7 @@ import { NotificationToastService } from 'src/app/data/services/notification-toa
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfigshandlerService } from "../glconfigs/services/configshandler.service";
 import { MatSelectChange } from "@angular/material/select";
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 interface ModuleType {
   id: number;
@@ -1831,18 +1832,11 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       !!this.duplicateKeysPreview ||
       (this.chargeIdentifiersPreview?.length ?? 0) > 0;
     if (hasUnsavedChanges) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) {
@@ -1855,6 +1849,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.router.navigate(["/admin/configurations/matching-configurations"]);
     }
   }
+
+
   showAlert(message: string, type: "success" | "error"): void {
     this.alertMessage = message;
     this.alertType = type;
@@ -1864,11 +1860,11 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     return i;
   }
 
-  getPairIdentifierOperators(): string[]{
-    if(this.selectedModule && this.selectedModule?.hasManyToManyMatching) {
-      return ['Equals', 'Contains', 'Matches Regex' ]
+  getPairIdentifierOperators(): string[] {
+    if (this.selectedModule && this.selectedModule?.hasManyToManyMatching) {
+      return ['Equals', 'Contains', 'Matches Regex']
     } else {
-      return this.operators;      
+      return this.operators;
     }
   }
 }

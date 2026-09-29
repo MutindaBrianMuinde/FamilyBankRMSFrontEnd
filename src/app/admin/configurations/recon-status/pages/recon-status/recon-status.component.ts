@@ -32,18 +32,18 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
 
 
   // Four buckets matching backend statuses
-  activeStatuses: StatusCondition[]  = [];
+  activeStatuses: StatusCondition[] = [];
   pendingStatuses: StatusCondition[] = [];
   inactiveStatuses: StatusCondition[] = [];
   rejectedStatuses: StatusCondition[] = [];
   filteredStatuses: StatusCondition[] = [];
 
 
-    selectedApprovalStatus: ApprovalTab = 'ACTIVE';
+  selectedApprovalStatus: ApprovalTab = 'ACTIVE';
 
 
 
- statusCards = [
+  statusCards = [
     {
       key: 'ACTIVE',
       title: 'Active',
@@ -77,9 +77,9 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   currentPage = 0;
   pageSize = 10;
 
- 
 
-private readonly baseColumns = [
+
+  private readonly baseColumns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Status Name", field: "statusName" },
     { label: "Module Type", field: "moduleTypeName", width: "10ch" },
@@ -101,7 +101,7 @@ private readonly baseColumns = [
   ];
 
   private requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
-  private approvedByColumn  = { label: 'Reviewed By',  field: 'reviewedBy', width: '12ch' };
+  private approvedByColumn = { label: 'Reviewed By', field: 'reviewedBy', width: '12ch' };
   private rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '20ch' };
   private statusColumn = {
     label: "Status", field: "status", type: "badge",
@@ -115,113 +115,108 @@ private readonly baseColumns = [
   activeActions: any[] = [];
 
 
-getActiveActions() {
-  return [
-    {
-      label: "View", icon: "visibility",
-      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
-      onClick: (row: any) =>
-        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
-    },
-    {
-      label: "Edit", icon: "edit",
-      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.editStatusCondition(row),
-    },
-    {
-      label: "Delete", icon: "delete",
-      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-      color: "warn",
+  getActiveActions() {
+    return [
+      {
+        label: "View", icon: "visibility",
+        permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+        onClick: (row: any) =>
+          this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+      },
+      {
+        label: "Edit", icon: "edit",
+        permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.editStatusCondition(row),
+      },
+      {
+        label: "Delete", icon: "delete",
+        permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+        color: "warn",
 
-      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-    },
-    {
-      label: "Deactivate", icon: "delete_outline",
-      permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
-      color: "warn",
-      hidden: (row: StatusCondition) => row.status === 'PENDING_DEACTIVATION',
+        onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+      },
+      {
+        label: "Deactivate", icon: "delete_outline",
+        permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
+        color: "warn",
+        hidden: (row: StatusCondition) => row.status === 'PENDING_DEACTIVATION',
 
-      onClick: (row: StatusCondition) => this.softDeleteStatus(row),
-    },
-  ];
-}
+        onClick: (row: StatusCondition) => this.softDeleteStatus(row),
+      },
+    ];
+  }
 
-getRejectedActions() {
-  return [
-    {
-      label: "View", icon: "visibility",
-      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
-      onClick: (row: any) =>
-        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
-    },
-    {
-      label: "Edit", icon: "edit",
-      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.editStatusCondition(row),
-    },
-    {
-      label: "Delete", icon: "delete",
-      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-      color: "warn",
-      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-    },
-    // No Deactivate here
-  ];
-}
+  getRejectedActions() {
+    return [
+      {
+        label: "View", icon: "visibility",
+        permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+        onClick: (row: any) =>
+          this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+      },
+      {
+        label: "Edit", icon: "edit",
+        permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.editStatusCondition(row),
+      },
+      {
+        label: "Delete", icon: "delete",
+        permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+        color: "warn",
+        onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+      },
+      // No Deactivate here
+    ];
+  }
 
-getInactiveActions() {
-  return [
-    {
-      label: "View", icon: "visibility",
-      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
-      onClick: (row: any) =>
-        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
-    },
-    {
-      label: "Edit", icon: "edit",
-      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.editStatusCondition(row),
-    },
-    {
-      label: "Delete", icon: "delete",
-      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-      color: "warn",
-      hidden: (row: StatusCondition) => row.status === 'PENDING_DELETION',
-      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-    },
-    {
-      label: "Restore", icon: "restore",
-      permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.restoreStatus(row),
-    },
-  ];
-}
-getPendingActions() {
-  return [
-    {
-      label: "View", icon: "visibility",
-      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
-      onClick: (row: any) =>
-        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
-    },
-    {
-      label: "Edit", icon: "edit",
-      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.editStatusCondition(row),
-    },
-  
-    {
-      label: "Approve", icon: "check_circle",
-      permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'APPROVE'),
-    },
-    {
-      label: "Reject", icon: "cancel",
-      permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
-    },
-  ];
-}
+  getInactiveActions() {
+    return [
+      {
+        label: "View", icon: "visibility",
+        permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+        onClick: (row: any) =>
+          this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+      },
+      {
+        label: "Edit", icon: "edit",
+        permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.editStatusCondition(row),
+      },
+      {
+        label: "Delete", icon: "delete",
+        permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+        color: "warn",
+        hidden: (row: StatusCondition) => row.status === 'PENDING_DELETION',
+        onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+      },
+      {
+        label: "Restore", icon: "restore",
+        permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.restoreStatus(row),
+      },
+    ];
+  }
+  getPendingActions() {
+    return [
+      {
+        label: "View", icon: "visibility",
+        permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+        onClick: (row: any) =>
+          this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+      },
+      {
+        label: "Edit", icon: "edit",
+        permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.editStatusCondition(row),
+      },
+
+      {
+        label: "Review", icon: "fact_check",
+        permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row),
+      },
+    ];
+  }
 
   tableHeaderButtons = [
     { id: "create", label: "Add Status Condition", icon: "add", variant: "gradient" },
@@ -264,7 +259,7 @@ getPendingActions() {
 
 
 
-loadAllStatuses(): void {
+  loadAllStatuses(): void {
     this.isLoading = true;
 
     const fetch = (status: string) => this.selectedModuleTypeId
@@ -295,15 +290,15 @@ loadAllStatuses(): void {
 
 
 
-private mapWithIndex(data: any[]): StatusCondition[] {
-  return (data || []).map((item, index) => ({
-    ...item,
-    index: index + 1,
-    moduleTypeName: this.moduleTypes.find(m => m.id === item.moduleTypeId)?.name
-      || item.moduleName   // backend also returns moduleName directly
-      || 'Unknown', _tabStatus: item.status || (item.isActive ? 'ACTIVE' : 'INACTIVE'),
-  }));
-}
+  private mapWithIndex(data: any[]): StatusCondition[] {
+    return (data || []).map((item, index) => ({
+      ...item,
+      index: index + 1,
+      moduleTypeName: this.moduleTypes.find(m => m.id === item.moduleTypeId)?.name
+        || item.moduleName   // backend also returns moduleName directly
+        || 'Unknown', _tabStatus: item.status || (item.isActive ? 'ACTIVE' : 'INACTIVE'),
+    }));
+  }
 
 
   //tabs switching
@@ -312,13 +307,13 @@ private mapWithIndex(data: any[]): StatusCondition[] {
   }
 
 
-    // onStatusCardClick is the ONLY entry point that changes the selected tab
+  // onStatusCardClick is the ONLY entry point that changes the selected tab
   onStatusCardClick(key: string): void {
     this.selectedApprovalStatus = key as ApprovalTab;
     this.applyTab(this.selectedApprovalStatus);
   }
 
- private applyTab(tab: ApprovalTab): void {
+  private applyTab(tab: ApprovalTab): void {
     this.updateColumnsForStatus(tab);
 
     switch (tab) {
@@ -347,7 +342,7 @@ private mapWithIndex(data: any[]): StatusCondition[] {
 
 
 
-   updateColumnsForStatus(status: ApprovalTab): void {
+  updateColumnsForStatus(status: ApprovalTab): void {
     switch (status) {
       case 'ACTIVE':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
@@ -379,48 +374,104 @@ private mapWithIndex(data: any[]): StatusCondition[] {
 
 
 
-openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): void {
+  // openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): void {
+  //   const dialogRef = this.dialog.open(MakerCheckerComponent, {
+  //     disableClose: true,
+  //     width: '1000px',
+  //     maxWidth: '90vw',
+  //     panelClass: 'app-maker-checker-dialog',
+  //     data: {
+  //       title: actionType === 'APPROVE' ? 'Approve Status Condition' : 'Reject Status Condition',
+  //       subtitle: 'Review details before confirming action',
+  //       status: row.status,
+  //       preSelectedAction: actionType,
+  //       fields: [
+  //         { label: 'Status Name', value: row.statusName },
+  //         { label: 'Module Type', value: row.moduleTypeName },
+  //         { label: 'Priority', value: row.priority },
+  //       ],
+  //       onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+  //         // Use actionType from outer scope instead of re-deriving from decision
+  //         const isApprove = actionType === 'APPROVE';
+  //         const action = isApprove ? 'Approve' : 'Reject';
+
+  //         if (!isApprove && !reason?.trim()) {
+  //           this.notificationService.alertError('Rejection reason is required');
+  //           return;
+  //         }
+
+  //         this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
+  //           next: () => {
+  //             this.notificationService.alertSuccess(
+  //               `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
+  //             );
+  //             this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
+  //             this.loadAllStatuses();
+  //             dialogRef.close();
+  //           },
+  //           error: err => {
+  //             this.notificationService.alertError(
+  //               err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
+  //             );
+  //           },
+  //         });
+  //       },
+  //     },
+  //   });
+  // }
+
+  openMakerCheckerDialog(row: StatusCondition): void {
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
-      disableClose: true,
-      width: '1000px',
-      maxWidth: '90vw',
+      width: "1000px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       panelClass: 'app-maker-checker-dialog',
+
       data: {
-        title: actionType === 'APPROVE' ? 'Approve Status Condition' : 'Reject Status Condition',
-        subtitle: 'Review details before confirming action',
+        title: 'Status Condition',
+        subtitle: 'Choose to approve or reject this request',
         status: row.status,
-        preSelectedAction: actionType,
+        // decisionVocabulary omitted -> defaults to 'APPROVE_REJECT', matches onConfirm below
         fields: [
-          { label: 'Status Name',  value: row.statusName },
-          { label: 'Module Type',  value: row.moduleTypeName },
-          { label: 'Priority',     value: row.priority },
+          { label: 'Status Name', value: row.statusName },
+          { label: 'Module Type', value: row.moduleTypeName },
+          { label: 'Priority', value: row.priority },
         ],
-     onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
-  // Use actionType from outer scope instead of re-deriving from decision
-  const isApprove = actionType === 'APPROVE';
-  const action = isApprove ? 'Approve' : 'Reject';
 
-  if (!isApprove && !reason?.trim()) {
-    this.notificationService.alertError('Rejection reason is required');
-    return;
-  }
+        onConfirm: (decision: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED', reason?: string) => {
+          const isApprove = decision === 'APPROVE';
+          const action = isApprove ? 'Approve' : 'Reject';
 
-  this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
-    next: () => {
-      this.notificationService.alertSuccess(
-        `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
-      );
-      this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
-      this.loadAllStatuses();
-      dialogRef.close();
-    },
-    error: err => {
-      this.notificationService.alertError(
-        err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
-      );
-    },
-  });
-},
+          if (!isApprove && !reason?.trim()) {
+            this.notificationService.alertError('Rejection reason is required');
+            dialogRef.componentInstance.setLoading(false);
+            return;
+          }
+
+          this.reconService
+            .reviewReconStatus(row.id!, action, row.moduleTypeId, reason)
+            .subscribe({
+              next: () => {
+                this.notificationService.alertSuccess(
+                  `Status "${row.statusName}" ${isApprove ? 'approved' : 'rejected'} successfully`
+                );
+                this.selectedApprovalStatus = isApprove ? 'ACTIVE' : 'REJECTED';
+                this.loadAllStatuses();
+                dialogRef.close();
+              },
+              error: (err) => {
+                this.notificationService.alertError(
+                  err.error?.message || `Failed to ${isApprove ? 'approve' : 'reject'} status`
+                );
+                dialogRef.componentInstance.setLoading(false);
+              },
+            });
+        },
       },
     });
   }
@@ -430,7 +481,7 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
     this.loadAllStatuses();
   }
 
- onSearch(searchTerm?: string): void {
+  onSearch(searchTerm?: string): void {
     if (searchTerm !== undefined) {
       this.searchSubject.next(searchTerm);
       return;
@@ -452,9 +503,9 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
       next: (result: ReconSearchResult) => {
         if (!result) return;
 
-       const data = this.mapWithIndex(result.data);
-        this.activeStatuses   = data.filter((d: any) => d._tabStatus === 'ACTIVE');
-        this.pendingStatuses  = data.filter((d: any) => d._tabStatus === 'PENDING');
+        const data = this.mapWithIndex(result.data);
+        this.activeStatuses = data.filter((d: any) => d._tabStatus === 'ACTIVE');
+        this.pendingStatuses = data.filter((d: any) => d._tabStatus === 'PENDING');
         this.inactiveStatuses = data.filter((d: any) => d._tabStatus === 'INACTIVE');
         this.rejectedStatuses = data.filter((d: any) => d._tabStatus === 'REJECTED');
         this.syncTab();
@@ -495,12 +546,28 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
       state: { statusCondition: data }
     });
   }
+
+
   deleteStatusCondition(data: StatusCondition): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: "Delete Status Condition",
-        message: `Are you sure you want to delete "${data.statusName}"? This action cannot be undone.`,
+        title: "Delete Status Configuration",
+        message: `
+    Are you sure you want to delete
+    "<strong>${data.statusName}</strong>"?
+    This will delete the status configuration from the system. Please ensure you
+    no longer need this status configuration before proceeding.
+  `,
         confirmText: "Delete",
         cancelText: "Cancel",
       },
@@ -525,63 +592,88 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
     });
   }
 
-
-
   softDeleteStatus(data: StatusCondition): void {
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: "600px",
-    data: {
-      title: "Deactivate Status Condition",
-      message: `Are you sure you want to deactivate "${data.statusName}"?`,
-      confirmText: "Deactivate",
-      cancelText: "Cancel",
-    },
-  });
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
 
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (confirmed && data.id && data.moduleTypeId) {
-      this.reconService.deleteStatus(data.id, data.moduleTypeId).subscribe({
-        next: () => {
-          this.notificationService.alertSuccess("Status Condition deactivated successfully");
-          this.refresh();
-        },
-        error: (err) => {
-          this.notificationService.alertError(
-            err.error?.message || "Failed to deactivate Status Condition"
-          );
-        },
-      });
-    }
-  });
-}
+      panelClass: "confirm-dialog-panel",
 
-restoreStatus(data: StatusCondition): void {
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    width: "520px",
-    data: {
-      title: "Restore Status Condition",
-      message: `Are you sure you want to restore "${data.statusName}"?`,
-      confirmText: "Restore",
-      cancelText: "Cancel",
-    },
-  });
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
 
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (confirmed && data.id && data.moduleTypeId) {
-      this.reconService.restoreStatus(data.id, data.moduleTypeId).subscribe({
-        next: () => {
-          this.notificationService.alertSuccess("Status Condition restored successfully");
-          this.refresh();
-        },
-        error: (err) => {
-          this.notificationService.alertError(
-            err.error?.message || "Failed to restore Status Condition"
-          );
-        },
-      });
-    }
-  });
-}
+      data: {
+        title: "Deactivate Status Configuration",
+        message: `
+    Are you sure you want to deactivate
+    "<strong>${data.statusName}</strong>"?
+    This will deactivate the status configuration from the system. Please ensure you
+    no longer need this status configuration before proceeding.
+  `,
+        confirmText: "Deactivate",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed && data.id && data.moduleTypeId) {
+        this.reconService.deleteStatus(data.id, data.moduleTypeId).subscribe({
+          next: () => {
+            this.notificationService.alertSuccess("Status Condition deactivated successfully");
+            this.refresh();
+          },
+          error: (err) => {
+            this.notificationService.alertError(
+              err.error?.message || "Failed to deactivate Status Condition"
+            );
+          },
+        });
+      }
+    });
+  }
+
+  restoreStatus(data: StatusCondition): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
+      data: {
+        title: "Restore Status Configuration",
+        message: `
+    Are you sure you want to restore
+    "<strong>${data.statusName}</strong>"?
+    This will restore the status configuration.
+  `,
+        confirmText: "Restore",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed && data.id && data.moduleTypeId) {
+        this.reconService.restoreStatus(data.id, data.moduleTypeId).subscribe({
+          next: () => {
+            this.notificationService.alertSuccess("Status Condition restored successfully");
+            this.refresh();
+          },
+          error: (err) => {
+            this.notificationService.alertError(
+              err.error?.message || "Failed to restore Status Condition"
+            );
+          },
+        });
+      }
+    });
+  }
 
   getPriorityClass(priority: number): string {
     if (priority <= 3) return 'badge-danger';

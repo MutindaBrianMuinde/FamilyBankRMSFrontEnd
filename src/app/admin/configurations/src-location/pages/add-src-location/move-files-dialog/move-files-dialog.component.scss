@@ -226,3 +226,66 @@
     }
   }
 }
+
+::ng-deep mat-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+  flex-shrink: 0;
+}
+
+/* Icon inside a flex container */
+.icon-center {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+/* Small icons */
+.icon-sm {
+  width: 16px !important;
+  height: 16px !important;
+  font-size: 16px !important;
+}
+
+/* Medium icons */
+.icon-md {
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 18px !important;
+}
+
+/* Large icons */
+.icon-lg {
+  width: 22px !important;
+  height: 22px !important;
+  font-size: 22px !important;
+}
+
+/* Move Files dialog corners */
+:host ::ng-deep .move-files-dialog {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+:host ::ng-deep .move-files-dialog .mat-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+:host ::ng-deep .move-files-dialog .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+:host ::ng-deep .move-files-dialog .mat-mdc-dialog-surface {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}

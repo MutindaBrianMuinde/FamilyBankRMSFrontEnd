@@ -10,6 +10,7 @@ import { NotificationToastService } from 'src/app/data/services/notification-toa
 import { MatDialog } from "@angular/material/dialog";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatSelectChange } from '@angular/material/select';
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
 
 export enum FileType {
   CORE = "CORE",
@@ -28,11 +29,11 @@ export enum SourceType {
   BRIDGE = "BRIDGE",
   COMMISSION = "COMMISSION",
   SUMMARY = "SUMMARY",
-  SWEEPING_SUMMARY="SWEEPING_SUMMARY",
-  CUSTOM_REPORT="CUSTOM_REPORT",
-  REVENUE_COLLECTION="REVENUE_COLLECTION",
-  TAX_CODES="TAX_CODES",
-  PRN_BREAKDOWN="PRN_BREAKDOWN"
+  SWEEPING_SUMMARY = "SWEEPING_SUMMARY",
+  CUSTOM_REPORT = "CUSTOM_REPORT",
+  REVENUE_COLLECTION = "REVENUE_COLLECTION",
+  TAX_CODES = "TAX_CODES",
+  PRN_BREAKDOWN = "PRN_BREAKDOWN"
 }
 
 interface SessionItem {
@@ -310,7 +311,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       direction: this.direction,
       searchValue: searchTerm ?? ''
     };
-  
+
     this.loadingGLAccounts = true;
     of(params).pipe(
       switchMap(p => this.configservice.searchAllGlmaintenance(p)),
@@ -475,9 +476,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     const apiCall =
       this.mode === "edit"
         ? this.configservice.updateFileConfiguration(
-            this.fileConfigurationId,
-            fileConfigData,
-          )
+          this.fileConfigurationId,
+          fileConfigData,
+        )
         : this.configservice.createFileConfiguration(fileConfigData);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
@@ -502,32 +503,29 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Navigation
   onCancel(): void {
     if (this.configForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
-      dialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          this.router.navigate(["/admin/configurations/file-configs"]);
+      dialogRef.afterClosed().subscribe((leave: boolean) => {
+        if (leave) {
+          this.router.navigate([
+            '/admin/configurations/file-configs'
+          ]);
         }
       });
-    } else {
-      this.router.navigate(["/admin/configurations/file-configs"]);
+
+      return;
     }
+
+    this.router.navigate([
+      '/admin/configurations/file-configs'
+    ]);
   }
 
   //Utilities

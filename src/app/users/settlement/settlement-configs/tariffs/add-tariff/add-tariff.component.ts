@@ -8,6 +8,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from 'src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component';
 
 interface LookupItem {
   id: number;
@@ -52,7 +53,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     this.buildForm();
     this.setupAutocomplete();
     this.setupRangeTypeListener();
-    this.checkMode();      
+    this.checkMode();
     this.loadLookupData();
   }
 
@@ -137,20 +138,20 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     return this.tariffForm.get('ranges') as FormArray;
   }
 
-private percentageSumValidator(): ValidatorFn {
-  return (group: AbstractControl): ValidationErrors | null => {
-    const agent = group.get('agentShare')?.value || 0;
-    const bank = group.get('bankShare')?.value || 0;
+  private percentageSumValidator(): ValidatorFn {
+    return (group: AbstractControl): ValidationErrors | null => {
+      const agent = group.get('agentShare')?.value || 0;
+      const bank = group.get('bankShare')?.value || 0;
 
-    const total = Number(agent) + Number(bank);
+      const total = Number(agent) + Number(bank);
 
-    if (total > 100) {
-      return { percentageExceeded: true };
-    }
+      if (total > 100) {
+        return { percentageExceeded: true };
+      }
 
-    return null;
-  };
-}
+      return null;
+    };
+  }
 
   createRange(data?: any): FormGroup {
     const group = this.fb.group({
@@ -159,8 +160,8 @@ private percentageSumValidator(): ValidatorFn {
       agentShare: [data?.agentShare ?? null],
       bankShare: [data?.bankShare ?? null],
       fixedShare: [data?.fixedShare ?? null],
-    },  { validators: this.percentageSumValidator() });
-    this.watchPercentageChanges(group); 
+    }, { validators: this.percentageSumValidator() });
+    this.watchPercentageChanges(group);
     return group;
   }
 
@@ -180,14 +181,14 @@ private percentageSumValidator(): ValidatorFn {
   }
 
   private watchPercentageChanges(group: FormGroup): void {
-  group.valueChanges
-    .pipe(takeUntil(this.destroy$))
-    .subscribe(() => {
-      if (group.hasError('percentageExceeded')) {
-        this.snackbar.alertError('Agent share and Bank share cannot exceed 100%');
-      }
-    });
-}
+    group.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (group.hasError('percentageExceeded')) {
+          this.snackbar.alertError('Agent share and Bank share cannot exceed 100%');
+        }
+      });
+  }
 
   displaySubsidiary = (item: LookupItem): string =>
     item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
@@ -423,17 +424,11 @@ private percentageSumValidator(): ValidatorFn {
 
   onCancel(): void {
     if (this.tariffForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message: "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
       dialogRef.afterClosed().subscribe((confirmed) => {

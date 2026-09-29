@@ -103,16 +103,10 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     return [
       ...this.getActiveActions(),
       {
-        label: "Approve",
-        icon: "check_circle",
+        label: "Review",
+        icon: "fact_check",
         permission: this.PermissionsReference.APPROVE_GL_MAINTENANCE,
-        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE")
-      },
-      {
-        label: "Reject",
-        icon: "cancel",
-        permission: this.PermissionsReference.REJECT_GL_MAINTENANCE,
-        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT")
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row)
       },
     ];
   }
@@ -505,19 +499,16 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
-  openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
-    const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
-
+  openMakerCheckerDialog(row: GLAccount): void {
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
       disableClose: true,
       width: "1000px",
       maxWidth: "90vw",
       panelClass: "app-maker-checker-dialog",
       data: {
-        title: actionLabel,
-        subtitle: "Review details before confirming action",
+        title: 'GL Account',
+        subtitle: 'Choose to approve or reject this GL account',
         status: row.status,
-        preSelectedAction: actionType,
         fields: [
           { label: 'GL Name', value: row.glName },
           { label: 'GL Number', value: row.glNumber },
@@ -525,29 +516,32 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
           { label: 'Module Type', value: row.moduleTypeName },
           { label: 'Currency', value: row.currencyName },
         ],
-        onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
-          let apiCall: Observable<any>;
+        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          const isApprove = decision === 'APPROVE';
 
-          if (decision === 'VERIFIED' || decision === 'APPROVE' as any) {
-            apiCall = this.configService.approveGLAccount(row.id!);
-          } else {
-            if (!reason?.trim()) {
-              this.notificationService.alertError('Rejection reason is required');
-              return;
-            }
-            apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
+          if (!isApprove && !reason?.trim()) {
+            this.notificationService.alertError('Rejection reason is required');
+            dialogRef.componentInstance.setLoading(false);
+            return;
           }
+
+          const apiCall: Observable<any> = isApprove
+            ? this.configService.approveGLAccount(row.id!)
+            : this.configService.rejectGLAccount(row.id!, reason!.trim());
 
           apiCall.subscribe({
             next: () => {
-              const actionWord = (decision === 'VERIFIED' || decision === 'APPROVE' as any) ? 'approved' : 'rejected';
-              this.notificationService.alertSuccess(`GL Account "${row.glName}" ${actionWord} successfully`);
+              this.notificationService.alertSuccess(
+                `GL Account "${row.glName}" ${isApprove ? 'approved' : 'rejected'} successfully`
+              );
               this.loadAllGLAccounts();
               dialogRef.close();
             },
             error: (err) => {
-              const errorMsg = err.error?.message || `Failed to process GL account`;
-              this.notificationService.alertError(errorMsg);
+              this.notificationService.alertError(
+                err.error?.message || `Failed to process GL account`
+              );
+              dialogRef.componentInstance.setLoading(false);
             }
           });
         }

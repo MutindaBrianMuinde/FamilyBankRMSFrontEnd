@@ -17,7 +17,6 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { RouteInfo } from "./sidebar.metadata";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
-import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 import { TourService } from "src/app/core/service/tour.service";
@@ -65,7 +64,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
   set isSidebarCollapsed(value: boolean) {
     this.sidebarStateService.setCollapsed(value);
   }
-
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private renderer: Renderer2,
@@ -78,7 +76,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private snackbar: NotificationToastService,
     private transferPointManService: TransferPointService,
     private tourService: TourService,
-    private sidebarStateService: SidebarStateService
+    public sidebarStateService: SidebarStateService
   ) {
     const body = this.elementRef.nativeElement.closest("body");
     this.routerObj = this.router.events.subscribe((event) => {
@@ -96,8 +94,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
         }
 
         if (window.innerWidth < 1024) {
-          this.isSidebarCollapsed = true;
+          this.sidebarStateService.setMode('hidden');
         }
+        // Close any open fly-out on navigation
+        this.closeFlyout();
+        this.closeLeafTooltip();
 
         this.renderer.removeClass(this.document.body, "overlay-open");
       }
@@ -125,24 +126,27 @@ export class SidebarComponent implements OnInit, OnDestroy {
   @HostListener('window:resize')
   onResize() {
     const isDesktop = window.innerWidth >= 1024;
-
-    if (isDesktop) {
-      this.isSidebarCollapsed = false;
-    } else {
-      this.isSidebarCollapsed = true;
+    if (!isDesktop) {
+      // Collapse to drawer on small screens
+      this.sidebarStateService.setMode('hidden');
+    } else if (this.sidebarStateService.mode === 'hidden') {
+      // Crossing back to desktop: restore sidebar (default to expanded)
+      this.sidebarStateService.setMode('expanded');
     }
+    // If already expanded or icon on desktop, leave the user's chosen state alone
   }
 
   @HostListener("document:mousedown", ["$event"])
   onGlobalClick(event): void {
+    // On mobile, clicking outside collapses to hidden
     if (
-      !this.isSidebarCollapsed &&
+      this.sidebarStateService.mode !== 'hidden' &&
       window.innerWidth < 1024 &&
       !this.elementRef.nativeElement.contains(event.target)
     ) {
       const header = this.document.querySelector('app-header');
       if (!header?.contains(event.target)) {
-        this.isSidebarCollapsed = true;
+        this.sidebarStateService.setMode('hidden');
       }
     }
 
@@ -355,19 +359,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   initializeSidebarState() {
     const isDesktop = window.innerWidth >= 1024;
-
-    if (isDesktop) {
-      this.isSidebarCollapsed = false;
-      localStorage.setItem('sidebar_status', 'open');
-    } else {
-      this.isSidebarCollapsed = true;
-      localStorage.setItem('sidebar_status', 'close');
+    if (!isDesktop) {
+      this.sidebarStateService.setMode('hidden');
     }
+    // Desktop: respect whatever was persisted in localStorage (service loads it)
   }
 
   toggleSidebar() {
-    this.isSidebarCollapsed = !this.isSidebarCollapsed;
-    localStorage.setItem('sidebar_status', this.isSidebarCollapsed ? 'close' : 'open');
+    const isMobile = window.innerWidth < 1024;
+    this.sidebarStateService.toggle(isMobile);
   }
 
   resetForTour(): void {
@@ -392,6 +392,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.tourExpandSub?.unsubscribe();
     this.tourResetSub?.unsubscribe();
     this.accessSub?.unsubscribe();
+    clearTimeout(this.flyoutCloseTimer);
   }
 
   initLeftSidebar() {
@@ -436,6 +437,62 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   isLoggingOut = false;
+
+  // ── Icon-mode fly-out state ───────────────────────────────────────────────
+  hoveredIconItem: RouteInfo | null = null;
+  flyoutTop = 0;       // px from top of viewport
+  flyoutLeft = 64;     // always right-edge of icon strip (4rem = 64px)
+  private flyoutCloseTimer: any = null;
+
+  // ── Icon-mode leaf tooltip state ──────────────────────────────────────────
+  hoveredLeafItem: RouteInfo | null = null;
+  leafTooltipTop = 0;
+  leafTooltipLeft = 72; // 64px strip + 8px gap
+
+  openFlyout(item: RouteInfo, triggerEl: HTMLElement): void {
+    clearTimeout(this.flyoutCloseTimer);
+    if (!this.hasChildren(item)) { this.hoveredIconItem = null; return; }
+    const rect = triggerEl.getBoundingClientRect();
+    this.flyoutTop = rect.top;
+    this.hoveredIconItem = item;
+  }
+
+  scheduleFlyoutClose(): void {
+    this.flyoutCloseTimer = setTimeout(() => {
+      this.hoveredIconItem = null;
+    }, 120);
+  }
+
+  cancelFlyoutClose(): void {
+    clearTimeout(this.flyoutCloseTimer);
+  }
+
+  closeFlyout(): void {
+    clearTimeout(this.flyoutCloseTimer);
+    this.hoveredIconItem = null;
+  }
+
+  navigateFlyout(path: string): void {
+    this.closeFlyout();
+    this.router.navigate([path]);
+  }
+
+  // flyout level-2 expand tracking (within the fly-out panel itself)
+  flyoutLevel2: string = '';
+  toggleFlyoutLevel2(moduleName: string): void {
+    this.flyoutLevel2 = this.flyoutLevel2 === moduleName ? '' : moduleName;
+  }
+
+  // ── Leaf-item tooltip (fixed position, outside <aside>) ──────────────────
+  openLeafTooltip(item: RouteInfo, triggerEl: HTMLElement): void {
+    const rect = triggerEl.getBoundingClientRect();
+    this.leafTooltipTop = rect.top + rect.height / 2;
+    this.hoveredLeafItem = item;
+  }
+
+  closeLeafTooltip(): void {
+    this.hoveredLeafItem = null;
+  }
 
   logout(): void {
     if (this.isLoggingOut) return;

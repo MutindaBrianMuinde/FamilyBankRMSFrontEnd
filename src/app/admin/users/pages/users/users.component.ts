@@ -106,7 +106,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
   columns = [
     { label: "#", field: "index" },
     { label: "User", field: "user", width: "20ch" },
-    { label: "Email", field: "email",},
+    { label: "Email", field: "email", },
     { label: "Role", field: "roleName" },
     { label: "Status", field: "status", type: "badge" },
   ];
@@ -231,7 +231,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
         next: (res) => {
           this.isLoading = false;
           this.totalElements = res?.users?.totalElements;
-          const Users = res?.users?.content ||  []
+          const Users = res?.users?.content || []
           this.users = Users.map((user: any, index: number) => ({
             ...user,
             index: index + 1,
@@ -308,9 +308,9 @@ export class UsersComponent extends BaseComponent implements OnInit {
   }
 
   getActionButtons(): any[] {
-    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+    if (this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
       return [...this.approvalActions]
-    }else {
+    } else {
       return [...this.actions]
     }
   }
@@ -411,11 +411,19 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   lockAccountCall(account) {
     const dialogRef = this.dialog.open(LockAccountComponent, {
+      width: "920px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
         account: account,
         action: "details",
       },
-      width: "800px",
     });
 
     dialogRef.afterClosed().subscribe((res) => {
@@ -428,6 +436,15 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.selectedEmail = account.email;
 
     this.dialog.open(ResetPasswordComponent, {
+      width: "920px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
         account: account,
       },
@@ -437,7 +454,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
   updateRole(account: any) {
     this.selectedEmail = account.email;
 
-   const dialogRef = this.dialog.open(UpdateRoleComponent, {
+    const dialogRef = this.dialog.open(UpdateRoleComponent, {
       data: {
         account: account,
       },
@@ -451,11 +468,19 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   unLockAccountCall(account) {
     const dialogRef = this.dialog.open(UnlockAccountComponent, {
+      width: "920px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
         account: account,
         action: "details",
       },
-      width: "800px",
     });
 
     dialogRef.afterClosed().subscribe((res) => {
@@ -603,13 +628,23 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   killSession(item: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
       disableClose: false,
-      width: "600px",
-      maxWidth: "90vw",
-      panelClass: "app-confirm-dialog",
       data: {
         title: "Confirm Session Termination",
-        message: `Are you sure you want to terminate the active session for: <strong>${item.email}</strong>?`,
+        message: `
+    Are you sure you want to terminate the active session for
+    <strong>${item.email}</strong>?
+    This will immediately sign the user out of their current session. Any unsaved work may be
+    lost, and the user will need to sign in again to regain access.
+  `,
         confirmText: "Terminate",
         cancelText: "Cancel",
       },

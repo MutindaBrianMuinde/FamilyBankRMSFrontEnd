@@ -192,10 +192,25 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
 
   deletesubsidiary(data: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
         title: "Delete Subsidiary",
-        message: `Are you sure you want to delete "<strong>${data.subsidiaryName}</strong>"? This action cannot be undone.`,
+        message: `
+    Are you sure you want to delete
+    "<strong>${data.subsidiaryName}</strong>"?
+    This will disable the subsidiary and its associated
+    configuration from the system. Please ensure you
+    no longer need this subsidiary before proceeding.
+  `,
         confirmText: "Delete",
         cancelText: "Cancel",
       },
@@ -227,11 +242,12 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-      width: "860px",
-      maxWidth: "95vw",
-      minHeight: "50vh",
+      width: "960px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "90vh",
       panelClass: ["clean-dialog", "top-aligned-dialog"],
       autoFocus: false,
+      restoreFocus: true,
       disableClose: false,
       data: { mode, row: data },
     });

@@ -80,12 +80,6 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
       permission: this.permissionsReference.DELETE_MODULE_TYPE,
       onClick: (row: any) => this.confirmDelete(row),
     },
-    {
-      label: "Delete Permanently",
-      icon: "delete_forever",
-      permission: this.permissionsReference.HARD_DELETE_MODULE_TYPE,
-      onClick: (row: any) => this.confirmHardDelete(row),
-    },
   ];
 
   tableHeaderButtons = [
@@ -268,49 +262,147 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  confirmDelete(row: any) {
+  confirmDelete(data: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "920px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+      panelClass: "confirm-dialog-panel",
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
-        title: 'Delete Module Type',
-        message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete Module Type",
+        message: `
+        Are you sure you want to delete
+        "<strong>${data.moduleName}</strong>"?
+
+        You can either soft delete the module type, which preserves
+        its configuration and historical references, or permanently
+        hard delete it and remove its associated configuration.
+        Please choose the appropriate action below.
+      `,
+        confirmText: "Hard Delete",
+        confirmResult: "hard-delete",
+        confirmPermission: this.permissionsReference.HARD_DELETE_MODULE_TYPE,
+
+        secondaryConfirmText: "Soft Delete",
+        secondaryResult: "soft-delete",
+        secondaryPermission: this.permissionsReference.DELETE_MODULE_TYPE,
+
+        cancelText: "Cancel",
+        isWarning: true,
+      },
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.configService.deleteModuleType(row.id).subscribe({
-          next: () => {
-            this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
-            this.refresh();
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
-          }
-        });
-      }
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (!result) return;
+      if (result === "soft-delete") this.performSoftDelete(data);
+      if (result === "hard-delete") this.performHardDelete(data);
     });
   }
 
-  confirmHardDelete(row: any) {
+  private performSoftDelete(data: any): void {
+    this.configService.deleteModuleType(data.id).subscribe({
+      next: (res: any) => {
+        this.snackbar.alertSuccess(
+          res?.message ||
+          `Module type "${data.moduleName}" soft deleted successfully!`
+        );
+
+        this.refresh();
+      },
+
+      error: (err) => {
+        console.error("Soft delete failed:", err);
+
+        this.snackbar.alertError(
+          err?.error?.message ||
+          `Failed to soft delete module type: ${data.moduleName}`
+        );
+      },
+    });
+  }
+
+  private performHardDelete(data: any): void {
+    this.configService.hardDeleteModuleType(data.id).subscribe({
+      next: (res: any) => {
+        this.snackbar.alertSuccess(
+          res?.message ||
+          `Module type "${data.moduleName}" permanently deleted successfully!`
+        );
+
+        this.refresh();
+      },
+
+      error: (err) => {
+        console.error("Hard delete failed:", err);
+
+        this.snackbar.alertError(
+          err?.error?.message ||
+          `Failed to permanently delete module type: ${data.moduleName}`
+        );
+      },
+    });
+  }
+
+  // confirmHardDelete(row: any) {
+  //   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+  //     width: '600px',
+  //     data: {
+  //       title: 'Hard Delete Module Type',
+  //       message: `Are you sure you want to hard delete the module type "${row.moduleName}" and all related configuration records? This action is permanent and cannot be undone.`,
+  //       confirmText: 'Hard Delete',
+  //       cancelText: 'Cancel',
+  //     }
+  //   });
+
+  //   dialogRef.afterClosed().subscribe(result => {
+  //     if (result) {
+  //       this.configService.hardDeleteModuleType(row.id).subscribe({
+  //         next: () => {
+  //           this.snackbar.alertSuccess(`Module type "${row.moduleName}" hard deleted successfully!`);
+  //           this.refresh();
+  //         },
+  //         error: (err) => {
+  //           console.error('Hard delete failed:', err);
+  //           this.snackbar.alertError(err?.error?.message || `Failed to hard delete module type: ${err.message}`);
+  //         }
+  //       });
+  //     }
+  //   });
+  // }
+
+  confirmHardDelete(data: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Hard Delete Module Type',
-        message: `Are you sure you want to hard delete the module type "${row.moduleName}" and all related configuration records? This action is permanent and cannot be undone.`,
-        confirmText: 'Hard Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Hard Delete Module Type",
+        message: `
+    Are you sure you want to delete
+    "<strong>${data.moduleName}</strong>"?
+    This will permantly delete the module type and its associated
+    configuration from the system. This action is permanent and cannot be undone..
+  `,
+        confirmText: "Hard Delete",
+        cancelText: "Cancel",
+      },
     });
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.configService.hardDeleteModuleType(row.id).subscribe({
+        this.configService.hardDeleteModuleType(data.id).subscribe({
           next: () => {
-            this.snackbar.alertSuccess(`Module type "${row.moduleName}" hard deleted successfully!`);
+            this.snackbar.alertSuccess(`Module type "${data.moduleName}" hard deleted successfully!`);
             this.refresh();
           },
           error: (err) => {
@@ -321,4 +413,5 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
       }
     });
   }
+
 }

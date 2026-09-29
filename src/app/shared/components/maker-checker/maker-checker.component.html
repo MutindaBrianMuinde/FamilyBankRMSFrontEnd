@@ -1,68 +1,587 @@
-<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
-  <div class="flex items-center justify-between px-6 pt-3 border-b">
-    <div>
-      <h3 class="text-base font-semibold !text-[#2A5CAA]">{{ title }}</h3>
-      <p *ngIf="subtitle" class="text-xs text-gray-500">{{ subtitle }}</p>
+<div
+  class="relative w-full h-full bg-white !rounded-2xl border border-slate-200 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.28)] overflow-hidden flex flex-col">
+  <!-- HEADER -->
+  <div class="flex items-center
+            justify-between
+            gap-4
+            px-6 py-4
+            border-b border-slate-200
+            bg-white">
+
+    <!-- LEFT: ICON + TITLE -->
+    <div class="flex min-w-0 items-center gap-3">
+      <!-- ICON -->
+      <div class="flex h-10 w-10 shrink-0
+                items-center justify-center
+                rounded-xl
+                border border-[#2A5CAA]/15
+                bg-[#2A5CAA]/10
+                text-[#2A5CAA]">
+
+        <mat-icon class="!m-0
+               !flex
+               !h-5
+               !w-5
+               !items-center
+               !justify-center
+               !text-[20px]
+               !leading-none">
+          fact_check
+        </mat-icon>
+      </div>
+
+      <!-- TITLE -->
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="!m-0
+                 text-lg
+                 font-semibold
+                 tracking-tight
+                 !text-[#2A5CAA]">
+            {{ title }}
+          </h3>
+          <!-- REVIEW STATUS -->
+          <span class="inline-flex
+                 h-5
+                 items-center
+                 rounded-full
+                 border border-[#2A5CAA]/15
+                 bg-[#2A5CAA]/10
+                 px-2.5
+                 text-[10px]
+                 font-semibold
+                 leading-none
+                 text-[#2A5CAA]">
+            Review
+          </span>
+        </div>
+        <p *ngIf="subtitle" class="!m-0
+               mt-1
+               text-xs
+               text-slate-500">
+          {{ subtitle }}
+        </p>
+      </div>
     </div>
-    <button (click)="onCancel()" class="text-gray-400 hover:text-gray-600 transition">
-      <mat-icon class="!text-xl">close</mat-icon>
-    </button>
+
+    <!-- RIGHT: DECISION TOGGLE + CLOSE -->
+    <div class="flex shrink-0 items-center gap-3">
+
+      <!-- DECISION TOGGLE -->
+      <div class="flex
+             items-center
+             rounded-xl
+             border border-slate-200
+             bg-slate-100
+             p-1
+             shadow-sm">
+
+        <!-- APPROVE -->
+        <button type="button" (click)="setDecision('APPROVE')" [disabled]="!canApprove" class="inline-flex
+                 h-9
+                 items-center
+                 justify-center
+                 gap-2
+                 rounded-lg
+                 px-3
+                 text-xs
+                 font-semibold
+                 transition-all
+                 duration-200" [ngClass]="{
+            'bg-white shadow-sm': decision === 'APPROVE',
+            'hover:bg-white/60': decision !== 'APPROVE'
+          }">
+
+          <!-- ICON - ALWAYS BLUE -->
+          <mat-icon class="!m-0
+                   !flex
+                   !h-4
+                   !w-4
+                   !items-center
+                   !justify-center
+                   !text-[17px]
+                   !leading-none
+                   !text-[#2A5CAA]">
+            check_circle
+          </mat-icon>
+
+          <!-- LABEL + NOTIFICATION DOT -->
+          <span class="relative
+                   whitespace-nowrap
+                   !leading-none" [ngClass]="{
+              '!text-[#2A5CAA]': decision === 'APPROVE',
+              '!text-slate-500': decision !== 'APPROVE'
+            }">
+            Approve Workflow
+          </span>
+        </button>
+
+
+        <!-- REJECT -->
+        <button type="button" (click)="setDecision('REJECT')" [disabled]="!canReject" class="inline-flex
+                 h-9
+                 items-center
+                 justify-center
+                 gap-2
+                 rounded-lg
+                 px-3
+                 text-xs
+                 font-semibold
+                 transition-all
+                 duration-200" [ngClass]="{
+            'bg-white shadow-sm': decision === 'REJECT',
+            'hover:bg-white/60': decision !== 'REJECT'
+          }">
+
+          <!-- ICON - ALWAYS ROSE -->
+          <mat-icon class="!m-0
+                   !flex
+                   !h-4
+                   !w-4
+                   !items-center
+                   !justify-center
+                   !text-[17px]
+                   !leading-none
+                   !text-rose-600">
+            cancel
+          </mat-icon>
+
+          <!-- LABEL + NOTIFICATION DOT -->
+          <span class="relative
+                   whitespace-nowrap
+                   !leading-none" [ngClass]="{
+              '!text-rose-600': decision === 'REJECT',
+              '!text-slate-500': decision !== 'REJECT'
+            }">
+
+            Reject Workflow
+          </span>
+        </button>
+      </div>
+
+
+      <!-- CLOSE -->
+      <button type="button" (click)="onCancel()" aria-label="Stay on page" class="flex
+             h-8
+             w-8
+             shrink-0
+             items-center
+             justify-center
+             rounded-lg
+             text-slate-400
+             transition-colors
+             hover:bg-slate-100
+             hover:text-slate-700">
+
+        <mat-icon class="!m-0
+               !flex
+               !h-5
+               !w-5
+               !items-center
+               !justify-center
+               !text-[20px]
+               !leading-none">
+          close
+        </mat-icon>
+
+      </button>
+
+    </div>
+
   </div>
 
-  <mat-dialog-content>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
-
-      <div *ngFor="let field of fields">
-        <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
-        <input type="text" [value]="field.value ?? '—'" disabled
-          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+  <!-- CONTENT -->
+  <mat-dialog-content class="!m-0
+           !max-h-[60vh]
+           !px-6
+           !py-5
+           overflow-y-auto">
+    <!-- DETAILS -->
+    <div>
+      <div class="flex items-center gap-2 mb-3">
+        <div class="h-1.5 w-1.5
+                 rounded-full
+                 bg-[#2A5CAA]">
+        </div>
+        <h4 class="!m-0
+                 !text-[13px]
+                 !font-bold
+                 uppercase
+                 tracking-wider
+                 text-slate-500">
+          Request Details
+        </h4>
       </div>
 
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
-        <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled
-          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
+      <div class="grid
+               grid-cols-1
+               sm:grid-cols-2
+               lg:grid-cols-3
+               gap-x-3
+               gap-y-3">
 
-      <div *ngFor="let field of extraFields">
-        <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
-        <input type="text" [value]="field.value" disabled
-          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+        <!-- DYNAMIC FIELDS -->
+        <div *ngFor="let field of fields" class="min-w-0 space-y-1.5">
+
+          <!-- LABEL OUTSIDE CONTAINER -->
+          <label class="block
+                   text-xs
+                   font-semibold
+                   text-slate-600">
+            {{ field.label }}
+          </label>
+
+          <!-- VALUE CONTAINER -->
+          <div class="relative
+                   flex
+                   min-h-[34px]
+                   items-center
+                   rounded-lg
+                   border
+                   border-slate-200
+                   bg-slate-50
+                   px-3
+                   py-2
+                   shadow-sm">
+
+            <div class="min-w-0
+                     truncate
+                     text-xs
+                     font-medium
+                     text-slate-800">
+              {{ field.value ?? '—' }}
+            </div>
+          </div>
+        </div>
+
+
+        <!-- STATUS -->
+        <div class="min-w-0 space-y-1.5">
+          <!-- LABEL -->
+          <label class="block
+                   text-xs
+                   font-semibold
+                   text-slate-600">
+            Status
+          </label>
+          <!-- STATUS CONTAINER -->
+          <div class="relative
+                   flex
+                   min-h-[34px]
+                   items-center
+                   rounded-lg
+                   border
+                   border-slate-200
+                   bg-slate-50
+                   px-2
+                   py-1.5
+                   shadow-sm">
+
+            <!-- API STATUS BADGE -->
+            <span class="inline-flex
+                     items-center
+                     gap-1.5
+                     rounded-full
+                     border
+                     px-4
+                     py-0.5
+                     text-[11px]
+                     font-semibold
+                     whitespace-nowrap" [ngClass]="{
+                'bg-[#2A5CAA]/10 text-[#2A5CAA] border-emerald-200':
+                  status === 'ACTIVE',
+        
+                'bg-[#2A5CAA] text-white border-amber-200':
+                  status === 'PENDING_DELETION',
+
+                'bg-[#2A5CAA]/100 text-white border-amber-200':
+                  status === 'false',
+        
+                'bg-rose-50 text-rose-700 border-rose-200':
+                  status === 'REJECTED',
+        
+                'bg-[#2A5CAA]/10 text-[#2A5CAA] border-blue-200':
+                  status === 'PENDING_ACTIVATION',
+
+                'bg-[#2A5CAA]/12 text-[#2A5CAA] border-blue-200':
+                  status === 'PENDING_RESTORATION',
+
+                'bg-[#2A5CAA]/90 !text-[#FFF] border-amber-200':
+                  status === 'PENDING_DEACTIVATION',
+        
+                'bg-slate-100 !text-slate-600 border-slate-200':
+                  !['ACTIVE', 'PENDING_DELETION', 'REJECTED', 'false', 'PENDING_DEACTIVATION', 'PENDING_ACTIVATION', 'PENDING_RESTORATION']
+                    .includes(status)
+              }">
+
+              <!-- STATUS DOT -->
+              <span class="h-1.5
+                       w-1.5
+                       shrink-0
+                       rounded-full" [ngClass]="{
+                  'bg-[#2A5CAA]':
+                    status === 'ACTIVE',
+        
+                  'bg-white':
+                    status === 'PENDING_DELETION',
+        
+                  'bg-rose-500':
+                    status === 'REJECTED',
+
+                   '!bg-[#FFF]':
+                    status === 'PENDING_DEACTIVATION',
+
+                   '!bg-[#FFFFFF]':
+                    status === 'false',
+        
+                  'bg-[#2A5CAA]/90':
+                    status === 'PENDING_ACTIVATION',
+
+                  '!bg-[#2A5CAA]/95':
+                    status === 'PENDING_RESTORATION',
+        
+                  'bg-slate-400':
+                    !['ACTIVE', 'PENDING_DELETION', 'false', 'REJECTED', 'PENDING_ACTIVATION']
+                      .includes(status)
+                }">
+              </span>
+              {{ status }}
+            </span>
+            <!-- ACTIVE STATE -->
+            <span *ngIf="isActive" class="ml-2
+                     text-[11px]
+                     text-slate-400
+                     select-none">
+              (Active)
+            </span>
+            <span *ngIf="!isActive" class="ml-2
+                     text-[11px]
+                     text-slate-400
+                     select-none">
+              (Inactive)
+            </span>
+          </div>
+        </div>
+
+
+        <!-- EXTRA FIELDS -->
+        <div *ngFor="let field of extraFields" class="min-w-0 space-y-1.5">
+          <!-- LABEL -->
+          <label class="block
+                   text-xs
+                   font-semibold
+                   text-slate-600">
+            {{ field.label }}
+          </label>
+
+          <!-- VALUE CONTAINER -->
+          <div class="relative
+                   flex
+                   min-h-[34px]
+                   items-center
+                   rounded-lg
+                   border
+                   border-slate-200
+                   bg-slate-50
+                   px-3
+                   py-2
+                   shadow-sm">
+
+            <div class="min-w-0
+                     truncate
+                     text-xs
+                     font-medium
+                     text-slate-800">
+              {{ field.value ?? '—' }}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div *ngIf="decision === 'REJECT'">
-      <label class="block text-xs font-medium text-gray-600 mb-1">
-        Rejection Reason <span class="text-red-600">*</span>
-      </label>
-      <textarea
-        rows="2"
-        [(ngModel)]="reason"
-        placeholder="Enter reason for rejection"
-        class="w-full px-3 py-2 text-sm border rounded-md"
-        [ngClass]="{'border-red-500': reason.trim() === ''}"
-      ></textarea>
+    <!-- REJECTION REASON -->
+    <div *ngIf="decision === 'REJECT'" class="mt-3
+             rounded-xl
+             border border-rose-200
+             bg-rose-50/40
+             p-3">
+      <div class="flex items-start gap-2.5 mb-3">
+        <div class="flex h-8 w-8 shrink-0
+                 items-center justify-center
+                 rounded-lg
+                 bg-rose-100
+                 text-rose-600">
+          <mat-icon class="!m-0
+                         !flex
+                         !h-5
+                         !w-5
+                         !items-center
+                         !justify-center
+                         !text-[20px]
+                         !leading-none">
+            error_outline
+          </mat-icon>
+        </div>
+        <div>
+          <h4 class="!m-0
+                   text-xs
+                   font-semibold
+                   text-slate-800">
+            Rejection Reason
+            <span class="text-rose-600">*</span>
+          </h4>
+          <p class="!m-0
+                   mt-0.5
+                   text-[11px]
+                   text-slate-500">
+            Provide a reason before confirming the rejection.
+          </p>
+        </div>
+      </div>
+
+      <textarea rows="2" [(ngModel)]="reason" placeholder="Enter reason for rejection..." class="w-full
+               resize-none
+               rounded-xl
+               border border-slate-200
+               bg-white
+               px-3 py-2.5
+               text-xs
+               font-medium
+               !text-slate-800
+               placeholder:text-slate-400
+               outline-none
+               transition
+               focus:border-rose-400
+               focus:ring-2
+               focus:ring-rose-100" [ngClass]="{
+          '!border-rose-400': reason.trim() === ''
+        }">
+      </textarea>
+
+      <p *ngIf="reason.trim() === ''" class="!m-0
+               mt-1.5
+               text-[10px]
+               font-medium
+               text-rose-500">
+        A rejection reason is required.
+      </p>
     </div>
   </mat-dialog-content>
 
-  <div class="px-8 py-4 border-t flex justify-end gap-4">
-    <button
-      (click)="onCancel()"
-      class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition"
-    >
-      Cancel
-    </button>
-    <button
-      (click)="onConfirm()"
-      [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')"
-      class="w-52 h-10 text-sm font-medium text-white rounded-md transition"
-      [ngClass]="{
-        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'APPROVE',
-        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECT',
-        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECT' && reason.trim() === '')
-      }"
-    >
-      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'APPROVE' ? 'Approval' : 'Rejection') }}
-    </button>
+  <!-- FOOTER -->
+  <div class="flex items-center justify-between
+           gap-3
+           px-6 py-3.5
+           border-t border-slate-200
+           bg-slate-50/50">
+    <div class="hidden sm:flex
+             items-center gap-2
+             text-[10px]
+             text-slate-400">
+      <mat-icon class="!m-0 !text-[15px]">
+        info
+      </mat-icon>
+      <span>
+        Your decision will be recorded in the system.
+      </span>
+    </div>
+
+    <div class="ml-auto flex items-center gap-2">
+      <!-- CANCEL -->
+      <button type="button" (click)="onCancel()" [disabled]="loading" class="inline-flex
+               items-center
+               justify-center
+               h-10
+               px-5
+               !rounded-xl
+               border border-slate-200
+               bg-white
+               !text-slate-600
+               text-xs
+               font-semibold
+               hover:bg-slate-50
+               hover:border-slate-300
+               transition
+               cursor-pointer
+               disabled:opacity-50
+               disabled:cursor-not-allowed">
+        Cancel
+      </button>
+
+      <!-- CONFIRM -->
+      <button type="button" (click)="onConfirm()"
+        [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')" class="inline-flex
+             items-center
+             justify-center
+             gap-2
+             min-w-[155px]
+             h-10
+             px-5
+             !rounded-xl
+             text-xs
+             font-semibold
+             text-white
+             shadow-sm
+             transition
+             cursor-pointer
+             disabled:opacity-50
+             disabled:cursor-not-allowed" [ngClass]="{
+        'bg-[#2A5CAA] hover:bg-[#1e4b91]':
+          decision === 'APPROVE',
+    
+        'bg-rose-600 hover:bg-rose-700':
+          decision === 'REJECT'
+      }">
+        <!-- LOADING -->
+        <svg *ngIf="loading" class="!m-0
+               h-4
+               w-4
+               shrink-0
+               animate-spin
+               align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+          </circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 5.373 0 0 0 12h4z">
+          </path>
+        </svg>
+
+        <!-- APPROVE ICON -->
+        <mat-icon *ngIf="!loading && decision === 'APPROVE'" class="!m-0
+               !flex
+               !h-4
+               !w-4
+               !shrink-0
+               !items-center
+               !justify-center
+               !text-[17px]
+               !leading-none">
+          check
+        </mat-icon>
+
+        <!-- REJECT ICON -->
+        <mat-icon *ngIf="!loading && decision === 'REJECT'" class="!m-0
+               !flex
+               !h-4
+               !w-4
+               !shrink-0
+               !items-center
+               !justify-center
+               !text-[17px]
+               !leading-none">
+          close
+        </mat-icon>
+
+        <!-- LABEL -->
+        <span class="!leading-none">
+          {{ loading
+          ? 'Processing...'
+          : decision === 'APPROVE'
+          ? 'Confirm Approval'
+          : 'Confirm Rejection'
+          }}
+        </span>
+
+      </button>
+    </div>
   </div>
 </div>

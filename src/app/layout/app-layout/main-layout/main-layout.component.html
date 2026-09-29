@@ -1,7 +1,9 @@
 <app-header></app-header>
 <app-sidebar></app-sidebar>
 <app-right-sidebar></app-right-sidebar>
-<div [dir]="direction">
-    <router-outlet></router-outlet>
+<div [dir]="direction" [style.margin-left]="(sidebarStateService.sidebarWidth$ | async)"
+  style="padding-top: 4.25rem; transition: margin-left 0.3s ease;">
+  <router-outlet></router-outlet>
 </div>
+
 <app-tour-overlay></app-tour-overlay>

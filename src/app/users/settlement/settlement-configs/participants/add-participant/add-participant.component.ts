@@ -9,6 +9,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from 'src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component';
 
 interface LookupItem {
   id: number;
@@ -55,7 +56,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
     private snackbar: NotificationToastService,
     private settlementService: SettlementService,
     private configService: ConfigshandlerService,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.participantForm = this.createForm();
@@ -64,8 +65,8 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
 
     const url = this.router.url;
     this.mode = url.includes('/view/') ? 'view'
-              : url.includes('/edit/') ? 'edit'
-              : 'create';
+      : url.includes('/edit/') ? 'edit'
+        : 'create';
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
@@ -140,13 +141,13 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
   }
 
   private loadCurrencies(): void {
-  this.loadingCurrencies = true;
-  this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
-    finalize(() => this.loadingCurrencies = false),
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: response => {
-      const data = response.result?.data || response;
+    this.loadingCurrencies = true;
+    this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
+      finalize(() => this.loadingCurrencies = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: response => {
+        const data = response.result?.data || response;
         this.currencies = Array.isArray(data)
           ? data.map((i: any) => ({ id: i.id, name: i.currencyName, code: i.currencyCode }))
           : [];
@@ -165,10 +166,10 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
         const data = response.result?.data || response;
         this.subsidiaries = Array.isArray(data)
           ? data.filter((i: any) => i.status === true).map((i: any) => ({
-              id:   i.subsidiaryId   || i.id,
-              name: i.subsidiaryName || i.name,
-              code: i.subsidiaryCode || i.code,
-            }))
+            id: i.subsidiaryId || i.id,
+            name: i.subsidiaryName || i.name,
+            code: i.subsidiaryCode || i.code,
+          }))
           : [];
       },
       error: () => this.showError('Failed to load subsidiaries'),
@@ -187,7 +188,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
     );
   }
 
-    private _filter(value: string, list: LookupItem[]): LookupItem[] {
+  private _filter(value: string, list: LookupItem[]): LookupItem[] {
     if (typeof value !== 'string') return list;
     const term = value.toLowerCase();
     return list.filter(i =>
@@ -207,7 +208,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
   onCurrencySelected(event: any): void {
     const c = event.option.value as LookupItem;
     this.participantForm.patchValue({
-      currency:       c.code || c.name,
+      currency: c.code || c.name,
       currencySearch: `${c.name}${c.code ? ' (' + c.code + ')' : ''}`,
     });
   }
@@ -215,7 +216,7 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
   onSubsidiarySelected(event: any): void {
     const s = event.option.value as LookupItem;
     this.participantForm.patchValue({
-      subsidiaryId:     s.id,
+      subsidiaryId: s.id,
       subsidiarySearch: `${s.name}${s.code ? ' (' + s.code + ')' : ''}`,
     });
   }
@@ -223,15 +224,15 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
   // ---------------- LOAD PARTICIPANT ----------------
 
   private loadParticipant(id: number): void {
-  this.loading = true;
-  this.settlementService.getBranchById(id).pipe(
-    finalize(() => this.loading = false),
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: (response: any) => this.populate(response.result ?? response), // ← fix here
-    error: () => this.showError('Failed to load branch details'),
-  });
-}
+    this.loading = true;
+    this.settlementService.getBranchById(id).pipe(
+      finalize(() => this.loading = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response: any) => this.populate(response.result ?? response), // ← fix here
+      error: () => this.showError('Failed to load branch details'),
+    });
+  }
 
   private populate(data: any): void {
     const applyVat = data.applyVat === 'Y';
@@ -322,17 +323,11 @@ export class AddParticipantComponent implements OnInit, OnDestroy {
   // ---------------- NAVIGATION ----------------
   onCancel(): void {
     if (this.participantForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message: "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
       dialogRef.afterClosed().subscribe((confirmed) => {

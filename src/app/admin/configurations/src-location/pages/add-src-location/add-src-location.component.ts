@@ -11,6 +11,11 @@ import { ReconService } from "../../../recon-status/recon.service";
 import { MoverService } from "../mover.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { UnsavedChangesDialogComponent } from "src/app/shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component";
+import {
+  SchedulerConfigDialogComponent,
+  SchedulerConfigDialogData,
+} from "../scheduler-config-dialog/scheduler-config-dialog.component";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -32,7 +37,7 @@ export const EmailServerMap: Record<EmailAccountType, string> = {
   [EmailAccountType.POP3]: "pop3.custom.com",
   [EmailAccountType.OUTLOOK]: "outlook.office365.com",
   [EmailAccountType.GMAIL]: "imap.gmail.com",
-  [EmailAccountType.OTHERS]: "", 
+  [EmailAccountType.OTHERS]: "",
 };
 
 export enum AuthType {
@@ -132,7 +137,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   configStep = 1;
 
-  showCustomHostname = false; 
+  showCustomHostname = false;
 
   selectedReconFile: ReconFileConfig | null = null;
 
@@ -212,10 +217,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private snackbar: NotificationToastService,
     private http: HttpClient,
     private dialog: MatDialog,
-    private moveService: MoverService 
-  ) 
-
-  {
+    private moveService: MoverService
+  ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
     this.apiConfigForm = this.createApiConfigForm();
@@ -308,16 +311,16 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   onEmailProviderChange(provider: EmailAccountType): void {
-    if (provider === EmailAccountType.OTHERS) {  
+    if (provider === EmailAccountType.OTHERS) {
       // Show custom hostname input
-      this.showCustomHostname = true;  
-      this.mainForm.get("hostname")?.setValue("");  
-      this.mainForm.get("port")?.setValue("");  
+      this.showCustomHostname = true;
+      this.mainForm.get("hostname")?.setValue("");
+      this.mainForm.get("port")?.setValue("");
     } else if (provider) {
-      
-      this.showCustomHostname = false;  
-      
-      const defaultPorts: Record<string, number> = {  
+
+      this.showCustomHostname = false;
+
+      const defaultPorts: Record<string, number> = {
         [EmailAccountType.GMAIL]: 993,
         [EmailAccountType.OUTLOOK]: 993,
         [EmailAccountType.IMAP]: 993,
@@ -592,12 +595,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       size: 1000,
       direction: 'asc',
       sortBy: 'fileName',
-      searchValue: searchTerm ? searchTerm : ''    
+      searchValue: searchTerm ? searchTerm : ''
     };
-        
+
     this.configService
       .searchFileConfigurations(params)
-      .pipe(finalize(() => (this.loadingReconFileConfigs = false)),takeUntil(this.destroy$))
+      .pipe(finalize(() => (this.loadingReconFileConfigs = false)), takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           const configs = res?.data || res;
@@ -635,7 +638,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     if (!sourceType) return;
 
 
-      this.connectionTested = false; 
+    this.connectionTested = false;
 
     this.showApiConfiguration = sourceType === SourceType.API;
 
@@ -666,7 +669,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
 
-  connectionTested = false; 
+  connectionTested = false;
 
   // Update onSubmit method - Auto-opens dialog after successful submission
   onSubmit(): void {
@@ -687,7 +690,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
     } else {
       const sourceType = this.mainForm.get("sourceType")?.value;
-      
+
       if (!this.mainForm.valid) {
         this.snackbar.alertError("Please complete all required fields");
         Object.keys(this.mainForm.controls).forEach((key) =>
@@ -727,17 +730,15 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
           this.configurationSaved = true;
 
-          const successMessage = this.isEditMode 
+          const successMessage = this.isEditMode
             ? `${sourceType} Source updated successfully!`
             : `${sourceType} Source created successfully!`;
 
           this.snackbar.alertSuccess(successMessage);
-          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
 
-          // AUTO-OPEN MOVE FILES DIALOG for all source types
-          // setTimeout(() => {
-          //   this.openMoveFilesDialog(sourceType);
-          // }, 500);
+          // Open scheduler config dialog so the user can configure the cron
+          // in the same flow — they can skip if they don't want one yet.
+          this.openSchedulerDialog(sourceType);
         },
         error: (error: any) => {
           this.loading = false;
@@ -753,7 +754,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   // Update testConfiguration method - Only for SFTP/DATABASE
   testConfiguration(): void {
     const sourceType = this.mainForm.get("sourceType")?.value;
-    
+
     if (!this.mainForm.valid) {
       this.snackbar.alertError("Please fill in all required fields before testing");
       Object.keys(this.mainForm.controls).forEach((key) =>
@@ -824,6 +825,30 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     }
   }
 
+  openSchedulerDialog(sourceType: string): void {
+    const reconFileConfigName =
+      this.selectedReconFile?.fileName ||
+      this.reconFileConfigs.find(
+        (c) => c.id === this.mainForm.get('reconFileConfigId')?.value
+      )?.fileName;
+
+    const dialogRef = this.dialog.open(SchedulerConfigDialogComponent, {
+      width: '1000px',
+      maxWidth: '95vw',
+      disableClose: false,
+      panelClass: 'scheduler-config-dialog-panel',
+      data: {
+        sourceLocationId: this.savedSourceLocationId!,
+        sourceType,
+        reconFileConfigName,
+      } as SchedulerConfigDialogData,
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.router.navigate(['/admin/configurations/src-location/file-sources']);
+    });
+  }
+
   openMoveFilesDialog(sourceType: SourceType): void {
     this.moveService.openMoveFilesDialog(
       sourceType,
@@ -839,7 +864,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   private populateForm(fileSource: any): void {
     this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
-      this.connectionTested = false; 
+    this.connectionTested = false;
 
 
     const patchForm = () => {
@@ -857,7 +882,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         const reverseMap = Object.entries(EmailServerMap).find(
           ([_, value]) => value === fileSource.hostname
         );
-        
+
         if (reverseMap) {
           // Known provider - use the mapped value
           formData.hostname = reverseMap[0];
@@ -993,7 +1018,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       next: () => {
         this.loading = false;
         this.snackbar.alertSuccess("API Configuration saved successfully!");
-        this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+        this.openSchedulerDialog(SourceType.API);
       },
       error: (error: any) => {
         this.loading = false;
@@ -1017,8 +1042,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       case "FORM_DATA":
         bodyContent = config.bodyFormData
           ? Object.entries(config.bodyFormData)
-              .map(([k, v]) => `${k}=${v}`)
-              .join("&")
+            .map(([k, v]) => `${k}=${v}`)
+            .join("&")
           : "";
         break;
       case "RAW":
@@ -1100,28 +1125,27 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   onCancel(): void {
     if (this.mainForm.dirty || this.apiConfigForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const dialogRef = this.dialog.open(UnsavedChangesDialogComponent, {
+        width: '900px',
+        maxWidth: '90vw',
         disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message:
-            "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
+        panelClass: 'app-unsaved-dialog'
       });
 
-      dialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+      dialogRef.afterClosed().subscribe((leave: boolean) => {
+        if (leave) {
+          this.router.navigate([
+            '/admin/configurations/src-location/file-sources'
+          ]);
         }
       });
-    } else {
-      this.router.navigate(["/admin/configurations/src-location/file-sources"]);
+
+      return;
     }
+
+    this.router.navigate([
+      '/admin/configurations/src-location/file-sources'
+    ]);
   }
 
 

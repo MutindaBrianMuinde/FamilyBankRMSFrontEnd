@@ -31,6 +31,7 @@ import { CardInputComponent } from './card-input/card-input.component';
 import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-search/dynamic-tables-inbuilt-search.component';
 import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
 import { GenerateExcelConfirmDialogComponent } from "./generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
+import { UnsavedChangesDialogComponent } from "./unsaved-changes-dialog/unsaved-changes-dialog.component";
 @NgModule({
   declarations: [
     IdleWarningComponent,
@@ -43,6 +44,7 @@ import { GenerateExcelConfirmDialogComponent } from "./generate-excel-confirm-di
     ExceptionsVerificationResponseComponent,
     VerifyHttumTransactionComponent,
     ConfirmDialogComponent,
+    UnsavedChangesDialogComponent,
     GenerateExcelConfirmDialogComponent,
     DashboardFilterComponent,
     DashboardBannerComponent,

@@ -74,7 +74,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     private router: Router,
     private snackbar: NotificationToastService,
     private dialog: MatDialog,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadConfigurations();
@@ -161,10 +161,19 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   confirmDelete(row: any): void {
     const label = row?.configName || row?.glConfig || `#${row?.gpcId}`;
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
       data: {
         title: "Delete GFR Configuration",
-        message: `Are you sure you want to delete the GFR configuration "${label}"? This will permanently remove the configuration and all its recon-type, file-type, column, line-filter, transaction-type, reference-pipeline and balance settings. This action cannot be undone.`,
+        message: `Are you sure you want to delete the GFR configuration "<strong>${label}</strong>"? This will permanently remove the configuration and all its recon-type, file-type, column, line-filter, transaction-type, reference-pipeline and balance settings. Please ensure you
+    no longer need this status configuration before proceeding.`,
         confirmText: "Delete",
         cancelText: "Cancel",
       },
@@ -184,8 +193,8 @@ export class MaintainGfrConfigurationComponent implements OnInit {
         error: (err) => {
           this.snackbar.alertError(
             err?.error?.message ||
-              err?.message ||
-              "Failed to delete GFR configuration",
+            err?.message ||
+            "Failed to delete GFR configuration",
           );
         },
       });

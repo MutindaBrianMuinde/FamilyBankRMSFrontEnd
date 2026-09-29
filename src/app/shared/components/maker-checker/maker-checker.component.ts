@@ -1,15 +1,25 @@
 import { Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
+export type DecisionVocabulary = 'APPROVE_REJECT' | 'VERIFIED_REJECTED' | 'APPROVED_REJECTED';
+
 export interface MakerCheckerData {
   title: string;
   subtitle?: string;
-  status: boolean;
-  preSelectedAction: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED';
+  status: string;
+  isActive?: boolean;
   configType?: string;
   subsidiaryName?: string;
   extraFields?: Array<{ label: string; value: string }>;
   fields?: { label: string; value: any }[];
+
+  preSelectedAction?: 'APPROVE' | 'REJECT';
+
+  decisionVocabulary?: DecisionVocabulary;
+
+  canApprove?: boolean;
+  canReject?: boolean;
+
   onConfirm: (
     decision: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED',
     reason?: string
@@ -20,12 +30,13 @@ export interface MakerCheckerData {
   selector: 'app-maker-checker',
   standalone: false,
   templateUrl: './maker-checker.component.html',
-  styleUrls: ['./maker-checker.component.sass'],
+  styleUrls: ['./maker-checker.component.scss'],
 })
 export class MakerCheckerComponent {
   title: string;
   subtitle?: string;
-  status!: boolean;
+  status!: string;
+  isActive!: boolean;
   configType?: string;
   subsidiaryName?: string;
   extraFields: Array<{ label: string; value: string }> = [];
@@ -34,7 +45,11 @@ export class MakerCheckerComponent {
   decision: 'APPROVE' | 'REJECT';
   reason: string = '';
   loading: boolean = false;
-  private outputDecisionStyle: 'APPROVE_REJECT' | 'VERIFIED_REJECTED' | 'APPROVED_REJECTED';
+
+  canApprove: boolean;
+  canReject: boolean;
+
+  private decisionVocabulary: DecisionVocabulary;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: MakerCheckerData,
@@ -43,53 +58,76 @@ export class MakerCheckerComponent {
     this.title = data.title;
     this.subtitle = data.subtitle;
     this.status = data.status;
+    this.isActive = data.isActive ?? false;
     this.configType = data.configType;
     this.subsidiaryName = data.subsidiaryName;
     this.extraFields = data.extraFields || [];
     this.fields = data.fields || [];
-    this.outputDecisionStyle = this.resolveOutputDecisionStyle(data.preSelectedAction);
-    this.decision = this.normalizeDecision(data.preSelectedAction);
+
+    this.decisionVocabulary = data.decisionVocabulary || 'APPROVE_REJECT';
+    this.canApprove = data.canApprove ?? true;
+    this.canReject = data.canReject ?? true;
+
+    // Fall back to whichever side the user is actually allowed to use
+    const requested = data.preSelectedAction === 'REJECT' ? 'REJECT' : 'APPROVE';
+    this.decision = this.isAllowed(requested)
+      ? requested
+      : (this.canApprove ? 'APPROVE' : 'REJECT');
   }
 
-  private normalizeDecision(action: string): 'APPROVE' | 'REJECT' {
-    if (action === 'APPROVE' || action === 'VERIFIED' || action === 'APPROVED') {
-      return 'APPROVE';
-    }
-    return 'REJECT';
+  private isAllowed(decision: 'APPROVE' | 'REJECT'): boolean {
+    return decision === 'APPROVE' ? this.canApprove : this.canReject;
   }
 
-  private resolveOutputDecisionStyle(
-    action: MakerCheckerData['preSelectedAction']
-  ): 'APPROVE_REJECT' | 'VERIFIED_REJECTED' | 'APPROVED_REJECTED' {
-    if (action === 'VERIFIED' || action === 'REJECTED') {
-      return 'VERIFIED_REJECTED';
+  setDecision(decision: 'APPROVE' | 'REJECT'): void {
+    if (!this.isAllowed(decision)) {
+      return;
     }
-    if (action === 'APPROVED') {
-      return 'APPROVED_REJECTED';
+
+    this.decision = decision;
+
+    if (decision === 'APPROVE') {
+      this.reason = '';
     }
-    return 'APPROVE_REJECT';
   }
 
-  private mapDecisionForCaller(): 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED' {
-    if (this.outputDecisionStyle === 'VERIFIED_REJECTED') {
+  private mapDecisionForCaller():
+    'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED' | 'APPROVED' {
+
+    if (this.decisionVocabulary === 'VERIFIED_REJECTED') {
       return this.decision === 'APPROVE' ? 'VERIFIED' : 'REJECTED';
     }
-    if (this.outputDecisionStyle === 'APPROVED_REJECTED') {
+
+    if (this.decisionVocabulary === 'APPROVED_REJECTED') {
       return this.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
     }
+
     return this.decision;
   }
 
   onConfirm(): void {
-    if (this.decision === 'REJECT' && !this.reason.trim()) {
-      alert('Rejection reason is required');
+    if (this.loading) {
       return;
     }
+
+    if (!this.isAllowed(this.decision)) {
+      return;
+    }
+
+    if (this.decision === 'REJECT' && !this.reason.trim()) {
+      return;
+    }
+
     this.loading = true;
+
     this.data.onConfirm(
       this.mapDecisionForCaller(),
       this.decision === 'REJECT' ? this.reason.trim() : undefined
     );
+  }
+
+  setLoading(state: boolean): void {
+    this.loading = state;
   }
 
   onCancel(): void {

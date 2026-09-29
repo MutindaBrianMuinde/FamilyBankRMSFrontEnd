@@ -159,11 +159,11 @@ export class RolesComponent implements OnInit {
     const params = { countEntityType: 'ROLE' }
     this.roleService.getAnalytics(params).subscribe(
       (response) => {
-        this.isLoading=false
+        this.isLoading = false
         this.roleAnalytics = response?.result
       },
       (error) => {
-        this.isLoading=false
+        this.isLoading = false
       }
     )
   }
@@ -285,13 +285,26 @@ export class RolesComponent implements OnInit {
 
   deleteRoleCall(data: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
         title: "Delete Role",
-        message: `Are you sure you want to delete the role "${data.name}"? This action cannot be undone.`,
+        message: `
+    Are you sure you want to delete
+    "<strong>${data.name}</strong>" role?
+    This will delete the configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
         confirmText: "Delete",
         cancelText: "Cancel",
-
       },
     });
 

@@ -235,22 +235,37 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
     this.router.navigate(["edit", data.id], { relativeTo: this.route });
   }
 
-  deleteMatchingConfig(data: any) {
+  deleteMatchingConfig(data: MatchingConfig): void {
+    const ruleName = data.rules?.[0]?.matchingRuleName || 'this matching rule';
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
         title: "Delete Matching Rule",
-        message: `Are you sure you want to delete the matching rule "${data.matchingConfigName}"? This action cannot be undone.`,
+        message: `
+        Are you sure you want to delete
+        "<strong>${ruleName}</strong>"?
+        This will delete the matching rule
+        configuration from the system. Please ensure you
+        no longer need this configuration before proceeding.
+      `,
         confirmText: "Delete",
         cancelText: "Cancel",
-
       },
     });
 
     dialogRef.afterClosed().subscribe((confirmed: boolean) => {
       if (!confirmed) return;
 
-      // User confirmed deletion
       this.matchingService.delete(data.id!).subscribe({
         next: () => {
           this.notificationService.alertSuccess(

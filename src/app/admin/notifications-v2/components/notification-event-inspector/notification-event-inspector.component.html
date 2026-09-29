@@ -1,0 +1,112 @@
+<div class="flex flex-col">
+
+  <div class="px-5 py-3 border-b border-slate-200/80 bg-white flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <span class="text-sm font-bold text-slate-800 uppercase tracking-wide">Notification Details</span>
+    </div>
+  </div>
+
+  <div class="p-3 space-y-4 overflow-y-auto"
+    style="max-height: 500px; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
+    <!-- Maker-Checker Trail -->
+    <div
+      *ngIf="notification.initiatedBy || notification.notificationType === 'CHECKER' || notification.notificationType === 'MAKER'"
+      class="space-y-2">
+      <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">Activity Trail</span>
+
+      <div *ngIf="notification.initiatedBy" class="relative pl-5 pb-3 border-l-2 space-y-0.5"
+        [class.border-emerald-500]="notification.outcome" [class.border-slate-300]="!notification.outcome">
+        <div class="absolute -left-[5px] top-0.5 w-2 h-2 rounded-full ring-2 ring-white"
+          [class.bg-emerald-500]="notification.outcome" [class.bg-slate-400]="!notification.outcome"></div>
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-800">1. Initiated</p>
+          <span class="text-[10px] text-slate-400">{{ notification.notificationTime | date:'HH:mm:ss' }}</span>
+        </div>
+        <p class="text-[11px] text-slate-500">{{ notification.initiatedBy }}</p>
+      </div>
+
+      <div *ngIf="notification.outcome" class="relative pl-5 pb-1 border-l-2 border-emerald-500 space-y-0.5">
+        <div class="absolute -left-[5px] top-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"></div>
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-800">
+            2. {{ notification.outcome === 'APPROVED' ? 'Authorised' : 'Outcome Recorded' }}
+          </p>
+          <span class="text-[10px] font-semibold"
+            [style.color]="notification.outcome === 'APPROVED' ? '#16a34a' : '#dc2626'">
+            {{ notification.outcome }}
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">{{ notification.notificationTime | date:'dd MMM yyyy, HH:mm' }}</p>
+      </div>
+    </div>
+    <!-- Parameters table -->
+    <div class="bg-white rounded-xl border border-slate-200/80 p-3 space-y-2 text-xs">
+      <div class="flex justify-between py-0.5 text-slate-600">
+        <span class="text-slate-400">Type</span>
+        <span class="font-semibold text-slate-800">{{ notification.notificationType | titlecase }}</span>
+      </div>
+      <div *ngIf="notification.actionType" class="flex justify-between py-0.5 text-slate-600 border-t border-slate-100">
+        <span class="text-slate-400">Action</span>
+        <span class="font-semibold text-slate-800">{{ getLabel(notification) }}</span>
+      </div>
+      <div *ngIf="notification.initiatedBy"
+        class="flex justify-between py-0.5 text-slate-600 border-t border-slate-100">
+        <span class="text-slate-400">Initiated by</span>
+        <span class="font-semibold text-slate-800">{{ notification.initiatedBy }}</span>
+      </div>
+      <div class="flex justify-between py-0.5 text-slate-600 border-t border-slate-100">
+        <span class="text-slate-400">Timestamp</span>
+        <span class="font-semibold text-slate-800">{{ notification.notificationTime | date:'dd MMM yyyy, HH:mm:ss'
+          }}</span>
+      </div>
+    </div>
+    <!-- Summary card -->
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-bold text-slate-400 uppercase">{{ notification.notificationType | titlecase
+          }}</span>
+        <span *ngIf="notification.outcome" class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+          [class.badge-approved]="notification.outcome === 'APPROVED'"
+          [class.badge-rejected]="notification.outcome === 'REJECTED'"
+          [class.badge-pending]="notification.outcome !== 'APPROVED' && notification.outcome !== 'REJECTED'">
+          {{ notification.outcome }}
+        </span>
+        <span *ngIf="!notification.outcome"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
+          [class.bg-slate-100]="notification.readByThisUser" [class.text-slate-600]="notification.readByThisUser"
+          [class.bg-blue-100]="!notification.readByThisUser" [class.text-blue-700]="!notification.readByThisUser">
+          {{ notification.readByThisUser ? 'Read' : 'Unread' }}
+        </span>
+      </div>
+      <div class="text-base font-bold text-slate-900 leading-snug">{{ getLabel(notification) }}</div>
+      <p *ngIf="notification.entityName" class="text-xs text-slate-500 mt-1">
+        Entity: <span class="font-mono font-medium text-slate-800">{{ notification.entityName }}</span>
+      </p>
+      <p *ngIf="notification.message" class="text-xs text-slate-600 mt-2 leading-snug">{{ notification.message }}</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="px-3 py-5 border-t border-slate-200/80 bg-white">
+    <div class="flex items-center gap-2 w-full">
+
+      <!-- 1. Clear Button (Starts first) -->
+      <button (click)="close.emit()"
+        class="flex-1 py-3 px-3 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 leading-none">
+        <app-feather-icons [icon]="'arrow-left'"
+          class="!w-3.5 !h-3.5 text-slate-400 !flex items-center justify-center"></app-feather-icons>
+        <span class="leading-none">Clear</span>
+      </button>
+
+      <!-- 2. View Context Button (Side by side) -->
+      <button *ngIf="route" (click)="onNavigate()"
+        class="flex-1 py-3 px-4 rounded-lg bg-[#2A5CAA] hover:bg-blue-800 text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-all leading-none">
+        <app-feather-icons [icon]="'external-link'"
+          class="!w-3.5 !h-3.5 !flex items-center justify-center"></app-feather-icons>
+        <span class="leading-none">View Context</span>
+      </button>
+
+    </div>
+  </div>
+</div>

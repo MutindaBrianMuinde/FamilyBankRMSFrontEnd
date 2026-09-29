@@ -10,6 +10,10 @@ import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { ViewsourcesComponent } from "../viewsources/viewsources.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import {
+  SchedulerConfigDialogComponent,
+  SchedulerConfigDialogData,
+} from "../scheduler-config-dialog/scheduler-config-dialog.component";
 
 interface FileSource {
   id?: number;
@@ -52,29 +56,29 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "#",
       field: "index",
-      width: "2ch"
+      width: "5ch"
     },
     {
       label: "Source Type",
       field: "sourceType",
-      width: "4ch"
+      width: "20ch"
     },
     {
       label: "Hostname",
       field: "hostname",
       fallback: "N/A",
-      width: "10ch"
+      width: "30ch"
     },
     {
       label: "Port",
       field: "port",
       fallback: "N/A",
-      width: "2ch"
+      width: "5ch"
     },
     {
       label: "File Name",
       field: "reconFileConfigName",
-      width: "10ch",
+      width: "30ch",
       soratble: false
     },
     {
@@ -86,6 +90,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "Date Intervals",
       field: "dateOffsetDays",
+      width: "20ch",
     },
     {
       label: "Status",
@@ -118,6 +123,12 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       icon: "drive_file_move",
       permission: this.PermissionsReference.DOWNLOAD_FILE_SOURCE,
       onClick: (row: FileSource) => this.downloadFiles(row),
+    },
+    {
+      label: "Schedule",
+      icon: "schedule",
+      permission: this.PermissionsReference.VIEW_FILE_SCHEDULER,
+      onClick: (row: FileSource) => this.openSchedulerDialog(row),
     },
     {
       label: "Delete",
@@ -313,29 +324,42 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         this.refresh();
       },
       row.id,
-      row.jobId,       
+      row.jobId,
       row.username,
       row.reconFileConfig?.hasDateFormat
     );
   }
 
-
-  deactivateFileSource(row: any) {
+  deactivateFileSource(row: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
-        title: 'Delete File Source',
-        message: `Are you sure you want to delete the file source "${row.sourceType}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      }
+        title: "Delete File Configuration",
+        message: `
+    Are you sure you want to delete
+    "<strong>${row.sourceType}</strong> - <strong>${row.reconFileConfigName}</strong>"?
+    This will delete this source location configuration from the system. Please ensure you
+    no longer need this configuration before proceeding.
+  `,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
     });
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.configService.deleteFileSource(row.id).subscribe({
           next: () => {
-            this.snackbar.alertSuccess(`source type "${row.sourceType}" deleted successfully!`);
+            this.snackbar.alertSuccess(`Recon file "${row.reconFileConfigName}" deleted successfully!`);
             this.refresh();
           },
           error: (err) => {
@@ -345,6 +369,23 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         });
       }
     });
+  }
+
+  openSchedulerDialog(row: FileSource): void {
+    const dialogData: SchedulerConfigDialogData = {
+      sourceLocationId: row.id!,
+      sourceType: row.sourceType,
+      reconFileConfigName: (row as any).reconFileConfigName,
+    };
+
+    this.dialog.open(SchedulerConfigDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      disableClose: false,
+      panelClass: 'scheduler-config-dialog-panel',
+      data: dialogData,
+    });
+    // No afterClosed navigation needed — user stays on the list page.
   }
 
   activateFileSource(data: FileSource): void {

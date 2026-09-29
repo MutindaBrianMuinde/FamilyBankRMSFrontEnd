@@ -82,21 +82,38 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   loadCurrencies(): void {
     this.isLoading = true;
 
-    this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction).subscribe({
-      next: (res: any) => {
-        const allCurr = res.result?.data || res.result?.content || [];
-        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? allCurr.length;
-        this.currencies = allCurr.filter((sub: any) => sub.status === true);
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading currencies:", err);
-        this.snackbar.alertError(
-          "Failed to load currencies: " + err.message
-        );
-        this.isLoading = false;
-      },
-    });
+    this.configService
+      .getAllCurrencies(
+        this.page,
+        this.size,
+        this.sortBy,
+        this.direction
+      )
+      .subscribe({
+        next: (res: any) => {
+          const allCurr = res.result?.data || res.result?.content || [];
+
+          this.totalDataCount =
+            res.result?.totalElements ??
+            res.result?.totalItems ??
+            allCurr.length;
+
+          // Fetch/display ALL currencies, regardless of status
+          this.currencies = allCurr;
+
+          this.isLoading = false;
+        },
+
+        error: (err) => {
+          console.error("Error loading currencies:", err);
+
+          this.snackbar.alertError(
+            "Failed to load currencies: " + err.message
+          );
+
+          this.isLoading = false;
+        },
+      });
   }
 
   pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
@@ -157,39 +174,59 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   openCurrencyDialog(
     mode: "add" | "view" | "update" | "delete",
     data?: any
-  ) {
+  ): void {
     const dialogRef = this.dialog.open(AddCurrencyComponent, {
-      width: "600px",
-      autoFocus: true,
+      width: "920px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "90vh",
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+      panelClass: "currency-dialog-panel",
       data: { mode, row: data },
     });
 
-    dialogRef.afterClosed().subscribe(() => this.refresh());
+    dialogRef.afterClosed().subscribe(() => {
+      this.refresh();
+    });
   }
 
   addCurrency(): void {
     this.openCurrencyDialog("add");
   }
 
-  editCurrency(data: any) {
+  editCurrency(data: any): void {
     this.openCurrencyDialog("update", data);
   }
 
   viewCurrency(data: any): void {
-    console.log("view currency", data);
     this.router.navigate([
-      '/admin/configurations/glconfigs/currency/view',
-      data.id
+      "/admin/configurations/glconfigs/currency/view",
+      data.id,
     ]);
   }
 
-
   deleteCurrency(data: any): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
+      width: "820px",
+      maxWidth: "calc(100vw - 32px)",
+      maxHeight: "85vh",
+
+      panelClass: "confirm-dialog-panel",
+
+      autoFocus: false,
+      restoreFocus: true,
+      disableClose: false,
+
       data: {
         title: "Delete Currency",
-        message: `Are you sure you want to delete "${data.currencyName}"? This action cannot be undone.`,
+        message: `
+    Are you sure you want to delete
+    "<strong>${data.currencyName}</strong>"?
+    This will disable the currency and its associated
+    configuration from the system. Please ensure you
+    no longer need this currency before proceeding.
+  `,
         confirmText: "Delete",
         cancelText: "Cancel",
       },

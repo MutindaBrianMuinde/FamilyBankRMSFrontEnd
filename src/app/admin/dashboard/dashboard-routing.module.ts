@@ -3,7 +3,6 @@ import { NgModule } from "@angular/core";
 import { RouterModule, Routes } from "@angular/router";
 import { Page404Component } from "../../authentication/page404/page404.component";
 import { AuditingComponent } from "./auditing/components/auditing/auditing.component";
-import { LandingComponent } from "src/app/layout/recon-main-dashboard/landing/landing.component";
 import { SystemMonitoringComponent } from "./system-monitoring/system-monitoring.component";
 import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
 import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
@@ -13,13 +12,14 @@ import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-conf
 import { ViewHttumRecordsComponent } from "./httum-records/view-httum-records/view-httum-records.component";
 import { AuthGuard } from "src/app/core/guard/auth.guard";
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ReconMainDashboardComponent } from "src/app/dashboard/recon-main-dashboard/recon-main-dashboard/recon-main-dashboard.component";
 
 const Permissions = PermissionsReference;
 
 const routes: Routes = [
   {
     path: "",
-    component: LandingComponent,
+    component: ReconMainDashboardComponent,
     pathMatch: "full",
   },
   {

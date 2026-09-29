@@ -1,71 +1,334 @@
-<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
-  <div class="flex items-start justify-between px-8 pt-6 border-b">
-  <div>
-    <h3 class="text-[15px] font-semibold !text-[#2A5CAA]">
-      {{ getDialogTitle() }}
-    </h3>
-    <p class="text-sm text-gray-500">
-      Fill in the form below to add subsidiary
-    </p>
+<div class="w-full bg-white !rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden">
+  <!--  HEADER  -->
+  <div class="px-7 pt-6 pb-3 flex items-start justify-between
+           border-b border-slate-100 bg-slate-50/40">
+    <div class="flex items-start gap-4 min-w-0">
+
+      <!-- Entity icon -->
+      <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100
+               flex items-center justify-center text-[#2A5CAA]
+               shadow-sm shrink-0">
+        <mat-icon class="!text-[21px] !w-[21px] !h-[21px] !leading-none">
+          account_balance
+        </mat-icon>
+      </div>
+
+      <!-- Header text -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h3 class="text-lg font-semibold !text-[#2A5CAA]
+                   tracking-tight m-0">
+            {{ getDialogTitle() }}
+          </h3>
+          <span
+            class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-blue-50 text-[#2A5CAA] border border-blue-200/70">
+            Corporate Entity
+          </span>
+
+        </div>
+
+        <p class="text-xs text-slate-500 leading-relaxed max-w-xl">
+          Configure the subsidiary's institutional identifier, routing code,
+          and regional short name.
+        </p>
+      </div>
+    </div>
+
+    <!-- Close -->
+    <button type="button" (click)="onClose()" aria-label="Close dialog" class="w-8 h-8 shrink-0 ml-4 rounded-lg
+             flex items-center justify-center
+             text-slate-400 hover:text-slate-700
+             hover:bg-slate-100
+             transition-colors
+             focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      <mat-icon class="!text-[19px] !w-[19px] !h-[19px] !leading-none">
+        close
+      </mat-icon>
+    </button>
   </div>
 
-  <button
-    (click)="onClose()"
-    class="text-gray-400 !text-[20px] hover:text-gray-600 transition"
-  >
-    <mat-icon class="text-xl">close</mat-icon>
-  </button>
-</div>
-  <mat-dialog-content class="overflow-visible">
-    <div class="px-4 py-2">
-      <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">
-              Subsidiary Name*
-            </label>
-            <input type="text" required [(ngModel)]="subsidiaryName" name="subsidiaryName"
-              placeholder="Enter Subsidiary Name" [disabled]="isReadonly" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                   text-gray-900 placeholder-gray-400
-                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500
-                   disabled:bg-gray-100 disabled:text-gray-600" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">
-              Subsidiary Code (Subsidiary code should include 2 Characters(e.g 54, 55))*
-            </label>
-            <input type="text" required [(ngModel)]="subsidiaryCode" name="subsidiaryCode"
-              placeholder="Enter Subsidiary Code" [disabled]="isReadonly" maxlength="2" minlength="2" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                   text-gray-900 placeholder-gray-400
-                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500
-                   disabled:bg-gray-100 disabled:text-gray-600" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">
-            Short Name (Short name should include 3 characters(e.g KEN, USA))*
+
+  <!--  BODY  -->
+  <mat-dialog-content class="!p-0 !m-0 overflow-visible">
+    <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="p-4 space-y-6">
+      <!--  SUBSIDIARY NAME  -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="subsidiaryName" class="!text-[12px] font-bold uppercase
+                   tracking-wider text-slate-700">
+            Subsidiary Legal Name
+            <span class="text-rose-500">*</span>
           </label>
-          <input type="text" required [(ngModel)]="shortName" name="shortName" placeholder="Enter Short Name"
-            [disabled]="isReadonly" maxlength="3" minlength="3" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                 text-gray-900 placeholder-gray-400
-                 focus:ring-1 focus:ring-blue-500 focus:border-blue-500
-                 disabled:bg-gray-100 disabled:text-gray-600" />
+          <span class="text-[11px] text-slate-400 font-mono">
+            {{ subsidiaryName?.length || 0 }} / 60
+          </span>
         </div>
-        <div class="flex justify-end gap-4 pt-2">
-          <button type="button" (click)="onClose()" class="w-32 h-10 text-sm font-medium text-red-400
-                 border border-red-600 rounded-md
-                 hover:bg-red-50 transition">
+
+        <!-- Input -->
+        <div class="relative group">
+          <div class="absolute inset-y-0 left-0 pl-3.5
+                   flex items-center pointer-events-none
+                   text-slate-400
+                   group-focus-within:text-blue-600
+                   transition-colors">
+            <mat-icon class="!text-[18px] !w-[18px] !h-[18px] !leading-none">
+              business
+            </mat-icon>
+          </div>
+
+          <input type="text" id="subsidiaryName" name="subsidiaryName" required maxlength="60"
+            [(ngModel)]="subsidiaryName" [disabled]="isReadonly" placeholder="e.g. Apex Financial Services Kenya Ltd"
+            class="w-full h-11 pl-10 pr-4
+                   text-sm font-medium
+                   !text-slate-900
+                   bg-white
+                   border border-slate-300
+                   rounded-lg
+                   shadow-sm
+                   placeholder-slate-400
+                   transition-all
+                   focus:outline-none
+                   focus:ring-2 focus:ring-blue-500/20
+                   focus:border-blue-600
+                   hover:border-slate-400
+                   disabled:bg-slate-50
+                   disabled:text-slate-500" />
+        </div>
+
+        <!-- Helper -->
+        <p class="text-xs text-slate-500 mt-2
+                 flex items-start gap-1.5">
+          <mat-icon class="!text-[14px] !w-[14px] !h-[14px]
+                   !leading-none text-slate-400 shrink-0 mt-[1px]">
+            info
+          </mat-icon>
+          <span>
+            Enter the official registered name of the subsidiary or
+            operating entity.
+          </span>
+        </p>
+      </div>
+
+
+      <!--  CODE + SHORT NAME  -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+        <!--  SUBSIDIARY CODE  -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="subsidiaryCode" class="!text-[12px] font-bold uppercase
+                     tracking-wider text-slate-700">
+              Subsidiary Code
+              <span class="text-rose-500">*</span>
+            </label>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] font-mono
+                       text-blue-600 font-medium">
+                {{ subsidiaryCode?.length || 0 }} / 2
+              </span>
+            </div>
+          </div>
+
+          <!-- Input -->
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-0 pl-3.5
+                     flex items-center
+                     pointer-events-none
+                     text-slate-400
+                     group-focus-within:text-blue-600
+                     transition-colors">
+              <span class="text-sm font-mono font-bold
+                       text-slate-400
+                       group-focus-within:text-blue-600">
+                #
+              </span>
+            </div>
+
+            <input type="text" id="subsidiaryCode" name="subsidiaryCode" required maxlength="2" minlength="2"
+              [(ngModel)]="subsidiaryCode" [disabled]="isReadonly" placeholder="e.g. 54" class="w-full h-11 pl-8 pr-20
+                     text-sm font-mono font-medium
+                     !text-slate-900
+                     bg-white
+                     border border-slate-300
+                     rounded-lg
+                     shadow-sm
+                     placeholder-slate-400
+                     tracking-wider
+                     transition-all
+                     focus:outline-none
+                     focus:ring-2 focus:ring-blue-500/20
+                     focus:border-blue-600
+                     hover:border-slate-400
+                     disabled:bg-slate-50
+                     disabled:text-slate-500" />
+
+            <!-- Valid badge -->
+            <div *ngIf="subsidiaryCode?.length === 2" class="absolute inset-y-0 right-0 pr-3
+                     flex items-center pointer-events-none">
+              <span class="inline-flex items-center gap-1
+                       px-1.5 py-0.3 rounded
+                       text-[10px] font-medium
+                       bg-emerald-50 text-emerald-700
+                       border border-emerald-200">
+                <mat-icon class="!text-[12px] !w-[12px] !h-[12px] !leading-none">
+                  check
+                </mat-icon>
+                Valid
+              </span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500
+                   flex items-start gap-1.5">
+            <span class="text-slate-400 font-mono">•</span>
+
+            <span>
+              Two-character institutional routing code
+              (e.g. <strong>54</strong>, <strong>55</strong>).
+            </span>
+          </p>
+
+        </div>
+
+
+        <!--  SHORT NAME  -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="shortName" class="!text-[12px] font-bold uppercase
+                     tracking-wider text-slate-700">
+              Short Name
+              <span class="text-rose-500">*</span>
+            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+
+              <span class="text-[11px] font-mono
+                       text-blue-600 font-medium">
+                {{ shortName?.length || 0 }} / 3
+              </span>
+            </div>
+          </div>
+
+          <!-- Input -->
+          <div class="relative group">
+
+            <div class="absolute inset-y-0 left-0 pl-3.5
+                     flex items-center
+                     pointer-events-none
+                     text-slate-400
+                     group-focus-within:text-blue-600
+                     transition-colors">
+              <mat-icon class="!text-[18px] !w-[18px] !h-[18px] !leading-none">
+                flag
+              </mat-icon>
+            </div>
+
+            <input type="text" id="shortName" name="shortName" required maxlength="3" minlength="3"
+              [(ngModel)]="shortName" [disabled]="isReadonly" placeholder="e.g. KEN" class="w-full h-11 pl-10 pr-20
+                     text-sm font-mono font-medium
+                     !text-slate-900
+                     bg-white
+                     border border-slate-300
+                     rounded-lg
+                     shadow-sm
+                     placeholder-slate-400
+                     uppercase tracking-wider
+                     transition-all
+                     focus:outline-none
+                     focus:ring-2 focus:ring-blue-500/20
+                     focus:border-blue-600
+                     hover:border-slate-400
+                     disabled:bg-slate-50
+                     disabled:text-slate-500" />
+
+            <!-- Valid badge -->
+            <div *ngIf="shortName?.length === 3" class="absolute inset-y-0 right-0 pr-3
+                     flex items-center pointer-events-none">
+              <span class="inline-flex items-center gap-1
+                       px-1.5 py-0.3 rounded
+                       text-[10px] font-medium
+                       bg-emerald-50 text-emerald-700
+                       border border-emerald-200">
+                <mat-icon class="!text-[12px] !w-[12px] !h-[12px] !leading-none">
+                  check
+                </mat-icon>
+                Valid
+              </span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500
+                   flex items-start gap-1.5">
+            <span class="text-slate-400 font-mono">•</span>
+
+            <span>
+              Three-letter jurisdiction abbreviation
+              (e.g. <strong>KEN</strong>, <strong>USA</strong>,
+              <strong>GBR</strong>).
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <!--  FOOTER  -->
+      <div class="pt-4 border-t border-slate-100
+               flex items-center justify-between">
+
+        <!-- Required note -->
+        <div class="text-xs text-slate-500
+                 flex items-center gap-1">         
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-3">
+
+          <!-- Cancel -->
+          <button type="button" (click)="onClose()" class="inline-flex items-center
+                   justify-center gap-2
+                   px-5 h-10
+                   text-sm font-medium
+                   !text-slate-700
+                   bg-white
+                   border border-slate-300
+                   rounded-lg
+                   hover:bg-slate-50
+                   hover:text-slate-900
+                   active:bg-slate-100
+                   transition-colors
+                   shadow-sm
+                   focus:outline-none
+                   focus:ring-2
+                   focus:ring-slate-300">
             Cancel
           </button>
 
-          <button *ngIf="!isReadonly" type="submit" [disabled]="!subsidiaryForm.valid || loading" class="w-32 h-10 text-sm font-medium text-white
-                 bg-[#00A5E4] rounded-md
-                 hover:bg-[#2A5CAA]
-                 disabled:opacity-50 disabled:cursor-not-allowed transition">
-            {{ loading ? 'Saving...' : (mode === 'update' ? 'Update' : 'Submit') }}
+          <!-- Submit -->
+          <button *ngIf="!isReadonly" type="submit" [disabled]="!subsidiaryForm.valid || loading" class="inline-flex items-center
+                   justify-center gap-2
+                   px-6 h-10
+                   text-sm font-medium
+                   text-white
+                   bg-[#00A5E4]
+                   hover:bg-[#214A8C]
+                   active:bg-[#193B70]
+                   rounded-lg
+                   shadow-sm
+                   hover:shadow
+                   transition-all
+                   focus:outline-none
+                   focus:ring-2
+                   focus:ring-[#2A5CAA]/30
+                   disabled:opacity-50
+                   disabled:cursor-not-allowed">
+
+            <mat-icon *ngIf="!loading" class="!text-[17px] !w-[17px]
+                     !h-[17px] !leading-none">
+              add
+            </mat-icon>
+
+            <span>
+              {{ loading ? 'Saving...' : (mode === 'update' ? 'Update Subsidiary' : 'Submit Subsidiary') }}
+            </span>
           </button>
         </div>
-      </form>
-    </div>
+      </div>
+    </form>
   </mat-dialog-content>
 </div>

@@ -7,15 +7,20 @@ export interface ConfirmDialogData {
   confirmText?: string;
   cancelText?: string;
   isWarning?: boolean;
+
   secondaryConfirmText?: string;
   tertiaryConfirmText?: string;
+
+  confirmResult?: any;
+  secondaryResult?: any;
+  tertiaryResult?: any;
 }
 
 @Component({
-    selector: 'app-confirm-dialog',
-    templateUrl: './confirm-dialog.component.html',
-    styleUrls: ['./confirm-dialog.component.sass'],
-    standalone: false
+  selector: 'app-confirm-dialog',
+  templateUrl: './confirm-dialog.component.html',
+  styleUrls: ['./confirm-dialog.component.scss'],
+  standalone: false
 })
 export class ConfirmDialogComponent {
 
@@ -28,9 +33,11 @@ export class ConfirmDialogComponent {
   confirmText: string;
   cancelText: string;
   isWarning: boolean;
+
   secondaryConfirmText?: string;
   tertiaryConfirmText?: string;
-  isLoading: boolean = false;
+
+  isLoading = false;
 
   constructor(
     public dialogRef: MatDialogRef<ConfirmDialogComponent>,
@@ -41,6 +48,7 @@ export class ConfirmDialogComponent {
     this.confirmText = data.confirmText || 'Yes';
     this.cancelText = data.cancelText || 'Cancel';
     this.isWarning = data.isWarning || false;
+
     this.secondaryConfirmText = data.secondaryConfirmText;
     this.tertiaryConfirmText = data.tertiaryConfirmText;
   }
@@ -49,6 +57,7 @@ export class ConfirmDialogComponent {
     if (this.isLoading) {
       return;
     }
+
     this.dialogRef.close(false);
   }
 
@@ -56,11 +65,15 @@ export class ConfirmDialogComponent {
     if (this.isLoading) {
       return;
     }
+
     this.isLoading = true;
+
     if (this.confirmed.observers.length) {
       this.confirmed.emit();
     } else {
-      this.dialogRef.close(true);
+      this.dialogRef.close(
+        this.data.confirmResult ?? true
+      );
     }
   }
 
@@ -68,11 +81,15 @@ export class ConfirmDialogComponent {
     if (this.isLoading) {
       return;
     }
+
     this.isLoading = true;
+
     if (this.secondaryConfirmed.observers.length) {
       this.secondaryConfirmed.emit();
     } else {
-      this.dialogRef.close('secondary');
+      this.dialogRef.close(
+        this.data.secondaryResult ?? 'secondary'
+      );
     }
   }
 
@@ -80,12 +97,15 @@ export class ConfirmDialogComponent {
     if (this.isLoading) {
       return;
     }
+
     this.isLoading = true;
+
     if (this.tertiaryConfirmed.observers.length) {
       this.tertiaryConfirmed.emit();
     } else {
-      this.dialogRef.close('tertiary');
+      this.dialogRef.close(
+        this.data.tertiaryResult ?? 'tertiary'
+      );
     }
   }
-
 }

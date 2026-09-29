@@ -23,13 +23,20 @@ const routes: Routes = [
     path: "configurations",
     loadChildren: () =>
       import("./configurations/configurations.module").then((m) => m.ConfigurationsModule),
-  }, 
+  },
 
   //Access Policy Module
   {
     path: 'access-policies',
-    loadChildren: () => 
+    loadChildren: () =>
       import('./access-policy/access-policy.module').then(m => m.AccessPolicyModule)
+  },
+
+  // Notification Center v2 (second implementation — runs alongside existing header popup)
+  {
+    path: 'notification-centre',
+    loadChildren: () =>
+      import('./notifications-v2/notifications-v2.module').then(m => m.NotificationsV2Module)
   }
 ];
 

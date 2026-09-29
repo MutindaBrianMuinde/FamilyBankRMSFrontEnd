@@ -1,0 +1,73 @@
+:host { display: block; }
+
+.badge-approved { background-color: #dcfce7; color: #16a34a; }
+.badge-rejected  { background-color: #fee2e2; color: #dc2626; }
+.badge-pending   { background-color: #fef3c7; color: #d97706; }
+
+.detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 8px 0;
+  border-bottom: 1px solid #eff6ff;
+
+  &:last-child { border-bottom: none; }
+
+  dt {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+
+  dd {
+    font-size: 12px;
+    font-weight: 500;
+    color: #1e293b;
+    text-align: right;
+    word-break: break-all;
+  }
+}
+
+.message-block {
+  padding: 8px 0;
+  dt {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+  dd {
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.6;
+  }
+}
+
+/* Timeline trail */
+.trail-line {
+  position: absolute;
+  left: -1px;
+  top: 10px;
+  bottom: -8px;
+  width: 2px;
+  background: linear-gradient(to bottom, #10b981, #d1d5db);
+}
+
+.trail-dot {
+  position: absolute;
+  left: -5px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2px solid white;
+  box-shadow: 0 0 0 2px rgba(16,185,129,0.2);
+}

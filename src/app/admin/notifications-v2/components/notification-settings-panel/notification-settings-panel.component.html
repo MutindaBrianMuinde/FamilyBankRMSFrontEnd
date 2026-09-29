@@ -1,0 +1,85 @@
+<div class="flex flex-col">
+  <div class="overflow-y-auto" style="max-height: 560px; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
+    <!-- Section 1: Delivery Channels -->
+    <div class="px-4 pt-4 pb-3 border-b border-slate-100">
+      <p class="section-header mb-3">Delivery Channels</p>
+      <!-- Sound -->
+      <div class="flex items-center justify-between py-2 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+            [style.background]="prefs?.soundEnabled ? '#dbeafe' : '#f1f5f9'">
+            <app-feather-icons [icon]="prefs?.soundEnabled ? 'volume-2' : 'volume-x'"
+              class="!w-3.5 !h-3.5 !flex items-center justify-center"
+              [style.color]="prefs?.soundEnabled ? 'var(--dark-blue)' : '#94a3b8'">
+            </app-feather-icons>
+          </div>
+
+          <div class="flex flex-col justify-center gap-0.5">
+            <p class="text-xs font-semibold text-slate-800 m-0 p-0 leading-tight">Alert Sounds</p>
+            <p class="text-[11px] text-slate-400 m-0 p-0 leading-tight">Play audio chime on new notifications</p>
+          </div>
+        </div>
+
+        <!-- 3. Fixed Toggle Component -->
+        <button type="button" class="relative w-9 h-5 !rounded-full transition-colors duration-200 focus:outline-none"
+          [class.bg-[#2A5CAA]]="prefs?.soundEnabled" [class.bg-slate-200]="!prefs?.soundEnabled" (click)="toggleSound()"
+          [title]="prefs?.soundEnabled ? 'Disable sounds' : 'Enable sounds'">
+          <span
+            class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-200 transform"
+            [class.translate-x-4]="prefs?.soundEnabled" [class.translate-x-0]="!prefs?.soundEnabled">
+          </span>
+        </button>
+      </div>
+    </div>
+    <!-- Section 3: Notification Categories -->
+  <div class="px-4 pt-3.5 pb-3 border-b border-slate-100">
+    <div class="flex items-center justify-between mb-2">
+      <p class="section-header m-0 p-0 leading-none">Alert Categories</p>
+      <div class="flex items-center gap-1.5">
+        <button (click)="enableAllCategories()"
+          class="text-[10px] font-semibold text-blue-600 hover:text-blue-900 px-2 py-0.5 rounded hover:bg-blue-50 transition-colors">
+          All on
+        </button>
+        <span class="text-slate-300 text-xs">|</span>
+        <button (click)="disableAllCategories()"
+          class="text-[10px] font-semibold text-slate-500 hover:text-slate-700 px-2 py-0.5 rounded hover:bg-slate-100 transition-colors">
+          All off
+        </button>
+      </div>
+    </div>
+  
+    <p class="text-[11px] text-slate-400 mb-3 leading-snug m-0 p-0">
+      Only categories you enable here will trigger in-app and sound alerts. Email delivery is controlled separately
+      below.
+    </p>
+  
+    <div class="flex flex-col gap-2.5">
+      <div *ngFor="let row of categoryRows" class="flex items-center justify-between py-1">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" [style.background]="row.iconBg">
+            <app-feather-icons [icon]="row.icon" class="!w-3.5 !h-3.5 !flex items-center justify-center"
+              [style.color]="row.iconColor">
+            </app-feather-icons>
+          </div>
+  
+          <div class="flex flex-col justify-center gap-0.5 flex-1 min-w-0">
+            <p class="text-xs font-semibold text-slate-800 m-0 p-0 leading-tight">{{ row.label }}</p>
+            <p class="text-[11px] text-slate-400 m-0 p-0 leading-tight truncate">{{ row.description }}</p>
+          </div>
+        </div>
+  
+        <button type="button"
+          class="relative w-9 h-5 !rounded-full transition-colors duration-200 focus:outline-none shrink-0"
+          [class.bg-[#2A5CAA]]="prefs?.categories?.[row.key]" [class.bg-slate-200]="!prefs?.categories?.[row.key]"
+          (click)="toggleCategory(row.key)"
+          [title]="prefs?.categories?.[row.key] ? 'Disable category' : 'Enable category'">
+          <span
+            class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-200 transform"
+            [class.translate-x-4]="prefs?.categories?.[row.key]" [class.translate-x-0]="!prefs?.categories?.[row.key]">
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
