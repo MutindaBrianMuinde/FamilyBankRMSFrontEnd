@@ -32,6 +32,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MoverService } from './pages/mover.service';
 import { ProgressDialogComponent } from './progress-dialog/progress-dialog.component';
 import { ViewsourcesComponent } from './pages/viewsources/viewsources.component';
+import { SchedulerConfigDialogComponent } from './pages/scheduler-config-dialog/scheduler-config-dialog.component';
 @NgModule({
   declarations: [
     MaintainSrcLocationComponent,
@@ -39,7 +40,8 @@ import { ViewsourcesComponent } from './pages/viewsources/viewsources.component'
     ReusableSrcLocationComponent,
     MoveFilesDialogComponent,
     ProgressDialogComponent,
-    ViewsourcesComponent
+    ViewsourcesComponent,
+    SchedulerConfigDialogComponent
   ],
   imports: [
     CommonModule,

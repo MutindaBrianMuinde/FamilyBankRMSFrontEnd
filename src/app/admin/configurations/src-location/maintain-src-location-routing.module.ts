@@ -9,13 +9,6 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { AuthGuard } from 'src/app/core/guard/auth.guard';
 const Permissions = PermissionsReference;
 
-// const routes: Routes =[
-//   {path: '', component:  MaintainSrcLocationComponent},
-//   {path: 'add', component:  AddSrcLocationComponent},
-//   {path: 'view', component:  ViewsourcesComponent},
-//   {path: 'src-location', component: ReusableSrcLocationComponent}
-// ]
-
 const routes: Routes = [
   {
     path: 'file-sources',

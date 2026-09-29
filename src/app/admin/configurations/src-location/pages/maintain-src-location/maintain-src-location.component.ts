@@ -10,6 +10,10 @@ import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { ViewsourcesComponent } from "../viewsources/viewsources.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import {
+  SchedulerConfigDialogComponent,
+  SchedulerConfigDialogData,
+} from "../scheduler-config-dialog/scheduler-config-dialog.component";
 
 interface FileSource {
   id?: number;
@@ -119,6 +123,12 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       icon: "drive_file_move",
       permission: this.PermissionsReference.DOWNLOAD_FILE_SOURCE,
       onClick: (row: FileSource) => this.downloadFiles(row),
+    },
+    {
+      label: "Schedule",
+      icon: "schedule",
+      permission: this.PermissionsReference.VIEW_FILE_SCHEDULER,
+      onClick: (row: FileSource) => this.openSchedulerDialog(row),
     },
     {
       label: "Delete",
@@ -359,6 +369,23 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         });
       }
     });
+  }
+
+  openSchedulerDialog(row: FileSource): void {
+    const dialogData: SchedulerConfigDialogData = {
+      sourceLocationId: row.id!,
+      sourceType: row.sourceType,
+      reconFileConfigName: (row as any).reconFileConfigName,
+    };
+
+    this.dialog.open(SchedulerConfigDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      disableClose: false,
+      panelClass: 'scheduler-config-dialog-panel',
+      data: dialogData,
+    });
+    // No afterClosed navigation needed — user stays on the list page.
   }
 
   activateFileSource(data: FileSource): void {

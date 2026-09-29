@@ -1,0 +1,382 @@
+<div class="flex flex-col max-h-[80vh] !rounded-2xl bg-white">
+  <!-- Loading bar -->
+  <div class="h-1 w-full bg-slate-100 overflow-hidden relative">
+    <mat-progress-bar *ngIf="isLoading" mode="indeterminate"></mat-progress-bar>
+  </div>
+
+  <!-- Header -->
+  <div
+    class="px-7 pt-6 pb-3 border-b border-slate-100 flex items-start justify-between bg-gradient-to-b from-slate-50/70 to-white">
+    <!-- Left side -->
+    <div class="flex items-start gap-3.5">
+      <!-- Header Icon -->
+      <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100/80
+             flex items-center justify-center text-sky-600 shadow-sm shrink-0">
+        <mat-icon class="!m-0 !p-0 !block !leading-none !text-[22px] !w-[22px] !h-[22px]">
+          history
+        </mat-icon>
+      </div>
+      <!-- Header Content -->
+      <div class="min-w-0">
+        <!-- Title + Badge -->
+        <div class="flex items-center gap-2 leading-none">
+          <h2 class="!text-[18px] sm:text-lg font-bold !text-[#2A5CAA]
+                 tracking-tight !leading-5 sm:!leading-6 !m-0">
+            {{ isEditMode ? 'Update Upload Scheduler' : 'Configure Upload Scheduler' }}
+          </h2>
+          <!-- EDIT MODE BADGE -->
+          <span *ngIf="isEditMode" class="inline-flex items-center
+                 px-2 py-0.5
+                 rounded-full
+                 text-[11px]
+                 font-medium
+                 border
+                 leading-none
+                 transition-colors duration-200" [ngClass]="schedulerEnabled
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+            : 'bg-slate-100 text-slate-500 border-slate-200'">
+
+            <span class="w-1.5 h-1.5 rounded-full mr-1.5 shrink-0" [ngClass]="schedulerEnabled
+              ? 'bg-emerald-500 animate-pulse'
+              : 'bg-slate-400'">
+            </span>
+            {{ schedulerEnabled ? 'Auto-Sync' : 'Paused' }}
+          </span>
+          <!-- CREATE MODE BADGE -->
+          <span *ngIf="!isEditMode" class="inline-flex items-center
+                 px-2 py-0.5
+                 rounded-full
+                 text-[11px]
+                 font-medium
+                 border
+                 leading-none
+                 bg-sky-50
+                 text-sky-700
+                 border-sky-200/70">
+
+            <span class="w-1.5 h-1.5 rounded-full mr-1.5 shrink-0 bg-sky-500">
+            </span>
+            New Setup
+          </span>
+        </div>
+
+        <!-- Subtitle -->
+        <p class="!m-0 !mt-1
+               text-xs
+               text-slate-500
+               !leading-4
+               flex
+               items-center
+               gap-1.5
+               flex-wrap">
+
+          <span>Set ingestion trigger rules for</span>
+
+          <!-- Source badge -->
+          <span class="inline-flex
+                 items-center
+                 gap-1.5
+                 font-semibold
+                 text-slate-800
+                 bg-slate-100
+                 px-2
+                 py-0.5
+                 rounded
+                 text-[11px]
+                 !leading-4
+                 border
+                 border-slate-200/60">
+
+            <mat-icon class="!m-0
+                   !p-0
+                   !block
+                   !leading-none
+                   !text-[12px]
+                   !w-[12px]
+                   !h-[12px]
+                   text-sky-600">
+              dns
+            </mat-icon>
+
+            {{ data?.reconFileConfigName || data?.sourceType || 'System' }}
+          </span>
+          <span>Daily Feeds</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Close -->
+    <button type="button" (click)="onSkip()" [disabled]="isLoading" aria-label="Close dialog" class="w-8 h-8
+           rounded-lg
+           shrink-0
+           inline-flex
+           items-center
+           justify-center
+           text-slate-400
+           hover:text-slate-700
+           hover:bg-slate-100
+           transition-colors
+           disabled:opacity-50
+           disabled:cursor-not-allowed">
+
+      <mat-icon class="!m-0
+             !p-0
+             !block
+             !leading-none
+             !text-[20px]
+             !w-5
+             !h-5">
+        close
+      </mat-icon>
+    </button>
+  </div>
+
+  <!-- Form -->
+  <form id="schedulerForm" [formGroup]="form" (ngSubmit)="onSubmit()"
+    class="px-7 py-6 space-y-6 overflow-y-auto flex-1">
+    <!-- 1. Source connection -->
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+          Source Type <span class="text-rose-500">*</span>
+        </label>
+        <span *ngIf="sourceLocationLabel" class="text-[11px] text-slate-400 flex items-center gap-1">
+          <i class="fa-solid fa-plug"></i> {{ sourceLocationLabel}}
+        </span>
+      </div>
+
+      <div class="relative group">
+        <div
+          class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-600 transition-colors">
+        </div>
+        <mat-select formControlName="scheduleType"
+          class="w-full h-11 pl-10 pr-10 text-sm font-medium border border-slate-200 rounded-xl bg-slate-50/50 hover:bg-white text-slate-800 focus:bg-white focus:ring-4 focus:ring-sky-100 focus:border-sky-500 outline-none transition-all appearance-none cursor-pointer">
+          <mat-option value="" disabled>Select source type</mat-option>
+          <mat-option *ngFor="let t of scheduleTypeOptions" [value]="t">{{ t }}</mat-option>
+        </mat-select>
+        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+        </div>
+      </div>
+      <p *ngIf="form.get('scheduleType')?.invalid && form.get('scheduleType')?.touched"
+        class="text-xs text-rose-600 mt-1">Source type is required.</p>
+    </div>
+
+    <!-- 2. Frequency & timing -->
+    <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-4">
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+          Frequency Interval <span class="text-rose-500">*</span>
+        </label>
+
+        <div class="grid gap-1.5 p-1 bg-slate-200/70 rounded-xl border border-slate-300/40 text-xs font-medium"
+          [style.grid-template-columns]="'repeat(' + frequencyOptions.length + ', minmax(0, 1fr))'">
+
+          <button *ngFor="let f of frequencyOptions" type="button" (click)="setFrequency(f.value)" class="py-2 px-2 rounded-lg text-center transition-all duration-150
+                 appearance-none outline-none
+                 !font-medium
+                 !leading-none"
+            [ngClass]="form.value.frequency === f.value
+            ? '!bg-[#FAFAFA] !text-sky-700 !font-semibold border border-slate-200 shadow-sm'
+            : '!bg-transparent !text-slate-600 border border-transparent hover:!text-slate-900 hover:!bg-slate-100/70'">
+
+            {{ f.label }}
+
+          </button>
+
+        </div>
+
+        <p *ngIf="form.get('frequency')?.invalid && form.get('frequency')?.touched" class="text-xs text-rose-600 mt-1">
+          Frequency is required.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Scheduled Execution Time</label>
+          <input formControlName="inputTime" type="time" step="1800"
+            class="w-full h-10 px-3.5 text-sm font-semibold border border-slate-200 rounded-lg !text-slate-800 bg-white focus:ring-4 focus:ring-sky-100 focus:border-sky-500 outline-none transition-all shadow-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Timezone</label>
+          <div class="relative">
+            <mat-select formControlName="timezone"
+              class="w-full h-10 pl-3 pr-8 text-xs font-medium border border-slate-200 rounded-lg text-slate-700 bg-white focus:ring-4 focus:ring-sky-100 focus:border-sky-500 outline-none appearance-none cursor-pointer shadow-sm">
+              <mat-option *ngFor="let tz of timezones" [value]="tz">{{ tz }}</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Run summary -->
+      <div
+        class="flex items-center gap-2.5 px-3 py-2 bg-sky-50/80 rounded-lg border border-sky-100 text-xs text-sky-800">
+        <i class="fa-solid fa-circle-info text-sky-500 shrink-0"></i>
+        <span>Scheduled run: <strong>{{ runSummary }}</strong></span>
+      </div>
+    </div>
+
+    <!-- 3. Regex filter -->
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+          <span>Filename Regex Filter</span>
+          <span class="text-[11px] font-normal lowercase tracking-normal text-slate-400">(optional)</span>
+        </label>
+        <span class="text-[11px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+          ECMAScript Regex
+        </span>
+      </div>
+
+      <div class="relative">
+        <input formControlName="customRegex" type="text" placeholder="e.g. ^report_\d{8}\.csv$"
+          [ngClass]="regexState === 'invalid' ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-100' : 'border-slate-200 focus:border-sky-500 focus:ring-sky-100'"
+          class="w-full h-11 pl-3.5 pr-24 text-sm font-mono text-slate-800 placeholder-slate-400 placeholder:font-sans border rounded-xl bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-4 outline-none transition-all shadow-sm" />
+        <div class="absolute inset-y-0 right-0 pr-3 flex items-center" *ngIf="regexState !== 'empty'">
+          <span *ngIf="regexState === 'valid'"
+            class="inline-flex items-center px-2 py-0.5 text-[10px] font-medium bg-emerald-50 text-emerald-600 border border-emerald-200 rounded">
+            <i class="fa-solid fa-check mr-1 text-[9px]"></i> Valid
+          </span>
+          <span *ngIf="regexState === 'invalid'"
+            class="inline-flex items-center px-2 py-0.5 text-[10px] font-medium bg-rose-50 text-rose-600 border border-rose-200 rounded">
+            <i class="fa-solid fa-triangle-exclamation mr-1 text-[9px]"></i> Invalid
+          </span>
+        </div>
+      </div>
+      <p *ngIf="regexState === 'invalid'" class="text-xs text-rose-600 mt-1">
+        This is not a valid regular expression.
+      </p>
+
+      <!-- Presets from backend -->
+      <div *ngIf="regexPresets.length" class="mt-2.5 flex items-center flex-wrap gap-1.5">
+        <span class="text-[11px] text-slate-400 font-medium mr-1">Quick presets:</span>
+        <button *ngFor="let p of regexPresets" type="button" (click)="setRegex(p.pattern)" [title]="p.pattern"
+          class="text-[11px] font-mono px-2 py-1 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 rounded-md border border-slate-200 transition-colors">
+          {{ p.label }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. Notifications -->
+    <div class="pt-2 border-t border-slate-100">
+      <label class="flex items-center justify-between cursor-pointer group py-2">
+        <!-- Notification content -->
+        <div class="flex items-center gap-2.5">
+          <!-- Notification icon -->
+          <div class="w-8 h-8 rounded-lg
+                 bg-slate-100
+                 flex items-center justify-center
+                 text-slate-500
+                 shrink-0
+                 group-hover:text-slate-800
+                 transition-colors">
+            <mat-icon class="!m-0
+                   !p-0
+                   !block
+                   !leading-none
+                   !text-[18px]
+                   !w-[18px]
+                   !h-[18px]">
+              notifications
+            </mat-icon>
+          </div>
+          <!-- Text -->
+          <div class="min-w-0">
+            <p class="!m-0
+                   text-xs
+                   font-semibold
+                   text-slate-800
+                   !leading-4">
+              Email notifications on failure
+            </p>
+            <p class="!m-0
+                   mt-0.5
+                   text-[11px]
+                   text-slate-400
+                   !leading-4">
+              Send alerts if the source cannot be reached
+            </p>
+          </div>
+        </div>
+
+        <!-- Toggle -->
+        <div class="relative inline-flex items-center
+               cursor-pointer
+               shrink-0
+               ml-4">
+          <input type="checkbox" formControlName="notifyOnFailure" class="sr-only peer">
+          <div class="w-9 h-5
+                 bg-slate-200
+                 rounded-full
+                 peer
+                 peer-checked:after:translate-x-full
+                 peer-checked:after:border-white
+                 after:content-['']
+                 after:absolute
+                 after:top-[2px]
+                 after:left-[2px]
+                 after:bg-white
+                 after:border-slate-300
+                 after:border
+                 after:rounded-full
+                 after:h-4
+                 after:w-4
+                 after:transition-all
+                 peer-checked:bg-sky-600">
+          </div>
+        </div>
+      </label>
+    </div>
+  </form>
+
+  <!-- Footer -->
+  <div class="px-7 py-4
+           border-t border-slate-100
+           bg-slate-50/90
+           flex items-center justify-end
+           gap-3">
+    <button type="button" (click)="onSkip()" [disabled]="isLoading" class="inline-flex items-center justify-center
+             px-4 py-2
+             text-xs font-semibold
+             !text-slate-600
+             bg-white
+             border border-slate-300
+             hover:text-slate-800
+             hover:bg-slate-50
+             hover:border-slate-400
+             !rounded-xl
+             shadow-sm
+             transition-all
+             disabled:opacity-50
+             disabled:cursor-not-allowed">
+      Skip for now
+    </button>
+    <button type="submit" form="schedulerForm" [disabled]="isLoading || form.invalid" class="inline-flex items-center justify-center
+             gap-2
+             px-5 py-2.5
+             text-xs font-semibold
+             text-white
+             bg-[#2A5CAA]
+             hover:bg-[#244F94]
+             active:scale-[0.98]
+             !rounded-xl
+             shadow-sm
+             hover:shadow
+             transition-all
+             disabled:opacity-50
+             disabled:cursor-not-allowed">
+      <mat-icon class="!m-0
+               !p-0
+               !block
+               !leading-none
+               !text-[16px]
+               !w-4
+               !h-4">
+        check
+      </mat-icon>
+      <span>
+        {{ isLoading ? 'Saving…' : (isEditMode ? 'Update & Activate' : 'Save & Activate') }}
+      </span>
+    </button>
+  </div>
+</div>

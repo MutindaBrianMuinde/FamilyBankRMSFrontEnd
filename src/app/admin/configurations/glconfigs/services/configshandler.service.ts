@@ -207,7 +207,6 @@ export class ConfigshandlerService {
     sortBy: string,
     sortDir: string,
   ) {
-    // const params = { page: page.toString(), size: size.toString(), sort: `${sortBy},${sortDir}` };
     const params = {
       page: page.toString(),
       size: size.toString(),
@@ -330,7 +329,6 @@ export class ConfigshandlerService {
       .set('sortBy', sortBy)
       .set('direction', direction);
 
-    // Append each policyId as a repeated param so the backend's List<Long> policyIds binds correctly
     policyIds.forEach(id => {
       params = params.append('policyIds', id.toString());
     });
@@ -591,10 +589,8 @@ hasVarianceChargeFlag(moduleTypeId: number): Observable<boolean> {
     `${this.glmaintenance_url}/module-type/${moduleTypeId}/has-variance-charge-flag`
   );
 }
-  // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
-  // File Configuration Methods
   getAllFileConfigurations(page = 0, size = 10, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
       .set('page', page.toString())
@@ -652,7 +648,6 @@ hasVarianceChargeFlag(moduleTypeId: number): Observable<boolean> {
     return this.http.delete(`${this.filesconfigs_url}/${id}`);
   }
 
-  // File Configuration Bulk Upload Methods
   downloadFileConfigurationTemplate(): Observable<any> {
     return this.http.get(`${this.filesconfigs_url}/template`, {
       responseType: "blob",
@@ -668,6 +663,14 @@ hasVarianceChargeFlag(moduleTypeId: number): Observable<boolean> {
   getSchedulerConfigById(id: number): Observable<any> {
     return this.http.get(`${this.filescheduler_url}/${id}`);
   }
+
+  getRegexPresets(sourceLocationId: number) {
+  return this.http.get(`${this.filescheduler_url}/scheduler-configs/regex-presets`, { params: { sourceLocationId } });
+}
+
+testSourceConnection(sourceLocationId: number) {
+  return this.http.post(`${this.filescheduler_url}/source-locations/${sourceLocationId}/test-connection`, {});
+}
 
   getAllSchedulerConfigs(page = 0, size = 10, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
