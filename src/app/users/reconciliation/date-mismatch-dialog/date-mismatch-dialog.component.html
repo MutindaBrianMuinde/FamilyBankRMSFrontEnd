@@ -1,0 +1,14 @@
+<h2 mat-dialog-title class="text-lg font-semibold text-gray-900">Date mismatch</h2>
+
+<mat-dialog-content class="text-sm text-gray-700">
+  {{ data.message }}
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2">
+  <button mat-button type="button" (click)="investigate()">
+    {{ data.actions?.investigate || 'Cancel and investigate.' }}
+  </button>
+  <button mat-flat-button color="primary" type="button" (click)="proceed()">
+    {{ data.actions?.proceed || 'Proceed either way.' }}
+  </button>
+</mat-dialog-actions>
