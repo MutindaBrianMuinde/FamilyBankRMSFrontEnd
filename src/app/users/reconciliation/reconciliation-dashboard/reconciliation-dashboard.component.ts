@@ -935,6 +935,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       || responseBody?.entity?.status === 'DATE_MISMATCH_ACTION_REQUIRED';
   }
 
+  dateDecison(params: { moduleTypeId: any; proceed: boolean }) {
+    this.reconService.dateDecison(params).subscribe();
+  }
+
   private openDateMismatchDialog(responseBody: any): void {
     const dialogRef = this.dialog.open(DateMismatchDialogComponent, {
       disableClose: true,
@@ -947,8 +951,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     dialogRef.afterClosed().pipe(take(1)).subscribe((proceed: boolean | undefined) => {
-      if (proceed) {
-        this.initReconDate(true);
+      if (typeof proceed === 'boolean') {
+        this.dateDecison({ moduleTypeId: this.selectedModuleTypeId, proceed });
       }
     });
   }

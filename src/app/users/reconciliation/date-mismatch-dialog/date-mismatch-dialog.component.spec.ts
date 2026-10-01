@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import { DateMismatchDialogComponent } from './date-mismatch-dialog.component';
@@ -40,4 +40,10 @@ describe('DateMismatchDialogComponent', () => {
 
     expect(dialogRef.close).toHaveBeenCalledWith(true);
   });
+
+  it('should close without a decision after 30 seconds', fakeAsync(() => {
+    tick(30000);
+
+    expect(dialogRef.close).toHaveBeenCalledWith();
+  }));
 });

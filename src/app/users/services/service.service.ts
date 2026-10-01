@@ -143,6 +143,12 @@ export class ServiceService {
     return this._http.post<any>(allUrl, body);
   }
 
+  public dateDecison(body: { moduleTypeId: any; proceed: boolean }): Observable<any> {
+    const url = `${environment.baseUrl}/api/v1/recon/date-decision`;
+
+    return this._http.post<any>(url, body);
+  }
+
   public checkExists(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
     return this._http.get<any>(allUrl, { params });
