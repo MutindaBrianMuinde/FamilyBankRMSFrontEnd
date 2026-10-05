@@ -25,6 +25,7 @@ import { NotificationDialogComponent } from 'src/app/shared/components/notificat
 import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
 import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
 import { MissingFilesSftpComponent } from '../missing-files-sftp/missing-files-sftp.component';
+import { DateMismatchDialogComponent } from '../date-mismatch-dialog/date-mismatch-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -693,14 +694,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  public async runPostReconLoad(fromInitiateRecon?: boolean) {
+  public async runPostReconLoad(fromInitiateRecon?: boolean, reconCompleted = false) {
     console.log("frominitiaterecon", fromInitiateRecon)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.loadingRecon = true;
-    await this.checkReconInProgress();
-    const canContinue = await this.getCheckedExists();
+    if (!reconCompleted) {
+      await this.checkReconInProgress();
+    }
+    let canContinue = true;
+    if (reconCompleted) {
+      this.checkedExists = true;
+    } else {
+      canContinue = await this.getCheckedExists();
+    }
 
     if (!canContinue) {
       this.loadingRecon = false;
@@ -863,6 +871,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: async (response: any) => {
         this.stopProgressTracking();
 
+        if (this.isDateMismatchActionRequired(response)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openDateMismatchDialog(response);
+          return;
+        }
+
         if (this.shouldPromptForFileDownload(response)) {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
@@ -896,6 +911,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
+        if (this.isDateMismatchActionRequired(errBody)) {
+          this.openDateMismatchDialog(errBody);
+          return;
+        }
+
         if (this.shouldPromptForFileDownload(errBody)) {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
@@ -913,6 +933,68 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           status: errBody?.status,
           message: errBody?.message || err?.message || 'Failed to initiate reconciliation'
         });
+      }
+    });
+  }
+
+  private isDateMismatchActionRequired(responseBody: any): boolean {
+    return responseBody?.status === 'DATE_MISMATCH_ACTION_REQUIRED'
+      || responseBody?.entity?.status === 'DATE_MISMATCH_ACTION_REQUIRED';
+  }
+
+  dateDecison(params: { moduleTypeId: any; proceed: boolean }) {
+    return this.reconService.dateDecison(params);
+  }
+
+  private openDateMismatchDialog(responseBody: any): void {
+    const dialogRef = this.dialog.open(DateMismatchDialogComponent, {
+      disableClose: true,
+      width: '520px',
+      maxWidth: '90vw',
+      data: {
+        message: responseBody?.message || 'Core transaction dates do not match the recon date. Do you wish to proceed regardless?',
+        actions: responseBody?.entity?.actions
+      }
+    });
+
+    dialogRef.afterClosed().pipe(take(1)).subscribe((proceed: boolean | undefined) => {
+      if (typeof proceed === 'boolean') {
+        this.dateDecison({ moduleTypeId: this.selectedModuleTypeId, proceed })
+          .pipe(take(1))
+          .subscribe({
+            next: async (decisionResponse: any) => {
+              this.initiatingRecon = false;
+              this.trackingOwnedLocally = false;
+
+              if (proceed && decisionResponse?.statusCode === 200) {
+                this.checkedExists = true;
+                try {
+                  await this.runPostReconLoad(undefined, true);
+                } catch (error) {
+                  console.error('Failed to refresh dashboard after date decision:', error);
+                  this.loadingRecon = false;
+                  this.snackbar.alertError(
+                    'Reconciliation completed, but the dashboard data could not be refreshed'
+                  );
+                }
+              }
+
+              this.openResponseMessageDialog({
+                statusCode: decisionResponse?.statusCode,
+                status: decisionResponse?.status,
+                message: decisionResponse?.message || 'Reconciliation decision submitted'
+              });
+            },
+            error: (error) => {
+              this.initiatingRecon = false;
+              this.trackingOwnedLocally = false;
+              this.openResponseMessageDialog({
+                statusCode: error?.error?.statusCode || error?.status,
+                status: error?.error?.status,
+                message: error?.error?.message || error?.message || 'Failed to submit reconciliation decision'
+              });
+            }
+          });
       }
     });
   }
