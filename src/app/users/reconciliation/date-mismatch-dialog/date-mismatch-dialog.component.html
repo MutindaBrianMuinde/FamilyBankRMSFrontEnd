@@ -6,7 +6,7 @@
   </div>
 
   <mat-dialog-content class="!max-h-none flex-1 min-h-0 overflow-y-auto px-8 py-4">
-    <div class="text-xs text-gray-500">
+    <div class="text-sm text-gray-500">
       <p class="whitespace-pre-wrap">{{ data.message }}</p>
       <p class="mt-4" aria-live="polite">
         This dialog closes in {{ secondsRemaining }} seconds.
@@ -20,7 +20,7 @@
       (click)="investigate()"
       class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition"
     >
-      {{ 'Investigate.' }}
+      {{ 'Investigate' }}
     </button>
 
     <button
@@ -28,7 +28,7 @@
       (click)="proceed()"
       class="w-32 h-10 text-sm font-medium rounded-md transition bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white"
     >
-      {{ 'Proceed.' }}
+      {{ 'Proceed' }}
     </button>
   </div>
 </div>
