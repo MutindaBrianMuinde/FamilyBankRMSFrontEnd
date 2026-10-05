@@ -694,14 +694,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  public async runPostReconLoad(fromInitiateRecon?: boolean) {
+  public async runPostReconLoad(fromInitiateRecon?: boolean, reconCompleted = false) {
     console.log("frominitiaterecon", fromInitiateRecon)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.loadingRecon = true;
-    await this.checkReconInProgress();
-    const canContinue = await this.getCheckedExists();
+    if (!reconCompleted) {
+      await this.checkReconInProgress();
+    }
+    let canContinue = true;
+    if (reconCompleted) {
+      this.checkedExists = true;
+    } else {
+      canContinue = await this.getCheckedExists();
+    }
 
     if (!canContinue) {
       this.loadingRecon = false;
@@ -936,7 +943,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   dateDecison(params: { moduleTypeId: any; proceed: boolean }) {
-    this.reconService.dateDecison(params).subscribe();
+    return this.reconService.dateDecison(params);
   }
 
   private openDateMismatchDialog(responseBody: any): void {
@@ -952,7 +959,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     dialogRef.afterClosed().pipe(take(1)).subscribe((proceed: boolean | undefined) => {
       if (typeof proceed === 'boolean') {
-        this.dateDecison({ moduleTypeId: this.selectedModuleTypeId, proceed });
+        this.dateDecison({ moduleTypeId: this.selectedModuleTypeId, proceed })
+          .pipe(take(1))
+          .subscribe({
+            next: async (decisionResponse: any) => {
+              this.initiatingRecon = false;
+              this.trackingOwnedLocally = false;
+
+              if (proceed && decisionResponse?.statusCode === 200) {
+                this.checkedExists = true;
+                try {
+                  await this.runPostReconLoad(undefined, true);
+                } catch (error) {
+                  console.error('Failed to refresh dashboard after date decision:', error);
+                  this.loadingRecon = false;
+                  this.snackbar.alertError(
+                    'Reconciliation completed, but the dashboard data could not be refreshed'
+                  );
+                }
+              }
+
+              this.openResponseMessageDialog({
+                statusCode: decisionResponse?.statusCode,
+                status: decisionResponse?.status,
+                message: decisionResponse?.message || 'Reconciliation decision submitted'
+              });
+            },
+            error: (error) => {
+              this.initiatingRecon = false;
+              this.trackingOwnedLocally = false;
+              this.openResponseMessageDialog({
+                statusCode: error?.error?.statusCode || error?.status,
+                status: error?.error?.status,
+                message: error?.error?.message || error?.message || 'Failed to submit reconciliation decision'
+              });
+            }
+          });
       }
     });
   }
