@@ -878,18 +878,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           return;
         }
 
-        if (this.shouldPromptForFileDownload(response)) {
-          this.initiatingRecon = false;
-          this.trackingOwnedLocally = false;
-          this.openMissingFilesDownloadDialog(response);
-          return;
-        }
-
-        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
+        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202) first — it carries the
+        // authoritative list of which files are actually missing. shouldPromptForFileDownload()
+        // matches on generic wording like "file" and would otherwise intercept this same
+        // response first and show every configured file source instead of just the missing one(s).
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
           this.openFileMissingDialog(response);
+          return;
+        }
+
+        if (this.shouldPromptForFileDownload(response)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(response);
           return;
         }
 
@@ -916,15 +919,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           return;
         }
 
+        if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openFileMissingDialog(errBody);
+          return;
+        }
+
         if (this.shouldPromptForFileDownload(errBody)) {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
           this.openMissingFilesDownloadDialog(errBody);
-          return;
-        }
-
-        if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
-          this.openFileMissingDialog(errBody);
           return;
         }
 
@@ -1312,15 +1317,48 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  private openFileMissingDialog(responseBody: any): void {
-    const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
+  // getMatchingFileSources() reads this.fileSourcesData, which loadFileSourcesSync() only
+  // populates asynchronously (fire-and-forget) — callers that need the data before matching
+  // must await this instead, otherwise matching runs against an empty array.
+  private async ensureFileSourcesLoaded(): Promise<void> {
+    if (this.fileSourcesData.length > 0) {
+      return;
+    }
+    try {
+      const res: any = await firstValueFrom(
+        this.reconService.getAllFileSources(0, 1000, 'id', 'desc').pipe(takeUntil(this.subject))
+      );
+      const rawData = res.result?.data || res.result?.content || [];
+      this.fileSourcesData = rawData.map((item: any) => ({
+        ...item,
+        reconFileConfig: item.reconFileConfig,
+        reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+        reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+        sourceType: item.sourceType ?? "N/A",
+        configSourceType: item.reconFileConfig?.sourceType ?? "N/A",
+        glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
+        status: item.status === true || item.status === false ? item.status : false,
+      }));
+    } catch (err) {
+      console.error('Error loading file sources:', err);
+    }
+  }
+
+  private async openFileMissingDialog(responseBody: any): Promise<void> {
+    const missingFiles: { missingFile: string; glMaintenanceId?: number; glName?: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
+
+    await this.ensureFileSourcesLoaded();
 
     // Extract source types from the error message
     const filterSourceTypes = this.extractSourceTypesFromError(responseBody);
-    
-    // Get matching file sources for the current module
-    const matchingSources = this.getMatchingFileSources(filterSourceTypes);
+
+    // Get matching file sources for the current module, then narrow down to only the
+    // ones the backend actually reported missing — not every configured source of that type.
+    const matchingSources = this.filterSourcesToMissing(
+      this.getMatchingFileSources(filterSourceTypes),
+      missingFiles
+    );
 
     // Build a more detailed missing files list with file info
     const missingFilesWithDetails = missingFiles.map((file: any) => {
@@ -1414,13 +1452,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500">
               Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
             </p>
-            ${missingFiles.length > 0 ? `
-              <div style="display: flex; gap: 8px;">
-                <span style="font-size: 10px; background: #e5e7eb; color: #4b5563; padding: 1px 10px; border-radius: 12px;">
-                  ${missingFiles.filter(f => f.isFile).length} Files
-                </span>
-              </div>
-            ` : ''}
           </div>
           <ul style="margin: 0; padding-left: 0; list-style: none; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
             ${filesListHtml}
@@ -2754,6 +2785,31 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
     
     return matches;
+  }
+
+  // Narrows a module's configured file sources down to only the ones the backend actually
+  // reported missing, matching on GL (when the backend supplied one) plus the source's file
+  // name pattern appearing in the missing-file message (e.g. "...Recon file 'Mpesa_222112_' not found...").
+  // Falls back to the unfiltered list if nothing matches, so a message-format mismatch never
+  // results in an empty dialog.
+  private filterSourcesToMissing(
+    sources: FileSourceMatch[],
+    missingFiles: { missingFile: string; glMaintenanceId?: number }[]
+  ): FileSourceMatch[] {
+    if (!missingFiles || missingFiles.length === 0) {
+      return sources;
+    }
+
+    const filtered = sources.filter(source =>
+      missingFiles.some(missing => {
+        const message = (missing.missingFile || '').toString();
+        const glMatches = missing.glMaintenanceId == null || missing.glMaintenanceId === source.glMaintenanceId;
+        const patternMatches = !!source.fileName && message.includes(source.fileName);
+        return glMatches && patternMatches;
+      })
+    );
+
+    return filtered.length > 0 ? filtered : sources;
   }
 
   // Add synchronous method to load file sources

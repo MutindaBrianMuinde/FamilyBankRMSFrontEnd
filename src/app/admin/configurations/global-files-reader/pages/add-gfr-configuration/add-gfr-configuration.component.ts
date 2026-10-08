@@ -2172,6 +2172,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const usesDatabaseQuery =
+      (this.balanceConfig.openingBalanceRule?.enabled &&
+        this.balanceConfig.openingBalanceRule?.sourceType === "DATABASE_QUERY") ||
+      (this.balanceConfig.closingBalanceRule?.enabled &&
+        this.balanceConfig.closingBalanceRule?.sourceType === "DATABASE_QUERY");
+    if (usesDatabaseQuery && !this.basicConfig.glMaintenanceId) {
+      this.snackBar.alertError(
+        "Select a GL Maintenance record before previewing a Database Query balance rule",
+      );
+      return;
+    }
+
     // Validate balance sheet index for Excel files
     if (this.isExcelFileType()) {
       const bsi = this.balanceConfig.balanceSheetIndex;
