@@ -1312,7 +1312,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     dialogRef.afterClosed().subscribe((result: any) => {
       if(result.confirmed === true) {
-        this.initReconDate();
+        this.initReconDate(true);
       } 
     });
   }

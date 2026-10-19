@@ -82,10 +82,12 @@
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
                         {{ pageTitle }}
                     </h4>
-                    <div class="icon-container  rounded flex items-center justify-center w-6 h-6 cursor-pointer"
+                    <button type="button"
+                        class="icon-container rounded flex items-center justify-center w-6 h-6 cursor-pointer"
+                        aria-label="View columns" matTooltip="View columns"
                         (click)="openSettings()">
-                        <span class="icon-settings material-symbols-outlined !text-[16px]">view_column</span>
-                    </div>
+                        <mat-icon class="!text-[16px] !w-4 !h-4 !leading-4 text-white">view_column</mat-icon>
+                    </button>
                 </div>
 
                 <!-- Display Normal Subtitle -->
