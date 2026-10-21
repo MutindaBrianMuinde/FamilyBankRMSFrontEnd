@@ -8,7 +8,8 @@
   align-items: center;
   cursor: pointer;
   box-shadow: none;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .card-wrapper:hover {
@@ -49,17 +50,19 @@
 /* ── Dark mode ── */
 :host-context(html.dark) {
   .card-wrapper {
-    background-color: #1e293b;
-    border-color: #334155;
+    background: linear-gradient(135deg, #1e293b 0%, #1b2739 100%);
+    border-color: #3a4b63;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
   }
 
   .card-wrapper:hover {
-    background-color: #243348;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+    background: linear-gradient(135deg, #243348 0%, #202f44 100%);
+    border-color: #4b6382;
+    box-shadow: 0 8px 18px rgba(2, 6, 23, 0.35);
   }
 
   .card-title {
-    color: #94a3b8;
+    color: #e2e8f0;
   }
 
   .card-data {

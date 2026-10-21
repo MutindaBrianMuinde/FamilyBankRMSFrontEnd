@@ -115,6 +115,23 @@ const reconciliation = [
     submenu: [],
   },
   {
+    path: "/admin/configurations/management-reports",
+    title: "Management Reports",
+    moduleName: "management-reports",
+    iconType: "feather",
+    icon: "bar-chart-2",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    permissions: [
+      permissions.MANAGEMENT_REPORTS
+    ],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
+  {
     path: "/admin/dashboard/upload-file-records",
     title: "Upload File Records",
     moduleName: "httum-records",

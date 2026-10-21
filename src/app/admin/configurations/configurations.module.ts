@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { NgModule } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
@@ -14,12 +14,15 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { NgApexchartsModule } from 'ng-apexcharts';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
 import { BatchFileDownloadResponseComponent } from './dialogs/batch-file-download-response/batch-file-download-response.component';
 import { ReconFileConfigDetailsComponent } from './dialogs/recon-file-config-details/recon-file-config-details.component';
 import { ReconManagementComponent } from './pages/recon-management/recon-management.component';
+import { ManagementReportsComponent } from './pages/management-reports/management-reports.component';
+import { ViewManagementReportComponent } from './pages/management-reports/view-management-report/view-management-report.component';
 import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component';
 import { AddSubsidiaryComponent } from './glconfigs/subsidiary/add-subsidiary/add-subsidiary.component';
 import { ViewSubsidiaryComponent } from './glconfigs/subsidiary/view-subsidiary/view-subsidiary.component';
@@ -79,6 +82,8 @@ import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-br
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
+        ManagementReportsComponent,
+        ViewManagementReportComponent,
         ExceptionsComponent,
         SubsidiaryComponent,
         AddSubsidiaryComponent,
@@ -131,6 +136,7 @@ import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-br
         MatTableModule,
         MatSlideToggleModule,
         MatProgressBarModule,
+        NgApexchartsModule,
         MatPaginatorModule,
         MatSortModule,
         ComponentsModule,
@@ -153,6 +159,9 @@ import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-br
         MatDialogModule,
         NgxMatSelectSearchModule,
         DragDropModule
+    ],
+    providers: [
+        DatePipe
     ]
 })
 export class ConfigurationsModule {

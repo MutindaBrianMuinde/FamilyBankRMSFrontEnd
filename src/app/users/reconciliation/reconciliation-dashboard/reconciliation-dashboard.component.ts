@@ -25,6 +25,7 @@ import { NotificationDialogComponent } from 'src/app/shared/components/notificat
 import { GenerateExcelConfirmDialogComponent } from 'src/app/shared/components/generate-excel-confirm-dialog/generate-excel-confirm-dialog.component';
 import { MissingFilesDialogComponent } from '../missing-files-dialog/missing-files-dialog.component';
 import { MissingFilesSftpComponent } from '../missing-files-sftp/missing-files-sftp.component';
+import { DateMismatchDialogComponent } from '../date-mismatch-dialog/date-mismatch-dialog.component';
 
 const Permissions = PermissionsReference;
 
@@ -693,14 +694,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  public async runPostReconLoad(fromInitiateRecon?: boolean) {
+  public async runPostReconLoad(fromInitiateRecon?: boolean, reconCompleted = false) {
     console.log("frominitiaterecon", fromInitiateRecon)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.loadingRecon = true;
-    await this.checkReconInProgress();
-    const canContinue = await this.getCheckedExists();
+    if (!reconCompleted) {
+      await this.checkReconInProgress();
+    }
+    let canContinue = true;
+    if (reconCompleted) {
+      this.checkedExists = true;
+    } else {
+      canContinue = await this.getCheckedExists();
+    }
 
     if (!canContinue) {
       this.loadingRecon = false;
@@ -863,18 +871,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: async (response: any) => {
         this.stopProgressTracking();
 
-        if (this.shouldPromptForFileDownload(response)) {
+        if (this.isDateMismatchActionRequired(response)) {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
-          this.openMissingFilesDownloadDialog(response);
+          this.openDateMismatchDialog(response);
           return;
         }
 
-        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
+        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202) first — it carries the
+        // authoritative list of which files are actually missing. shouldPromptForFileDownload()
+        // matches on generic wording like "file" and would otherwise intercept this same
+        // response first and show every configured file source instead of just the missing one(s).
         if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
           this.initiatingRecon = false;
           this.trackingOwnedLocally = false;
           this.openFileMissingDialog(response);
+          return;
+        }
+
+        if (this.shouldPromptForFileDownload(response)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(response);
           return;
         }
 
@@ -896,15 +914,22 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
 
         const errBody = err?.error || err;
-        if (this.shouldPromptForFileDownload(errBody)) {
-          this.initiatingRecon = false;
-          this.trackingOwnedLocally = false;
-          this.openMissingFilesDownloadDialog(errBody);
+        if (this.isDateMismatchActionRequired(errBody)) {
+          this.openDateMismatchDialog(errBody);
           return;
         }
 
         if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
           this.openFileMissingDialog(errBody);
+          return;
+        }
+
+        if (this.shouldPromptForFileDownload(errBody)) {
+          this.initiatingRecon = false;
+          this.trackingOwnedLocally = false;
+          this.openMissingFilesDownloadDialog(errBody);
           return;
         }
 
@@ -913,6 +938,68 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           status: errBody?.status,
           message: errBody?.message || err?.message || 'Failed to initiate reconciliation'
         });
+      }
+    });
+  }
+
+  private isDateMismatchActionRequired(responseBody: any): boolean {
+    return responseBody?.status === 'DATE_MISMATCH_ACTION_REQUIRED'
+      || responseBody?.entity?.status === 'DATE_MISMATCH_ACTION_REQUIRED';
+  }
+
+  dateDecison(params: { moduleTypeId: any; proceed: boolean }) {
+    return this.reconService.dateDecison(params);
+  }
+
+  private openDateMismatchDialog(responseBody: any): void {
+    const dialogRef = this.dialog.open(DateMismatchDialogComponent, {
+      disableClose: true,
+      width: '520px',
+      maxWidth: '90vw',
+      data: {
+        message: responseBody?.message || 'Core transaction dates do not match the recon date. Do you wish to proceed regardless?',
+        actions: responseBody?.entity?.actions
+      }
+    });
+
+    dialogRef.afterClosed().pipe(take(1)).subscribe((proceed: boolean | undefined) => {
+      if (typeof proceed === 'boolean') {
+        this.dateDecison({ moduleTypeId: this.selectedModuleTypeId, proceed })
+          .pipe(take(1))
+          .subscribe({
+            next: async (decisionResponse: any) => {
+              this.initiatingRecon = false;
+              this.trackingOwnedLocally = false;
+
+              if (proceed && decisionResponse?.statusCode === 200) {
+                this.checkedExists = true;
+                try {
+                  await this.runPostReconLoad(undefined, true);
+                } catch (error) {
+                  console.error('Failed to refresh dashboard after date decision:', error);
+                  this.loadingRecon = false;
+                  this.snackbar.alertError(
+                    'Reconciliation completed, but the dashboard data could not be refreshed'
+                  );
+                }
+              }
+
+              this.openResponseMessageDialog({
+                statusCode: decisionResponse?.statusCode,
+                status: decisionResponse?.status,
+                message: decisionResponse?.message || 'Reconciliation decision submitted'
+              });
+            },
+            error: (error) => {
+              this.initiatingRecon = false;
+              this.trackingOwnedLocally = false;
+              this.openResponseMessageDialog({
+                statusCode: error?.error?.statusCode || error?.status,
+                status: error?.error?.status,
+                message: error?.error?.message || error?.message || 'Failed to submit reconciliation decision'
+              });
+            }
+          });
       }
     });
   }
@@ -1225,20 +1312,53 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     dialogRef.afterClosed().subscribe((result: any) => {
       if(result.confirmed === true) {
-        this.initReconDate();
+        this.initReconDate(true);
       } 
     });
   }
 
-  private openFileMissingDialog(responseBody: any): void {
-    const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
+  // getMatchingFileSources() reads this.fileSourcesData, which loadFileSourcesSync() only
+  // populates asynchronously (fire-and-forget) — callers that need the data before matching
+  // must await this instead, otherwise matching runs against an empty array.
+  private async ensureFileSourcesLoaded(): Promise<void> {
+    if (this.fileSourcesData.length > 0) {
+      return;
+    }
+    try {
+      const res: any = await firstValueFrom(
+        this.reconService.getAllFileSources(0, 1000, 'id', 'desc').pipe(takeUntil(this.subject))
+      );
+      const rawData = res.result?.data || res.result?.content || [];
+      this.fileSourcesData = rawData.map((item: any) => ({
+        ...item,
+        reconFileConfig: item.reconFileConfig,
+        reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+        reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+        sourceType: item.sourceType ?? "N/A",
+        configSourceType: item.reconFileConfig?.sourceType ?? "N/A",
+        glId: item?.reconFileConfig?.glMaintenance?.id ?? "N/A",
+        status: item.status === true || item.status === false ? item.status : false,
+      }));
+    } catch (err) {
+      console.error('Error loading file sources:', err);
+    }
+  }
+
+  private async openFileMissingDialog(responseBody: any): Promise<void> {
+    const missingFiles: { missingFile: string; glMaintenanceId?: number; glName?: string }[] = responseBody.missingFiles || [];
     const missingCount: number = responseBody.missingCount ?? missingFiles.length;
+
+    await this.ensureFileSourcesLoaded();
 
     // Extract source types from the error message
     const filterSourceTypes = this.extractSourceTypesFromError(responseBody);
-    
-    // Get matching file sources for the current module
-    const matchingSources = this.getMatchingFileSources(filterSourceTypes);
+
+    // Get matching file sources for the current module, then narrow down to only the
+    // ones the backend actually reported missing — not every configured source of that type.
+    const matchingSources = this.filterSourcesToMissing(
+      this.getMatchingFileSources(filterSourceTypes),
+      missingFiles
+    );
 
     // Build a more detailed missing files list with file info
     const missingFilesWithDetails = missingFiles.map((file: any) => {
@@ -1332,13 +1452,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500">
               Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
             </p>
-            ${missingFiles.length > 0 ? `
-              <div style="display: flex; gap: 8px;">
-                <span style="font-size: 10px; background: #e5e7eb; color: #4b5563; padding: 1px 10px; border-radius: 12px;">
-                  ${missingFiles.filter(f => f.isFile).length} Files
-                </span>
-              </div>
-            ` : ''}
           </div>
           <ul style="margin: 0; padding-left: 0; list-style: none; max-height: min(45vh, 360px); overflow-y: auto; overflow-x: auto;">
             ${filesListHtml}
@@ -2209,6 +2322,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       default: return 'th';
     }
   }
+  
 
   onDateChange(event: any): void {
     const rawDate = event.target?.value || event.value;
@@ -2671,6 +2785,31 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
     
     return matches;
+  }
+
+  // Narrows a module's configured file sources down to only the ones the backend actually
+  // reported missing, matching on GL (when the backend supplied one) plus the source's file
+  // name pattern appearing in the missing-file message (e.g. "...Recon file 'Mpesa_222112_' not found...").
+  // Falls back to the unfiltered list if nothing matches, so a message-format mismatch never
+  // results in an empty dialog.
+  private filterSourcesToMissing(
+    sources: FileSourceMatch[],
+    missingFiles: { missingFile: string; glMaintenanceId?: number }[]
+  ): FileSourceMatch[] {
+    if (!missingFiles || missingFiles.length === 0) {
+      return sources;
+    }
+
+    const filtered = sources.filter(source =>
+      missingFiles.some(missing => {
+        const message = (missing.missingFile || '').toString();
+        const glMatches = missing.glMaintenanceId == null || missing.glMaintenanceId === source.glMaintenanceId;
+        const patternMatches = !!source.fileName && message.includes(source.fileName);
+        return glMatches && patternMatches;
+      })
+    );
+
+    return filtered.length > 0 ? filtered : sources;
   }
 
   // Add synchronous method to load file sources

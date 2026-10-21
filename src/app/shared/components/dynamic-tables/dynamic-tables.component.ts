@@ -66,6 +66,47 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() moduleTypes: ModuleTypeOption[] = [];
   @Input() selectedModuleTypeId: number | null = null;
 
+  @Input() showDateFilter = false;
+  @Input() dateFilterValue: string | null = null;
+  @Input() dateFilterMax: string | null = null;
+  @Input() dateFilterLabel = 'Filter by date';
+  @Output() dateFilterChange = new EventEmitter<string>();
+
+  onDateFilterInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (!value) return;
+    this.dateFilterChange.emit(value);
+  }
+
+  private static readonly MONTH_ABBREVIATIONS = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  ];
+
+  // Mirrors reconciliation-dashboard.component.ts's readableReconDate — renders the native
+  // yyyy-MM-dd input's value as e.g. "19th Sep 2026" instead of the browser's locale format.
+  get readableDateFilterValue(): string {
+    const value = this.dateFilterValue;
+    if (!value) return '';
+    const parts = String(value).split('-');
+    if (parts.length !== 3) return '';
+    const year = Number(parts[0]);
+    const month = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (isNaN(year) || isNaN(month) || isNaN(day) || !DynamicTablesComponent.MONTH_ABBREVIATIONS[month]) return '';
+
+    return `${day}${this.getDateOrdinalSuffix(day)} ${DynamicTablesComponent.MONTH_ABBREVIATIONS[month]} ${year}`;
+  }
+
+  private getDateOrdinalSuffix(day: number): string {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
+  }
+
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
@@ -108,6 +149,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() customFilterLabel = 'Filter by Approval Status';
   @Output() customFilterChange = new EventEmitter<any>();
 
+  // Some reports (e.g. modules-by-initiation-status) don't have a meaningful "all" state —
+  // the backend requires one explicit value per call — so the built-in "All records" pseudo-option
+  // can be suppressed, defaulting instead to whichever customFilters entry matches defaultCustomFilterValue.
+  @Input() includeAllCustomFilterOption = true;
+  @Input() defaultCustomFilterValue: any = null;
+
   selectedCustomFilter: any = null;
   filteredCustomFilters: CustomFilterOption[] = [];
 
@@ -115,6 +162,20 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     value: null,
     label: 'All records'
   };
+
+  private buildCustomFilterList(base: CustomFilterOption[]): CustomFilterOption[] {
+    return this.includeAllCustomFilterOption ? [this.allCustomFilterOption, ...base] : [...base];
+  }
+
+  private resolveDefaultCustomFilter(): CustomFilterOption {
+    if (this.includeAllCustomFilterOption) {
+      return this.allCustomFilterOption;
+    }
+    const match = (this.customFilters || []).find(
+      filter => String(filter.value) === String(this.defaultCustomFilterValue)
+    );
+    return match || this.customFilters?.[0] || this.allCustomFilterOption;
+  }
 
   private isSelectingCustomFilter = false;
 
@@ -450,7 +511,16 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   private updateFilteredCustomFilters(): void {
-    this.filteredCustomFilters = [this.allCustomFilterOption, ...(this.customFilters || [])];
+    this.refreshFilteredCustomFiltersList();
+    this.customFilterControl.setValue(this.resolveDefaultCustomFilter(), { emitEvent: false });
+  }
+
+  // Rebuilds the dropdown's option list only — does NOT touch the control's current value.
+  // Used on focus/input, where the currently selected value (possibly just set by
+  // onCustomFilterSelected, before the parent's defaultCustomFilterValue input has caught
+  // up on the next change-detection cycle) must not be clobbered back to the old default.
+  private refreshFilteredCustomFiltersList(): void {
+    this.filteredCustomFilters = this.buildCustomFilterList(this.customFilters || []);
   }
 
   private syncSelectedCustomFilter(): void {
@@ -459,7 +529,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       this.selectedCustomFilter === undefined ||
       this.selectedCustomFilter === ''
     ) {
-      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+      this.customFilterControl.setValue(this.resolveDefaultCustomFilter(), { emitEvent: false });
 
       return;
     }
@@ -471,7 +541,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (selected) {
       this.customFilterControl.setValue(selected, { emitEvent: false });
     } else {
-      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+      this.customFilterControl.setValue(this.resolveDefaultCustomFilter(), { emitEvent: false });
     }
   }
 
@@ -482,7 +552,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   onCustomFilterFocus(): void {
-    this.updateFilteredCustomFilters();
+    this.refreshFilteredCustomFiltersList();
   }
 
   onCustomFilterInput(event: Event): void {
@@ -492,11 +562,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     const baseList = this.customFilters || [];
 
     if (inputValue) {
-      this.filteredCustomFilters = [this.allCustomFilterOption, ...baseList.filter(filter =>
+      this.filteredCustomFilters = this.buildCustomFilterList(baseList.filter(filter =>
         filter.label.toLowerCase().includes(inputValue)
-      )];
+      ));
     } else {
-      this.filteredCustomFilters = [this.allCustomFilterOption, ...baseList];
+      this.filteredCustomFilters = this.buildCustomFilterList(baseList);
     }
   }
 
@@ -507,12 +577,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
     const selected = event.option.value as CustomFilterOption | null;
 
-    if (!selected || selected.value === null) {
+    if (!selected || (this.includeAllCustomFilterOption && selected.value === null)) {
       this.selectedCustomFilter = null;
 
-      this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+      this.customFilterControl.setValue(this.resolveDefaultCustomFilter(), { emitEvent: false });
 
-      this.customFilterChange.emit(null);
+      this.customFilterChange.emit(this.includeAllCustomFilterOption ? null : this.resolveDefaultCustomFilter().value);
     } else {
       this.selectedCustomFilter = selected.value;
 
@@ -583,10 +653,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
         this.customFilterChange.emit(matched.value);
       } else {
-        this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+        const fallback = this.resolveDefaultCustomFilter();
+        this.customFilterControl.setValue(fallback, { emitEvent: false });
 
-        this.selectedCustomFilter = null;
-        this.customFilterChange.emit(null);
+        this.selectedCustomFilter = this.includeAllCustomFilterOption ? null : fallback.value;
+        this.customFilterChange.emit(this.includeAllCustomFilterOption ? null : fallback.value);
       }
     }
   }
@@ -594,14 +665,19 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   isSelectedCustomFilter(): boolean {
     const value = this.customFilterControl.value;
 
+    if (!this.includeAllCustomFilterOption) {
+      return !!(value && typeof value === 'object');
+    }
+
     return !!(value &&typeof value === 'object' && (value as CustomFilterOption).value !== null);
   }
 
   clearCustomFilter(): void {
-    this.customFilterControl.setValue(this.allCustomFilterOption, { emitEvent: false });
+    const fallback = this.resolveDefaultCustomFilter();
+    this.customFilterControl.setValue(fallback, { emitEvent: false });
 
-    this.selectedCustomFilter = null;
-    this.customFilterChange.emit(null);
+    this.selectedCustomFilter = this.includeAllCustomFilterOption ? null : fallback.value;
+    this.customFilterChange.emit(this.includeAllCustomFilterOption ? null : fallback.value);
   }
 
 

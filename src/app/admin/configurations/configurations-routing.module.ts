@@ -1,6 +1,8 @@
 import { NgModule } from "@angular/core";
 import { RouterModule, Routes } from "@angular/router";
 import { ReconManagementComponent } from "./pages/recon-management/recon-management.component";
+import { ManagementReportsComponent } from "./pages/management-reports/management-reports.component";
+import { ViewManagementReportComponent } from "./pages/management-reports/view-management-report/view-management-report.component";
 import { SubsidiaryComponent } from "./glconfigs/subsidiary/subsidiary.component";
 import { AddSubsidiaryComponent } from "./glconfigs/subsidiary/add-subsidiary/add-subsidiary.component";
 import { ViewSubsidiaryComponent } from "./glconfigs/subsidiary/view-subsidiary/view-subsidiary.component";
@@ -55,6 +57,24 @@ const routes: Routes = [
       ]
     },
     component: ReconManagementComponent,
+  },
+  {
+    path: "management-reports",
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+        Permissions.MANAGEMENT_REPORTS
+      ]
+    },
+    children: [
+      { path: '', component: ManagementReportsComponent },
+      {
+        path: 'view/:id',
+        canActivate: [AuthGuard],
+        data: { permissions: [Permissions.MANAGEMENT_REPORTS] },
+        component: ViewManagementReportComponent,
+      },
+    ]
   },
   {
     path: "onboard-exceptions",

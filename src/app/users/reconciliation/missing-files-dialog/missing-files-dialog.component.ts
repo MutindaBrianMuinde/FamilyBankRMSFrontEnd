@@ -106,7 +106,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     }));
     
     this.applyFilter();
-    this.canInitiate = data.canInitiate !== false;
+    this.canInitiate = true;
     this.updateProgress();
   }
 
@@ -322,7 +322,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
       // IMPORTANT:
       // Downloading files is OPTIONAL.
       // Do NOT override canInitiate based on download status.
-      this.canInitiate = this.data.canInitiate !== false;
+      this.canInitiate = true;
    }
 
 
