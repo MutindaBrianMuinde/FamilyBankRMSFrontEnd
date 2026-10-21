@@ -191,10 +191,13 @@
             <p class="text-xs text-gray-500">
               No successful recon has been done for {{ selectedModuleName || 'this module' }}
             </p>
-            <button type="button" (click)="goToInitiateRecon()"
-              class="mt-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#2A5CAA] text-white hover:bg-[#24508f]">
-              Get Started
-            </button>
+            <ng-container
+              *appHasPermission="[permissionsReference.INITIALIZE_RECONCILIATION, filters.moduleId]">
+              <button type="button" (click)="goToInitiateRecon()"
+                class="mt-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#2A5CAA] text-white hover:bg-[#24508f]">
+                Get Started
+              </button>
+            </ng-container>
           </div>
 
           <div *ngIf="loadingRecentRecons" class="flex flex-col gap-2 py-2 animate-pulse">

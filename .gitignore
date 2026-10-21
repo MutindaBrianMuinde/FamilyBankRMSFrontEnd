@@ -62,3 +62,5 @@ src/environments/environment.prod.ts
 
 .fake
 /certs
+CONFIGURATION_WALKTHROUGH.md
+SUMMARY_CONFIGURATION_WALKTHROUGH.md
