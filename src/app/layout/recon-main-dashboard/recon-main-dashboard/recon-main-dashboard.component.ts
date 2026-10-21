@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { BaseChartDirective } from "ng2-charts";
-import { forkJoin, Observable, of, take, tap } from "rxjs";
+import { forkJoin, map, Observable, of, take, tap } from "rxjs";
 import { catchError, finalize } from "rxjs/operators";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
 import {
@@ -150,13 +150,7 @@ export class ReconMainDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.isLoading = true;
-    this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
-      catchError((err) => {
-        console.error('Failed to load modules with permission for dashboard prefill:', err);
-        return of(null);
-      }),
-    ).subscribe((modulesWithPermission) => {
-      const modules = modulesWithPermission?.result || [];
+    this.getDashboardVisibleModules().subscribe((modules) => {
       this.allowedModules = modules;
       this.applyModuleBreakdownFromAllowedModules(modules);
 
@@ -377,24 +371,62 @@ export class ReconMainDashboardComponent implements OnInit {
 
   refresh(): void {
     this.isRefreshing = true;
-    this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
-      catchError((err) => {
-        console.error('Failed to refresh modules with permission:', err);
-        return of(null);
-      }),
+    this.getDashboardVisibleModules().pipe(
       finalize(() => (this.isRefreshing = false)),
-    ).subscribe((modulesWithPermission) => {
-      const modules = modulesWithPermission?.result;
-      if (modules) {
-        this.allowedModules = modules;
-        this.applyModuleBreakdownFromAllowedModules(modules);
-      }
+    ).subscribe((modules) => {
+      this.allowedModules = modules;
+      this.applyModuleBreakdownFromAllowedModules(modules);
 
       if (this.filters.moduleId) {
         this.refreshKpiCardValuesForFilters(this.filters);
         this.refreshTrendChartForFilters();
       }
     });
+  }
+
+  /**
+   * Dashboard visibility is broader than permission to initiate reconciliation.
+   *
+   * - INITIALIZE_RECONCILIATION preserves access for users who can run a module.
+   * - VIEW_RECON_MANAGEMENT_RECORDS exposes modules the user can manage/view.
+   * - MANAGEMENT_REPORTS exposes the full module set returned for report viewers.
+   *
+   * The backend applies the user's module scope for each permission. Combining the
+   * responses here lets the dashboard show every module available through any of
+   * those responsibilities without granting initiation rights in the UI.
+   */
+  private getDashboardVisibleModules(): Observable<any[]> {
+    const permissions = [
+      this.permissionsReference.INITIALIZE_RECONCILIATION,
+      this.permissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
+      this.permissionsReference.MANAGEMENT_REPORTS,
+    ];
+
+    return forkJoin(
+      permissions.map((permission) =>
+        this.reconService.getModulesWithPermission(permission).pipe(
+          catchError((err) => {
+            console.error(`Failed to load dashboard modules for ${permission}:`, err);
+            return of({ result: [] });
+          }),
+        ),
+      ),
+    ).pipe(
+      map((responses) => {
+        const modulesById = new Map<number, any>();
+
+        responses.forEach((response) => {
+          const modules = Array.isArray(response?.result) ? response.result : [];
+          modules.forEach((module: any) => {
+            if (module?.id != null && !modulesById.has(module.id)) {
+              modulesById.set(module.id, module);
+            }
+          });
+        });
+
+        return Array.from(modulesById.values());
+      }),
+    );
   }
   exportReport(): void {
     if (!this.filters.moduleId || !this.filters.startDate) {
