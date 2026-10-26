@@ -16,6 +16,22 @@ interface ApiResponse {
   data?: any[];
 }
 
+export type ConflictPolicy = 'SKIP' | 'REPLACE' | 'MERGE' | 'BACKUP_REPLACE';
+
+export interface SftpDownloadResult {
+  jobId?: string;
+  outcome?: string;
+  allowedActions?: string[];
+  [key: string]: unknown;
+}
+
+export interface SftpDownloadResponse {
+  success?: boolean;
+  code?: number | string;
+  message?: string;
+  result?: SftpDownloadResult;
+}
+
 export interface ReconSearchResult {
   data: StatusCondition[];
   currentPage: number;
@@ -351,14 +367,14 @@ getReconStatusByModuleType(
 
 
 
-  downloadSftpFile(sourceLocationId: number, dateStr: string, jobId?: string, onConflict?: 'SKIP' | 'REPLACE' | 'MERGE' | 'BACKUP_REPLACE'): Observable<any> {
+  downloadSftpFile(sourceLocationId: number, dateStr: string, jobId?: string, onConflict?: ConflictPolicy): Observable<SftpDownloadResponse> {
     let params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
       .set('dateStr', dateStr);
     if (jobId) params = params.set('jobId', jobId);
     if (onConflict) params = params.set('onConflict', onConflict);
     console.log('Downloading SFTP file with params:', { sourceLocationId, dateStr });
-    return this.http.get<any>(`${this.sftpUrl}/download-file`, { params });
+    return this.http.get<SftpDownloadResponse>(`${this.sftpUrl}/download-file`, { params });
   }
 
   getSftpDownloadProgress(taskId: string): Observable<FileDownloadProgress> {
