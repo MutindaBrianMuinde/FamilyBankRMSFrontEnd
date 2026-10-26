@@ -351,11 +351,12 @@ getReconStatusByModuleType(
 
 
 
-  downloadSftpFile(sourceLocationId: number, dateStr: string, jobId: string): Observable<any> {
-    const params = new HttpParams()
+  downloadSftpFile(sourceLocationId: number, dateStr: string, jobId?: string, onConflict?: 'SKIP' | 'REPLACE' | 'MERGE' | 'BACKUP_REPLACE'): Observable<any> {
+    let params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
-      .set('dateStr', dateStr)
-      .set('jobId', jobId);
+      .set('dateStr', dateStr);
+    if (jobId) params = params.set('jobId', jobId);
+    if (onConflict) params = params.set('onConflict', onConflict);
     console.log('Downloading SFTP file with params:', { sourceLocationId, dateStr });
     return this.http.get<any>(`${this.sftpUrl}/download-file`, { params });
   }

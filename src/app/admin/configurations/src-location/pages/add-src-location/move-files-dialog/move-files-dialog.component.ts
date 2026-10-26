@@ -1,13 +1,15 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 export interface MoveFilesDialogData {
   title: string;
@@ -60,6 +62,7 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     private router: Router,
     private snackbar: NotificationToastService,
     private reconService: ReconService,
+    private dialog: MatDialog,
     @Inject(MAT_DIALOG_DATA) public data: MoveFilesDialogData
   ) {}
 
@@ -165,11 +168,7 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
           jobId
         );
       } else {
-        downloadObservable = this.reconService.downloadSftpFile(
-          sourceLocationId!,
-          dateFrom,
-          jobId
-        );
+        downloadObservable = this.reconService.downloadSftpFile(sourceLocationId!, dateFrom, jobId);
       }
     } else if (sourceType === 'EMAIL') {
       const dateToStr = dateTo || dateFrom;
@@ -225,9 +224,96 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
         }
       },
       error: (error: any) => {
-        this.handleDownloadError(error);
+        if (this.isConflict(error) && sourceType === 'SFTP' && moveType === 'file') {
+          void this.handleFileConflict(error, sourceLocationId!, dateFrom, jobId);
+        } else {
+          this.handleDownloadError(error);
+        }
       }
     });
+  }
+
+  private async handleFileConflict(
+    error: HttpErrorResponse,
+    sourceLocationId: number,
+    dateStr: string,
+    originalJobId?: string
+  ): Promise<void> {
+    this.stopProgressAnimation();
+    this.disconnectProgressClient();
+
+    const conflictJobId = this.getConflictJobId(error) || originalJobId;
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: '500px',
+      data: {
+        title: 'File Already Exists',
+        message: `${this.getConflictMessage(error)}\n\nA file for the selected source location and date already exists on the server. Do you want to replace the existing file?`,
+        confirmText: 'Replace File',
+        cancelText: 'Cancel',
+        isWarning: true
+      }
+    });
+
+    const replace = (await firstValueFrom(dialogRef.afterClosed())) === true;
+    if (!replace) {
+      this.resetAfterCancelledConflict();
+      return;
+    }
+
+    this.startReplacementDownload(sourceLocationId, dateStr, conflictJobId);
+  }
+
+  private startReplacementDownload(sourceLocationId: number, dateStr: string, jobId?: string): void {
+    this.isLoading = true;
+    this.isDownloading = true;
+    this.downloadFailed = false;
+    this.downloadStatus = 'Replacing existing file...';
+    this.downloadProgress = 0;
+    this.displayedProgressPercentage = 0;
+    this.startProgressAnimation();
+
+    this.reconService.downloadSftpFile(sourceLocationId, dateStr, jobId, 'REPLACE')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.downloadProgress = 100;
+          this.displayedProgressPercentage = 100;
+          this.handleDownloadComplete('File replaced successfully!');
+        },
+        error: (error: any) => this.handleDownloadError(error)
+      });
+  }
+
+  private resetAfterCancelledConflict(): void {
+    this.isLoading = false;
+    this.isDownloading = false;
+    this.downloadFailed = false;
+    this.downloadStatus = '';
+    this.stopProgressAnimation();
+  }
+
+  private isConflict(error: unknown): error is HttpErrorResponse {
+    return error instanceof HttpErrorResponse
+      ? error.status === 409
+      : (error as any)?.status === 409;
+  }
+
+  private getConflictJobId(error: HttpErrorResponse): string | undefined {
+    const result = error.error?.result;
+    return typeof result?.jobId === 'string' ? result.jobId : undefined;
+  }
+
+  private getConflictMessage(error: HttpErrorResponse): string {
+    const body = error.error as any;
+    const details = body?.result;
+    const detailText = details && typeof details === 'object'
+      ? Object.entries(details)
+          .filter(([key]) => key !== 'jobId')
+          .map(([key, value]) => `${key}: ${String(value)}`)
+          .join(', ')
+      : '';
+    return [body?.message, detailText].filter(Boolean).join(' — ') || 'A file conflict was detected.';
   }
 
   private subscribeToProgress(jobId: string): void {
@@ -333,7 +419,9 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     this.stopProgressAnimation();
     this.disconnectProgressClient();
     
-    const errorMessage = error?.error?.message || error?.message || 'Download failed';
+    const errorMessage = this.isConflict(error)
+      ? `${this.getConflictMessage(error)} No automatic retry was attempted.`
+      : error?.error?.message || error?.message || 'Download failed';
     this.snackbar.alertError(errorMessage);
   }
 
