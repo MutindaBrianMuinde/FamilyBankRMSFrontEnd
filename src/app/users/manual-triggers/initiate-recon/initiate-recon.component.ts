@@ -442,6 +442,33 @@ export class InitiateReconComponent {
     return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
 
+  get readableReconDate(): string {
+    const value = this.step1Form?.get('transactionDate')?.value;
+    if (!value) return '';
+
+    const normalized = this.toDateInputValue(value);
+    const parts = normalized.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+
+    const [year, month, day] = parts;
+    const monthYear = new Intl.DateTimeFormat('en-GB', {
+      month: 'short',
+      year: 'numeric'
+    }).format(new Date(year, month - 1, day));
+
+    return `${day}${this.getOrdinalSuffix(day)} ${monthYear}`;
+  }
+
+  private getOrdinalSuffix(day: number): string {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
+  }
+
   onLookupContextChanged(): void {
     this.resetInlineTransactionState();
     this.showInlineTransactions = false;
