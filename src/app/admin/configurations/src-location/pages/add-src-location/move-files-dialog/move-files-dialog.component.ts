@@ -1,10 +1,11 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
-import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
+import { ConflictPolicy, ReconService, SftpDownloadResponse } from 'src/app/admin/configurations/recon-status/recon.service';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
@@ -48,6 +49,9 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   downloadComplete = false;
   downloadFailed = false;
   downloadStatus = '';
+  responseMessage = '';
+  allowedActions: string[] = [];
+  showConflictActions = false;
   selectedMoveType: 'file' | 'folder' = 'folder';
   private destroy$ = new Subject<void>();
   private progressAnimationTimer?: ReturnType<typeof setInterval>;
@@ -143,6 +147,8 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     this.downloadComplete = false;
     this.downloadFailed = false;
     this.downloadStatus = 'Starting download...';
+    this.responseMessage = '';
+    this.clearConflictActions();
     
     // Start progress animation
     this.startProgressAnimation();
@@ -165,11 +171,7 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
           jobId
         );
       } else {
-        downloadObservable = this.reconService.downloadSftpFile(
-          sourceLocationId!,
-          dateFrom,
-          jobId
-        );
+        downloadObservable = this.reconService.downloadSftpFile(sourceLocationId!, dateFrom, jobId);
       }
     } else if (sourceType === 'EMAIL') {
       const dateToStr = dateTo || dateFrom;
@@ -212,9 +214,14 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     // Execute the download
     downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
       next: (response: any) => {
+        if (this.handleConflictResponse(response)) {
+          return;
+        }
+        this.responseMessage = response?.message || '';
         // Check if we have a job ID for progress tracking
-        if (response.jobId || response.taskId) {
-          this.currentJobId = response.jobId || response.taskId;
+        const responseJobId = response?.jobId || response?.taskId || response?.result?.jobId;
+        if (responseJobId) {
+          this.currentJobId = responseJobId;
           this.subscribeToProgress(this.currentJobId);
           this.downloadStatus = 'Download in progress...';
         } else {
@@ -225,9 +232,107 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
         }
       },
       error: (error: any) => {
-        this.handleDownloadError(error);
+        if (this.isConflict(error) && sourceType === 'SFTP' && moveType === 'file') {
+          this.handleConflictResponse({ ...(error.error || {}), code: error.error?.code ?? error.status });
+        } else {
+          this.handleDownloadError(error);
+        }
       }
     });
+  }
+
+  handleAllowedAction(action: string): void {
+    if (!action || this.isDownloading || !this.isDateValid() || !this.data.sourceLocationId) return;
+
+    const policy = action as ConflictPolicy;
+    const jobId = this.currentJobId || this.data.jobId;
+    this.isLoading = true;
+    this.isDownloading = true;
+    this.downloadFailed = false;
+    this.downloadComplete = false;
+    this.downloadStatus = `${this.formatActionLabel(action)} in progress...`;
+    this.responseMessage = '';
+    this.startProgressAnimation();
+
+    this.reconService.downloadSftpFile(this.data.sourceLocationId, this.selectedDate, jobId, policy)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          if (this.handleConflictResponse(response)) return;
+          this.responseMessage = response?.message || '';
+          this.downloadProgress = 100;
+          this.displayedProgressPercentage = 100;
+          this.handleDownloadComplete(response?.message || `${this.formatActionLabel(action)} completed successfully!`);
+        },
+        error: (error: any) => {
+          if (this.isConflict(error)) {
+            this.handleConflictResponse({ ...(error.error || {}), code: error.error?.code ?? error.status });
+          }
+          else this.handleDownloadError(error);
+        }
+      });
+  }
+
+  private isConflict(error: unknown): error is HttpErrorResponse {
+    return error instanceof HttpErrorResponse
+      ? error.status === 409 || this.isConflictCode(error.error?.code)
+      : (error as any)?.status === 409 || this.isConflictCode((error as any)?.error?.code ?? (error as any)?.code);
+  }
+
+  private getConflictJobId(error: HttpErrorResponse): string | undefined {
+    const result = error.error?.result;
+    const jobId = result?.jobId ?? error.error?.jobId;
+    return typeof jobId === 'string' ? jobId : undefined;
+  }
+
+  private handleConflictResponse(response: SftpDownloadResponse | any): boolean {
+    if (!this.isConflictCode(response?.code)) return false;
+
+    this.stopProgressAnimation();
+    this.disconnectProgressClient();
+    this.isLoading = false;
+    this.isDownloading = false;
+    this.downloadFailed = false;
+    this.downloadComplete = false;
+    this.downloadStatus = 'Action required';
+    this.responseMessage = response?.message || 'The server reported a file conflict.';
+    this.allowedActions = this.extractAllowedActions(response);
+    this.currentJobId = this.getConflictJobId(response) || this.currentJobId;
+    this.showConflictActions = true;
+    return true;
+  }
+
+  private isConflictCode(code: unknown): boolean {
+    return String(code) === '409';
+  }
+
+  private extractAllowedActions(response: any): string[] {
+    const actions = response?.result?.allowedActions ?? response?.allowedActions;
+    return Array.isArray(actions)
+      ? actions.filter((action): action is string => typeof action === 'string' && action.trim().length > 0)
+      : [];
+  }
+
+  private clearConflictActions(): void {
+    this.allowedActions = [];
+    this.showConflictActions = false;
+  }
+
+  formatActionLabel(action: string): string {
+    return action.toLowerCase().split('_')
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+  }
+
+  private getConflictMessage(error: HttpErrorResponse): string {
+    const body = error.error as any;
+    const details = body?.result;
+    const detailText = details && typeof details === 'object'
+      ? Object.entries(details)
+          .filter(([key]) => key !== 'jobId')
+          .map(([key, value]) => `${key}: ${String(value)}`)
+          .join(', ')
+      : '';
+    return [body?.message, detailText].filter(Boolean).join(' — ') || 'A file conflict was detected.';
   }
 
   private subscribeToProgress(jobId: string): void {
@@ -330,10 +435,13 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     this.downloadFailed = true;
     this.downloadComplete = false;
     this.downloadStatus = 'Failed';
+    this.responseMessage = error?.error?.message || error?.message || 'Download failed';
     this.stopProgressAnimation();
     this.disconnectProgressClient();
     
-    const errorMessage = error?.error?.message || error?.message || 'Download failed';
+    const errorMessage = this.isConflict(error)
+      ? `${this.getConflictMessage(error)} No automatic retry was attempted.`
+      : error?.error?.message || error?.message || 'Download failed';
     this.snackbar.alertError(errorMessage);
   }
 

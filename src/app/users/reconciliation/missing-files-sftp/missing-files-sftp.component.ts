@@ -1,6 +1,7 @@
 import { Component, Inject, ChangeDetectorRef, OnDestroy } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { Subject } from 'rxjs';
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -10,6 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { DownloadFiles } from '../missing-files-dialog/download-files';
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 export interface MissingFilesDialogData {
   title?: string;
@@ -80,6 +82,7 @@ export class MissingFilesSftpComponent implements OnDestroy {
     private snackbar: NotificationToastService,
     private cdr: ChangeDetectorRef,
     private downloadService: DownloadFiles,
+    private dialog: MatDialog,
   ) {
     this.selectedDate = this.normalizeDate(data.defaultDate) || this.formatDateForInput(new Date());
     
@@ -149,6 +152,11 @@ export class MissingFilesSftpComponent implements OnDestroy {
       return;
     }
 
+    if (!this.selectedDate || !/^\d{4}-\d{2}-\d{2}$/.test(this.selectedDate)) {
+      this.snackbar.alertError('Select a valid date before downloading');
+      return;
+    }
+
     source.isDownloading = true;
     source.downloadError = undefined;
     source.downloadFailed = false;
@@ -171,24 +179,7 @@ export class MissingFilesSftpComponent implements OnDestroy {
     }
 
     try {
-      let downloadObservable;
-
-      if (sourceType === 'SFTP') {
-        downloadObservable = useFileEndpoint
-          ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId)
-          : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
-      } else if (sourceType === 'EMAIL') {
-        if (!source.username) {
-          throw new Error('Email username not found for this source');
-        }
-        downloadObservable = this.downloadService.downloadEmailFolder(
-          source.username, this.selectedDate, this.selectedDate
-        );
-      } else {
-        throw new Error(`Unsupported source type: ${sourceType}`);
-      }
-
-      await downloadObservable.pipe(takeUntil(this.destroy$)).toPromise();
+      await this.requestDownload(source, sourceType, useFileEndpoint, jobId);
 
       if (!isAsyncFolder) {
         this.teardownProgress(source);
@@ -196,9 +187,116 @@ export class MissingFilesSftpComponent implements OnDestroy {
       }
 
     } catch (error) {
-      this.teardownProgress(source);
-      this.handleDownloadError(source, error);
+      if (this.isConflict(error)) {
+        this.teardownProgress(source);
+        const conflictJobId = this.getConflictJobId(error);
+        if (conflictJobId) {
+          source.jobId = conflictJobId;
+        }
+
+        const replace = await this.confirmReplacement(error);
+        if (!replace) {
+          this.finishCancelledDownload(source);
+          return;
+        }
+
+        // Keep the original job id and selected values for the confirmed retry.
+        const replacementJobId = source.jobId || jobId;
+        this.startProgressAnimation(source);
+        if (sourceType === 'SFTP') {
+          this.subscribeToProgress(source, replacementJobId);
+        }
+
+        try {
+          await this.requestDownload(source, sourceType, useFileEndpoint, replacementJobId, 'REPLACE');
+          if (!isAsyncFolder) {
+            this.teardownProgress(source);
+            this.handleDownloadSuccess(source);
+          }
+        } catch (replacementError) {
+          this.teardownProgress(source);
+          this.handleDownloadError(source, replacementError);
+        }
+      } else {
+        this.teardownProgress(source);
+        this.handleDownloadError(source, error);
+      }
     }
+  }
+
+  private requestDownload(
+    source: FileSourceWithStatus,
+    sourceType: string,
+    useFileEndpoint: boolean,
+    jobId: string,
+    onConflict?: 'REPLACE'
+  ): Promise<unknown> {
+    let downloadObservable;
+
+    if (sourceType === 'SFTP') {
+      downloadObservable = useFileEndpoint
+        ? this.downloadService.downloadSftpFile(source.id, this.selectedDate, jobId, onConflict)
+        : this.downloadService.downloadSftpFolder(source.id, this.selectedDate, jobId);
+    } else if (sourceType === 'EMAIL') {
+      if (!source.username) {
+        return Promise.reject(new Error('Email username not found for this source'));
+      }
+      downloadObservable = this.downloadService.downloadEmailFolder(
+        source.username, this.selectedDate, this.selectedDate
+      );
+    } else {
+      return Promise.reject(new Error(`Unsupported source type: ${sourceType}`));
+    }
+
+    return firstValueFrom(downloadObservable.pipe(takeUntil(this.destroy$)));
+  }
+
+  private isConflict(error: unknown): error is HttpErrorResponse {
+    return error instanceof HttpErrorResponse
+      ? error.status === 409
+      : (error as any)?.status === 409;
+  }
+
+  private getConflictJobId(error: HttpErrorResponse): string | undefined {
+    const result = error.error?.result;
+    return typeof result?.jobId === 'string' ? result.jobId : undefined;
+  }
+
+  private async confirmReplacement(error: HttpErrorResponse): Promise<boolean> {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: '500px',
+      data: {
+        title: 'File Already Exists',
+        message: `${this.getConflictMessage(error)}\n\nA file for the selected source location and date already exists on the server. Do you want to replace the existing file?`,
+        confirmText: 'Replace File',
+        cancelText: 'Cancel',
+        isWarning: true
+      }
+    });
+
+    return (await firstValueFrom(dialogRef.afterClosed())) === true;
+  }
+
+  private getConflictMessage(error: HttpErrorResponse): string {
+    const body = error.error as any;
+    const details = body?.result;
+    const detailText = details && typeof details === 'object'
+      ? Object.entries(details)
+          .filter(([key]) => key !== 'jobId')
+          .map(([key, value]) => `${key}: ${String(value)}`)
+          .join(', ')
+      : '';
+    return [body?.message, detailText].filter(Boolean).join(' — ') || 'A file conflict was detected.';
+  }
+
+  private finishCancelledDownload(source: FileSourceWithStatus): void {
+    source.isDownloading = false;
+    source.downloadFailed = false;
+    source.downloadError = undefined;
+    this.isDownloading = false;
+    this.updateProgress();
+    this.cdr.detectChanges();
   }
 
   private startProgressAnimation(source: FileSourceWithStatus): void {
@@ -296,7 +394,9 @@ export class MissingFilesSftpComponent implements OnDestroy {
     this.updateProgress();
     this.cdr.detectChanges();
 
-    const message = err?.error?.message || err?.message;
+    const message = this.isConflict(err)
+      ? `${this.getConflictMessage(err)} No automatic retry was attempted.`
+      : err?.error?.message || err?.message;
     this.snackbar.alertError(message);
   }
 

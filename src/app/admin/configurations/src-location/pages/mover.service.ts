@@ -50,7 +50,7 @@ export class MoverService {
 
     const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
       disableClose: true,
-      width: '560px',
+      width: '660px',
       maxWidth: '90vw',
       panelClass: 'move-files-dialog',
       data: dialogData
