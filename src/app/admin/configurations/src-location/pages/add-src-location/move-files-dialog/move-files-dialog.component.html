@@ -134,11 +134,13 @@
   </div>
   
   <!-- Action Buttons -->
-  <div class="flex justify-end mt-6 gap-4">
+  <div class="dialog-actions">
     <!-- Cancel Button -->
-    <button 
+    <button
+      *ngIf="!showConflictActions"
       mat-stroked-button 
-      class="w-32 h-10 text-sm font-medium text-red-500 border border-red-600 rounded-md hover:bg-red-50 cancel-button"
+      type="button"
+      class="cancel-button"
       (click)="onCancel()">
       {{ data.cancelText }}
     </button>
@@ -146,8 +148,8 @@
     <!-- Standard download button -->
     <button 
       *ngIf="!showConflictActions"
-      mat-raised-button 
-      class="w-50 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button transition-all duration-500"
+      mat-raised-button color="primary" 
+      class="action-button"
       [style.background]="getButtonBackground()"
       [disabled]="isButtonDisabled()"
       (click)="onConfirmDownload()">
@@ -164,13 +166,13 @@
     </button>
 
     <!-- Backend-provided conflict actions -->
-    <div *ngIf="showConflictActions" class="flex max-w-full flex-wrap justify-end gap-2" role="group" aria-label="Available file actions">
+    <div *ngIf="showConflictActions" class="conflict-actions" role="group" aria-label="Available file actions">
       <ng-container *ngIf="allowedActions.length > 0; else noConflictActions">
         <button
           *ngFor="let action of allowedActions"
           mat-stroked-button
           type="button"
-          class="min-w-[110px] h-10 px-3 text-sm font-medium text-[#2A5CAA] border-[#2A5CAA] hover:bg-blue-50 disabled:opacity-50"
+          class="conflict-action-button"
           [disabled]="isLoading || isDownloading"
           (click)="handleAllowedAction(action)">
           {{ formatActionLabel(action) }}

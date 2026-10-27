@@ -1,7 +1,8 @@
 .dialog-container {
+  box-sizing: border-box;
   padding: 24px;
-  min-width: 500px;
-  max-width: 600px;
+  width: min(100%, 640px);
+  min-width: 0;
   background: #ffffff;
   border-radius: 8px;
 }
@@ -176,17 +177,23 @@
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: flex-start;
   gap: 12px;
+  flex-wrap: wrap;
   padding-top: 16px;
   border-top: 1px solid #e5e7eb;
 }
 
 .cancel-button {
+  flex: 0 0 auto;
+  width: 128px;
+  min-width: 128px;
+  height: 40px;
   color: #6b7280;
   border-color: #d1d5db;
   font-weight: 500;
   padding: 0 20px;
-  text-decoration-color: brown;
+  white-space: nowrap;
   
   &:hover {
     background-color: #f3f4f6;
@@ -195,6 +202,9 @@
 }
 
 .action-button {
+  flex: 0 0 auto;
+  min-width: 200px;
+  height: 40px;
   font-weight: 500;
   padding: 0 24px;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
@@ -205,11 +215,35 @@
   }
 }
 
+.conflict-actions {
+  display: flex;
+  flex: 1 1 320px;
+  min-width: 0;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.conflict-action-button {
+  flex: 0 1 auto;
+  min-width: 110px;
+  height: 40px;
+  padding: 0 12px;
+  color: #2a5caa;
+  border-color: #2a5caa;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: #eff6ff;
+  }
+}
+
 // Responsive adjustments
 @media (max-width: 600px) {
   .dialog-container {
-    min-width: auto;
-    max-width: 100%;
     padding: 20px;
   }
   
@@ -220,9 +254,22 @@
   .dialog-actions {
     flex-direction: column-reverse;
     gap: 8px;
-    
-    button {
+
+    .cancel-button,
+    .action-button,
+    .conflict-actions {
       width: 100%;
+    }
+
+    .conflict-actions {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .conflict-action-button {
+      width: 100%;
+      min-width: 0;
     }
   }
 }
