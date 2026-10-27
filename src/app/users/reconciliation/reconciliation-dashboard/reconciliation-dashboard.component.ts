@@ -213,6 +213,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   selectedReconType: string = '';
   moduleTypes: ModuleType[] = [];
+  filteredModuleTypes: ModuleType[] = [];
   sessions: any[] = [];
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
@@ -800,6 +801,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.branchSearchControl.setValue(this.allBranchesOption, { emitEvent: false });
     this.sessions = [];
     this.moduleTypes = [];
+    this.filteredModuleTypes = [];
     this.resetUIForNewSelection();
     this.buildCards();
     this.setDefaultCards();
@@ -2642,6 +2644,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
               })) || [],
               creditAmortizationEnabled: !!item.creditAmortizationEnabled
             }));
+          this.filteredModuleTypes = [...this.moduleTypes];
 
           this.applyViewOnlyState();
           this.applyModulePrefillState();
@@ -2659,6 +2662,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   checkModulesOnClick() {
     if (this.moduleTypes.length === 0 && !this.loadingModules) {
       this.snackbar.alertError('No modules found for this recon type');
+    }
+  }
+
+  filterModuleTypes(searchTerm: string): void {
+    const normalizedSearch = String(searchTerm || '').trim().toLowerCase();
+    this.filteredModuleTypes = !normalizedSearch
+      ? [...this.moduleTypes]
+      : this.moduleTypes.filter(module =>
+          module.name.toLowerCase().includes(normalizedSearch)
+        );
+  }
+
+  onModuleDropdownOpened(opened: boolean): void {
+    if (opened) {
+      this.filterModuleTypes('');
     }
   }
 
