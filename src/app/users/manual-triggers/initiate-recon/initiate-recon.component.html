@@ -76,11 +76,27 @@
             <label class="block text-xs font-medium text-gray-600 mb-1">
               Recon Date *
             </label>
-            <input type="date" [max]="maxDate" [disabled]="model.action !== 'UNMATCH'"
-              [readonly]="model.action !== 'UNMATCH'"
-              (change)="step1Form.patchValue({ transactionDate: $event.target.value }); onLookupContextChanged()"
-              formControlName="transactionDate" placeholder="YYYY-MM-DD"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+            <div class="relative w-full h-10">
+              <div
+                class="pointer-events-none absolute inset-0 flex items-center rounded-md border border-gray-300 bg-white px-3">
+                <span class="text-sm" [ngClass]="readableReconDate ? 'text-gray-500' : 'text-gray-400'">
+                  {{ readableReconDate || 'Select date' }}
+                </span>
+                <svg xmlns="http://www.w3.org/2000/svg"
+                  class="ml-auto h-5 w-5 flex-shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24"
+                  stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <input #manualMatchReconDate type="date" [max]="maxDate" [disabled]="model.action !== 'UNMATCH'"
+                [readonly]="model.action !== 'UNMATCH'"
+                (click)="manualMatchReconDate.showPicker && manualMatchReconDate.showPicker()"
+                (change)="step1Form.patchValue({ transactionDate: $event.target.value }); onLookupContextChanged()"
+                formControlName="transactionDate" aria-label="Recon Date"
+                class="absolute inset-0 z-10 w-full h-10 opacity-0"
+                [ngClass]="model.action === 'UNMATCH' ? 'cursor-pointer' : 'cursor-default'" />
+            </div>
             <p *ngIf="isLoadingLatestReconDate" class="mt-1 text-[11px] text-blue-600">Loading latest recon date...</p>
           </div>
           <div>
@@ -183,6 +199,7 @@
             [pageSize]="transactionsPageSize" [pageSizeOptions]="manualMatchingPageSizeOptions"
             [pageIndex]="transactionsPageIndex" [totalDataCount]="transactionsTotalItems"
             [serverSideSearch]="model.action === 'MATCH'" [maxVisibleActions]="1"
+            [searchPlaceholder]="'Search multiple values separated by commas...'"
             [noRecordsMessage]="'No transactions found.'" [checkboxDisabled]="isSingleTableCheckboxDisabled"
             (search)="onTransactionsSearch($event)" (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"

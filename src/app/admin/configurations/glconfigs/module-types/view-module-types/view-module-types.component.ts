@@ -104,6 +104,7 @@ export class ViewModuleTypesComponent {
               { label: 'Posting File', value: module.postingFile ? 'True' : 'False' },
               { label: 'Has Sessions', value: module.hasSessions ? 'True' : 'False' },
               { label: 'Auto Clean Duplicates', value: module.autoCleanDuplicates ? 'True' : 'False' },
+              { label: 'Scan Core Files', value: module.scanCoreFiles ? 'True' : 'False' },
               { label: 'Credit Amortization', value: module.creditAmortizationEnabled ? 'True' : 'False' },
             ]
           };

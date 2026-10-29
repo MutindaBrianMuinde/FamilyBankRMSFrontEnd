@@ -32,8 +32,10 @@ export class BranchMaintenanceListComponent implements OnInit {
         { label: "Branch Name", field: "branchName" },
         { label: "Float Code", field: "floatCode" },
         { label: "Float Mpesa Name", field: "floatMpesaName" },
+        { label: "Float EXT Count", field: "floatExtCount" },
         { label: "Super Agency Code", field: "superAgencyCode" },
         { label: "Super Agency Mpesa Name", field: "superAgencyMpesaName" },
+        { label: "SA EXT Count", field: "superAgencyExtCount" },
         { label: "Created By", field: "createdBy" },
         { label: "Created At", field: "createdAt", type: "date" },
         {
@@ -157,11 +159,14 @@ export class BranchMaintenanceListComponent implements OnInit {
             this.totalDataCount = 0;
         }
 
-        // Add module name to each branch for display
+        // Add module name and EXT counts to each branch for display
         this.branches.forEach(branch => {
             if (!(branch as any).moduleTypeName) {
                 (branch as any).moduleTypeName = this.floatModuleName || `Module ${branch.moduleTypeId}`;
             }
+            // Add EXT counts for display in the list
+            (branch as any).floatExtCount = branch.floatExtEntries?.length || 0;
+            (branch as any).superAgencyExtCount = branch.superAgencyExtEntries?.length || 0;
         });
     }
 

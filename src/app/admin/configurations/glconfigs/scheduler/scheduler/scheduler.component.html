@@ -3,7 +3,7 @@
     <app-dynamic-tables [pageTitle]="'File Upload Scheduler'" [pageSubtitle]="'Manage system file upload scheduler'"
       [TableSubtitle]="'List of all file schedulers in the system.'" [addButtonLabel]="'File Upload Scheduler'"
       [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_CONFIGURATION"
-      searchPlaceholder="Search file schedulers..." [columns]="columns"
+      searchPlaceholder="Search file schedulers..." [columns]="columns" (search)="onSearch($event)"
       [data]="fileSchedulers" [actions]="actions" [isLoading]="isLoading" [serverSideSorting]="true"
       (add)="addFileScheduler()" [serverSideSearch]="true" [pageSize]="pageSize" (sortChange)="onSortChange($event)"
       [totalDataCount]="totalDataCount" (paginationChange)="pageChangeEvent($event)">

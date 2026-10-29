@@ -21,6 +21,14 @@ export interface MissingFilesDialogData {
   moduleName?: string;
   canInitiate?: boolean;
   filterSourceTypes?: string[];
+  missingFiles?: { 
+    fileName: string; 
+    fullPath: string; 
+    isFile: boolean; 
+    sourceType: string; 
+    size: number | null; 
+    modifiedDate: string | null;
+  }[];
 }
 
 export interface FileSourceWithStatus {
@@ -69,6 +77,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
   totalFiles = 0;
   downloadedFiles = 0;
   failedFilesCount = 0;
+  missingFilesCount = 0;
   private isDownloading = false;
   private destroy$ = new Subject<void>();
   private progressClients: Map<number, Client> = new Map();
@@ -82,6 +91,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     private downloadService: DownloadFiles,
   ) {
     this.selectedDate = this.normalizeDate(data.defaultDate) || this.formatDateForInput(new Date());
+    this.missingFilesCount = (data.missingFiles || []).length;
     
     this.matchingSources = (data.matchingSources || []).map((source: any) => ({
       ...source,
@@ -96,7 +106,7 @@ export class MissingFilesDialogComponent implements OnDestroy {
     }));
     
     this.applyFilter();
-    this.canInitiate = data.canInitiate || false;
+    this.canInitiate = true;
     this.updateProgress();
   }
 
@@ -143,6 +153,8 @@ export class MissingFilesDialogComponent implements OnDestroy {
     }
     this.dialogRef.close({ confirmed: false });
   }
+
+
 
   async downloadFileSource(source: FileSourceWithStatus): Promise<void> {
     if (!source || !source.id || source.isDownloading || source.isDownloaded) {
@@ -297,22 +309,24 @@ export class MissingFilesDialogComponent implements OnDestroy {
     const message = err?.error?.message || err?.message;
     this.snackbar.alertError(message);
   }
+  
 
-  private updateProgress(): void {
-    this.totalFiles = this.filteredSources.length;
-    this.downloadedFiles = this.filteredSources.filter(s => s.isDownloaded).length;
-    this.failedFilesCount = this.filteredSources.filter(s => s.downloadFailed).length;
-    this.downloadProgress = this.totalFiles > 0 ? (this.downloadedFiles / this.totalFiles) * 100 : 0;
-    
-    this.allFilesDownloaded = this.totalFiles > 0 && this.downloadedFiles === this.totalFiles && this.failedFilesCount === 0;
-    this.canInitiate = this.allFilesDownloaded;
-  }
+   private updateProgress(): void {
+      this.totalFiles = this.filteredSources.length;
+
+      this.downloadedFiles = this.filteredSources.filter(s => s.isDownloaded).length;
+      this.failedFilesCount = this.filteredSources.filter(s => s.downloadFailed).length;
+      this.downloadProgress = this.totalFiles > 0 ? (this.downloadedFiles / this.totalFiles) * 100 : 0;
+      this.allFilesDownloaded = this.totalFiles > 0 && this.downloadedFiles === this.totalFiles && this.failedFilesCount === 0;
+
+      // IMPORTANT:
+      // Downloading files is OPTIONAL.
+      // Do NOT override canInitiate based on download status.
+      this.canInitiate = true;
+   }
+
 
   onInitiateRecon(): void {
-    if (!this.allFilesDownloaded) {
-      this.snackbar.alertError('Please download all files first');
-      return;
-    }
     this.dialogRef.close({confirmed: true});
   }
 

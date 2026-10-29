@@ -1,0 +1,29 @@
+<app-view-details
+  *ngIf="!loading && record"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="router.navigate.bind(router, ['/admin/configurations/management-reports'])"
+  [entityName]="record.moduleName"
+  [entityStatus]="record.initiated"
+
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [tabs]="tabs"
+  >
+</app-view-details>
+
+<!-- Loading State -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading module initiation details...</p>
+  </div>
+</div>
+
+<!-- Not found -->
+<div *ngIf="!loading && !record" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <p class="text-gray-600">Record not found for the selected recon date.</p>
+  </div>
+</div>
