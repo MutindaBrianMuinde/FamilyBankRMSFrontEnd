@@ -1,6 +1,8 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Subject, Subscription } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { ToastrService } from "ngx-toastr";
-import { AiAdminService, RagProfileDto } from "../../services/ai-admin.service";
+import { AiAdminService, ModelSearchResult, RagProfileDto } from "../../services/ai-admin.service";
 
 type ModelType = "LLM" | "EMBEDDING" | "RERANKER";
 
@@ -25,7 +27,7 @@ interface ProviderInfo {
   templateUrl: "./models.component.html",
   standalone: false,
 })
-export class ModelsComponent implements OnInit {
+export class ModelsComponent implements OnInit, OnDestroy {
   models: any[] = [];
   loading = true;
 
@@ -122,6 +124,19 @@ export class ModelsComponent implements OnInit {
 
   test: { state: "idle" | "testing" | "ok"; msg?: string } = { state: "idle" };
 
+  // ── Live model search (debounced) ──────────────────────────────────────────
+  /** Inline status shown under the model-name input. */
+  modelSearch: {
+    state: "idle" | "searching" | "exists" | "missing" | "unknown";
+    message?: string;
+    fullMessage?: string | null; // full provider error for the warning-icon hover tooltip
+    suggestions: string[];
+  } = { state: "idle", suggestions: [] };
+
+  /** Emits the typed model name; debounced + switchMapped to the search endpoint. */
+  private modelQuery$ = new Subject<string>();
+  private modelSearchSub?: Subscription;
+
   /** Dimension captured when an EMBEDDING model is opened for edit — used to detect changes. */
   private originalDimension: number | null = null;
 
@@ -140,6 +155,39 @@ export class ModelsComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     this.api.getRuntimeProfile().subscribe((p) => (this.localOnly = !!p?.dataResidencyLocalOnly));
+
+    // Debounced live model search: 300ms after the user stops typing, cancel any in-flight
+    // request (switchMap) and query the backend for the current provider/credentials.
+    this.modelSearchSub = this.modelQuery$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        switchMap((query) => {
+          this.modelSearch = { state: "searching", suggestions: [] };
+          return this.api.searchModels({
+            id: this.editingId,
+            provider: this.form.provider,
+            baseUrl: this.form.baseUrl,
+            apiKey: this.form.apiKey,
+            awsAccessKey: this.form.awsAccessKey,
+            awsSecretKey: this.form.awsSecretKey,
+            awsSessionToken: this.form.awsSessionToken,
+            awsRegion: this.form.awsRegion,
+            query,
+          });
+        })
+      )
+      .subscribe({
+        next: (r: ModelSearchResult) => this.applyModelSearchResult(r),
+        error: () => {
+          // Never block the user on a search failure — just go neutral.
+          this.modelSearch = { state: "unknown", message: "Couldn't verify this model.", fullMessage: null, suggestions: [] };
+        },
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.modelSearchSub?.unsubscribe();
   }
 
   load(): void {
@@ -235,6 +283,7 @@ export class ModelsComponent implements OnInit {
     this.editingId = null;
     this.form = this.blankForm();
     this.test = { state: "idle" };
+    this.resetModelSearch();
     this.showForm = true;
   }
 
@@ -242,6 +291,7 @@ export class ModelsComponent implements OnInit {
     this.editingId = m.id;
     this.form = { ...this.blankForm(), ...m };
     this.test = { state: "idle" };
+    this.resetModelSearch();
     // Remember the persisted dimension so we can warn + migrate if it changes (embedding only).
     this.originalDimension = m.modelType === "EMBEDDING" && m.dimension != null ? Number(m.dimension) : null;
     this.showForm = true;
@@ -250,6 +300,18 @@ export class ModelsComponent implements OnInit {
   closeForm(): void {
     this.showForm = false;
     this.editingId = null;
+    this.resetModelSearch();
+  }
+
+  /**
+   * When the provider or API key changes, any prior search result is stale. Reset, and if the
+   * model-name field already has a value and we can now search, re-run it.
+   */
+  onProviderOrKeyChanged(): void {
+    this.resetModelSearch();
+    if (this.form.name?.trim()) {
+      this.onModelNameChange(this.form.name);
+    }
   }
 
   save(): void {
@@ -384,6 +446,75 @@ export class ModelsComponent implements OnInit {
     this.toastr.error(error || "Migration failed. Check logs for details.", "Migration failed");
     this.onMigrationClosed();
     this.load();
+  }
+
+  // ── Live model search handlers ──────────────────────────────────────────────
+
+  /**
+   * Whether we have enough config to search this provider. API-key providers must have a key;
+   * Azure additionally needs its endpoint (baseUrl). Ollama is local and needs neither.
+   */
+  canSearchModels(): boolean {
+    const info = this.selectedProviderInfo;
+    if (!info) return false;
+    // Bedrock listing isn't wired yet — treat as non-searchable.
+    if (this.form.provider === "BEDROCK") return false;
+    if (info.requiresApiKey && !this.form.apiKey?.trim()) return false;
+    if (this.form.provider === "AZURE_OPENAI" && !this.form.baseUrl?.trim()) return false;
+    return true;
+  }
+
+  /** Called on every keystroke in the model-name field (ngModelChange). */
+  onModelNameChange(value: string): void {
+    this.form.name = value;
+    const q = (value || "").trim();
+    if (!q) {
+      this.modelSearch = { state: "idle", suggestions: [] };
+      return;
+    }
+    if (!this.canSearchModels()) {
+      const info = this.selectedProviderInfo;
+      const needsKey = info?.requiresApiKey && !this.form.apiKey?.trim();
+      this.modelSearch = {
+        state: "unknown",
+        message:
+          this.form.provider === "BEDROCK"
+            ? "Live search isn't available for Bedrock yet."
+            : needsKey
+            ? "Enter the API key to check availability."
+            : "Enter the endpoint to check availability.",
+        suggestions: [],
+      };
+      return;
+    }
+    this.modelQuery$.next(q);
+  }
+
+  private applyModelSearchResult(r: ModelSearchResult): void {
+    if (!r || !r.supported) {
+      this.modelSearch = {
+        state: "unknown",
+        message: r?.message || "Couldn't verify this model.",
+        fullMessage: r?.fullMessage ?? null,
+        suggestions: [],
+      };
+      return;
+    }
+    if (r.exists) {
+      this.modelSearch = { state: "exists", message: r.message, suggestions: r.suggestions || [] };
+    } else {
+      this.modelSearch = { state: "missing", message: r.message, suggestions: r.suggestions || [] };
+    }
+  }
+
+  /** Clicking a suggestion fills the input and re-confirms it exists. */
+  pickSuggestion(name: string): void {
+    this.form.name = name;
+    this.modelSearch = { state: "exists", message: `"${name}" is available.`, suggestions: [] };
+  }
+
+  private resetModelSearch(): void {
+    this.modelSearch = { state: "idle", suggestions: [] };
   }
 
   testConnection(): void {
