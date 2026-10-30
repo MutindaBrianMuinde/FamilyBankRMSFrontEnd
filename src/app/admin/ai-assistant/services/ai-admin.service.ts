@@ -55,6 +55,31 @@ export interface IngestionPlanResponse {
   estimatedTokensSaved: number;
 }
 
+// ══════════════════════════════════════════════════════════════════════════
+// Live model search (admin model form)
+// ══════════════════════════════════════════════════════════════════════════
+
+export interface ModelSearchRequest {
+  id?: string | null;          // existing model id — lets backend resolve masked secrets
+  provider: string;            // OLLAMA | GOOGLE | OPENAI | ANTHROPIC | BEDROCK | AZURE_OPENAI
+  baseUrl?: string | null;
+  apiKey?: string | null;
+  awsAccessKey?: string | null;
+  awsSecretKey?: string | null;
+  awsSessionToken?: string | null;
+  awsRegion?: string | null;
+  query: string;               // the model name being typed
+}
+
+export interface ModelSearchResult {
+  supported: boolean;          // false → provider can't be searched (UI stays neutral)
+  exists: boolean;             // query exactly matches an available model
+  matchedModel: string | null; // canonical id of the exact match
+  suggestions: string[];       // substring near-matches (clickable in UI)
+  message: string;             // short status text (inline, e.g. "GOOGLE: 401 Unauthorized")
+  fullMessage?: string | null; // full raw provider error for the hover tooltip; null when n/a
+}
+
 /**
  * Talks to the Phase 1.5 AI Configuration Layer backend
  * ({@code /api/v1/ai/admin/config}). Every response is wrapped in the app's
@@ -174,6 +199,11 @@ export class AiAdminService {
   // Test connection
   testConnection(req: any): Observable<any> {
     return this.unwrap(this.http.post(`${this.base}/test-connection`, req));
+  }
+
+  // Live model search — "does this model exist for the selected provider?"
+  searchModels(req: ModelSearchRequest): Observable<ModelSearchResult> {
+    return this.unwrap(this.http.post(`${this.base}/models/search`, req));
   }
 
   // Chunk preview
