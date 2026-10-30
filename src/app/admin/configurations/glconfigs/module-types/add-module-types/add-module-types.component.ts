@@ -34,6 +34,35 @@ interface LookupItem {
   code?: string;
 }
 
+interface ModuleTypeData {
+  moduleName: string;
+  status: boolean;
+  isThirdPartyCombinedFiles: boolean;
+  isCoreCombinedFiles: boolean;
+  hasManyToManyMatching: boolean;
+  byPassNormalMatching: boolean;
+  hasManyToManyManualMatching: boolean;
+  openManualMatching: boolean;
+  skipBalanceCarryForward: boolean;
+  glNumberMatchWithStatementAccount: boolean;
+  varianceCheck: boolean;
+  hasSourceBalance: boolean;
+  hasDestBalance: boolean;
+  autoPosting: boolean;
+  postingFile: boolean;
+  hasBridgeFile: boolean;
+  hasSessions: boolean;
+  sessions: string[];
+  processType: string;
+  reconType: ReconType;
+  subsidiaryId: number;
+  autoBalanceMatching?: boolean;
+  autoCleanDuplicates?: boolean;
+  scanCoreFiles?: boolean;
+  creditAmortizationEnabled?: boolean;
+  amortizeCredits?: boolean;
+}
+
 @Component({
   selector: 'app-add-module-types',
   standalone: false,
@@ -128,8 +157,10 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasBridgeFile: [false],
       hasSessions: [false],
       autoCleanDuplicates: [false],
+      scanCoreFiles: [false],
       autoBalanceMatching: [false],
       creditAmortizationEnabled: [false],
+      amortizeCredits: [false],
       sessions: this.fb.array([])
     });
 
@@ -277,7 +308,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSessions: moduleType.hasSessions || false,
       autoBalanceMatching: moduleType.autoBalanceMatching || false,
       autoCleanDuplicates: moduleType.autoCleanDuplicates || false,
-      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false
+      scanCoreFiles: moduleType.scanCoreFiles || false,
+      creditAmortizationEnabled: moduleType.creditAmortizationEnabled || false,
+      amortizeCredits: moduleType.amortizeCredits || false
     });
 
     // CLEAR EXISTING
@@ -373,7 +406,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0,
       autoBalanceMatching: this.moduleForm.value.autoBalanceMatching ?? false,
       autoCleanDuplicates: this.moduleForm.value.autoCleanDuplicates ?? false,
-      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false
+      scanCoreFiles: this.moduleForm.value.scanCoreFiles ?? false, 
+      creditAmortizationEnabled: this.moduleForm.value.creditAmortizationEnabled ?? false,
+      amortizeCredits: this.moduleForm.value.amortizeCredits ?? false
     };
 
     const apiCall = this.mode === 'edit'

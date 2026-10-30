@@ -23,6 +23,7 @@ export class DashboardBannerComponent {
   @Input() isRefreshing = false;
 
    @Output() refreshClicked = new EventEmitter<void>();
+  @Output() exportClicked = new EventEmitter<void>();
 
   private routerSubscription: Subscription;
 

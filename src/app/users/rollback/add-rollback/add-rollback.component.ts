@@ -193,9 +193,62 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     return this.selectedModule?.sessions?.find(session => session.id === sessionId)?.sessionName || '';
   }
 
+  get readableReconDate(): string {
+    return this.toReadableDate(this.rollbackForm?.get('reconDate')?.value);
+  }
+
+  get readableStartDate(): string {
+    return this.toReadableDate(this.rollbackForm?.get('startDate')?.value);
+  }
+
+  get maxStartDate(): string {
+    const endDateValue = this.rollbackForm?.get('reconDate')?.value;
+    if (!endDateValue) return this.maxDate;
+
+    const parts = String(endDateValue).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return this.maxDate;
+
+    const dayBeforeEnd = new Date(parts[0], parts[1] - 1, parts[2]);
+    dayBeforeEnd.setDate(dayBeforeEnd.getDate() - 1);
+
+    const year = dayBeforeEnd.getFullYear();
+    const month = String(dayBeforeEnd.getMonth() + 1).padStart(2, '0');
+    const day = String(dayBeforeEnd.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  toReadableDate(value: string | null | undefined): string {
+    if (!value) return '';
+
+    const parts = String(value).split('-');
+    if (parts.length !== 3) return '';
+
+    const year = Number(parts[0]);
+    const month = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return '';
+
+    const monthYear = new Intl.DateTimeFormat('en-GB', {
+      month: 'short',
+      year: 'numeric'
+    }).format(new Date(year, month, day));
+
+    return `${day}${this.getOrdinalSuffix(day)} ${monthYear}`;
+  }
+
+  private getOrdinalSuffix(day: number): string {
+    if (day > 3 && day < 21) return 'th';
+    switch (day % 10) {
+      case 1: return 'st';
+      case 2: return 'nd';
+      case 3: return 'rd';
+      default: return 'th';
+    }
+  }
+
   /**
-   * Validates that start date is not ahead of end date (reconDate)
-   * Shows notification and clears start date if invalid
+   * A rollback range must contain at least two dates, so the start date must
+   * be strictly earlier than the end date (reconDate).
    */
   private validateDateRange(): void {
     if (!this.useDateRange) return;
@@ -208,8 +261,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       const start = new Date(startDate);
       const end = new Date(endDate);
 
-      if (start > end) {
-        this.notificationService.alertError('Start date cannot be after the end date');
+      if (start >= end) {
+        this.notificationService.alertError('Start date must be before the end date');
         this.rollbackForm.get('startDate')?.setValue(null, { emitEvent: false });
         this.rollbackForm.get('startDate')?.markAsTouched();
       }
@@ -279,9 +332,10 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   toggleDateMode(): void {
     this.useDateRange = !this.useDateRange;
 
-    // Clear both date fields when toggling
+    // Keep the latest completed reconciliation date prefilled when switching
+    // between single-date and date-range rollback modes.
     this.rollbackForm.patchValue({
-      reconDate: '',
+      reconDate: this.availableReconDates.at(-1) || '',
       startDate: '',
     });
 
@@ -353,11 +407,13 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           )
         ).sort() as string[];
 
-        this.availableReconDates = uniqueDates.length > 0 ? [uniqueDates[uniqueDates.length - 1]] : [];
+        const latestReconDate = uniqueDates.at(-1) || null;
+        this.availableReconDates = latestReconDate ? [latestReconDate] : [];
 
-        // Only clear reconDate if we're not in UPDATE mode with existing data
+        // New requests default to the latest completed reconciliation date.
+        // Updates retain the date already stored on the rollback request.
         if (this.actionType !== 'UPDATE' || !this.selectedRollback?.reconDate) {
-          this.rollbackForm.get('reconDate')?.setValue(null);
+          this.rollbackForm.get('reconDate')?.setValue(latestReconDate);
         }
         this.rollbackForm.get('reconDate')?.updateValueAndValidity();
       },
@@ -410,8 +466,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         const start = new Date(startDate);
         const end = new Date(endDate);
 
-        if (start > end) {
-          this.notificationService.alertError('Start date cannot be after the end date');
+        if (start >= end) {
+          this.notificationService.alertError('Start date must be before the end date');
           this.rollbackForm.get('startDate')?.setValue(null);
           return;
         }

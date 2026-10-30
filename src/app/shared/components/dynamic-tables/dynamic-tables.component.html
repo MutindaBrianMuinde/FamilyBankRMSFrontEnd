@@ -9,6 +9,8 @@
   </div>
 
   <div class="flex items-center gap-2">
+    <ng-content select="[title-actions]"></ng-content>
+
     <ng-container *appHasPermission="[secondaryButtonPermission]">
       <button *ngIf="showSecondaryButton" (click)="onSecondaryButton()"
         [ngClass]="secondaryButtonClass"
@@ -45,6 +47,28 @@
       aria-label="Clear search">
       <mat-icon class="text-base leading-none">close</mat-icon>
     </button>
+  </div>
+
+  <div class="relative w-1/4 max-w-xs tailwind-only" *ngIf="showDateFilter">
+    <input
+      #dateFilterInput
+      type="date"
+      [value]="dateFilterValue"
+      [max]="dateFilterMax"
+      (change)="onDateFilterInput($event)"
+      (click)="dateFilterInput.showPicker && dateFilterInput.showPicker()"
+      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa] !text-transparent select-none" />
+    <div class="pointer-events-none absolute inset-0 rounded-md border border-gray-300 bg-white"></div>
+    <span
+      *ngIf="readableDateFilterValue"
+      class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+      {{ readableDateFilterValue }}
+    </span>
+    <span
+      *ngIf="!readableDateFilterValue"
+      class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">
+      {{ dateFilterLabel }}
+    </span>
   </div>
 
   <div class="relative w-1/3 max-w-md tailwind-only" *ngIf="showModuleTypeFilter">
@@ -119,6 +143,8 @@
     </div>
   }
 </div>
+
+<ng-content select="[below-filters]"></ng-content>
 
 <div class="bg-white border border-gray-300 rounded-lg  overflow-visible relative overflow-x-auto">
   <div *ngIf="isAnyDropdownOpen" class="absolute inset-0 z-40 "></div>

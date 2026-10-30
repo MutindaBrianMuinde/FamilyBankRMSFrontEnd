@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { HttpClient, HttpParams } from "@angular/common/http";
+import { HttpClient, HttpHeaders, HttpParams } from "@angular/common/http";
 import { catchError, map, Observable, throwError } from "rxjs";
 import { environment } from "src/environments/environment";
 
@@ -140,6 +140,31 @@ export class ReconMainDashboardService {
       .pipe(
         catchError(error => {
           console.error('Error fetching module analytics trend:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  exportModuleAnalyticsTrend(moduleId: number, days: number, date: string, format: 'pdf' | 'excel'): Observable<any> {
+    const params = new HttpParams()
+      .set('moduleId', String(moduleId))
+      .set('days', String(days))
+      .set('date', date)
+      .set('format', format);
+    const headers = new HttpHeaders().append('Accept', 'application/octet-stream');
+
+    return this.http
+      .get(`${environment.apiUrl}/api/v1/analytics/module-trend/export`, {
+        params,
+        headers,
+        responseType: 'blob',
+      })
+      .pipe(
+        map((response) => ({
+          data: new Blob([response], { type: format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        })),
+        catchError(error => {
+          console.error('Error exporting module analytics trend:', error);
           return throwError(() => error);
         })
       );

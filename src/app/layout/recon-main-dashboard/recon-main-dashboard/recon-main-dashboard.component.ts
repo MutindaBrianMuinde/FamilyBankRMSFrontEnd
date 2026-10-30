@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { BaseChartDirective } from "ng2-charts";
-import { forkJoin, Observable, of, tap } from "rxjs";
+import { forkJoin, map, Observable, of, take, tap } from "rxjs";
 import { catchError, finalize } from "rxjs/operators";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
 import {
@@ -15,6 +15,9 @@ import { AuditService } from "src/app/admin/dashboard/auditing/services/audit.se
 import { DatePipe } from "@angular/common";
 import { DashboardFilters } from "src/app/shared/components/dashboard-filter/dashboard-filter.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { MatDialog, MatDialogRef } from "@angular/material/dialog";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 
 interface AnalyticsSummaryItem {
   count: number;
@@ -141,17 +144,13 @@ export class ReconMainDashboardComponent implements OnInit {
   constructor(
     private reconService: ReconMainDashboardService,
     private router: Router,
+    private dialog: MatDialog,
+    private snackbar: NotificationToastService,
   ) { }
 
   ngOnInit(): void {
     this.isLoading = true;
-    this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
-      catchError((err) => {
-        console.error('Failed to load modules with permission for dashboard prefill:', err);
-        return of(null);
-      }),
-    ).subscribe((modulesWithPermission) => {
-      const modules = modulesWithPermission?.result || [];
+    this.getDashboardVisibleModules().subscribe((modules) => {
       this.allowedModules = modules;
       this.applyModuleBreakdownFromAllowedModules(modules);
 
@@ -372,18 +371,11 @@ export class ReconMainDashboardComponent implements OnInit {
 
   refresh(): void {
     this.isRefreshing = true;
-    this.reconService.getModulesWithPermission('INITIALIZE_RECONCILIATION').pipe(
-      catchError((err) => {
-        console.error('Failed to refresh modules with permission:', err);
-        return of(null);
-      }),
+    this.getDashboardVisibleModules().pipe(
       finalize(() => (this.isRefreshing = false)),
-    ).subscribe((modulesWithPermission) => {
-      const modules = modulesWithPermission?.result;
-      if (modules) {
-        this.allowedModules = modules;
-        this.applyModuleBreakdownFromAllowedModules(modules);
-      }
+    ).subscribe((modules) => {
+      this.allowedModules = modules;
+      this.applyModuleBreakdownFromAllowedModules(modules);
 
       if (this.filters.moduleId) {
         this.refreshKpiCardValuesForFilters(this.filters);
@@ -391,7 +383,99 @@ export class ReconMainDashboardComponent implements OnInit {
       }
     });
   }
-  exportReport(): void { console.log("Exporting report..."); }
+
+  /**
+   * Dashboard visibility is broader than permission to initiate reconciliation.
+   *
+   * - INITIALIZE_RECONCILIATION preserves access for users who can run a module.
+   * - VIEW_RECON_MANAGEMENT_RECORDS exposes modules the user can manage/view.
+   * - MANAGEMENT_REPORTS exposes the full module set returned for report viewers.
+   *
+   * The backend applies the user's module scope for each permission. Combining the
+   * responses here lets the dashboard show every module available through any of
+   * those responsibilities without granting initiation rights in the UI.
+   */
+  private getDashboardVisibleModules(): Observable<any[]> {
+    const permissions = [
+      this.permissionsReference.INITIALIZE_RECONCILIATION,
+      this.permissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
+      this.permissionsReference.MANAGEMENT_REPORTS,
+    ];
+
+    return forkJoin(
+      permissions.map((permission) =>
+        this.reconService.getModulesWithPermission(permission).pipe(
+          catchError((err) => {
+            console.error(`Failed to load dashboard modules for ${permission}:`, err);
+            return of({ result: [] });
+          }),
+        ),
+      ),
+    ).pipe(
+      map((responses) => {
+        const modulesById = new Map<number, any>();
+
+        responses.forEach((response) => {
+          const modules = Array.isArray(response?.result) ? response.result : [];
+          modules.forEach((module: any) => {
+            if (module?.id != null && !modulesById.has(module.id)) {
+              modulesById.set(module.id, module);
+            }
+          });
+        });
+
+        return Array.from(modulesById.values());
+      }),
+    );
+  }
+  exportReport(): void {
+    if (!this.filters.moduleId || !this.filters.startDate) {
+      this.snackbar.alertError('Select a module and a date before exporting.');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '500px',
+      disableClose: true,
+      data: {
+        title: 'Export Module Status Trend',
+        message: `Choose a format to export the 14-day status trend for <strong>${this.selectedModuleName}</strong> ending <strong>${this.filters.startDate}</strong>.`,
+        confirmText: 'PDF',
+        secondaryConfirmText: 'Excel',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.downloadModuleStatusTrend(dialogRef, 'pdf');
+    });
+    dialogRef.componentInstance.secondaryConfirmed.pipe(take(1)).subscribe(() => {
+      this.downloadModuleStatusTrend(dialogRef, 'excel');
+    });
+  }
+
+  private downloadModuleStatusTrend(dialogRef: MatDialogRef<ConfirmDialogComponent>, format: 'pdf' | 'excel'): void {
+    const moduleId = this.filters.moduleId!;
+    const date = this.filters.startDate!;
+
+    this.reconService.exportModuleAnalyticsTrend(moduleId, 14, date, format).subscribe({
+      next: (res) => {
+        const a = document.createElement('a');
+        document.body.appendChild(a);
+        const url = window.URL.createObjectURL(res.data);
+        a.href = url;
+        a.download = `Module_Status_Trend_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        dialogRef.close(true);
+        this.snackbar.alertSuccess('Report generated successfully');
+      },
+      error: (err) => {
+        dialogRef.close(true);
+        this.snackbar.alertError(err?.error?.message || 'Report could not be generated');
+      }
+    });
+  }
 
   formatCurrency(value: number): string {
     return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value);
