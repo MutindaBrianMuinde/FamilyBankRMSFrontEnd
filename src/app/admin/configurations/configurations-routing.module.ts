@@ -53,7 +53,8 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     data: {
       permissions: [
-        Permissions.VIEW_RECON_MANAGEMENT_RECORDS
+        Permissions.VIEW_RECON_MANAGEMENT_RECORDS,
+        Permissions.MANAGEMENT_REPORTS
       ]
     },
     component: ReconManagementComponent,

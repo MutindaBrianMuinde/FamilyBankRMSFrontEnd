@@ -538,6 +538,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     reconDate?.updateValueAndValidity();
     startDate?.updateValueAndValidity();
     endDate?.updateValueAndValidity();
+
+    if (this.selectedModuleTypeId && !this.isViewOnlyMode) {
+      this.prefillNextReconDate(
+        this.selectedModuleTypeId,
+        this.selectedModuleType?.hasSessions ? this.selectedSessionId : undefined
+      );
+    }
   }
 
   private distributeCards(): void {
@@ -2382,6 +2389,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const selectedSession = this.sessions.find(s => s.id === sessionId);
     this.selectedSessionId = sessionId;
 
+    if (!this.isViewOnlyMode) {
+      this.prefillNextReconDate(this.selectedModuleTypeId, sessionId);
+    }
+
     this.resetUIForNewSelection();
     this.runPostReconLoad();
   }
@@ -2441,12 +2452,75 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
+    if (!this.isViewOnlyMode) {
+      this.prefillNextReconDate(
+        moduleTypeId,
+        selectedModule?.hasSessions ? this.selectedSessionId : undefined
+      );
+    }
+
     if (this.isBranchReconType(this.selectedReconType) && moduleTypeId) {
       this.loadBranchesForModule(moduleTypeId);
     }
 
     this.resetUIForNewSelection();
     this.runPostReconLoad();
+  }
+
+  private prefillNextReconDate(moduleTypeId: number, sessionId?: number): void {
+    const targetControlName = this.useDateRange ? 'endDate' : 'reconDate';
+    this.dateForm.get(targetControlName)?.setValue('', { emitEvent: false });
+
+    this.reconciliationService.getLatestSuccessfulReconDateForInitiation(moduleTypeId, sessionId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          const currentModuleId = Number(this.dateForm.get('moduleTypeId')?.value);
+          const currentSessionId = this.dateForm.get('sessionId')?.value;
+          if (
+            currentModuleId !== Number(moduleTypeId)
+            || (sessionId != null && Number(currentSessionId) !== Number(sessionId))
+          ) {
+            return;
+          }
+
+          const lastReconDate = response?.reconDate;
+          const nextReconDate = this.getFollowingDate(lastReconDate);
+          if (!nextReconDate) {
+            return;
+          }
+
+          this.dateForm.get(targetControlName)?.setValue(nextReconDate, { emitEvent: false });
+          if (!this.useDateRange) {
+            this.selectedProcessingDate = nextReconDate;
+            this.currentSelectedDate = nextReconDate;
+            this.resetUIForNewSelection();
+            this.runPostReconLoad();
+          }
+        },
+        error: (error) => {
+          console.error('Failed to prefill the next reconciliation date', error);
+        }
+      });
+  }
+
+  private getFollowingDate(value: string | null | undefined): string | null {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return null;
+    }
+
+    const [year, month, day] = value.split('-').map(Number);
+    const nextDate = new Date(year, month - 1, day);
+    if (Number.isNaN(nextDate.getTime())) {
+      return null;
+    }
+    nextDate.setDate(nextDate.getDate() + 1);
+
+    return [
+      nextDate.getFullYear(),
+      String(nextDate.getMonth() + 1).padStart(2, '0'),
+      String(nextDate.getDate()).padStart(2, '0')
+    ].join('-');
   }
 
   onBranchChange(branchCode: string | null): void {
