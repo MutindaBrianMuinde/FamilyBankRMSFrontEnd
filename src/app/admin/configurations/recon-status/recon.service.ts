@@ -290,6 +290,15 @@ getReconStatusByModuleType(
     );
   }
 
+  getLatestSuccessfulReconDateForInitiation(moduleTypeId: number, sessionId?: number): Observable<any> {
+    let params = new HttpParams().set('moduleTypeId', moduleTypeId.toString());
+    if (sessionId != null) {
+      params = params.set('sessionId', sessionId.toString());
+    }
+
+    return this.http.get<any>(`${this.reconMgtUrl}/latest-successful-recon-date/initiation`, { params });
+  }
+
   searchAllReconMgt(params: {
     page: number;
     size: number;
