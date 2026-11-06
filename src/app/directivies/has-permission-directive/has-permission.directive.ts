@@ -9,7 +9,7 @@ import { Subscription } from 'rxjs';
 })
 export class HasPermissionDirective implements OnChanges, OnInit, OnDestroy {
 
-  @Input('appHasPermission') permissionInput!: string | [string, any];
+  @Input('appHasPermission') permissionInput!: string | [string, any] | string[];
   @Input('appHasPermissionWarnUser') warnUser: boolean = false;
 
   private accessSub?: Subscription;
@@ -53,16 +53,21 @@ export class HasPermissionDirective implements OnChanges, OnInit, OnDestroy {
     const passthrough = !this.permissionInput
       || (Array.isArray(this.permissionInput) && !this.permissionInput[0]);
 
+    const inputValues = Array.isArray(this.permissionInput) ? this.permissionInput : [];
+    const isPermissionList = inputValues.length > 0
+      && (inputValues.length === 1 || typeof inputValues[1] === 'string');
     const permission = Array.isArray(this.permissionInput)
       ? this.permissionInput[0]
       : this.permissionInput;
 
-    const moduleId = Array.isArray(this.permissionInput)
+    const moduleId = Array.isArray(this.permissionInput) && !isPermissionList
       ? this.permissionInput[1]
       : undefined;
 
     const hasAccess = passthrough
       ? true
+      : isPermissionList
+        ? this.accessControlService.canTakeAction(inputValues as string[])
       : moduleId
         ? this.accessControlService.canAccessResource(permission, moduleId)
         : this.accessControlService.canTakeAction([permission]);

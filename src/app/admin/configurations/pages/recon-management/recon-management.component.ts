@@ -47,7 +47,6 @@ export class ReconManagementComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      permission: this.PermissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
       onClick: (row: any) => {
         this.router.navigate(
           ["/users/reconciliation-dashboard/mgt"],
