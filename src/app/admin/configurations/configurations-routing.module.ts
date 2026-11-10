@@ -43,6 +43,9 @@ import { ViewBranchMaintenanceComponent } from "./branch-maintenance/view-branch
 import { ViewReconBranchComponent } from "./recon-branch-maintenance/view-recon-branch/view-recon-branch.component";
 import { ManageReconBranchComponent } from "./recon-branch-maintenance/manage-recon-branch/manage-recon-branch.component";
 import { ReconBranchProfileComponent } from "./recon-branch-maintenance/recon-branch-profile/recon-branch-profile.component";
+import { AddReconSchedulerComponent } from "./recon-scheduler/add-recon-scheduler/add-recon-scheduler.component";
+import { ReconSchedulerComponent } from "./recon-scheduler/recon-scheduler/recon-scheduler.component";
+import { ViewReconSchedulerComponent } from "./recon-scheduler/view-recon-scheduler/view-recon-scheduler.component";
 
 
 const Permissions = PermissionsReference;
@@ -461,7 +464,25 @@ const routes: Routes = [
         },
         component: ReconBranchProfileComponent }
     ]
-  }
+  },
+  {
+    path: 'recon-scheduler',
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+        Permissions.CREATE_FLOAT_BRANCH_CONFIG,
+        Permissions.EDIT_FLOAT_BRANCH_CONFIG,
+        Permissions.VIEW_FLOAT_BRANCH_CONFIG,
+        Permissions.DELETE_FLOAT_BRANCH_CONFIG
+      ]
+    },
+    children: [
+      { path: '', component: ReconSchedulerComponent },
+      { path: 'add', component: AddReconSchedulerComponent },
+      { path: 'edit/:id', component: AddReconSchedulerComponent },
+      { path: 'view/:id', component: ViewReconSchedulerComponent }
+    ]
+  },
 ];
 
 @NgModule({
