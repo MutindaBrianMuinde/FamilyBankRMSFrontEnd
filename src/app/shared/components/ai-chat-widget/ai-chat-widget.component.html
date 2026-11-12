@@ -190,6 +190,49 @@
           </div>
         </div>
 
+        <!-- VISUALIZE card — Brain LLM returned a DashboardSpec ready to render -->
+        <div *ngIf="msg.stage === 'visualize' && msg.dashboardSpec as spec"
+             class="mt-2 rounded-xl border border-purple-200 bg-purple-50 p-4 flex flex-col gap-3"
+             @fadeDown>
+          <!-- Header -->
+          <div class="flex items-start gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0">
+              <mat-icon class="text-purple-500 !text-[18px]">dashboard</mat-icon>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-semibold text-purple-700">Dashboard Ready</p>
+              <p class="text-sm font-bold text-gray-800 truncate mt-0.5">{{ spec.title }}</p>
+              <p *ngIf="spec.description" class="text-xs text-gray-500 mt-0.5">{{ spec.description }}</p>
+            </div>
+          </div>
+          <!-- Meta -->
+          <div class="flex items-center gap-4 text-xs text-gray-500">
+            <span class="flex items-center gap-1">
+              <mat-icon class="!text-[14px] text-purple-400">widgets</mat-icon>
+              {{ spec.widgets?.length }} widget{{ spec.widgets?.length !== 1 ? 's' : '' }}
+            </span>
+            <span class="flex items-center gap-1">
+              <mat-icon class="!text-[14px] text-purple-400">storage</mat-icon>
+              {{ spec.dataBindings?.length }} data source{{ spec.dataBindings?.length !== 1 ? 's' : '' }}
+            </span>
+          </div>
+          <!-- Actions -->
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button"
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 bg-purple-600 text-white text-xs font-semibold px-3 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+                    (click)="viewDashboard(msg)">
+              <mat-icon class="!text-[14px]">open_in_new</mat-icon>
+              View Dashboard
+            </button>
+            <button type="button"
+                    class="inline-flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 px-3 py-2 rounded-lg border border-purple-200 hover:bg-purple-100 transition-colors"
+                    (click)="refineDashboard(msg)">
+              <mat-icon class="!text-[14px]">edit</mat-icon>
+              Refine
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
 

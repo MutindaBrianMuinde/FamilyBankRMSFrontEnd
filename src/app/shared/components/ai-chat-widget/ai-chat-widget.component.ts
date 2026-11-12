@@ -5,11 +5,14 @@ import {
   OnDestroy,
   ViewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { Subscription } from 'rxjs';
 import { AiChatService, AiResponseChunk, AiToolPlan, AiPlanCandidate, AiPendingConfirmation } from '../../../core/service/ai-chat.service';
+import { AiDashboardSessionService } from 'src/app/core/service/ai-dashboard-session.service';
+import { DashboardSpec } from 'src/app/data/types/dashboard-spec.types';
 
-type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing' | 'step_confirm';
+type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing' | 'step_confirm' | 'visualize';
 type Mode  = 'assistant' | 'agent';
 
 /** One live execution step rendered under an executing message (Phase 6). */
@@ -51,6 +54,8 @@ interface ChatMessage {
   execSummary?: string;
   /** Present when stage === 'step_confirm' — a paused step awaiting confirmation (Phase 4). */
   pendingConfirmation?: AiPendingConfirmation;
+  /** Present when stage === 'visualize' — the DashboardSpec from the Brain LLM. */
+  dashboardSpec?: DashboardSpec;
 }
 
 @Component({
@@ -103,6 +108,8 @@ export class AiChatWidgetComponent implements OnDestroy {
   constructor(
     private aiChat: AiChatService,
     private cdr: ChangeDetectorRef,
+    private router: Router,
+    private dashboardSession: AiDashboardSessionService,
   ) {}
 
   toggle(): void {
@@ -113,9 +120,34 @@ export class AiChatWidgetComponent implements OnDestroy {
     this.mode = m;
   }
 
+  // ── VISUALIZE actions ─────────────────────────────────────────────────────
+
+  /**
+   * User confirmed the VISUALIZE card — queue the spec in the session service
+   * and navigate to the landing dashboard. The chat widget stays open (it lives
+   * in main-layout.component.html, outside the router outlet).
+   */
+  viewDashboard(msg: ChatMessage): void {
+    if (!msg.dashboardSpec) return;
+    this.dashboardSession.queueSpec(msg.dashboardSpec);
+    this.router.navigate(['/recon-dashboard/home']);
+    // Keep the chat open so the user can refine from the landing page
+  }
+
+  /**
+   * User wants to refine the dashboard spec before viewing it.
+   * Simply let them type a follow-up — the next VISUALIZE frame will update
+   * the pending spec. No special action needed here.
+   */
+  refineDashboard(msg: ChatMessage): void {
+    // Set the message back to done so the input is re-enabled for follow-up
+    msg.stage = 'done';
+    this.cdr.detectChanges();
+    setTimeout(() => this.chatInput?.nativeElement?.focus(), 50);
+  }
+
   /** Confirm a paused step ('proceed') — resumes the run from the pending node. */
-  proceedStep(msg: ChatMessage): void {
-    if (this.isStreaming) return;
+  proceedStep(msg: ChatMessage): void {    if (this.isStreaming) return;
     msg.pendingConfirmation = undefined; // hide the confirm controls immediately
     msg.stage = 'done';
     this.inputText = 'proceed';
@@ -261,10 +293,20 @@ export class AiChatWidgetComponent implements OnDestroy {
             this.scrollToBottom();
             break;
 
+          case 'VISUALIZE':
+            // Brain LLM produced a DashboardSpec. Show a confirmation card.
+            // User clicks "View Dashboard" → navigate to landing with the spec queued.
+            aiMsg.stage = 'visualize';
+            aiMsg.dashboardSpec = chunk.dashboardSpec;
+            aiMsg.text = chunk.dashboardSpec?.title ?? 'Dashboard ready';
+            this.isStreaming = false;
+            this.scrollToBottom();
+            break;
+
           case 'DONE':
             // Only settle to 'done' from an in-progress streaming stage. Terminal stages (plan,
-            // clarify, executing, no_context, error) own their own rendering and must not be
-            // overwritten by the trailing DONE that follows them.
+            // clarify, executing, no_context, error, visualize) own their own rendering and must
+            // not be overwritten by the trailing DONE that follows them.
             if (aiMsg.stage === 'thinking' || aiMsg.stage === 'searching' || aiMsg.stage === 'writing') {
               aiMsg.stage = 'done';
             }
