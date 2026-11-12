@@ -35,7 +35,14 @@ const routes: Routes = [
     path: 'access-policies',
     loadChildren: () => 
       import('./access-policy/access-policy.module').then(m => m.AccessPolicyModule)
-  }
+  },
+
+  // AI Dashboards (MANAGE_AI_DASHBOARDS permission)
+  {
+    path: 'ai-dashboards',
+    loadChildren: () =>
+      import('./ai-dashboards/ai-dashboards.module').then(m => m.AiDashboardsModule),
+  },
 ];
 
 @NgModule({

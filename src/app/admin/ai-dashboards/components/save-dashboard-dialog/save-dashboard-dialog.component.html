@@ -1,0 +1,66 @@
+<!-- Save Dashboard Dialog — floating card -->
+<div class="fixed bottom-6 right-6 z-50 w-[380px] bg-white rounded-2xl shadow-xl border border-purple-100 p-5 flex flex-col gap-4"
+     [@slideUp]>
+
+  <!-- Header -->
+  <div class="flex items-start gap-3">
+    <div class="w-9 h-9 rounded-xl bg-purple-100 flex items-center justify-center flex-shrink-0">
+      <lucide-icon name="BookmarkPlus" class="w-5 h-5 text-purple-600"></lucide-icon>
+    </div>
+    <div class="flex-1 min-w-0">
+      <h4 class="text-sm font-semibold text-gray-800">Save this dashboard?</h4>
+      <p class="text-xs text-gray-400 mt-0.5">Give it a name to reuse it with live data later.</p>
+    </div>
+    <button class="p-1 rounded hover:bg-gray-100 transition-colors" (click)="onDismiss()" title="Not now">
+      <lucide-icon name="X" class="w-4 h-4 text-gray-400"></lucide-icon>
+    </button>
+  </div>
+
+  <!-- Form -->
+  <form [formGroup]="form" (ngSubmit)="onSave()" class="flex flex-col gap-3">
+
+    <!-- Name -->
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-medium text-gray-600">Dashboard name <span class="text-red-400">*</span></label>
+      <input
+        formControlName="name"
+        type="text"
+        placeholder="e.g. ATM Exception Analysis"
+        class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-300 placeholder:text-gray-300 transition"
+        [class.border-red-300]="form.get('name')?.invalid && form.get('name')?.touched"
+        maxlength="100" />
+      <p *ngIf="form.get('name')?.invalid && form.get('name')?.touched"
+         class="text-[11px] text-red-400">Name is required.</p>
+    </div>
+
+    <!-- Description -->
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-medium text-gray-600">Description <span class="text-gray-300">(optional)</span></label>
+      <textarea
+        formControlName="description"
+        rows="2"
+        placeholder="What does this dashboard show?"
+        class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-300 placeholder:text-gray-300 resize-none transition"
+        maxlength="300">
+      </textarea>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center justify-between pt-1">
+      <button type="button"
+              class="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+              (click)="onDismiss()">
+        Not now
+      </button>
+      <button type="submit"
+              [disabled]="form.invalid || saving"
+              class="inline-flex items-center gap-2 text-sm font-medium bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+        <lucide-icon *ngIf="!saving" name="BookmarkPlus" class="w-4 h-4"></lucide-icon>
+        <lucide-icon *ngIf="saving" name="Loader" class="w-4 h-4 animate-spin"></lucide-icon>
+        {{ saving ? 'Saving…' : 'Save Dashboard' }}
+      </button>
+    </div>
+
+  </form>
+
+</div>

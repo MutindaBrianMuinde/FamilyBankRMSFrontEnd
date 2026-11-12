@@ -1,0 +1,146 @@
+<!-- Manage AI Dashboards — card marketplace layout -->
+<section class="min-h-screen bg-gray-50 pt-17 pl-0 lg:pl-64">
+  <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col gap-6">
+
+    <!-- Page header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <lucide-icon name="Sparkles" class="w-5 h-5 text-purple-500"></lucide-icon>
+          <h1 class="text-xl font-bold text-gray-900">AI Dashboards</h1>
+        </div>
+        <p class="text-sm text-gray-400">Your saved AI-generated dashboards. Click any to open it with live data.</p>
+      </div>
+      <button
+        (click)="createNew()"
+        class="inline-flex items-center gap-2 bg-purple-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-purple-700 transition-colors shadow-sm">
+        <lucide-icon name="Plus" class="w-4 h-4"></lucide-icon>
+        New Dashboard
+      </button>
+    </div>
+
+    <!-- Loading skeletons -->
+    <div *ngIf="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div *ngFor="let _ of skeletonItems"
+           class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col gap-4 animate-pulse">
+        <div class="flex items-start justify-between">
+          <div class="flex-1 space-y-2">
+            <div class="h-3 bg-gray-200 rounded w-12"></div>
+            <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+            <div class="h-3 bg-gray-100 rounded w-1/2"></div>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="h-3 bg-gray-100 rounded w-20"></div>
+          <div class="h-3 bg-gray-100 rounded w-20"></div>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+          <div class="h-3 bg-gray-100 rounded w-24"></div>
+          <div class="h-7 bg-gray-200 rounded-lg w-20"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard cards grid -->
+    <div *ngIf="!isLoading && dashboards.length > 0"
+         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <app-dashboard-card
+        *ngFor="let dash of dashboards"
+        [dashboard]="dash"
+        (open)="openDashboard($event)"
+        (rename)="startRename($event)"
+        (delete)="startDelete($event)">
+      </app-dashboard-card>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="!isLoading && dashboards.length === 0"
+         class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-purple-50 flex items-center justify-center mb-4">
+        <lucide-icon name="LayoutDashboard" class="w-8 h-8 text-purple-300"></lucide-icon>
+      </div>
+      <h3 class="text-base font-semibold text-gray-700 mb-1">No saved dashboards yet</h3>
+      <p class="text-sm text-gray-400 max-w-sm mb-6">
+        Ask the AI assistant to visualize data for you, or create a new dashboard from scratch.
+      </p>
+      <button
+        (click)="createNew()"
+        class="inline-flex items-center gap-2 bg-purple-600 text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-purple-700 transition-colors">
+        <lucide-icon name="Sparkles" class="w-4 h-4"></lucide-icon>
+        Create my first dashboard
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── Rename dialog ────────────────────────────────────────────────────── -->
+<div *ngIf="showRenameDialog"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+     (click)="cancelRename()">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 flex flex-col gap-4"
+       (click)="$event.stopPropagation()">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-gray-800">Rename Dashboard</h3>
+      <button class="p-1 rounded hover:bg-gray-100" (click)="cancelRename()">
+        <lucide-icon name="X" class="w-4 h-4 text-gray-400"></lucide-icon>
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-medium text-gray-600">Name</label>
+        <input [(ngModel)]="renameValue" type="text" maxlength="100"
+               class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-300" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-medium text-gray-600">Description <span class="text-gray-300">(optional)</span></label>
+        <textarea [(ngModel)]="renameDescription" rows="2" maxlength="300"
+                  class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-300 resize-none">
+        </textarea>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button class="text-sm text-gray-400 hover:text-gray-600 px-3 py-2" (click)="cancelRename()">Cancel</button>
+      <button
+        [disabled]="!renameValue.trim() || isSavingRename"
+        (click)="confirmRename()"
+        class="inline-flex items-center gap-2 bg-purple-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">
+        <lucide-icon *ngIf="isSavingRename" name="Loader" class="w-4 h-4 animate-spin"></lucide-icon>
+        {{ isSavingRename ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete confirmation ──────────────────────────────────────────────── -->
+<div *ngIf="showDeleteConfirm"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+     (click)="cancelDelete()">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 flex flex-col gap-4"
+       (click)="$event.stopPropagation()">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+        <lucide-icon name="Trash2" class="w-5 h-5 text-red-500"></lucide-icon>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-gray-800">Delete Dashboard</h3>
+        <p class="text-xs text-gray-400 mt-1">
+          "<strong>{{ deletingDashboard?.name }}</strong>" will be permanently deleted.
+          This cannot be undone.
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <button class="text-sm text-gray-400 hover:text-gray-600 px-3 py-2" (click)="cancelDelete()">Cancel</button>
+      <button
+        [disabled]="isDeleting"
+        (click)="confirmDelete()"
+        class="inline-flex items-center gap-2 bg-red-500 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-red-600 disabled:opacity-50 transition-colors">
+        <lucide-icon *ngIf="isDeleting" name="Loader" class="w-4 h-4 animate-spin"></lucide-icon>
+        {{ isDeleting ? 'Deleting…' : 'Delete' }}
+      </button>
+    </div>
+  </div>
+</div>
