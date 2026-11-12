@@ -7,6 +7,7 @@ import { TokenStorageService } from "./token-storage.service";
 import { switchMap } from "rxjs/operators";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 import { Router } from "@angular/router";
+import { AiDashboardSessionService } from "./ai-dashboard-session.service";
 
 const PASSWORD_RESET_API = `${environment.apiUrl}/api/v1/reset/`;
 const USERS_API = `${environment.apiUrl}/api/v1/users/`;
@@ -36,7 +37,8 @@ export class AuthService {
         private http: HttpClient,
         private _tokenStorage: TokenStorageService,
         private accessPolicyService: AccessPolicy,
-        private router: Router
+        private router: Router,
+        private aiDashboardSession: AiDashboardSessionService
     ) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
         this.currentUser = this.currentUserSubject.asObservable();
@@ -93,8 +95,8 @@ export class AuthService {
         this.isAuthenticated$.next(false);
         this._tokenStorage.clearSession();
         localStorage.clear();
+        this.aiDashboardSession.reset();
         window.location.href = '/authentication/signin';
-
     }
 
     resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
