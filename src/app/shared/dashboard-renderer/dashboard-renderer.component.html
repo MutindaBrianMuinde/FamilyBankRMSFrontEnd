@@ -1,0 +1,63 @@
+<!-- Dashboard Renderer — grid layout driven by DashboardSpec -->
+<div class="w-full px-4 py-4">
+
+  <!-- Dashboard header -->
+  <div *ngIf="spec" class="flex items-center justify-between mb-4">
+    <div>
+      <h3 class="text-base font-semibold text-gray-800">{{ spec.title }}</h3>
+      <p *ngIf="spec.description" class="text-xs text-gray-400 mt-0.5">{{ spec.description }}</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs text-gray-400">
+      <lucide-icon name="Sparkles" class="w-3.5 h-3.5 text-purple-400"></lucide-icon>
+      <span>AI Generated</span>
+    </div>
+  </div>
+
+  <!-- Widget grid -->
+  <div class="grid gap-4" [ngClass]="gridClass" *ngIf="spec?.widgets?.length">
+    <ng-container *ngFor="let widget of spec.widgets">
+      <div [ngClass]="colspanClass(widget)" [style]="rowspanStyle(widget)">
+
+        <!-- Skeleton — shown while binding is resolving -->
+        <div *ngIf="widgetStates[widget.id] === 'loading'"
+             class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 animate-pulse min-h-[140px]">
+          <div class="h-3 bg-gray-200 rounded w-1/3 mb-4"></div>
+          <div class="space-y-2">
+            <div class="h-8 bg-gray-100 rounded"></div>
+            <div class="h-3 bg-gray-100 rounded w-2/3"></div>
+            <div class="h-16 bg-gray-100 rounded mt-3"></div>
+          </div>
+        </div>
+
+        <!-- Error state -->
+        <div *ngIf="widgetStates[widget.id] === 'error'"
+             class="bg-white rounded-xl shadow-sm border border-red-100 p-4 min-h-[140px] flex flex-col gap-2">
+          <h6 class="text-xs font-semibold text-gray-400">{{ widget.title }}</h6>
+          <div class="flex-1 flex flex-col items-center justify-center gap-2 text-center">
+            <lucide-icon name="AlertCircle" class="w-6 h-6 text-red-300"></lucide-icon>
+            <p class="text-xs text-red-400">Could not load data for this widget.</p>
+            <p class="text-[11px] text-gray-400">
+              Tool: <span class="font-mono">{{ widget.dataSource }}</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Widget host — dispatches to correct component type -->
+        <app-widget-host
+          *ngIf="widgetStates[widget.id] === 'ready'"
+          [spec]="widget"
+          [data]="getWidgetData(widget)">
+        </app-widget-host>
+
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- Empty spec state -->
+  <div *ngIf="!spec?.widgets?.length"
+       class="flex flex-col items-center justify-center py-20 text-center">
+    <lucide-icon name="LayoutDashboard" class="w-10 h-10 text-gray-200 mb-3"></lucide-icon>
+    <p class="text-sm text-gray-400">No widgets in this dashboard spec.</p>
+  </div>
+
+</div>
