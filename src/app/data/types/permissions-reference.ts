@@ -256,6 +256,9 @@ export const PermissionsReference = {
   //Management Reports
   MANAGEMENT_REPORTS: 'MANAGEMENT_REPORTS',
 
+  // AI Dashboards
+  MANAGE_AI_DASHBOARDS: 'MANAGE_AI_DASHBOARDS',
+
 } as const;
 
 // This ensures the values are strictly typed and immutable

@@ -5,6 +5,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from 'src/environments/environment';
 import { TokenStorageService } from './token-storage.service';
+import { DashboardSpec } from 'src/app/data/types/dashboard-spec.types';
 
 /**
  * A single frame sent from the server over the WebSocket.
@@ -44,7 +45,8 @@ export interface AttachmentHandle {
 
 export interface AiResponseChunk {
   type: 'SOURCES' | 'CHUNK' | 'DONE' | 'NO_CONTEXT' | 'ERROR' | 'PLAN' | 'CLARIFY'
-      | 'EXEC_START' | 'STEP_START' | 'STEP_RESULT' | 'EXEC_DONE' | 'STEP_CONFIRM';
+      | 'EXEC_START' | 'STEP_START' | 'STEP_RESULT' | 'EXEC_DONE' | 'STEP_CONFIRM'
+      | 'VISUALIZE';
   sessionId: string;
   /** Token text — present on CHUNK frames only. Append to the current message. */
   content?: string;
@@ -73,6 +75,16 @@ export interface AiResponseChunk {
 
   /** Present on STEP_CONFIRM frames — the paused step's proposed/inferred/missing inputs (Phase 4). */
   pendingConfirmation?: AiPendingConfirmation;
+
+  // ── VISUALIZE fields ──────────────────────────────────────────────────────
+  /**
+   * Present on VISUALIZE frames. The full DashboardSpec produced by the Brain
+   * LLM — layout, data bindings (tool references + params), and widget specs
+   * with dataMapping paths derived from the tools' captured sample responses.
+   * The frontend renders a confirmation card; on user confirmation it navigates
+   * to the landing dashboard and executes the bindings with live data.
+   */
+  dashboardSpec?: DashboardSpec;
 }
 
 /** A paused composite step awaiting the user's confirmation (Phase 4). */

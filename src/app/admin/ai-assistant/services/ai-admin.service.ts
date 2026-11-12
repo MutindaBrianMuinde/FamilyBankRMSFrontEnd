@@ -710,6 +710,27 @@ export interface CanvasPosition {
   y: number;
 }
 
+/**
+ * A captured sample response for a single HTTP node.
+ * Stored at authoring time (via Run & Capture on the curl tab) so the Brain
+ * LLM can read the real response shape when constructing a DashboardSpec,
+ * without needing a live dry-run during spec construction.
+ */
+export interface NodeSampleResponse {
+  /** 'success' for 2xx responses, 'failure' for 4xx/5xx or network errors. */
+  category: 'success' | 'failure';
+  /** The actual HTTP status code returned (e.g. 200, 404, 500). */
+  httpStatus: number;
+  /** Human-readable label for this sample (e.g. "Normal response", "Not found"). */
+  label: string;
+  /** Raw JSON string of the response body — pretty-printed for readability. */
+  body: string;
+  /** ISO timestamp of when this sample was captured. */
+  capturedAt: string;
+  /** Whether the sample came from a live run or was pasted manually. */
+  capturedBy: 'run' | 'manual';
+}
+
 /** Inline HTTP definition carried by an HTTP node (same shape as an atomic tool). */
 export interface InlineHttpConfig {
   httpMethod: HttpMethod;
@@ -719,6 +740,12 @@ export interface InlineHttpConfig {
   requestBody?: RequestBodySchema;
   responseSchema?: ResponseSchema;
   httpStatusMapping?: HttpStatusMapping;
+  /**
+   * Captured sample responses for this node — populated via Run & Capture on
+   * the curl tab. The Brain LLM uses the first success sample's body to infer
+   * accurate dot-notation dataMapping paths when building a DashboardSpec.
+   */
+  sampleResponses?: NodeSampleResponse[];
 }
 
 export interface LlmNodeConfig {
