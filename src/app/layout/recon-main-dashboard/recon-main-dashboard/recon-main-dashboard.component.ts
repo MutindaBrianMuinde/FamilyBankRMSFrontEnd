@@ -221,7 +221,6 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     // Check if navigation state requests opening the new canvas directly
     const navState = window.history.state as any;
     if (navState?.openNewCanvas) {
-      this.showNewCanvas = true;
       this.sessionService.setActiveTabIndex(-1);
     }
 
@@ -249,9 +248,17 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     // updates the active index (e.g. when a tab is opened from the chat widget).
     // We re-use the existing activeIndexSub — by the time AfterViewInit fires the
     // subscription is already running, so emit the current value once to align.
-    if (this.tabGroup) {
-      const targetIndex = this.showNewCanvas ? 0 : this.activeTabIndex;
-      this.tabGroup.selectTabByIndex(targetIndex);
+    // If showNewCanvas was set from navigation state, the *ngIf tab is now rendered —
+    // select it here after a tick to allow Angular to render the new tab.
+    if (this.showNewCanvas) {
+      setTimeout(() => {
+        if (this.tabGroup) {
+          const newCanvasTabIndex = 1 + this.aiTabs.length;
+          this.tabGroup.selectTabByIndex(newCanvasTabIndex);
+        }
+      });
+    } else if (this.tabGroup) {
+      this.tabGroup.selectTabByIndex(Math.max(0, this.activeTabIndex));
     }
   }
 
