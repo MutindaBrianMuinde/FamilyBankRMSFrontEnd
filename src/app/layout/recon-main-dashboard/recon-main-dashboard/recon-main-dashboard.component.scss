@@ -1,14 +1,8 @@
-.dashboard-container {
-  // min-height: 100vh;
-}
+// Dashboard component styles - reset to minimal
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .dashboard-content {

@@ -1,78 +1,5 @@
-<!-- Landing Component — default dashboard + AI dashboard tab strip -->
+<!-- Landing Component — default dashboard -->
 <section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 flex flex-col overflow-y-auto">
-
-  <!-- ── Tab bar ──────────────────────────────────────────────────────── -->
-  <div class="bg-white border-b border-gray-200 pl-0 lg:pl-0 flex items-center gap-0 overflow-x-auto flex-shrink-0">
-
-    <!-- Default dashboard tab -->
-    <button
-      (click)="activateTab(0)"
-      [class.border-b-2]="activeTabIndex === 0"
-      [class.border-[#2A5CAA]]="activeTabIndex === 0"
-      [class.text-[#2A5CAA]]="activeTabIndex === 0"
-      [class.text-gray-500]="activeTabIndex !== 0"
-      class="flex items-center gap-1.5 px-4 py-3 text-xs font-medium hover:text-[#2A5CAA] hover:bg-gray-50
-             transition-colors whitespace-nowrap flex-shrink-0 border-b-2 border-transparent">
-      <lucide-icon name="LayoutDashboard" class="w-3.5 h-3.5"></lucide-icon>
-      Dashboard
-    </button>
-
-    <!-- AI dashboard tabs -->
-    <ng-container *ngFor="let tab of aiTabs; let i = index">
-      <button
-        (click)="activateTab(i + 1); onAiTabActivated(tab)"
-        [class.border-b-2]="activeTabIndex === i + 1"
-        [class.border-purple-500]="activeTabIndex === i + 1"
-        [class.text-purple-600]="activeTabIndex === i + 1"
-        [class.text-gray-500]="activeTabIndex !== i + 1"
-        class="flex items-center gap-1.5 px-4 py-3 text-xs font-medium hover:text-purple-600 hover:bg-purple-50
-               transition-colors whitespace-nowrap flex-shrink-0 border-b-2 border-transparent group">
-        <span class="inline-flex items-center gap-1 text-[10px] px-1 py-0.5 rounded bg-purple-100 text-purple-500 font-medium">
-          AI
-        </span>
-        <span class="max-w-[140px] truncate">{{ tab.label }}</span>
-        <span *ngIf="!tab.isSaved" class="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" title="Unsaved"></span>
-        <!-- Close button -->
-        <span
-          (click)="closeTab(i, $event)"
-          class="opacity-0 group-hover:opacity-100 transition-opacity ml-0.5 p-0.5 rounded hover:bg-purple-100 text-gray-400 hover:text-gray-600">
-          ×
-        </span>
-      </button>
-    </ng-container>
-
-    <!-- Create AI dashboard tab -->
-    <button
-      (click)="openNewCanvas()"
-      [class.border-b-2]="showNewCanvas"
-      [class.border-purple-400]="showNewCanvas"
-      class="ml-auto flex items-center gap-1.5 px-4 py-3 text-xs text-purple-500 hover:text-purple-700
-             hover:bg-purple-50 transition-colors whitespace-nowrap flex-shrink-0 border-b-2 border-transparent">
-      <lucide-icon name="Sparkles" class="w-3.5 h-3.5"></lucide-icon>
-      Create AI Dashboard
-    </button>
-
-  </div>
-
-  <!-- ── Tab content ──────────────────────────────────────────────────── -->
-
-  <!-- New dashboard canvas -->
-  <ng-container *ngIf="showNewCanvas">
-    <app-new-dashboard-canvas
-      (promptSubmitted)="onNewDashboardPrompt($event)">
-    </app-new-dashboard-canvas>
-  </ng-container>
-
-  <!-- AI dashboard tabs -->
-  <ng-container *ngIf="!showNewCanvas && activeTabIndex > 0 && activeAiTab">
-    <app-dashboard-renderer
-      [spec]="activeAiTab.spec"
-      [conversationId]="''">
-    </app-dashboard-renderer>
-  </ng-container>
-
-  <!-- Default system dashboard -->
-  <ng-container *ngIf="!showNewCanvas && activeTabIndex === 0">
     <div class="w-full max-w-none px-4 py-4 flex-1 flex flex-col gap-6">
 
         <!-- Header -->
@@ -266,16 +193,5 @@
         </div>
 
     </div>
-  </ng-container>
   <!-- End default system dashboard -->
-
-  <!-- Save dashboard prompt (floats over active AI tab) -->
-  <app-save-dashboard-dialog
-    *ngIf="showSavePrompt && activeAiTab && !activeAiTab.isSaved"
-    [suggestedName]="activeAiTab?.spec?.title || ''"
-    [saving]="savingDashboard"
-    (saved)="onSaveDashboard($event)"
-    (dismissed)="onDismissSavePrompt()">
-  </app-save-dashboard-dialog>
-
 </section>

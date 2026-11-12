@@ -36,6 +36,7 @@ import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 import { DashboardRendererModule } from "src/app/shared/dashboard-renderer/dashboard-renderer.module";
 import { AiDashboardsModule } from "src/app/admin/ai-dashboards/ai-dashboards.module";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { ZardTabGroupComponent, ZardTabComponent } from "src/app/shared/zard/tabs/tabs.component";
 
 @NgModule({
   declarations: [
@@ -78,6 +79,9 @@ import { FormsModule, ReactiveFormsModule } from "@angular/forms";
       Mail, OctagonAlert, RefreshCw, ScrollText, Server,
       ShieldCheck, Sparkles, Tags, TrendingUp, TriangleAlert
     }),
+    // Zard UI tabs - standalone components imported directly
+    ZardTabGroupComponent,
+    ZardTabComponent,
   ],
   providers: [DatePipe]
 })

@@ -24,9 +24,9 @@ import {
   tabContainerVariants,
   tabNavVariants,
   type ZardTabVariants,
-} from '@/shared/zard/tabs/tabs.variants';
-import { ZardIdDirective } from '@/shared/core';
-import { mergeClasses } from '@/shared/utils/merge-classes';
+} from './tabs.variants';
+import { ZardIdDirective } from '../../core';
+import { mergeClasses } from '../../utils/merge-classes';
 
 @Component({
   selector: 'z-tab',
@@ -72,6 +72,8 @@ export class ZardTabComponent {
           (click)="setActiveTab(index)"
           (keydown)="onKeydown($event)"
           [class]="buttonClasses()"
+          [style.background-color]="activeTabIndex() === index ? '#2a5caa' : '#ffffff'"
+          [style.color]="activeTabIndex() === index ? '#ffffff' : '#2a5caa'"
         >
           @if (tab.zIcon()) {
             <ng-icon [name]="tab.zIcon()!" />
@@ -154,7 +156,7 @@ export class ZardTabGroupComponent {
 
     this.activeTabIndex.set(index);
     const activeTabComponent = this.tabs()[index];
-    if (activeTabComponent) {
+    if (activeTabComponent && !this._programmatic) {
       this.zTabChange.emit({
         index,
         label: activeTabComponent.label(),
@@ -223,9 +225,13 @@ export class ZardTabGroupComponent {
     return enabled[(from + step + enabled.length) % enabled.length];
   }
 
+  private _programmatic = false;
+
   selectTabByIndex(index: number): void {
     if (index >= 0 && index < this.tabs().length) {
+      this._programmatic = true;
       this.setActiveTab(index);
+      this._programmatic = false;
     } else {
       if (isDevMode()) {
         console.warn(`Index ${index} outside the range of available tabs.`);

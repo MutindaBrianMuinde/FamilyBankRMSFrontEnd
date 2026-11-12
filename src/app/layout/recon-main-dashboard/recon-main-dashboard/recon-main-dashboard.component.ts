@@ -1,9 +1,9 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
+import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { BaseChartDirective } from "ng2-charts";
-import { forkJoin, map, Observable, of, take, tap } from "rxjs";
+import { forkJoin, map, Observable, of, Subscription, take, tap } from "rxjs";
 import { catchError, finalize } from "rxjs/operators";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
 import {
@@ -18,6 +18,12 @@ import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
+import { AiDashboardSessionService } from "src/app/core/service/ai-dashboard-session.service";
+import { AiDashboardService } from "src/app/admin/ai-dashboards/services/ai-dashboard.service";
+import { OpenDashboardTab } from "src/app/data/types/saved-dashboard.types";
+import { SaveDashboardFormValue } from "src/app/admin/ai-dashboards/components/save-dashboard-dialog/save-dashboard-dialog.component";
+import { DashboardPromptSubmit } from "src/app/admin/ai-dashboards/components/new-dashboard-canvas/new-dashboard-canvas.component";
+import { ZardTabGroupComponent, ZardTabComponent } from "@/shared/zard/tabs/tabs.component";
 
 interface AnalyticsSummaryItem {
   count: number;
@@ -83,8 +89,11 @@ export type DonutChartOptions = {
   styleUrls: ["./recon-main-dashboard.component.scss"],
   standalone: false,
 })
-export class ReconMainDashboardComponent implements OnInit {
+export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
+
+  /** Reference to the zard tab group for programmatic tab selection. */
+  @ViewChild('tabGroup') private tabGroup?: ZardTabGroupComponent;
 
   recentRecons: any[] = [];
   loadingRecentRecons = false;
@@ -146,7 +155,25 @@ export class ReconMainDashboardComponent implements OnInit {
     private router: Router,
     private dialog: MatDialog,
     private snackbar: NotificationToastService,
+    private sessionService: AiDashboardSessionService,
+    private aiDashboardApi: AiDashboardService,
   ) { }
+
+  // ── AI dashboard tab state ────────────────────────────────────────────────
+  /**
+   * Active tab index:
+   *   0   = default system dashboard (this component's existing content)
+   *   1+  = AI-generated dashboard tabs (from AiDashboardSessionService)
+   *   -1  = new dashboard canvas
+   */
+  activeTabIndex = 0;
+  aiTabs: OpenDashboardTab[] = [];
+  showNewCanvas = false;
+  showSavePrompt = false;
+  savingDashboard = false;
+  private savePromptTimer: any = null;
+  private tabsSub?: Subscription;
+  private activeIndexSub?: Subscription;
 
   ngOnInit(): void {
     this.isLoading = true;
@@ -183,6 +210,161 @@ export class ReconMainDashboardComponent implements OnInit {
     this.selectedPeriod.valueChanges.subscribe(() => {
       this.loadDashboard();
     });
+
+    // ── AI dashboard tab wiring ───────────────────────────────────────────
+    // Consume any spec queued from chat widget or manage page
+    const queued = this.sessionService.consumeQueuedSpec();
+    if (queued) {
+      this.sessionService.addTab(queued.spec, queued.savedId);
+    }
+
+    // Check if navigation state requests opening the new canvas directly
+    const navState = window.history.state as any;
+    if (navState?.openNewCanvas) {
+      this.showNewCanvas = true;
+      this.sessionService.setActiveTabIndex(-1);
+    }
+
+    // Keep local state in sync with session service
+    this.tabsSub = this.sessionService.tabs$.subscribe(tabs => {
+      this.aiTabs = tabs;
+    });
+    this.activeIndexSub = this.sessionService.activeTabIndex$.subscribe(idx => {
+      this.activeTabIndex = idx;
+      this.showNewCanvas = idx === -1;
+      // Keep zard tab group in sync with programmatic index changes
+      // (e.g. chat widget opening a new AI tab, or manage-dashboards navigation).
+      // Run after change detection so the *ngFor AI tabs have been rendered.
+      setTimeout(() => {
+        if (this.tabGroup) {
+          const targetIndex = this.showNewCanvas ? 0 : Math.max(0, idx);
+          this.tabGroup.selectTabByIndex(targetIndex);
+        }
+      });
+    });
+  }
+
+  ngAfterViewInit(): void {
+    // Sync the zard tab group's internal selection whenever the session service
+    // updates the active index (e.g. when a tab is opened from the chat widget).
+    // We re-use the existing activeIndexSub — by the time AfterViewInit fires the
+    // subscription is already running, so emit the current value once to align.
+    if (this.tabGroup) {
+      const targetIndex = this.showNewCanvas ? 0 : this.activeTabIndex;
+      this.tabGroup.selectTabByIndex(targetIndex);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.tabsSub?.unsubscribe();
+    this.activeIndexSub?.unsubscribe();
+    if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
+  }
+
+  // ── Zard tab group event handlers ────────────────────────────────────────
+
+  /**
+   * Called by z-tab-group's (zTabChange) output.
+   * Translates the visual zard index back to the session service index.
+   *
+   * Visual layout inside z-tab-group:
+   *   index 0          → default dashboard tab
+   *   index 1..N       → AI dashboard tabs (aiTabs[0..N-1])
+   *   index N+1 (opt)  → "New Dashboard" tab shown only when showNewCanvas=true
+   */
+  onZardTabChange(event: { index: number; label: string; tab: ZardTabComponent }): void {
+    console.log("Event", event)
+    // Check if "Create with AI" tab was clicked
+    if (event.label === 'Create with AI' && !this.showNewCanvas) {
+      this.openNewCanvas();
+      return;
+    }
+    
+    const zardIndex = event.index;
+    if (zardIndex === 0) {
+      this.activateTab(0);
+    } else {
+      // AI tab indices in zard are 1-based; map to session service 1-based too
+      const aiIndex = zardIndex; // zard index 1 → session index 1, etc.
+      const aiTab = this.aiTabs[aiIndex - 1];
+      if (aiTab) {
+        this.activateTab(aiIndex);
+        this.onAiTabActivated(aiTab);
+      }
+    }
+  }
+
+  // ── Tab management ────────────────────────────────────────────────────────
+
+  activateTab(index: number): void {
+    this.showNewCanvas = false;
+    this.showSavePrompt = false;
+    this.sessionService.setActiveTabIndex(index);
+  }
+
+  openNewCanvas(): void {
+    this.showNewCanvas = true;
+    this.showSavePrompt = false;
+    this.sessionService.setActiveTabIndex(-1);
+    
+    // Switch to the "New Dashboard" tab after a brief delay to allow the tab to render
+    setTimeout(() => {
+      if (this.tabGroup) {
+        const newCanvasTabIndex = 1 + this.aiTabs.length; // Dashboard + AI tabs + New Dashboard
+        this.tabGroup.selectTabByIndex(newCanvasTabIndex);
+      }
+    }, 0);
+  }
+
+  closeTab(aiTabIndex: number, event: MouseEvent): void {
+    event.stopPropagation();
+    this.sessionService.closeTab(aiTabIndex);
+    this.showSavePrompt = false;
+  }
+
+  get activeAiTab(): OpenDashboardTab | null {
+    if (this.activeTabIndex <= 0) return null;
+    return this.aiTabs[this.activeTabIndex - 1] ?? null;
+  }
+
+  onAiTabActivated(tab: OpenDashboardTab): void {
+    if (!tab.isSaved) {
+      if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
+      this.savePromptTimer = setTimeout(() => { this.showSavePrompt = true; }, 4000);
+    }
+  }
+
+  onNewDashboardPrompt(event: DashboardPromptSubmit): void {
+    // Close canvas, return to default tab — user will type in the chat widget
+    this.sessionService.setActiveTabIndex(0);
+    this.snackbar.alertInfo(`Open the AI assistant and ask: "${event.prompt}"`);
+  }
+
+  onSaveDashboard(value: SaveDashboardFormValue): void {
+    const tab = this.activeAiTab;
+    if (!tab) return;
+    this.savingDashboard = true;
+    this.aiDashboardApi.saveDashboard({
+      name: value.name,
+      description: value.description || undefined,
+      spec: tab.spec,
+    }).subscribe({
+      next: (saved) => {
+        this.sessionService.markTabSaved(tab.id, saved.id, saved.name);
+        this.showSavePrompt = false;
+        this.savingDashboard = false;
+        this.snackbar.alertSuccess('Dashboard saved!');
+      },
+      error: () => {
+        this.savingDashboard = false;
+        this.snackbar.alertError('Could not save dashboard.');
+      },
+    });
+  }
+
+  onDismissSavePrompt(): void {
+    this.showSavePrompt = false;
+    if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
   }
 
   get selectedModuleName(): string | null {

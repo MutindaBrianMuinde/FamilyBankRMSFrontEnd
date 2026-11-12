@@ -37,7 +37,7 @@ const admin = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    permissions: [permissions.MANAGE_AI_DASHBOARDS],
+    permissions: [],
     submenu: [],
   },
   // {
