@@ -1,5 +1,7 @@
 import { trigger, state, style, transition, animate, keyframes } from '@angular/animations';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Router, NavigationExtras } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { TransferPointService } from 'src/app/shared/services/transfer-point.service';
 import { getCookie } from '../recon-main-dashboard/globalFxn';
 import {
@@ -7,6 +9,13 @@ import {
   ApexStroke, ApexFill, ApexDataLabels, ApexTooltip, ApexGrid,
   ApexLegend, ApexNonAxisChartSeries, ApexPlotOptions,
 } from 'ng-apexcharts';
+import { AiDashboardSessionService } from 'src/app/core/service/ai-dashboard-session.service';
+import { AiDashboardService } from 'src/app/admin/ai-dashboards/services/ai-dashboard.service';
+import { ToastrService } from 'ngx-toastr';
+import { OpenDashboardTab } from 'src/app/data/types/saved-dashboard.types';
+import { DashboardSpec } from 'src/app/data/types/dashboard-spec.types';
+import { SaveDashboardFormValue } from 'src/app/admin/ai-dashboards/components/save-dashboard-dialog/save-dashboard-dialog.component';
+import { DashboardPromptSubmit } from 'src/app/admin/ai-dashboards/components/new-dashboard-canvas/new-dashboard-canvas.component';
 
 // ── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -78,7 +87,7 @@ export type DonutChartOptions = {
   ],
   standalone: false,
 })
-export class LandingComponent implements OnInit {
+export class LandingComponent implements OnInit, OnDestroy {
 
   // ── Existing typewriter props (kept intact) ────────────────────────────
   hideReconTitle = false;
@@ -98,6 +107,32 @@ export class LandingComponent implements OnInit {
   activePeriod = '7d';
   periods = ['7d', '14d', '30d'];
   matchRate = 90;
+
+  // ── Tab bar state ──────────────────────────────────────────────────────
+  /**
+   * Active tab index:
+   *   0    = default system dashboard (always present)
+   *   1+   = AI-generated dashboard tabs
+   *   -1   = new dashboard canvas
+   */
+  activeTabIndex = 0;
+  aiTabs: OpenDashboardTab[] = [];
+  showNewCanvas = false;
+
+  // Save prompt state (shown 4s after unsaved AI tab renders)
+  showSavePrompt = false;
+  savingDashboard = false;
+  private savePromptTimer: any = null;
+  private tabsSub?: Subscription;
+  private activeIndexSub?: Subscription;
+
+  constructor(
+    private transforPointManService: TransferPointService,
+    private sessionService: AiDashboardSessionService,
+    private aiDashboardApi: AiDashboardService,
+    private router: Router,
+    private toastr: ToastrService,
+  ) { }
 
   // ─── KPI Cards (dummy — swap value props from API) ─────────────────────
   kpiCards: KpiCard[] = [
@@ -207,8 +242,6 @@ export class LandingComponent implements OnInit {
   trendChart!: TrendChartOptions;
   donutChart!: DonutChartOptions;
 
-  constructor(private transforPointManService: TransferPointService) { }
-
   ngOnInit(): void {
     // Existing typewriter setup
     this.typeNextWord();
@@ -228,6 +261,119 @@ export class LandingComponent implements OnInit {
     // Build charts
     this.buildTrendChart(this.activePeriod);
     this.buildDonutChart();
+
+    // ── AI dashboard tab integration ──────────────────────────────────────
+
+    // Check if navigation state requests opening the new canvas
+    const navState = this.router.getCurrentNavigation()?.extras?.state
+      ?? (window.history.state as any);
+    if (navState?.openNewCanvas) {
+      this.showNewCanvas = true;
+      this.activeTabIndex = -1;
+    }
+
+    // Consume any spec queued from chat widget or manage page
+    const queued = this.sessionService.consumeQueuedSpec();
+    if (queued) {
+      this.sessionService.addTab(queued.spec, queued.savedId);
+    }
+
+    // Keep local aiTabs in sync with the session service
+    this.tabsSub = this.sessionService.tabs$.subscribe(tabs => {
+      this.aiTabs = tabs;
+    });
+    this.activeIndexSub = this.sessionService.activeTabIndex$.subscribe(idx => {
+      this.activeTabIndex = idx;
+      this.showNewCanvas = idx === -1;
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.tabsSub?.unsubscribe();
+    this.activeIndexSub?.unsubscribe();
+    if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
+  }
+
+  // ── Tab management ────────────────────────────────────────────────────
+
+  activateTab(index: number): void {
+    this.showNewCanvas = false;
+    this.showSavePrompt = false;
+    this.sessionService.setActiveTabIndex(index);
+  }
+
+  openNewCanvas(): void {
+    this.showNewCanvas = true;
+    this.showSavePrompt = false;
+    this.sessionService.setActiveTabIndex(-1);
+  }
+
+  closeTab(aiTabIndex: number, event: MouseEvent): void {
+    event.stopPropagation();
+    this.sessionService.closeTab(aiTabIndex);
+    this.showSavePrompt = false;
+  }
+
+  /** Called when an AI tab becomes active — schedule save prompt if unsaved. */
+  onAiTabActivated(tab: OpenDashboardTab): void {
+    if (!tab.isSaved) {
+      if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
+      this.savePromptTimer = setTimeout(() => {
+        this.showSavePrompt = true;
+      }, 4000);
+    }
+  }
+
+  get activeAiTab(): OpenDashboardTab | null {
+    if (this.activeTabIndex <= 0) return null;
+    return this.aiTabs[this.activeTabIndex - 1] ?? null;
+  }
+
+  // ── New canvas prompt submitted ───────────────────────────────────────
+
+  onNewDashboardPrompt(event: DashboardPromptSubmit): void {
+    // Transition: canvas fades, the VISUALIZE request goes via the chat widget's
+    // existing pipeline. For now we close the canvas and let the chat widget handle it.
+    // The chat widget is always present in main-layout and the user can type there.
+    // Future: auto-populate the chat input and trigger the send.
+    this.showNewCanvas = false;
+    this.sessionService.setActiveTabIndex(0);
+    // Notify the user to use the chat widget with their prompt
+    this.toastr.info(
+      `Open the AI assistant and ask: "${event.prompt}"`,
+      'Use the chat widget',
+      { timeOut: 6000 },
+    );
+  }
+
+  // ── Save dashboard prompt ─────────────────────────────────────────────
+
+  onSaveDashboard(value: SaveDashboardFormValue): void {
+    const tab = this.activeAiTab;
+    if (!tab) return;
+
+    this.savingDashboard = true;
+    this.aiDashboardApi.saveDashboard({
+      name: value.name,
+      description: value.description || undefined,
+      spec: tab.spec,
+    }).subscribe({
+      next: (saved) => {
+        this.sessionService.markTabSaved(tab.id, saved.id, saved.name);
+        this.showSavePrompt = false;
+        this.savingDashboard = false;
+        this.toastr.success('Dashboard saved!', 'Success');
+      },
+      error: () => {
+        this.savingDashboard = false;
+        this.toastr.error('Could not save dashboard.', 'Error');
+      },
+    });
+  }
+
+  onDismissSavePrompt(): void {
+    this.showSavePrompt = false;
+    if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
   }
 
   // ── Period toggle ────────────────────────────────────────────────────────

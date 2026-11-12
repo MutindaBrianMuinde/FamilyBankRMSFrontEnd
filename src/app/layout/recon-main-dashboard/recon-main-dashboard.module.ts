@@ -30,9 +30,12 @@ import {
   CheckCircle, CircleCheck, Clock, Cpu, Database, Globe,
   HardDrive, Landmark, Layers, LayoutDashboard, LucideAngularModule,
   Mail, OctagonAlert, RefreshCw, ScrollText, Server,
-  ShieldCheck, Tags, TrendingUp, TriangleAlert
+  ShieldCheck, Sparkles, Tags, TrendingUp, TriangleAlert
 } from "lucide-angular";
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
+import { DashboardRendererModule } from "src/app/shared/dashboard-renderer/dashboard-renderer.module";
+import { AiDashboardsModule } from "src/app/admin/ai-dashboards/ai-dashboards.module";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 
 @NgModule({
   declarations: [
@@ -64,12 +67,16 @@ import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
     NgChartsModule,
     NgApexchartsModule,
     FeatherIconsModule,
+    FormsModule,
+    ReactiveFormsModule,
+    DashboardRendererModule,
+    AiDashboardsModule,
     LucideAngularModule.pick({
       Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
       CheckCircle, CircleCheck, Clock, Cpu, Database, Globe,
       HardDrive, Landmark, Layers, LayoutDashboard,
       Mail, OctagonAlert, RefreshCw, ScrollText, Server,
-      ShieldCheck, Tags, TrendingUp, TriangleAlert
+      ShieldCheck, Sparkles, Tags, TrendingUp, TriangleAlert
     }),
   ],
   providers: [DatePipe]
