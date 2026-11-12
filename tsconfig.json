@@ -18,6 +18,11 @@
     "skipLibCheck": true,
     "strict": false,
     "useDefineForClassFields": true,
+    "paths": {
+      "@/*": [
+        "src/app/*"
+      ]
+    }
   },
   "angularCompilerOptions": {
     "strictInjectionParameters": true,

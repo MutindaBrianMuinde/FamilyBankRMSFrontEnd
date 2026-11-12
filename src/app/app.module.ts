@@ -1,4 +1,5 @@
 import { ErrorHandler, NgModule, LOCALE_ID, isDevMode } from '@angular/core';
+import { provideZard } from '@/shared/core';
 import { CommonModule } from '@angular/common';  // ← ADDED for ngClass/ngStyle
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
@@ -138,6 +139,7 @@ export function createTranslateLoader(http: HttpClient) {
     })
 ],
   providers: [
+    provideZard(),
     { provide: LocationStrategy, useClass: HashLocationStrategy },
     { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },    // ← FIXED
