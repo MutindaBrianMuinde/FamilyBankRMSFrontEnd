@@ -483,11 +483,101 @@
 
         <div class="flex justify-end gap-2 mt-3">
           <button class="ghost-btn" type="button" (click)="curlText = ''">Clear</button>
+          <button class="ghost-btn" type="button" (click)="runAndCapture()"
+                  [disabled]="!canApplyCurl || captureRunning">
+            <i-feather *ngIf="!captureRunning" name="play" class="w-4 h-4"></i-feather>
+            <i-feather *ngIf="captureRunning" name="loader" class="w-4 h-4 animate-spin"></i-feather>
+            {{ captureRunning ? 'Running…' : 'Run & Capture' }}
+          </button>
           <button class="primary-btn" type="button" (click)="applyCurl()" [disabled]="!canApplyCurl">
             <i-feather name="download" class="w-4 h-4"></i-feather>
-            Prefill form
+            Import config
           </button>
         </div>
+
+        <!-- Captured Samples section -->
+        <div class="mt-5" *ngIf="node.http">
+          <div class="flex items-center justify-between mb-2">
+            <span class="field-label mb-0">Captured Samples</span>
+            <span class="text-[11px] text-gray-400">{{ (node.http.sampleResponses?.length || 0) }} sample{{ (node.http.sampleResponses?.length || 0) !== 1 ? 's' : '' }}</span>
+          </div>
+
+          <!-- Sample cards -->
+          <div *ngIf="node.http.sampleResponses?.length" class="flex flex-col gap-2 mb-3">
+            <div *ngFor="let sample of node.http.sampleResponses; let i = index"
+                 class="rounded-lg border p-3 flex flex-col gap-2 text-xs"
+                 [ngClass]="sample.category === 'success' ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'">
+
+              <!-- Sample header -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase"
+                        [ngClass]="sample.category === 'success' ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'">
+                    {{ sample.category }}
+                  </span>
+                  <span class="font-mono text-gray-500">{{ sample.httpStatus }}</span>
+                  <!-- Editable label -->
+                  <input *ngIf="editingSampleIndex === i"
+                         [(ngModel)]="editingSampleLabel"
+                         (blur)="commitSampleLabel(node)"
+                         (keydown.enter)="commitSampleLabel(node)"
+                         class="flex-1 text-xs border border-gray-300 rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                         [autofocus]="true" />
+                  <span *ngIf="editingSampleIndex !== i"
+                        class="flex-1 truncate text-gray-700 cursor-pointer hover:text-blue-600"
+                        (click)="startEditSampleLabel(i, sample.label)"
+                        title="Click to rename">
+                    {{ sample.label }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                  <button type="button" class="p-1 hover:bg-white rounded"
+                          (click)="startEditSampleLabel(i, sample.label)" title="Rename">
+                    <i-feather name="edit-2" class="w-3 h-3 text-gray-400"></i-feather>
+                  </button>
+                  <button type="button" class="p-1 hover:bg-white rounded"
+                          (click)="removeSample(node, i)" title="Delete">
+                    <i-feather name="trash-2" class="w-3 h-3 text-red-400"></i-feather>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Sample body (read-only for run, editable for manual) -->
+              <textarea
+                [value]="sample.body"
+                (input)="updateSampleBody(node, i, $any($event.target).value)"
+                rows="4"
+                class="w-full font-mono text-[10px] bg-white border border-gray-200 rounded px-2 py-1.5 resize-y focus:outline-none focus:ring-1 focus:ring-blue-400"
+                spellcheck="false">
+              </textarea>
+
+              <!-- Captured meta -->
+              <div class="text-[10px] text-gray-400">
+                {{ sample.capturedBy === 'run' ? '▶ run' : '✎ manual' }} · {{ formatSampleDate(sample.capturedAt) }}
+              </div>
+            </div>
+          </div>
+
+          <!-- No samples state -->
+          <p *ngIf="!node.http.sampleResponses?.length" class="text-[11px] text-gray-400 mb-3 italic">
+            No samples yet. Run the curl above or add one manually.
+          </p>
+
+          <!-- Add manual sample buttons -->
+          <div class="flex gap-2">
+            <button type="button" class="ghost-btn text-[11px] py-1"
+                    (click)="addManualSample(node, 'success')">
+              <i-feather name="plus" class="w-3 h-3"></i-feather>
+              Add success sample
+            </button>
+            <button type="button" class="ghost-btn text-[11px] py-1"
+                    (click)="addManualSample(node, 'failure')">
+              <i-feather name="plus" class="w-3 h-3"></i-feather>
+              Add failure sample
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
     </div>

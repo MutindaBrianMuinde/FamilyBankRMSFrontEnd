@@ -1,4 +1,6 @@
 import { Component, OnInit, Input, Output, EventEmitter } from "@angular/core";
+import { HttpClient, HttpRequest, HttpResponse, HttpErrorResponse, HttpHeaders } from "@angular/common/http";
+import { timeout } from "rxjs/operators";
 import { ToastrService } from "ngx-toastr";
 import {
   AiAdminService,
@@ -25,6 +27,7 @@ import {
   TestRunRequest,
   TestRunResponse,
   TestStepResult,
+  NodeSampleResponse,
 } from "../../services/ai-admin.service";
 
 /**
@@ -118,6 +121,12 @@ export class ToolCanvasComponent implements OnInit {
   httpTab: "preview" | "curl" = "preview";
   /** Raw curl command pasted by the user, waiting to be applied. */
   curlText = "";
+  /** True while a Run & Capture request is in flight. */
+  captureRunning = false;
+  /** Index of a sample currently being edited inline (-1 = none). */
+  editingSampleIndex = -1;
+  /** Buffer for the sample label being edited. */
+  editingSampleLabel = "";
 
   // ── Free-form canvas interaction state ───────────────────────────────────────
   /** Node currently being dragged (moved). */
@@ -169,7 +178,7 @@ export class ToolCanvasComponent implements OnInit {
   httpMethods: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
   fieldTypes = ["string", "integer", "number", "boolean", "uuid", "datetime", "array", "object"];
 
-  constructor(private api: AiAdminService, private toastr: ToastrService) {}
+  constructor(private api: AiAdminService, private toastr: ToastrService, private http: HttpClient) {}
 
   ngOnInit(): void {
     this.loadTools();
@@ -960,6 +969,130 @@ export class ToolCanvasComponent implements OnInit {
 
     this.toastr.success("Curl imported. Review and adjust below.", "Prefilled");
     this.httpTab = "preview";
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // Run & Capture — execute the curl via HttpClient and store sample response
+  // ══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Execute the pasted curl command via Angular HttpClient (uses the user's
+   * own auth session — ignores any Authorization header in the curl itself)
+   * and store the response as a NodeSampleResponse on the selected HTTP node.
+   */
+  runAndCapture(): void {
+    if (!this.curlText.trim() || !this.selectedNode?.http) return;
+
+    let parsed: ParsedCurl;
+    try { parsed = this.parseCurl(this.curlText); }
+    catch { this.toastr.error("Could not parse curl command.", "Invalid curl"); return; }
+
+    if (!parsed.url) {
+      this.toastr.warning("No URL found in the curl command.", "Nothing to run");
+      return;
+    }
+
+    this.captureRunning = true;
+    const { path } = this.splitUrl(parsed.url);
+
+    // Build the request — omit Authorization (use session auth from interceptor)
+    const headers = new HttpHeaders(
+      parsed.headers
+        .filter(h => h.name.toLowerCase() !== "authorization")
+        .reduce((acc, h) => ({ ...acc, [h.name]: h.value }), {} as Record<string, string>)
+    );
+
+    const req = new HttpRequest(parsed.method, parsed.url, parsed.body || null, {
+      headers,
+      responseType: "json",
+    });
+
+    this.http.request(req).pipe(timeout(20_000)).subscribe({
+      next: (event: any) => {
+        if (event instanceof HttpResponse) {
+          this.addSample(this.selectedNode!, {
+            category: "success",
+            httpStatus: event.status,
+            label: "Normal response",
+            body: JSON.stringify(event.body, null, 2),
+            capturedAt: new Date().toISOString(),
+            capturedBy: "run",
+          });
+          this.toastr.success(`HTTP ${event.status} response captured as success sample.`, "Captured!");
+          this.captureRunning = false;
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        const body = err.error ?? { message: err.message };
+        this.addSample(this.selectedNode!, {
+          category: "failure",
+          httpStatus: err.status || 0,
+          label: err.status === 0 ? "Network error" : `HTTP ${err.status}`,
+          body: JSON.stringify(body, null, 2),
+          capturedAt: new Date().toISOString(),
+          capturedBy: "run",
+        });
+        this.toastr.warning(`HTTP ${err.status || "network"} error captured as failure sample.`, "Failure captured");
+        this.captureRunning = false;
+      },
+    });
+  }
+
+  /** Add a sample to a node's sampleResponses array. */
+  private addSample(node: GraphNode, sample: NodeSampleResponse): void {
+    if (!node.http) return;
+    node.http.sampleResponses ??= [];
+    node.http.sampleResponses.push(sample);
+  }
+
+  /** Add a manual sample (pasted JSON body) for a given category. */
+  addManualSample(node: GraphNode, category: "success" | "failure"): void {
+    this.addSample(node, {
+      category,
+      httpStatus: category === "success" ? 200 : 400,
+      label: category === "success" ? "Manual success sample" : "Manual failure sample",
+      body: "{}",
+      capturedAt: new Date().toISOString(),
+      capturedBy: "manual",
+    });
+    // Open the sample for editing immediately
+    const samples = node.http?.sampleResponses ?? [];
+    this.startEditSampleLabel(samples.length - 1, samples[samples.length - 1].label);
+  }
+
+  /** Remove a sample by index. */
+  removeSample(node: GraphNode, index: number): void {
+    node.http?.sampleResponses?.splice(index, 1);
+  }
+
+  /** Start inline editing of a sample's label. */
+  startEditSampleLabel(index: number, currentLabel: string): void {
+    this.editingSampleIndex = index;
+    this.editingSampleLabel = currentLabel;
+  }
+
+  /** Commit the edited label. */
+  commitSampleLabel(node: GraphNode): void {
+    const samples = node.http?.sampleResponses;
+    if (samples && this.editingSampleIndex >= 0 && this.editingSampleIndex < samples.length) {
+      samples[this.editingSampleIndex].label = this.editingSampleLabel.trim() || samples[this.editingSampleIndex].label;
+    }
+    this.editingSampleIndex = -1;
+  }
+
+  /** Update a sample's body text directly (for manual samples). */
+  updateSampleBody(node: GraphNode, index: number, body: string): void {
+    const samples = node.http?.sampleResponses;
+    if (samples?.[index]) samples[index].body = body;
+  }
+
+  /** Format a captured timestamp for display. */
+  formatSampleDate(iso: string): string {
+    try {
+      return new Date(iso).toLocaleString("en-GB", {
+        day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+      });
+    } catch { return iso; }
   }
 
   /** Tokenize + interpret a curl command string. */
