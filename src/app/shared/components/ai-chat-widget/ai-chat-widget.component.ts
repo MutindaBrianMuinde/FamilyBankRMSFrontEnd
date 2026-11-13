@@ -11,6 +11,7 @@ import { Subscription } from 'rxjs';
 import { AiChatService, AiResponseChunk, AiToolPlan, AiPlanCandidate, AiPendingConfirmation } from '../../../core/service/ai-chat.service';
 import { AiDashboardSessionService } from 'src/app/core/service/ai-dashboard-session.service';
 import { DashboardSpec } from 'src/app/data/types/dashboard-spec.types';
+import { VizLog } from 'src/app/core/service/visualize-logger';
 
 type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing' | 'step_confirm' | 'visualize';
 type Mode  = 'assistant' | 'agent';
@@ -129,6 +130,9 @@ export class AiChatWidgetComponent implements OnDestroy {
    */
   viewDashboard(msg: ChatMessage): void {
     if (!msg.dashboardSpec) return;
+    VizLog.group('3. View Dashboard clicked', msg.dashboardSpec.title);
+    VizLog.step('queued spec → navigating to /recon-dashboard/home');
+    VizLog.groupEnd();
     this.dashboardSession.queueSpec(msg.dashboardSpec);
     this.router.navigate(['/recon-dashboard/home']);
     // Keep the chat open so the user can refine from the landing page
@@ -166,6 +170,11 @@ export class AiChatWidgetComponent implements OnDestroy {
   send(): void {
     const text = this.inputText.trim();
     if (!text || this.isStreaming) return;
+    VizLog.group('1. User submitted query', text);
+    VizLog.step('mode', this.mode);
+    VizLog.step('conversationId', this.aiChat.getConversationId());
+    VizLog.time('turn');
+    VizLog.groupEnd();
     this.inputText = '';
     this.isStreaming = true;
     this.resetTextareaHeight();
@@ -300,6 +309,14 @@ export class AiChatWidgetComponent implements OnDestroy {
             aiMsg.dashboardSpec = chunk.dashboardSpec;
             aiMsg.text = chunk.dashboardSpec?.title ?? 'Dashboard ready';
             this.isStreaming = false;
+            VizLog.group('2. VISUALIZE frame received', chunk.dashboardSpec?.title);
+            VizLog.timeEnd('turn', 'router → spec round-trip');
+            VizLog.step('bindings', chunk.dashboardSpec?.dataBindings);
+            VizLog.step('widgets', (chunk.dashboardSpec?.widgets ?? []).map(w => ({
+              id: w.id, type: w.componentType, dataSource: w.dataSource, dataMapping: w.dataMapping,
+            })));
+            VizLog.step('full spec', chunk.dashboardSpec);
+            VizLog.groupEnd();
             this.scrollToBottom();
             break;
 
