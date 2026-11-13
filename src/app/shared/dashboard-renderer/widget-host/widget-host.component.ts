@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { WidgetSpec } from 'src/app/data/types/dashboard-spec.types';
+import { WidgetSpec, DataBinding } from 'src/app/data/types/dashboard-spec.types';
 
 /**
  * WidgetHostComponent
@@ -47,11 +47,14 @@ import { WidgetSpec } from 'src/app/data/types/dashboard-spec.types';
         [data]="data">
       </app-line-chart-widget>
 
-      <app-data-table-widget
+      <app-advanced-data-table-widget
         *ngSwitchCase="'data-table'"
         [spec]="spec"
-        [data]="data">
-      </app-data-table-widget>
+        [data]="data"
+        [binding]="binding"
+        [rawBindingData]="rawBindingData"
+        [conversationId]="conversationId">
+      </app-advanced-data-table-widget>
 
       <app-breakdown-card-list-widget
         *ngSwitchCase="'breakdown-card-list'"
@@ -83,4 +86,8 @@ import { WidgetSpec } from 'src/app/data/types/dashboard-spec.types';
 export class WidgetHostComponent {
   @Input() spec!: WidgetSpec;
   @Input() data: any;
+  /** Extra context consumed only by the interactive (server-side) data-table widget. */
+  @Input() binding: DataBinding | null = null;
+  @Input() rawBindingData: any = null;
+  @Input() conversationId = '';
 }

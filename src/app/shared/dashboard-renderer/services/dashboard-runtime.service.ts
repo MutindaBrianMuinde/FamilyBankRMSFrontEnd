@@ -10,6 +10,7 @@ import {
   ResolvedBindings,
   WidgetSpec,
 } from 'src/app/data/types/dashboard-spec.types';
+import { VizLog } from 'src/app/core/service/visualize-logger';
 
 /**
  * DashboardRuntimeService
@@ -82,19 +83,29 @@ export class DashboardRuntimeService {
   // ── Private helpers ───────────────────────────────────────────────────────
 
   private executeBinding(binding: DataBinding, conversationId: string): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/execute-bindings`, {
+    return this.fetchBinding(binding.id, binding.toolId, binding.params ?? {}, conversationId);
+  }
+
+  /**
+   * Execute a single tool binding and return its raw response body. Public so an interactive widget
+   * (e.g. the advanced data-table in server-side mode) can re-run its own binding with fresh params
+   * (page/size/search/sort/filter) without going through the full spec-resolution flow.
+   */
+  fetchBinding(bindingId: string, toolId: string, params: Record<string, any>,
+               conversationId: string): Observable<any> {
+    const requestBody = {
       conversationId,
-      bindings: [{
-        bindingId: binding.id,
-        toolId: binding.toolId,
-        params: binding.params ?? {},
-      }],
-    }).pipe(
+      bindings: [{ bindingId, toolId, params: params ?? {} }],
+    };
+    VizLog.step(`POST execute-bindings → "${bindingId}" (tool: ${toolId})`, requestBody.bindings[0]);
+    return this.http.post<any>(`${this.baseUrl}/execute-bindings`, requestBody).pipe(
       map((res: any) => {
         const result = res?.results?.[0];
         if (!result?.success) {
+          VizLog.warn(`binding "${bindingId}" (${toolId}) returned failure`, result?.error);
           throw new Error(result?.error ?? 'Binding execution failed');
         }
+        VizLog.ok(`binding "${bindingId}" (${toolId}) responded`, result.data);
         return result.data;
       })
     );
@@ -104,8 +115,12 @@ export class DashboardRuntimeService {
    * Recursively resolve a dataMapping value against a data object.
    *
    * Rules:
-   *   string  → resolve as dot-notation path against data
-   *   string[] → resolve each element as a path, return resolved array
+   *   string  → resolve as a dot-notation path against data. If it resolves, use the value.
+   *             If it does NOT resolve: a dotted path (or the root token "$") yields undefined
+   *             ("no data here"); a bare token is treated as a LITERAL — this is how inline display
+   *             text the LLM writes (chart labels, series names, colors, icon names) survives, since
+   *             those aren't paths into the data.
+   *   array   → resolve each element, return resolved array
    *   object  → resolve each value recursively, return resolved object
    *   other   → return as-is (literal number, boolean, null, etc.)
    */
@@ -114,7 +129,10 @@ export class DashboardRuntimeService {
       return mapping;
     }
     if (typeof mapping === 'string') {
-      return this.resolvePath(data, mapping);
+      const resolved = this.resolvePath(data, mapping);
+      if (resolved !== undefined) return resolved;
+      // Unresolved: dotted/root path → undefined; bare token → literal (label/color/icon/name).
+      return (mapping.includes('.') || mapping === '$') ? undefined : mapping;
     }
     if (Array.isArray(mapping)) {
       return mapping.map(item => this.resolveMapping(item, data));
@@ -134,10 +152,14 @@ export class DashboardRuntimeService {
    * Resolve a dot-notation path against an object.
    * e.g. resolvePath({ result: { summary: { matched: { count: 42 } } } }, "result.summary.matched.count")
    * → 42
+   * The special token "$" (or "") resolves to the whole response — use it when the data payload IS the
+   * top-level value (e.g. an endpoint that returns a raw array).
    * Returns undefined if any segment is missing.
    */
   private resolvePath(obj: any, path: string): any {
-    if (!path || obj == null) return undefined;
+    if (obj == null) return undefined;
+    if (path === '$' || path === '') return obj;
+    if (!path) return undefined;
     return path.split('.').reduce((acc, key) => {
       if (acc == null) return undefined;
       return acc[key];

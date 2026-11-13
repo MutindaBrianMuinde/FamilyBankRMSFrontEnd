@@ -46,7 +46,10 @@
         <app-widget-host
           *ngIf="widgetStates[widget.id] === 'ready'"
           [spec]="widget"
-          [data]="getWidgetData(widget)">
+          [data]="getWidgetData(widget)"
+          [binding]="bindingFor(widget)"
+          [rawBindingData]="rawBindingFor(widget)"
+          [conversationId]="conversationId">
         </app-widget-host>
 
       </div>

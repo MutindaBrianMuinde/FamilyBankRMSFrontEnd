@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgApexchartsModule } from 'ng-apexcharts';
+import { MatIconModule } from '@angular/material/icon';
 import {
   AlertCircle, LayoutDashboard, LucideAngularModule, Sparkles,
 } from 'lucide-angular';
@@ -12,6 +13,8 @@ import { BarChartWidgetComponent } from './widgets/bar-chart-widget/bar-chart-wi
 import { DonutChartWidgetComponent } from './widgets/donut-chart-widget/donut-chart-widget.component';
 import { LineChartWidgetComponent } from './widgets/line-chart-widget/line-chart-widget.component';
 import { DataTableWidgetComponent } from './widgets/data-table-widget/data-table-widget.component';
+import { AdvancedDataTableWidgetComponent } from './widgets/advanced-data-table-widget/advanced-data-table-widget.component';
+import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { BreakdownCardListWidgetComponent } from './widgets/breakdown-card-list-widget/breakdown-card-list-widget.component';
 import { StatSummaryCardWidgetComponent } from './widgets/stat-summary-card-widget/stat-summary-card-widget.component';
 import { ReconStatusBandWidgetComponent } from './widgets/recon-status-band-widget/recon-status-band-widget.component';
@@ -35,6 +38,7 @@ import { ReconStatusBandWidgetComponent } from './widgets/recon-status-band-widg
     DonutChartWidgetComponent,
     LineChartWidgetComponent,
     DataTableWidgetComponent,
+    AdvancedDataTableWidgetComponent,
     BreakdownCardListWidgetComponent,
     StatSummaryCardWidgetComponent,
     ReconStatusBandWidgetComponent,
@@ -42,6 +46,8 @@ import { ReconStatusBandWidgetComponent } from './widgets/recon-status-band-widg
   imports: [
     CommonModule,
     NgApexchartsModule,
+    MatIconModule,
+    ComponentsModule,
     LucideAngularModule.pick({
       AlertCircle,
       LayoutDashboard,

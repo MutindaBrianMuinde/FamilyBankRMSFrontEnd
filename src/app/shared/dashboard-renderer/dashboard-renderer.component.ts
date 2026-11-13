@@ -1,11 +1,13 @@
 import { Component, Input, OnChanges, SimpleChanges, ChangeDetectorRef } from '@angular/core';
 import {
   DashboardSpec,
+  DataBinding,
   ResolvedBindings,
   WidgetSpec,
   WidgetLoadState,
 } from 'src/app/data/types/dashboard-spec.types';
 import { DashboardRuntimeService } from './services/dashboard-runtime.service';
+import { VizLog } from 'src/app/core/service/visualize-logger';
 
 /**
  * DashboardRendererComponent
@@ -30,6 +32,13 @@ export class DashboardRendererComponent implements OnChanges {
 
   resolvedBindings: ResolvedBindings = {};
   widgetStates: Record<string, WidgetLoadState> = {};
+  /**
+   * Mapped data per widget id, computed ONCE when bindings resolve. The template binds to this cache
+   * (not a method) so each widget's [data] keeps a stable object reference across change-detection
+   * cycles — otherwise mapping on every CD tick would hand ApexCharts a new object each time and the
+   * charts would re-animate forever.
+   */
+  widgetData: Record<string, any> = {};
   isResolving = false;
 
   constructor(
@@ -72,11 +81,19 @@ export class DashboardRendererComponent implements OnChanges {
     return widget.rowspan === 2 ? 'min-height: 360px;' : '';
   }
 
-  /** Get the mapped data for a widget. Returns null if not ready. */
+  /** Get the mapped data for a widget — a stable reference from the cache (see widgetData docs). */
   getWidgetData(widget: WidgetSpec): any {
-    const result = this.resolvedBindings[widget.dataSource];
-    if (!result?.success) return null;
-    return this.runtime.mapWidgetData(widget, this.resolvedBindings);
+    return this.widgetData[widget.id] ?? null;
+  }
+
+  /** The DataBinding backing a widget — needed by the interactive table's server-side mode. */
+  bindingFor(widget: WidgetSpec): DataBinding | null {
+    return this.spec?.dataBindings?.find(b => b.id === widget.dataSource) ?? null;
+  }
+
+  /** The raw (unmapped) binding response — the interactive table reads rows/total from it directly. */
+  rawBindingFor(widget: WidgetSpec): any {
+    return this.resolvedBindings[widget.dataSource]?.data ?? null;
   }
 
   private resolveAll(): void {
@@ -84,24 +101,51 @@ export class DashboardRendererComponent implements OnChanges {
 
     this.isResolving = true;
     this.resolvedBindings = {};
+    this.widgetData = {};
 
     // Set all widgets to loading immediately — skeleton renders right away
     this.spec.widgets.forEach(w => {
       this.widgetStates[w.id] = 'loading';
     });
 
+    VizLog.group('4. Dashboard render — resolving bindings', this.spec.title);
+    VizLog.step('conversationId', this.conversationId);
+    VizLog.step('dataBindings', this.spec.dataBindings);
+    VizLog.time('resolveBindings');
+    VizLog.groupEnd();
+
     this.runtime.resolveBindings(this.spec, this.conversationId).subscribe({
       next: (results) => {
         this.resolvedBindings = results;
+        VizLog.group('5. Bindings resolved');
+        VizLog.timeEnd('resolveBindings', 'all bindings');
         // Transition each widget to ready or error based on its binding result
         this.spec.widgets.forEach(w => {
           const r = results[w.dataSource];
           this.widgetStates[w.id] = r?.success ? 'ready' : 'error';
+          if (r?.success) {
+            // Map ONCE here and cache it — the template reads this.widgetData (a stable reference),
+            // never re-maps per CD tick.
+            const mapped = this.runtime.mapWidgetData(w, results);
+            this.widgetData[w.id] = mapped;
+            // Raw binding payload AND the post-dataMapping shape the widget actually receives —
+            // this one-time log is the key diagnostic for "widget shows no data" (a mismatched
+            // dataMapping path resolves to undefined here).
+            VizLog.ok(`widget "${w.id}" (${w.componentType}) ← binding "${w.dataSource}"`, {
+              dataMapping: w.dataMapping,
+              rawBindingData: r.data,
+              mappedData: mapped,
+            });
+          } else {
+            VizLog.warn(`widget "${w.id}" (${w.componentType}) ← binding "${w.dataSource}" FAILED`, r?.error);
+          }
         });
         this.isResolving = false;
+        VizLog.groupEnd();
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
+        VizLog.error('resolveBindings stream errored', err);
         this.spec.widgets.forEach(w => {
           this.widgetStates[w.id] = 'error';
         });
