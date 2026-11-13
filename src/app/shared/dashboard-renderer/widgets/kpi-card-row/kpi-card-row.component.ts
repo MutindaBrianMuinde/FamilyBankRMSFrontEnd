@@ -5,7 +5,7 @@ export interface KpiCardDef {
   label: string;
   valuePath?: string;   // resolved by parent — data already mapped
   value: any;
-  icon?: string;
+  icon?: string;        // Material Icons ligature name (e.g. "person", "lock")
   color?: string;       // hex color for the icon bg tint
   badge?: string;       // change label e.g. "+12%" or "90.3%"
   badgeClass?: string;
@@ -34,18 +34,18 @@ export interface KpiCardDef {
   template: `
     <div class="grid gap-3" [ngClass]="gridCols">
       <div *ngFor="let card of cards"
-           class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col gap-2">
+           class="bg-white rounded-lg shadow-sm border border-blue-50 p-3 flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
-          <div class="rounded-lg p-2" [style.background]="tintBg(card.color)">
-            <lucide-icon *ngIf="card.icon" [name]="card.icon" class="w-5 h-5"
-                         [style.color]="card.color || '#2A5CAA'"></lucide-icon>
+          <div class="rounded-md p-1.5" [style.background]="tintBg(card.color)">
+            <mat-icon *ngIf="card.icon" class="!w-4 !h-4 !text-[16px] !leading-4"
+                      [style.color]="card.color || '#2A5CAA'">{{ card.icon }}</mat-icon>
           </div>
-          <span *ngIf="card.badge" class="text-xs font-semibold px-2 py-0.5 rounded-full"
+          <span *ngIf="card.badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
                 [ngClass]="card.badgeClass || 'bg-gray-100 text-gray-600'">
             {{ card.badge }}
           </span>
         </div>
-        <p class="text-2xl font-bold text-gray-800">
+        <p class="text-xl font-bold text-gray-800 leading-tight">
           {{ card.value != null ? (card.value | number) : '—' }}
         </p>
         <p class="text-xs text-gray-500">{{ card.label }}</p>
@@ -76,12 +76,20 @@ export class KpiCardRowComponent implements OnChanges {
     if (!Array.isArray(rawCards)) { this.cards = []; return; }
     this.cards = rawCards.map((c: any) => ({
       label: c.label ?? '',
-      value: c.value ?? c.valuePath,  // valuePath already resolved by runtime
+      // valuePath is already resolved by the runtime; coerce to a number (or null so the template
+      // shows "—") — never a raw string, which would crash the number pipe.
+      value: this.toNumber(c.value ?? c.valuePath),
       icon: c.icon,
       color: c.color,
       badge: c.badge,
       badgeClass: c.badgeClass,
     }));
+  }
+
+  private toNumber(v: any): number | null {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
   }
 
   tintBg(color?: string): string {

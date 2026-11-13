@@ -62,16 +62,26 @@ export class LineChartWidgetComponent implements OnChanges {
   }
 
   private buildChart(): void {
-    if (!this.data?.categories || !this.data?.series) { this.chartOptions = null; return; }
+    // Guard against undefined/NaN data (e.g. dataMapping paths that didn't resolve) — ApexCharts
+    // throws internally ("reading 'hidden'") on malformed series. Fall back to the empty state.
+    const categories = this.data?.categories;
+    const rawSeries = this.data?.series;
+    const validCategories = Array.isArray(categories) && categories.length > 0;
+    const validSeries = Array.isArray(rawSeries) && rawSeries.length > 0
+      && rawSeries.every((s: any) => s && Array.isArray(s.data) && s.data.length > 0
+        && s.data.every((n: any) => Number.isFinite(Number(n))));
+    if (!validCategories || !validSeries) { this.chartOptions = null; return; }
+    const series = rawSeries.map((s: any) => ({ name: s.name, data: s.data.map((n: any) => Number(n)) }));
 
     const props = this.spec?.props ?? {};
-    const colors: string[] = props['colors'] ?? ['#2A5CAA'];
+    const colors: string[] = props['colors']
+      ?? ['#2A5CAA', '#00a5e4', '#2A5CAA99', '#00a5e499', '#2A5CAA4D', '#00a5e44D'];
     const height: number = props['height'] ?? 220;
     const smooth: boolean = props['smooth'] !== false;
     const showMarkers: boolean = props['markers'] ?? false;
 
     this.chartOptions = {
-      series: this.data.series,
+      series,
       chart: { type: 'line', height, toolbar: { show: false }, fontFamily: 'Inter, sans-serif' },
       colors,
       stroke: { curve: smooth ? 'smooth' : 'straight', width: 2 },

@@ -15,7 +15,7 @@ import { WidgetSpec } from 'src/app/data/types/dashboard-spec.types';
  * }
  *
  * Props:
- *   icon: string       — lucide icon name (optional)
+ *   icon: string       — Material Icons ligature name (optional, e.g. "account_balance")
  *   color: string      — accent color hex (default: brand blue)
  *   label: string      — static label override (if not from data)
  *   subLabel: string   — static sub-label override
@@ -28,7 +28,7 @@ import { WidgetSpec } from 'src/app/data/types/dashboard-spec.types';
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col gap-3 h-full">
       <div class="flex items-center gap-3">
         <div *ngIf="icon" class="rounded-lg p-2.5" [style.background]="tintBg">
-          <lucide-icon [name]="icon" class="w-5 h-5" [style.color]="color"></lucide-icon>
+          <mat-icon class="!w-5 !h-5 !text-[20px] !leading-5" [style.color]="color">{{ icon }}</mat-icon>
         </div>
         <div>
           <p class="text-xs text-gray-400">{{ resolvedLabel }}</p>

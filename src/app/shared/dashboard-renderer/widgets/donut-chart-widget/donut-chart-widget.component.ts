@@ -38,7 +38,7 @@ import { WidgetSpec } from 'src/app/data/types/dashboard-spec.types';
       </div>
       <!-- Legend rows (manual, cleaner than apex built-in for small charts) -->
       <div *ngIf="chartOptions && showLegend" class="flex flex-wrap gap-x-4 gap-y-1 mt-1">
-        <div *ngFor="let label of data?.labels; let i = index" class="flex items-center gap-1.5">
+        <div *ngFor="let label of resolvedLabels; let i = index" class="flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-full flex-shrink-0"
                 [style.background]="resolvedColors[i]"></span>
           <span class="text-[11px] text-gray-500">{{ label }}</span>
@@ -56,6 +56,7 @@ export class DonutChartWidgetComponent implements OnChanges {
 
   chartOptions: any = null;
   resolvedColors: string[] = [];
+  resolvedLabels: string[] = [];
   showLegend = true;
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -65,17 +66,42 @@ export class DonutChartWidgetComponent implements OnChanges {
   }
 
   private buildChart(): void {
-    if (!Array.isArray(this.data?.series)) { this.chartOptions = null; return; }
-
+    // ApexCharts throws internally ("reading 'hidden'") on undefined/NaN series points. Rather than
+    // discard the whole chart when ONE point is bad, drop only the non-finite points and their paired
+    // labels/colors. This tolerates a dataMapping that over-specifies slices (e.g. the Brain assumed a
+    // "Locked" bucket the API didn't return, leaving series [2, 2, undefined]) — we render [2, 2].
+    const rawSeries = Array.isArray(this.data?.series) ? this.data.series : [];
+    const rawLabels = Array.isArray(this.data?.labels) ? this.data.labels : [];
     const props = this.spec?.props ?? {};
-    this.resolvedColors = props['colors'] ?? ['#2A5CAA', '#00a5e4', '#34d399', '#f59e0b', '#a78bfa'];
+    // Brand-only palette: the two primaries then their opacity variants (no off-brand hues).
+    const palette: string[] = props['colors']
+      ?? ['#2A5CAA', '#00a5e4', '#2A5CAA99', '#00a5e499', '#2A5CAA4D', '#00a5e44D'];
+
+    const series: number[] = [];
+    this.resolvedLabels = [];
+    const colors: string[] = [];
+    rawSeries.forEach((v: any, i: number) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return; // skip unresolved/absent data point and its label
+      series.push(n);
+      this.resolvedLabels.push(rawLabels[i] ?? `Series ${series.length}`);
+      colors.push(palette[i % palette.length]);
+    });
+
+    if (series.length === 0) {
+      this.chartOptions = null;
+      this.resolvedColors = [];
+      return;
+    }
+
+    this.resolvedColors = colors;
     this.showLegend = props['showLegend'] !== false;
     const height: number = props['height'] ?? 200;
 
     this.chartOptions = {
-      series: this.data.series,
+      series,
       chart: { type: 'donut', height, toolbar: { show: false }, fontFamily: 'Inter, sans-serif' },
-      labels: this.data.labels ?? [],
+      labels: this.resolvedLabels,
       colors: this.resolvedColors,
       legend: { show: false },
       dataLabels: { enabled: false },
