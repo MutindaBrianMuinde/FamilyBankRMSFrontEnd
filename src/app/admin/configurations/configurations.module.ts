@@ -75,9 +75,6 @@ import { ViewBranchMaintenanceComponent } from './branch-maintenance/view-branch
 import { ManageReconBranchComponent } from './recon-branch-maintenance/manage-recon-branch/manage-recon-branch.component';
 import { ViewReconBranchComponent } from './recon-branch-maintenance/view-recon-branch/view-recon-branch.component';
 import { ReconBranchProfileComponent } from './recon-branch-maintenance/recon-branch-profile/recon-branch-profile.component';
-import { AddReconSchedulerComponent } from './recon-scheduler/add-recon-scheduler/add-recon-scheduler.component';
-import { ReconSchedulerComponent } from './recon-scheduler/recon-scheduler/recon-scheduler.component';
-import { ViewReconSchedulerComponent } from './recon-scheduler/view-recon-scheduler/view-recon-scheduler.component';
 
 
 @NgModule({
@@ -130,11 +127,7 @@ import { ViewReconSchedulerComponent } from './recon-scheduler/view-recon-schedu
         ViewBranchMaintenanceComponent,
         ManageReconBranchComponent,
         ViewReconBranchComponent,
-        ReconBranchProfileComponent,
-
-        ReconSchedulerComponent,
-        AddReconSchedulerComponent,
-        ViewReconSchedulerComponent
+        ReconBranchProfileComponent
 
     ],
     imports: [
