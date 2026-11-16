@@ -15,8 +15,12 @@
       [data]="reconConfigs"
       [actions]="actions"
       (add)="addFileConfig()"
-      [pageSize]="10"
+      [pageSize]="size"
+      [totalDataCount]="totalDataCount"
       [isLoading]="isLoading"
+      [serverSideSearch]="true"
+      (search)="onSearch($event)"
+      (paginationChange)="pageChangeEvent($event)"
     >
     </app-dynamic-tables>
   </div>
