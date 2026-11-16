@@ -66,4 +66,11 @@ export class AiDashboardService {
   deleteDashboard(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
+
+  /** Pin or unpin a saved dashboard as a favourite. */
+  setFavourite(id: string, favourite: boolean): Observable<SavedDashboard> {
+    return this.unwrap<SavedDashboard>(
+      this.http.put(`${this.base}/${id}/favourite`, { favourite })
+    );
+  }
 }

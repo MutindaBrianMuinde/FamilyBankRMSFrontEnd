@@ -24,6 +24,8 @@ export interface SavedDashboard {
   createdAt: string;
   updatedAt: string;
   lastRunAt?: string;
+  /** Whether the user has pinned this dashboard as a favourite. */
+  favourite?: boolean;
 }
 
 export interface SaveDashboardRequest {

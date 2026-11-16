@@ -27,22 +27,23 @@ import { NgChartsModule } from "ng2-charts";
 import { NgApexchartsModule } from "ng-apexcharts";
 import {
   Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
-  CheckCircle, CircleCheck, Clock, Cpu, Database, Globe,
-  HardDrive, Landmark, Layers, LayoutDashboard, LucideAngularModule,
-  Mail, OctagonAlert, RefreshCw, ScrollText, Server,
-  ShieldCheck, Sparkles, Tags, TrendingUp, TriangleAlert
+  Check, CheckCircle, ChevronDown, CircleCheck, Clock, Cpu, Database,
+  Download, Globe, HardDrive, Landmark, Layers, LayoutDashboard, LayoutGrid,
+  LucideAngularModule, Mail, OctagonAlert, RefreshCw, ScrollText, Search,
+  Server, ShieldCheck, Sparkles, Star, Tags, TrendingUp, TriangleAlert
 } from "lucide-angular";
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 import { DashboardRendererModule } from "src/app/shared/dashboard-renderer/dashboard-renderer.module";
 import { AiDashboardsModule } from "src/app/admin/ai-dashboards/ai-dashboards.module";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
-import { ZardTabGroupComponent, ZardTabComponent } from "src/app/shared/zard/tabs/tabs.component";
+import { DashboardSwitcherComponent } from "./dashboard-switcher/dashboard-switcher.component";
 
 @NgModule({
   declarations: [
     ReconMainDashboardComponent,
     LandingComponent,
     IntermidiateDashboardComponent,
+    DashboardSwitcherComponent,
   ],
   imports: [
     CommonModule,
@@ -74,14 +75,11 @@ import { ZardTabGroupComponent, ZardTabComponent } from "src/app/shared/zard/tab
     AiDashboardsModule,
     LucideAngularModule.pick({
       Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
-      CheckCircle, CircleCheck, Clock, Cpu, Database, Globe,
-      HardDrive, Landmark, Layers, LayoutDashboard,
-      Mail, OctagonAlert, RefreshCw, ScrollText, Server,
-      ShieldCheck, Sparkles, Tags, TrendingUp, TriangleAlert
+      Check, CheckCircle, ChevronDown, CircleCheck, Clock, Cpu, Database,
+      Download, Globe, HardDrive, Landmark, Layers, LayoutDashboard, LayoutGrid,
+      Mail, OctagonAlert, RefreshCw, ScrollText, Search, Server,
+      ShieldCheck, Sparkles, Star, Tags, TrendingUp, TriangleAlert
     }),
-    // Zard UI tabs - standalone components imported directly
-    ZardTabGroupComponent,
-    ZardTabComponent,
   ],
   providers: [DatePipe]
 })
