@@ -29,9 +29,13 @@ export class GfrService {
   public fetchAllFileConfigurations(
     page: number,
     size: number,
+    searchTerm?: string | null,
     sort?: string,
   ): Observable<any> {
     let params: any = { page, size };
+    if (searchTerm) {
+      params.searchTerm = searchTerm;
+    }
     if (sort) {
       params.sort = sort;
     }
