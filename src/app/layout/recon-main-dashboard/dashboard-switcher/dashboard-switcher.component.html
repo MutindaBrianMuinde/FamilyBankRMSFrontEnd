@@ -1,0 +1,141 @@
+<!-- Header bar: switcher trigger (left) + actions (right) -->
+<div class="flex flex-row gap-3 pt-5 md:flex-row md:items-start md:justify-between">
+
+  <!-- ── Switcher trigger ───────────────────────────────────────────────── -->
+  <div class="relative min-w-0">
+    <button type="button" (click)="toggleOpen()"
+      class="group flex max-w-full items-center gap-2 rounded-md text-left transition-colors focus:outline-none">
+      <span class="truncate text-[20px] font-semibold text-[#2a5caa] md:text-[25px]"
+        style="font-family: Inter, Helvetica, Arial, sans-serif;">
+        {{ activeLabel }}
+      </span>
+      <span *ngIf="activeIsSaved"
+        class="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[#2A5CAA]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A5CAA]">
+        <lucide-icon name="Check" class="h-3 w-3"></lucide-icon> Saved
+      </span>
+      <lucide-icon name="ChevronDown"
+        class="h-5 w-5 flex-shrink-0 text-gray-400 transition-transform group-hover:text-[#2A5CAA]"
+        [class.rotate-180]="open"></lucide-icon>
+    </button>
+    <p class="mt-0.5 truncate text-sm text-gray-500" style="font-family: Inter, Helvetica, Arial, sans-serif;">
+      {{ activeSubtitle }}
+    </p>
+
+    <!-- Backdrop -->
+    <div *ngIf="open" class="fixed inset-0 z-40" (click)="close()"></div>
+
+    <!-- ── Popover ──────────────────────────────────────────────────────── -->
+    <div *ngIf="open"
+      class="absolute left-0 top-full z-50 mt-2 flex max-h-[70vh] w-[min(92vw,420px)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
+      style="font-family: Inter, Helvetica, Arial, sans-serif;">
+
+      <!-- Popover header -->
+      <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+        <span class="text-lg font-semibold text-gray-700">Switch dashboard</span>
+        <span class="text-md text-gray-400">{{ totalCount }} dashboards</span>
+      </div>
+
+      <!-- Search -->
+      <div class="px-3 py-2">
+        <div
+          class="flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 focus-within:border-[#2A5CAA] focus-within:ring-2 focus-within:ring-[#2A5CAA]/20">
+          <lucide-icon name="Search" class="h-3.5 w-3.5 flex-shrink-0 text-gray-400"></lucide-icon>
+          <input [(ngModel)]="query" type="text" placeholder="Search dashboards…"
+            class="w-full bg-transparent text-xs text-gray-700 placeholder:text-gray-400 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Scrollable list -->
+      <div class="flex-1 overflow-y-auto py-1">
+
+        <!-- Favourites -->
+        <ng-container *ngIf="favourites.length">
+          <div class="flex flex-row gap-1 px-4 pb-1 pt-2 ">
+            <lucide-icon name="Star" class="h-4 w-4 flex-shrink-0 text-amber-400 [&_svg]:fill-amber-400"></lucide-icon>
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Favourites</p>
+          </div>
+          <button *ngFor="let entry of favourites; trackBy: trackByKey" type="button" (click)="onSelect(entry)"
+            class="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-50"
+            [ngClass]="{ 'bg-[#2A5CAA]/5': entry.active }">
+            <ng-container [ngTemplateOutlet]="rowBody" [ngTemplateOutletContext]="{ entry: entry }"></ng-container>
+          </button>
+        </ng-container>
+
+        <!-- Recently used -->
+        <ng-container *ngIf="recents.length">
+          <p class="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Recently used</p>
+          <button *ngFor="let entry of recents; trackBy: trackByKey" type="button" (click)="onSelect(entry)"
+            class="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-50"
+            [ngClass]="{ 'bg-[#2A5CAA]/5': entry.active }">
+            <ng-container [ngTemplateOutlet]="rowBody" [ngTemplateOutletContext]="{ entry: entry }"></ng-container>
+          </button>
+        </ng-container>
+
+        <!-- Empty -->
+        <div *ngIf="!hasResults" class="px-4 py-6 text-center">
+          <p class="text-xs text-gray-400">No dashboards match “{{ query }}”.</p>
+        </div>
+      </div>
+
+      <!-- Footer actions -->
+      <div class="flex flex-col gap-2 border-t border-gray-100 p-3">
+        <div class="flex flex-row justify-between py-2">
+          <span class="flex flex-row items-left justify-center gap-1.5">
+            <lucide-icon *ngIf="entry.kind === 'default'" name="Star"
+              class="h-4 w-4 flex-shrink-0 text-amber-400 [&_svg]:fill-amber-400"></lucide-icon>
+              <p>Browse Dashboards</p>
+          </span>
+          <span>
+            <lucide-icon name="ChevronRight"
+              class="h-5 w-5 flex-shrink-0 text-gray-400 transition-transform group-hover:text-[#2A5CAA]">
+          </lucide-icon>
+          </span>
+        </div>
+        <button type="button" (click)="createNew.emit(); close()"
+          class="flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold text-white transition-all hover:brightness-110 active:brightness-95"
+          style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+          <lucide-icon name="Sparkles" class="h-3.5 w-3.5"></lucide-icon>
+          Create new dashboard with AI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Header actions ─────────────────────────────────────────────────── -->
+  <div *ngIf="showActions" class="flex flex-shrink-0 items-center gap-2">
+    <button type="button" (click)="refresh.emit()" [disabled]="isRefreshing"
+      class="flex items-center gap-2 rounded-md bg-[#00a5e4] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70">
+      <lucide-icon name="RefreshCw" class="h-4 w-4" [class.animate-spin]="isRefreshing"></lucide-icon>
+      <span class="hidden sm:inline">Refresh</span>
+    </button>
+    <button type="button" (click)="export.emit()"
+      class="flex items-center gap-2 rounded-md bg-[#2a5caa] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90">
+      <lucide-icon name="Download" class="h-4 w-4"></lucide-icon>
+      <span class="hidden sm:inline">Export</span>
+    </button>
+  </div>
+</div>
+
+<!-- Shared row body: icon, label/subtitle, active check, favourite star -->
+<ng-template #rowBody let-entry="entry">
+  <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md"
+    [ngClass]="entry.active ? 'bg-[#2A5CAA]/10 text-[#2A5CAA]' : 'bg-gray-100 text-gray-400'">
+    <lucide-icon [name]="iconFor(entry)" class="h-4 w-4"></lucide-icon>
+  </span>
+  <span class="min-w-0 flex-1">
+    <span class="flex items-center gap-1.5">
+      <span class="truncate text-xs font-medium" [ngClass]="entry.active ? 'text-[#2A5CAA]' : 'text-gray-700'">{{
+        entry.label }}</span>
+      <lucide-icon *ngIf="entry.active" name="Check" class="h-3.5 w-3.5 flex-shrink-0 text-[#2A5CAA]"></lucide-icon>
+    </span>
+    <span *ngIf="entry.subtitle" class="block truncate text-[11px] text-gray-400">{{ entry.subtitle }}</span>
+  </span>
+  <button *ngIf="entry.kind !== 'default'" type="button" (click)="onToggleFavourite(entry, $event)"
+    class="flex-shrink-0 rounded p-1 transition-colors hover:bg-gray-100"
+    [ngClass]="entry.favourite ? 'text-amber-400' : 'text-gray-300'"
+    [attr.aria-label]="entry.favourite ? 'Remove from favourites' : 'Add to favourites'">
+    <lucide-icon name="Star" class="h-4 w-4" [ngClass]="entry.favourite ? '[&_svg]:fill-amber-400' : ''"></lucide-icon>
+  </button>
+  <lucide-icon *ngIf="entry.kind === 'default'" name="Star"
+    class="h-4 w-4 flex-shrink-0 text-amber-400 [&_svg]:fill-amber-400"></lucide-icon>
+</ng-template>
