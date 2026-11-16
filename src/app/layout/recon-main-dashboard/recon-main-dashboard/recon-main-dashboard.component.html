@@ -1,18 +1,29 @@
-<section class="h-screen bg-gray-100 pt-17 pl-0 lg:pl-64">
-  
-  <!-- Tab Navigation -->
-  <div class="px-6 py-4 bg-white border-b">
-    <z-tab-group #tabGroup (zTabChange)="onZardTabChange($event)">
-      
-      <z-tab label="Dashboard">
-        <div class="">
-          <app-dashboard-banner
-            [isRefreshing]="isRefreshing"
-            (refreshClicked)="refresh()"
-            (exportClicked)="exportReport()">
-          </app-dashboard-banner>
-          
-          <app-dashboard-filter
+<section class="h-screen overflow-y-auto bg-gray-100 pt-17 pl-0 lg:pl-64">
+
+  <!-- Dashboard switcher header (replaces the tab strip + welcome banner) -->
+  <div class="px-4 md:px-6 top-17 z-30">
+    <app-dashboard-switcher
+      [entries]="switcherEntries"
+      [activeLabel]="activeLabel"
+      [activeSubtitle]="activeSubtitle"
+      [activeIsSaved]="activeIsSaved"
+      [isRefreshing]="isRefreshing"
+      [showActions]="activeTabIndex === 0 && !showNewCanvas"
+      (select)="onSwitcherSelect($event)"
+      (toggleFavourite)="onToggleFavourite($event)"
+      (browseAll)="goToManageDashboards()"
+      (createNew)="openNewCanvas()"
+      (refresh)="refresh()"
+      (export)="exportReport()">
+    </app-dashboard-switcher>
+  </div>
+
+  <!-- Body -->
+  <div class="px-4 md:px-6 py-4">
+
+    <!-- Default system dashboard -->
+    <div *ngIf="activeTabIndex === 0 && !showNewCanvas">
+      <app-dashboard-filter
             [prefill]="dashboardPrefillFilters"
             [allowedModules]="allowedModules"
             [restrictToAllowedModules]="true"
@@ -229,26 +240,18 @@
             </div>
           </div>
 
-        </z-tab>
+    <!-- Active AI-generated dashboard -->
+    <div *ngIf="activeAiTab && !showNewCanvas">
+      <app-dashboard-renderer [spec]="activeAiTab.spec" [conversationId]="''">
+      </app-dashboard-renderer>
+    </div>
 
-        <!-- AI dashboard tabs -->
-        <z-tab *ngFor="let tab of aiTabs; let i = index" [label]="tab.label">
-          <app-dashboard-renderer [spec]="tab.spec" [conversationId]="''">
-          </app-dashboard-renderer>
-        </z-tab>
+    <!-- New dashboard canvas -->
+    <div *ngIf="showNewCanvas">
+      <app-new-dashboard-canvas (promptSubmitted)="onNewDashboardPrompt($event)">
+      </app-new-dashboard-canvas>
+    </div>
 
-        <!-- New dashboard canvas tab -->
-        <z-tab *ngIf="showNewCanvas" label="New Dashboard">
-          <app-new-dashboard-canvas (promptSubmitted)="onNewDashboardPrompt($event)">
-          </app-new-dashboard-canvas>
-        </z-tab>
-
-        <!-- Create with AI action tab -->
-        <z-tab *ngIf="!showNewCanvas" label="Create with AI">
-          <!-- Empty content - triggers via tab change handler -->
-        </z-tab>
-
-      </z-tab-group>
   </div>
 
   <!-- Save dashboard prompt -->

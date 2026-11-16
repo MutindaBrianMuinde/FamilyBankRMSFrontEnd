@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
+import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
 import { Router } from "@angular/router";
 import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
@@ -20,10 +20,10 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { NotificationToastService } from "src/app/data/services/notification-toast.service";
 import { AiDashboardSessionService } from "src/app/core/service/ai-dashboard-session.service";
 import { AiDashboardService } from "src/app/admin/ai-dashboards/services/ai-dashboard.service";
-import { OpenDashboardTab } from "src/app/data/types/saved-dashboard.types";
+import { OpenDashboardTab, SavedDashboard } from "src/app/data/types/saved-dashboard.types";
 import { SaveDashboardFormValue } from "src/app/admin/ai-dashboards/components/save-dashboard-dialog/save-dashboard-dialog.component";
 import { DashboardPromptSubmit } from "src/app/admin/ai-dashboards/components/new-dashboard-canvas/new-dashboard-canvas.component";
-import { ZardTabGroupComponent, ZardTabComponent } from "@/shared/zard/tabs/tabs.component";
+import { SwitcherEntry } from "../dashboard-switcher/dashboard-switcher.component";
 
 interface AnalyticsSummaryItem {
   count: number;
@@ -89,11 +89,11 @@ export type DonutChartOptions = {
   styleUrls: ["./recon-main-dashboard.component.scss"],
   standalone: false,
 })
-export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ReconMainDashboardComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
 
-  /** Reference to the zard tab group for programmatic tab selection. */
-  @ViewChild('tabGroup') private tabGroup?: ZardTabGroupComponent;
+  /** Fixed label/subtitle for the built-in system dashboard (switcher entry 0). */
+  readonly defaultDashboardLabel = 'Reconciliation Overview';
 
   recentRecons: any[] = [];
   loadingRecentRecons = false;
@@ -168,6 +168,8 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
    */
   activeTabIndex = 0;
   aiTabs: OpenDashboardTab[] = [];
+  /** The user's saved AI dashboards — feeds the switcher popover. */
+  savedDashboards: SavedDashboard[] = [];
   showNewCanvas = false;
   showSavePrompt = false;
   savingDashboard = false;
@@ -212,6 +214,9 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     });
 
     // ── AI dashboard tab wiring ───────────────────────────────────────────
+    // Load the user's saved dashboards for the switcher popover
+    this.loadSavedDashboards();
+
     // Consume any spec queued from chat widget or manage page
     const queued = this.sessionService.consumeQueuedSpec();
     if (queued) {
@@ -231,35 +236,7 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     this.activeIndexSub = this.sessionService.activeTabIndex$.subscribe(idx => {
       this.activeTabIndex = idx;
       this.showNewCanvas = idx === -1;
-      // Keep zard tab group in sync with programmatic index changes
-      // (e.g. chat widget opening a new AI tab, or manage-dashboards navigation).
-      // Run after change detection so the *ngFor AI tabs have been rendered.
-      setTimeout(() => {
-        if (this.tabGroup) {
-          const targetIndex = this.showNewCanvas ? 0 : Math.max(0, idx);
-          this.tabGroup.selectTabByIndex(targetIndex);
-        }
-      });
     });
-  }
-
-  ngAfterViewInit(): void {
-    // Sync the zard tab group's internal selection whenever the session service
-    // updates the active index (e.g. when a tab is opened from the chat widget).
-    // We re-use the existing activeIndexSub — by the time AfterViewInit fires the
-    // subscription is already running, so emit the current value once to align.
-    // If showNewCanvas was set from navigation state, the *ngIf tab is now rendered —
-    // select it here after a tick to allow Angular to render the new tab.
-    if (this.showNewCanvas) {
-      setTimeout(() => {
-        if (this.tabGroup) {
-          const newCanvasTabIndex = 1 + this.aiTabs.length;
-          this.tabGroup.selectTabByIndex(newCanvasTabIndex);
-        }
-      });
-    } else if (this.tabGroup) {
-      this.tabGroup.selectTabByIndex(Math.max(0, this.activeTabIndex));
-    }
   }
 
   ngOnDestroy(): void {
@@ -268,37 +245,128 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     if (this.savePromptTimer) clearTimeout(this.savePromptTimer);
   }
 
-  // ── Zard tab group event handlers ────────────────────────────────────────
+  // ── Dashboard switcher ────────────────────────────────────────────────────
+
+  /** Load the user's saved AI dashboards for the switcher popover. */
+  private loadSavedDashboards(): void {
+    this.aiDashboardApi.listDashboards(0, 100).subscribe({
+      next: (res) => (this.savedDashboards = res.dashboards ?? []),
+      error: () => (this.savedDashboards = []),
+    });
+  }
 
   /**
-   * Called by z-tab-group's (zTabChange) output.
-   * Translates the visual zard index back to the session service index.
-   *
-   * Visual layout inside z-tab-group:
-   *   index 0          → default dashboard tab
-   *   index 1..N       → AI dashboard tabs (aiTabs[0..N-1])
-   *   index N+1 (opt)  → "New Dashboard" tab shown only when showNewCanvas=true
+   * Builds the switcher rows from the permanent default dashboard, the user's saved
+   * dashboards, and any open-but-unsaved AI tabs. The default dashboard is always
+   * pinned first as a favourite and is active when no AI tab/canvas is showing.
    */
-  onZardTabChange(event: { index: number; label: string; tab: ZardTabComponent }): void {
-    console.log("Event", event)
-    // Check if "Create with AI" tab was clicked
-    if (event.label === 'Create with AI' && !this.showNewCanvas) {
-      this.openNewCanvas();
+  get switcherEntries(): SwitcherEntry[] {
+    const entries: SwitcherEntry[] = [
+      {
+        key: 'default',
+        label: this.defaultDashboardLabel,
+        subtitle: 'Live reconciliation overview',
+        kind: 'default',
+        favourite: true,
+        active: this.activeTabIndex === 0 && !this.showNewCanvas,
+      },
+    ];
+
+    const activeSavedId = this.activeAiTab?.savedId;
+    for (const d of this.savedDashboards) {
+      entries.push({
+        key: d.id,
+        label: d.name,
+        subtitle: this.dashboardRecency(d),
+        kind: 'saved',
+        favourite: !!d.favourite,
+        savedId: d.id,
+        active: activeSavedId === d.id,
+      });
+    }
+
+    // Open AI tabs that haven't been saved yet aren't in savedDashboards — surface
+    // them so the user can switch back to a dashboard they just generated.
+    this.aiTabs.forEach((t, i) => {
+      if (!t.savedId) {
+        entries.push({
+          key: t.id,
+          label: t.label,
+          subtitle: 'Unsaved · AI-generated',
+          kind: 'saved',
+          favourite: false,
+          tabId: t.id,
+          active: this.activeTabIndex === i + 1,
+        });
+      }
+    });
+
+    return entries;
+  }
+
+  get activeLabel(): string {
+    if (this.showNewCanvas) return 'New Dashboard';
+    return this.activeAiTab?.label ?? this.defaultDashboardLabel;
+  }
+
+  get activeSubtitle(): string {
+    if (this.showNewCanvas) return 'Describe the dashboard you want the AI to build';
+    const tab = this.activeAiTab;
+    if (tab) return tab.isSaved ? 'AI-generated dashboard' : 'Unsaved · AI-generated dashboard';
+    return 'Live reconciliation overview';
+  }
+
+  get activeIsSaved(): boolean {
+    return !!this.activeAiTab?.isSaved;
+  }
+
+  onSwitcherSelect(entry: SwitcherEntry): void {
+    if (entry.kind === 'default') {
+      this.activateTab(0);
       return;
     }
-    
-    const zardIndex = event.index;
-    if (zardIndex === 0) {
-      this.activateTab(0);
-    } else {
-      // AI tab indices in zard are 1-based; map to session service 1-based too
-      const aiIndex = zardIndex; // zard index 1 → session index 1, etc.
-      const aiTab = this.aiTabs[aiIndex - 1];
-      if (aiTab) {
-        this.activateTab(aiIndex);
-        this.onAiTabActivated(aiTab);
+    if (entry.tabId) {
+      const idx = this.aiTabs.findIndex(t => t.id === entry.tabId);
+      if (idx !== -1) {
+        this.activateTab(idx + 1);
+        this.onAiTabActivated(this.aiTabs[idx]);
       }
+      return;
     }
+    if (entry.savedId) {
+      const saved = this.savedDashboards.find(d => d.id === entry.savedId);
+      if (saved) this.sessionService.openSavedDashboard(saved);
+    }
+  }
+
+  onToggleFavourite(entry: SwitcherEntry): void {
+    if (!entry.savedId) return;
+    const saved = this.savedDashboards.find(d => d.id === entry.savedId);
+    if (!saved) return;
+    const next = !saved.favourite;
+    saved.favourite = next; // optimistic
+    this.aiDashboardApi.setFavourite(saved.id, next).subscribe({
+      next: (updated) => (saved.favourite = updated?.favourite ?? next),
+      error: () => {
+        saved.favourite = !next; // revert
+        this.snackbar.alertError('Could not update favourite.');
+      },
+    });
+  }
+
+  goToManageDashboards(): void {
+    this.router.navigate(['/admin/ai-dashboards']);
+  }
+
+  private dashboardRecency(d: SavedDashboard): string {
+    const iso = d.lastRunAt || d.updatedAt;
+    if (!iso) return 'AI-generated dashboard';
+    const then = new Date(iso).getTime();
+    if (isNaN(then)) return 'AI-generated dashboard';
+    const days = Math.floor((Date.now() - then) / 86_400_000);
+    if (days <= 0) return 'Opened today';
+    if (days === 1) return 'Opened yesterday';
+    return `Opened ${days} days ago`;
   }
 
   // ── Tab management ────────────────────────────────────────────────────────
@@ -313,14 +381,6 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     this.showNewCanvas = true;
     this.showSavePrompt = false;
     this.sessionService.setActiveTabIndex(-1);
-    
-    // Switch to the "New Dashboard" tab after a brief delay to allow the tab to render
-    setTimeout(() => {
-      if (this.tabGroup) {
-        const newCanvasTabIndex = 1 + this.aiTabs.length; // Dashboard + AI tabs + New Dashboard
-        this.tabGroup.selectTabByIndex(newCanvasTabIndex);
-      }
-    }, 0);
   }
 
   closeTab(aiTabIndex: number, event: MouseEvent): void {
@@ -358,6 +418,9 @@ export class ReconMainDashboardComponent implements OnInit, AfterViewInit, OnDes
     }).subscribe({
       next: (saved) => {
         this.sessionService.markTabSaved(tab.id, saved.id, saved.name);
+        if (!this.savedDashboards.some(d => d.id === saved.id)) {
+          this.savedDashboards = [saved, ...this.savedDashboards];
+        }
         this.showSavePrompt = false;
         this.savingDashboard = false;
         this.snackbar.alertSuccess('Dashboard saved!');
