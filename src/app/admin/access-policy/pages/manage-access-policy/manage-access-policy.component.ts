@@ -21,9 +21,27 @@ export class ManageAccessPolicyComponent {
   accessPolicyForm: FormGroup;
   accessPolicy: any
   filteredModuleTypes: any[] = []
+  // Raw server results for the current search keyword. Drives "Attach All"
+  // scope and the isAllSelected label (both are filter-scoped).
+  moduleSearchResults: any[] = []
+  // id -> name cache so modules that are selected but filtered out of the
+  // current search can still be rendered (with their checkmark preserved).
+  selectedModuleMeta: Map<any, string> = new Map();
   permissions: any[] = [];
-  selectedModuleIds: Set<string> = new Set();
+  // Persistent source of truth for module selection, independent of the
+  // currently visible (searched) list.
+  selectedModuleIds: Set<any> = new Set();
   isAllSelected = false;
+  // Guards against re-seeding the edit-mode selection on every search keystroke.
+  private moduleSelectionInitialized = false;
+
+  // Match option value to form value by string, so a numeric id and a string
+  // id (e.g. from the policy payload vs the module list) still line up.
+  compareModuleIds = (a: any, b: any): boolean => String(a) === String(b);
+
+  // Stable identity so rebuilding options on each keystroke doesn't tear down
+  // and recreate every mat-option (which makes checkmarks flicker/misbehave).
+  trackModuleById = (_index: number, moduleType: any) => moduleType.id;
 
   loadingModuleTypes: boolean = false;
   loading: boolean = false;
@@ -148,15 +166,18 @@ export class ManageAccessPolicyComponent {
 
         next: (res: any) => {
           console.log(res);
-          this.filteredModuleTypes = (res?.data || []).filter((item: any) => item.status === true).map((item: any) => ({
+          this.moduleSearchResults = (res?.data || []).filter((item: any) => item.status === true).map((item: any) => ({
             id: item.id,
             name: item.moduleName
           }));
+          // Cache names so filtered-out selections can still be rendered later.
+          this.moduleSearchResults.forEach((m) => this.selectedModuleMeta.set(m.id, m.name));
+          this.filteredModuleTypes = this.buildVisibleOptions(this.moduleSearchResults);
 
           console.log('Fetched module types:', this.filteredModuleTypes);
           this.loading = false;
-          if (this.accessPolicy) this.initializeModuleSelection()
-          this.patchNewModulesIfAllSelected();
+          if (this.accessPolicy && !this.moduleSelectionInitialized) this.initializeModuleSelection()
+          this.recomputeIsAllSelected();
         },
         error: (err) => {
           console.log("error loading auto reversal", err);
@@ -192,58 +213,63 @@ export class ManageAccessPolicyComponent {
   }
 
   initializeModuleSelection() {
-    if (!this.filteredModuleTypes || !Array.isArray(this.filteredModuleTypes)) return
+    if (!this.accessPolicy?.modules || !Array.isArray(this.accessPolicy.modules)) return
     console.log("Initializing Module Selection")
     this.accessPolicy.modules.forEach((selectedModule: any) => {
-      const matchingModule = this.filteredModuleTypes.find(module => module.id === selectedModule.id)
-
-      if (matchingModule) {
-        this.selectedModuleIds.add(selectedModule.id)
-      }
+      this.selectedModuleIds.add(selectedModule.id)
+      const name = selectedModule.moduleName || selectedModule.name
+      if (name) this.selectedModuleMeta.set(selectedModule.id, name)
     })
     this.accessPolicyForm.get('moduleTypeIds')?.setValue(Array.from(this.selectedModuleIds));
+    // Re-render so already-selected modules show even if outside the search.
+    this.filteredModuleTypes = this.buildVisibleOptions(this.moduleSearchResults);
+    this.recomputeIsAllSelected();
+    this.moduleSelectionInitialized = true;
+  }
+
+  // Build the rendered option list: the current search results plus any
+  // already-selected modules that fell outside the search, so Material keeps
+  // their checkmark and never drops them from the control value.
+  private buildVisibleOptions(results: any[]): any[] {
+    const options = new Map<any, any>();
+    results.forEach((m) => options.set(m.id, m));
+    this.selectedModuleIds.forEach((id) => {
+      if (!options.has(id)) {
+        options.set(id, { id, name: this.selectedModuleMeta.get(id) ?? id });
+      }
+    });
+    return Array.from(options.values());
+  }
+
+  // isAllSelected is display-only and scoped to the current search results.
+  private recomputeIsAllSelected() {
+    this.isAllSelected =
+      this.moduleSearchResults.length > 0 &&
+      this.moduleSearchResults.every((m) => this.selectedModuleIds.has(m.id));
   }
 
   onModuleSelectionChange(event: MatSelectChange) {
-    const values: string[] = event.value;
+    // Every selected module has a rendered option (search results + pinned
+    // selections), so the control value is authoritative for the whole set.
+    const values: any[] = event.value || [];
     this.selectedModuleIds = new Set(values);
     this.accessPolicyForm.get('moduleTypeIds')?.setValue(values);
-    this.isAllSelected = values.length === this.filteredModuleTypes.length;
+    this.recomputeIsAllSelected();
   }
 
   toggleSelectAll() {
+    // "Attach All" / "Deselect All" applies only to the current search results.
+    const searchIds = this.moduleSearchResults.map((m) => m.id);
+    const allVisibleSelected =
+      searchIds.length > 0 && searchIds.every((id) => this.selectedModuleIds.has(id));
 
-    console.log("isAllSelected", this.isAllSelected);
-    if (this.isAllSelected) {
-      console.log("Deselecting....")
-      // Deselect everything
-      this.selectedModuleIds.clear();
-      this.accessPolicyForm.get('moduleTypeIds')?.setValue([]);
-      this.isAllSelected = false;
+    if (allVisibleSelected) {
+      searchIds.forEach((id) => this.selectedModuleIds.delete(id));
     } else {
-      console.log("Selecting...")
-      // Select all (ONLY real IDs)
-
-      const allIds = this.filteredModuleTypes.map(m => m.id);
-      this.selectedModuleIds = new Set(allIds);
-      this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
-      this.isAllSelected = true;
+      searchIds.forEach((id) => this.selectedModuleIds.add(id));
     }
-  }
-
-  // Call this after backend returns new results while isAllSelected is true
-  patchNewModulesIfAllSelected() {
-    if (!this.isAllSelected) return;
-
-    const allIds = this.filteredModuleTypes.map(m => m.id);
-    this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
-    this.selectedModuleIds = new Set(allIds);
-  }
-
-  onPanelOpen(isOpen: boolean) {
-    if (isOpen && this.isAllSelected) {
-      this.patchNewModulesIfAllSelected();
-    }
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue(Array.from(this.selectedModuleIds));
+    this.recomputeIsAllSelected();
   }
 
   hasSelectedModules(): boolean {
