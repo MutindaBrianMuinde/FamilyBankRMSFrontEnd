@@ -133,7 +133,7 @@ export class MaintainGfrConfigurationComponent implements OnInit, OnDestroy {
         ? `${item.fileName}${item.fileExtension || ''} (${item.fileType || ''} - ${item.sourceType || ''})`
         : '-',
     }));
-    this.totalDataCount = res?.totalElements ?? this.reconConfigs.length;
+    this.totalDataCount = res?.totalItems ?? this.reconConfigs.length;
     this.isLoading = false;
   }
 
