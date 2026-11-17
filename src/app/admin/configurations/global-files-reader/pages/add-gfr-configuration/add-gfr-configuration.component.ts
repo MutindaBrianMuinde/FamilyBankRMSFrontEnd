@@ -61,6 +61,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   //previewId
   previewId: string = "";
+  // AI read verdict for the current preview (null when the file was not read by the AI path)
+  previewQuality: any = null;
 
   // instructions
   showPreviewInstructions: boolean = false;
@@ -453,7 +455,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     }
 
     if (
-      this.basicConfig.parsingMethod === "delimited" &&
+      (this.basicConfig.parsingMethod === "delimited" ||
+        this.basicConfig.parsingMethod === "pdf") &&
       !this.basicConfig.delimiter
     ) {
       errors.push("Delimiter");
@@ -819,6 +822,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         this.headers = Array.isArray(res.headers) ? res.headers : [];
         this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.previewQuality = res.aiReadQuality || null;
         this.currentPage = typeof res.page === "number" ? res.page + 1 : 1;
         this.pageSize = typeof res.size === "number" ? res.size : this.pageSize;
         this.rowsPerPage = this.pageSize;
@@ -1040,6 +1044,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         if (res.previewId) this.previewId = res.previewId;
         this.headers = Array.isArray(res.headers) ? res.headers : [];
         this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.previewQuality = res.aiReadQuality || null;
         this.totalElements = res.totalElements || 0;
         this.totalPages = res.totalPages || 1;
         this.currentPage = (res.page || 0) + 1;
@@ -1186,6 +1191,40 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   regexSample = "";
   regexOutput: SafeHtml = "";
 
+  // AI regex generation (RRN builder)
+  readonly rrnRegexAiMaxSamples = 5;
+  showRrnRegexAi = false;
+  rrnRegexAiPairs: { value: string; expected: string }[] = [
+    { value: "", expected: "" },
+    { value: "", expected: "" },
+  ];
+  rrnRegexAiGenerating = false;
+  rrnRegexAiLocalBuilding = false;
+  rrnRegexAiError = "";
+  rrnRegexAiCopied = false;
+  rrnRegexAiSourceCol: number | undefined = undefined;
+  rrnRegexAiOffer: {
+    model?: string;
+    notice?: string;
+    error?: boolean;
+    layouts?: number;
+    matches?: { value: string; expected: string; actual: string | null; ok: boolean }[];
+  } | null = null;
+  rrnRegexAiResult: {
+    regex: string;
+    model?: string;
+    ok?: boolean;
+    notice?: string;
+    source?: "AI" | "LOCAL" | string;
+    layoutCount?: number;
+    matches?: { value: string; expected: string; actual: string | null; ok: boolean }[];
+    patterns?: {
+      regex: string;
+      sampleIndexes?: number[];
+      matches?: { value: string; expected: string; actual: string | null; ok: boolean }[];
+    }[];
+  } | null = null;
+
   // Balance Extraction
   balanceConfig: BalanceConfig = {
     enabled: false,
@@ -1284,7 +1323,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.mappedColumnsForRRNCache = this.columnMappings
       .map((col, arrayIndex) => ({ col, arrayIndex }))
       .filter(({ col }) => {
-        if (this.basicConfig.parsingMethod === "delimited") {
+        if (this.isColumnIndexParsing()) {
           return col.colIndex !== null && col.colIndex !== undefined;
         } else if (this.basicConfig.parsingMethod === "fixed_width") {
           return (
@@ -1297,7 +1336,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         return false;
       })
       .map(({ col, arrayIndex }) => {
-        if (this.basicConfig.parsingMethod === "delimited") {
+        if (this.isColumnIndexParsing()) {
           return {
             index:
               col.colIndex !== null && col.colIndex !== undefined
@@ -1349,7 +1388,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Check if a column index is mapped
   isColumnMapped(colIndex: number): boolean {
     return this.columnMappings.some((col) => {
-      if (this.basicConfig.parsingMethod === "delimited") {
+      if (this.isColumnIndexParsing()) {
         return col.colIndex === colIndex;
       } else {
         return col.startPosition === colIndex;
@@ -1360,7 +1399,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Get the mapped column name for a given index
   getMappedColumnName(colIndex: number): string {
     const mappedCol = this.columnMappings.find((col) => {
-      if (this.basicConfig.parsingMethod === "delimited") {
+      if (this.isColumnIndexParsing()) {
         return col.colIndex === colIndex;
       } else {
         return col.startPosition === colIndex;
@@ -1754,7 +1793,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     return this.columnMappings.filter((col) => {
       if (this.basicConfig.parsingMethod === "xml") {
         return col.xmlPath && col.xmlPath.trim() !== "";
-      } else if (this.basicConfig.parsingMethod === "delimited") {
+      } else if (this.isColumnIndexParsing()) {
         return col.colIndex !== null && col.colIndex !== undefined;
       } else if (this.basicConfig.parsingMethod === "fixed_width") {
         return (
@@ -1835,9 +1874,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         if (res.headers && Array.isArray(res.headers)) {
           this.headers = res.headers;
         }
+        this.previewQuality = res.aiReadQuality || null;
 
         // No longer need separate previewResults - RRN is in the row data
-        this.snackBar.alertSuccess("RRN preview generated successfully");
+        const rrnIdx = this.headers.findIndex((h) => String(h).toLowerCase() === "rrn");
+        const rows = Array.isArray(this.rows) ? this.rows : [];
+        const missing = rrnIdx >= 0 && rows.length
+          ? rows.filter((row) => !row[rrnIdx]).length
+          : 0;
+        if (missing > 0) {
+          this.snackBar.alertInfo(
+            `RRN extracted for ${rows.length - missing} of ${rows.length} rows on this page. ` +
+            `${missing} row(s) still have no RRN — add one sample of each remaining row format to generate rules for them.`,
+          );
+        } else {
+          this.snackBar.alertSuccess("RRN preview generated successfully");
+        }
       },
       error: (err: any) => {
         this.runningPreview = false;
@@ -1928,34 +1980,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           .filter((n) => !isNaN(n))
         : this.newRule.colIndexes;
 
-    // Convert preview index back to configured colIndex for backend
-    let configuredColIndex: number | undefined = undefined;
-    let startPosition: number | null = null;
-    let endPosition: number | null = null;
-
-    if (this.newRule.colIndex !== undefined && this.newRule.colIndex !== null) {
-      const previewIndex =
-        typeof this.newRule.colIndex === "string"
-          ? parseInt(this.newRule.colIndex)
-          : this.newRule.colIndex;
-
-      if (this.basicConfig.parsingMethod === "fixed_width") {
-        // For fixed_width, extract startPosition and endPosition from columnMappings
-        const mapping = this.columnMappings[previewIndex];
-        if (mapping) {
-          startPosition = mapping.startPosition;
-          endPosition = mapping.endPosition;
-        } else {
-          console.warn(
-            `No column mapping found at index ${previewIndex} for fixed_width extraction`,
-          );
-        }
-      } else {
-        // For delimited, use colIndex
-        configuredColIndex = this.getConfiguredColIndex(previewIndex);
-      }
-    }
-
     // Convert condition columns from preview indices to configured indices
     const configuredConditions = (this.newRule.conditions || []).map(
       (cond) => ({
@@ -1993,43 +2017,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     } as Rule;
 
     // Add extraction fields based on parsing method
-    if (this.basicConfig.parsingMethod === "delimited") {
-      if (configuredColIndex !== undefined) {
-        rule.colIndex = configuredColIndex;
-      }
-    } else if (this.basicConfig.parsingMethod === "fixed_width") {
-      // For fixed_width, include startPosition and endPosition
-      if (startPosition !== null) {
-        rule.startPosition = startPosition;
-      }
-      if (endPosition !== null) {
-        rule.endPosition = endPosition;
-      }
-    } else if (this.basicConfig.parsingMethod === "xml") {
-      // For XML, bind to the column's xmlPath and attributeName
-      if (configuredColIndex !== undefined && configuredColIndex !== null) {
-        const selectedColumn = this.columnMappings[configuredColIndex];
-        if (selectedColumn) {
-          // Parse xmlPath to extract path and attribute (if format is "Tag@attr")
-          let xmlPath = selectedColumn.xmlPath || "";
-          let attributeName = null;
-
-          if (
-            selectedColumn.extractionType === "attribute" &&
-            xmlPath.includes("@")
-          ) {
-            const parts = xmlPath.split("@");
-            xmlPath = parts[0];
-            attributeName = parts[1] || null;
-          }
-
-          rule.xmlPath = xmlPath;
-          rule.attributeName = attributeName;
-          // Keep colIndex for reference/preview purposes
-          rule.colIndex = configuredColIndex;
-        }
-      }
-    }
+    this.applySourceBinding(rule, this.newRule.colIndex);
 
     if (this.editingIndex !== null) {
       // Replace the rule at the editing index
@@ -2044,6 +2032,65 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.clearForm();
     this.runPreview();
+  }
+
+  /** Binds a rule to its source (column index, fixed-width positions, or XML path). */
+  private applySourceBinding(rule: Rule, selected: number | string | undefined | null): void {
+    let configuredColIndex: number | undefined = undefined;
+    let startPosition: number | null = null;
+    let endPosition: number | null = null;
+
+    if (selected !== undefined && selected !== null) {
+      const previewIndex = typeof selected === "string" ? parseInt(selected) : selected;
+
+      if (this.basicConfig.parsingMethod === "fixed_width") {
+        const mapping = this.columnMappings[previewIndex];
+        if (mapping) {
+          startPosition = mapping.startPosition;
+          endPosition = mapping.endPosition;
+        } else {
+          console.warn(
+            `No column mapping found at index ${previewIndex} for fixed_width extraction`,
+          );
+        }
+      } else {
+        configuredColIndex = this.getConfiguredColIndex(previewIndex);
+      }
+    }
+
+    if (this.isColumnIndexParsing()) {
+      if (configuredColIndex !== undefined) {
+        rule.colIndex = configuredColIndex;
+      }
+    } else if (this.basicConfig.parsingMethod === "fixed_width") {
+      if (startPosition !== null) {
+        rule.startPosition = startPosition;
+      }
+      if (endPosition !== null) {
+        rule.endPosition = endPosition;
+      }
+    } else if (this.basicConfig.parsingMethod === "xml") {
+      if (configuredColIndex !== undefined && configuredColIndex !== null) {
+        const selectedColumn = this.columnMappings[configuredColIndex];
+        if (selectedColumn) {
+          let xmlPath = selectedColumn.xmlPath || "";
+          let attributeName = null;
+
+          if (
+            selectedColumn.extractionType === "attribute" &&
+            xmlPath.includes("@")
+          ) {
+            const parts = xmlPath.split("@");
+            xmlPath = parts[0];
+            attributeName = parts[1] || null;
+          }
+
+          rule.xmlPath = xmlPath;
+          rule.attributeName = attributeName;
+          rule.colIndex = configuredColIndex;
+        }
+      }
+    }
   }
 
   clearForm() {
@@ -2146,6 +2193,220 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         `<div class="text-red-600">Error: ${err.message}</div>`,
       );
     }
+  }
+
+  openRrnRegexAi(): void {
+    this.showRrnRegexAi = true;
+    this.rrnRegexAiError = "";
+    this.rrnRegexAiCopied = false;
+    this.rrnRegexAiOffer = null;
+    this.rrnRegexAiLocalBuilding = false;
+    this.rrnRegexAiSourceCol = undefined;
+    this.rrnRegexAiPairs = [
+      { value: "", expected: "" },
+      { value: "", expected: "" },
+    ];
+  }
+
+  addRrnRegexAiSample(): void {
+    if (this.rrnRegexAiPairs.length >= this.rrnRegexAiMaxSamples) return;
+    this.rrnRegexAiPairs = [...this.rrnRegexAiPairs, { value: "", expected: "" }];
+    this.onRrnRegexAiSampleChange();
+  }
+
+  removeRrnRegexAiSample(index: number): void {
+    if (this.rrnRegexAiPairs.length <= 1) {
+      this.rrnRegexAiPairs = [{ value: "", expected: "" }];
+    } else {
+      this.rrnRegexAiPairs = this.rrnRegexAiPairs.filter((_, i) => i !== index);
+    }
+    this.onRrnRegexAiSampleChange();
+  }
+
+  onRrnRegexAiSampleChange(): void {
+    this.rrnRegexAiResult = null;
+    this.rrnRegexAiOffer = null;
+    this.rrnRegexAiError = "";
+    this.rrnRegexAiCopied = false;
+  }
+
+  get rrnRegexAiUsedCount(): number {
+    return this.rrnRegexAiPairs.filter(
+      (p) => (p.value || "").trim() && (p.expected || "").trim(),
+    ).length;
+  }
+
+  private rrnRegexAiSamples(): { value: string; expected: string }[] | null {
+    const rows = this.rrnRegexAiPairs
+      .map((p, i) => ({ row: i + 1, value: (p.value || "").trim(), expected: (p.expected || "").trim() }))
+      .filter((p) => p.value.length > 0 || p.expected.length > 0);
+
+    if (!rows.length) {
+      this.rrnRegexAiError = "Add at least one sample column value and its expected RRN.";
+      return null;
+    }
+    const incomplete = rows.find((p) => !p.value.length || !p.expected.length);
+    if (incomplete) {
+      this.rrnRegexAiError = `Transaction ${incomplete.row} needs both a sample column value and its expected RRN.`;
+      return null;
+    }
+    return rows.map((p) => ({ value: p.value, expected: p.expected }));
+  }
+
+  generateRrnRegex(): void {
+    if (this.rrnRegexAiGenerating || this.rrnRegexAiLocalBuilding) return;
+
+    const samples = this.rrnRegexAiSamples();
+    if (!samples) return;
+
+    this.rrnRegexAiGenerating = true;
+    this.rrnRegexAiError = "";
+    this.rrnRegexAiResult = null;
+    this.rrnRegexAiOffer = null;
+    this.rrnRegexAiCopied = false;
+
+    this.service.generateRrnRegex({ samples }).subscribe({
+      next: (res: any) => {
+        this.rrnRegexAiGenerating = false;
+        if (res?.regex) {
+          this.rrnRegexAiResult = res;
+          return;
+        }
+        if (res?.localAvailable) {
+          this.rrnRegexAiOffer = res;
+          return;
+        }
+        this.rrnRegexAiError =
+          res?.message || res?.notice || "The model did not return a regex. Please try again.";
+      },
+      error: (err: any) => {
+        this.rrnRegexAiGenerating = false;
+        const status = err?.status;
+        const detail = err?.error?.message || err?.message || "";
+        if (status === 502 || status === 504 || status === 0) {
+          this.rrnRegexAiOffer = {
+            error: true,
+            notice:
+              "The AI request did not complete" + (detail ? `: ${detail}` : ".") +
+              " Nothing was generated. You can build a pattern locally from these samples — it is checked against all of them.",
+          };
+          return;
+        }
+        this.rrnRegexAiError = detail || "Regex generation failed. Please try again.";
+      },
+    });
+  }
+
+  generateRrnRegexLocal(): void {
+    if (this.rrnRegexAiLocalBuilding || this.rrnRegexAiGenerating) return;
+
+    const samples = this.rrnRegexAiSamples();
+    if (!samples) return;
+
+    this.rrnRegexAiLocalBuilding = true;
+    this.rrnRegexAiError = "";
+
+    this.service.generateRrnRegexLocal({ samples }).subscribe({
+      next: (res: any) => {
+        this.rrnRegexAiLocalBuilding = false;
+        if (!res?.regex) {
+          this.rrnRegexAiError =
+            res?.message || "No pattern could be built that passes every sample.";
+          return;
+        }
+        this.rrnRegexAiOffer = null;
+        this.rrnRegexAiResult = res;
+      },
+      error: (err: any) => {
+        this.rrnRegexAiLocalBuilding = false;
+        this.rrnRegexAiError =
+          err?.error?.message || err?.message || "Local generation failed. Please try again.";
+      },
+    });
+  }
+
+  useRrnRegexInRule(): void {
+    const result = this.rrnRegexAiResult;
+    if (!result) return;
+    if (this.rrnRegexAiSourceCol === undefined || this.rrnRegexAiSourceCol === null) {
+      this.rrnRegexAiError = "Choose the source column this regex reads from, then use it in a rule.";
+      return;
+    }
+
+    const regexes = (
+      result.patterns?.length
+        ? result.patterns.map((p) => p.regex)
+        : [result.regex]
+    ).filter((r): r is string => !!r);
+    const inPipeline = new Set(
+      this.pipeline
+        .filter((r) => r.type === "REGEX" && !!r.regex)
+        .map((r) => r.regex as string),
+    );
+    const unique = Array.from(new Set(regexes)).filter((r) => !inPipeline.has(r));
+    if (!unique.length) {
+      this.rrnRegexAiError = "That regex is already in the pipeline.";
+      return;
+    }
+
+    const column = this.mappedColumnsForRRN.find((c) => c.index === this.rrnRegexAiSourceCol);
+    const suffix = column?.name ? ` · ${column.name}` : "";
+
+    unique.forEach((regex, i) => {
+      const rule = {
+        type: "REGEX",
+        name: unique.length > 1 ? `AI RRN ${i + 1}${suffix}` : `AI RRN${suffix}`,
+        regex,
+        captureGroup: 1,
+        flags: "",
+        conditions: [],
+        conditionLogic: "AND",
+        priorityOrder: this.pipeline.length + 1,
+      } as Rule;
+
+      this.applySourceBinding(rule, this.rrnRegexAiSourceCol);
+      this.pipeline.push(rule);
+    });
+
+    this.updatePriorities();
+    this.rrnRegexAiError = "";
+    this.showRrnRegexAi = false;
+    this.runPreview();
+  }
+
+  copyRrnRegex(): void {
+    const result = this.rrnRegexAiResult;
+    if (!result) return;
+    const regexes = result.patterns?.length
+      ? result.patterns.map((p) => p.regex).filter(Boolean)
+      : [result.regex];
+    const text = regexes.join("\n");
+    if (!text) return;
+    const done = () => {
+      this.rrnRegexAiCopied = true;
+      setTimeout(() => (this.rrnRegexAiCopied = false), 2000);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => this.copyRrnRegexFallback(text, done));
+    } else {
+      this.copyRrnRegexFallback(text, done);
+    }
+  }
+
+  private copyRrnRegexFallback(text: string, done: () => void): void {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.position = "fixed";
+    el.style.opacity = "0";
+    document.body.appendChild(el);
+    el.select();
+    try {
+      document.execCommand("copy");
+      done();
+    } catch {
+      this.snackBar.alertError("Could not copy the regex");
+    }
+    document.body.removeChild(el);
   }
 
   // ========== Balance Extraction Methods removed - now handled by backend API ==========
@@ -3962,6 +4223,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               .filter((n: number) => !isNaN(n))
             : [0],
           fileExtension: "", // will be set from fileConfig after loading
+          // AI reading settings
+          alwaysUseAiRead: fileTypeObj?.alwaysUseAiRead ?? false,
+          aiParsingSuggestion: fileTypeObj?.aiParsingSuggestion ?? "",
+          aiParsingSuggestionReason:
+            fileTypeObj?.aiParsingSuggestionReason ?? "",
+          aiReadRules: fileTypeObj?.aiReadRules ?? "",
         };
 
         // fileConfigName/sourceType/fileExtension are populated by fetchFileConfigs()
@@ -4542,6 +4809,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.rows = [];
     this.headers = [];
+    this.previewQuality = null;
     this.totalElements = 0;
     this.totalPages = 0;
     this.currentPage = 1;
@@ -4560,6 +4828,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         this.headers = Array.isArray(res.headers) ? res.headers : [];
         this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.previewQuality = res.aiReadQuality || null;
         this.currentPage = typeof res.page === "number" ? res.page + 1 : 1;
         this.pageSize = typeof res.size === "number" ? res.size : this.pageSize;
         this.rowsPerPage = this.pageSize;
@@ -5467,6 +5736,52 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   columnMappings: ColumnMapping[] = [];
   searchTerm = "";
+  useAiMapping = false;
+  showAiMappingModal = false;
+
+  // AI mapping modal state
+  aiMappingDate = "";
+  aiMappingFileName = "";
+  aiMappingFile: File | null = null;
+  aiMappingText = "";
+  aiMappingHeaders: any[] = [];
+  aiMappingRows: any[][] = [];
+  // AI read verdict for the loaded file (null when the file was not read by the AI path)
+  aiMappingQuality: any = null;
+  aiMappingLoaded = false;
+  aiMappingLoading = false;
+  aiMappingMapping = false;
+  aiMappingDragActive = false;
+  aiMappingView: "original" | "configure" | "output" = "original";
+  aiMappingSuggestions: AiMappingSuggestion[] = [];
+  aiMappingModel = "";
+  aiMappingError = "";
+  aiMappingJobId = "";
+  aiMappingApplyMessage = "";
+  // Document analysis returned by the AI: skipped header/footer lines,
+  // transaction count, how it identified them, and the parsing-method suggestion.
+  aiMappingDocument: {
+    transactionCount?: number;
+    headerLines?: { line?: number; text?: string }[];
+    footerLines?: { line?: number; text?: string }[];
+    identification?: string;
+  } | null = null;
+  aiMappingParsingSuggestion: {
+    method?: string;
+    reason?: string;
+    delimiter?: string;
+    amountFormat?: string;
+    totalColumns?: number;
+  } | null = null;
+  aiMappingTransactionType: AiMappingTransactionType | null = null;
+  aiMappingReadSettingsApplied = false;
+  /** How many stale column mappings were cleared while applying reading settings. */
+  aiMappingStaleCleared = 0;
+  aiMappingElapsed = 0;
+  aiMappingJobStatus = "";
+  private aiMappingStartedAt = 0;
+  private aiMappingPollTimer: any = null;
+  private aiMappingPollCount = 0;
   previewData: PreviewRow[] = [];
   rawFileContent = "";
   previewLoading = false;
@@ -5497,11 +5812,27 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   onParsingMethodChange(): void {
-    // Only reinitialize if we have data in basicConfig (not during initial load)
-    if (this.basicConfig.glMaintenanceId || this.basicConfig.fileConfigId) {
+    // The OCR method reads every file through the AI/OCR model
+    this.basicConfig.alwaysUseAiRead = this.basicConfig.parsingMethod === "ocr";
+    // Only reinitialize if we have data in basicConfig (not during initial load).
+    // PDF/OCR still map columns by index, so keep the existing mapping rows.
+    if (
+      (this.basicConfig.glMaintenanceId || this.basicConfig.fileConfigId) &&
+      this.basicConfig.parsingMethod !== "pdf" &&
+      this.basicConfig.parsingMethod !== "ocr"
+    ) {
       this.initializeColumnMappings();
     }
     this.triggerAutosave();
+  }
+
+  /** Column-index-based mapping applies to delimited files, PDF text extraction and AI/OCR reads. */
+  isColumnIndexParsing(): boolean {
+    return (
+      this.basicConfig.parsingMethod === "delimited" ||
+      this.basicConfig.parsingMethod === "pdf" ||
+      this.basicConfig.parsingMethod === "ocr"
+    );
   }
 
   // Generic change handler for any config field
@@ -5760,7 +6091,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           if (!c.mandatory) return false;
 
           // Check based on parsing method
-          if (this.basicConfig.parsingMethod === "delimited") {
+          if (
+            this.basicConfig.parsingMethod === "delimited" ||
+            this.basicConfig.parsingMethod === "pdf" ||
+            this.basicConfig.parsingMethod === "ocr"
+          ) {
+            // pdf/ocr reads still address columns by index (pdf: the saved
+            // delimiter splits extracted text lines; ocr: the AI's output columns).
             return c.colIndex === null || c.colIndex === undefined;
           } else if (this.basicConfig.parsingMethod === "fixed_width") {
             return c.startPosition === null || c.endPosition === null;
@@ -5787,7 +6124,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             return false;
           }
 
-          if (this.basicConfig.parsingMethod === "delimited") {
+          if (
+            this.basicConfig.parsingMethod === "delimited" ||
+            this.basicConfig.parsingMethod === "pdf" ||
+            this.basicConfig.parsingMethod === "ocr"
+          ) {
             return c.colIndex !== null && c.colIndex !== undefined;
           } else if (this.basicConfig.parsingMethod === "fixed_width") {
             return c.startPosition !== null && c.endPosition !== null;
@@ -5960,13 +6301,20 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             _transactionType: "UNKNOWN",
           };
 
-          if (this.basicConfig.parsingMethod === "delimited") {
-            const delimiter =
+          if (this.isColumnIndexParsing()) {
+            let delimiter: string | RegExp =
               this.basicConfig.delimiter === "\\t"
                 ? "\t"
                 : this.basicConfig.delimiter === "custom"
                   ? this.basicConfig.customDelimiter
                   : this.basicConfig.delimiter;
+            if (this.basicConfig.delimiter === "regex") {
+              try {
+                delimiter = new RegExp(this.basicConfig.customDelimiter);
+              } catch {
+                delimiter = /\s{2,}/;
+              }
+            }
             const parts = line.split(delimiter);
 
             this.columnMappings.forEach((col) => {
@@ -6162,14 +6510,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.columnMappings = this.columnMappings.map((col) => {
       // Skip if already mapped
-      if (
-        this.basicConfig.parsingMethod === "delimited" &&
-        col.colIndex !== null
-      ) {
+      if (this.isColumnIndexParsing() && col.colIndex !== null) {
         return col;
       }
       if (
-        this.basicConfig.parsingMethod !== "delimited" &&
+        !this.isColumnIndexParsing() &&
         col.startPosition !== null &&
         col.endPosition !== null
       ) {
@@ -6186,7 +6531,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       if (matchIndex >= 0) {
         mappedCount++;
-        if (this.basicConfig.parsingMethod === "delimited") {
+        if (this.isColumnIndexParsing()) {
           return { ...col, colIndex: matchIndex };
         }
       }
@@ -6830,6 +7175,904 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     return this.copiedItem === text;
   }
 
+  onUseAiMappingToggle(enabled: boolean): void {
+    this.useAiMapping = enabled;
+    this.showAiMappingModal = enabled;
+    if (!enabled) {
+      this.resetAiMappingState();
+    }
+  }
+
+  closeAiMappingModal(): void {
+    this.useAiMapping = false;
+    this.showAiMappingModal = false;
+    this.resetAiMappingState();
+  }
+
+  resetAiMappingState(): void {
+    this.stopAiMappingPolling();
+    this.aiMappingDate = "";
+    this.aiMappingFileName = "";
+    this.aiMappingFile = null;
+    this.aiMappingText = "";
+    this.aiMappingHeaders = [];
+    this.aiMappingRows = [];
+    this.aiMappingQuality = null;
+    this.aiMappingLoaded = false;
+    this.aiMappingLoading = false;
+    this.aiMappingMapping = false;
+    this.aiMappingDragActive = false;
+    this.aiMappingView = "original";
+    this.aiMappingSuggestions = [];
+    this.aiMappingModel = "";
+    this.aiMappingError = "";
+    this.aiMappingJobId = "";
+    this.aiMappingApplyMessage = "";
+    this.aiMappingDocument = null;
+    this.aiMappingParsingSuggestion = null;
+    this.aiMappingReadSettingsApplied = false;
+    this.aiMappingStaleCleared = 0;
+    this.aiMappingElapsed = 0;
+    this.aiMappingJobStatus = "";
+    this.aiMappingStartedAt = 0;
+  }
+
+  private stopAiMappingPolling(): void {
+    if (this.aiMappingPollTimer) {
+      clearTimeout(this.aiMappingPollTimer);
+      this.aiMappingPollTimer = null;
+    }
+    this.aiMappingPollCount = 0;
+  }
+
+  onAiMappingDateSelected(value: string): void {
+    this.aiMappingDate = value;
+    if (value) {
+      this.loadAiMappingByDate();
+    }
+  }
+
+  loadAiMappingByDate(): void {
+    if (!this.aiMappingDate) {
+      this.aiMappingError = "Select a recon date first.";
+      return;
+    }
+    if (
+      !this.basicConfig.fileConfigId ||
+      !this.basicConfig.glMaintenanceId ||
+      !this.basicConfig.sourceType
+    ) {
+      this.aiMappingError =
+        "Missing GL Maintenance / File Configuration / Source Type. Please revisit Step 1.";
+      return;
+    }
+
+    this.aiMappingLoading = true;
+    this.aiMappingError = "";
+    this.aiMappingApplyMessage = "";
+    this.aiMappingJobId = "";
+    this.stopAiMappingPolling();
+
+    const configData = this.buildConfigData();
+    const params = new HttpParams()
+      .set("reconDate", this.aiMappingDate)
+      .set("page", "0")
+      .set("size", "50")
+      .set("searchValue", "")
+      .set("previewId", "");
+
+    this.service.previewConfig(configData, params).subscribe({
+      next: (res: any) => {
+        this.aiMappingLoading = false;
+        this.aiMappingFile = null;
+        this.aiMappingFileName = `Recon date ${this.aiMappingDate}`;
+        this.aiMappingHeaders = Array.isArray(res?.headers) ? res.headers : [];
+        this.aiMappingRows = Array.isArray(res?.rows) ? res.rows : [];
+        this.aiMappingQuality = res?.aiReadQuality || null;
+        this.aiMappingText = Array.isArray(res?.rawFileLines)
+          ? res.rawFileLines.join("\n")
+          : this.rowsToText(this.aiMappingHeaders, this.aiMappingRows);
+        this.aiMappingLoaded = true;
+        this.aiMappingView = "original";
+        this.aiMappingSuggestions = [];
+        this.aiMappingModel = "";
+      },
+      error: (err: any) => {
+        this.aiMappingLoading = false;
+        this.aiMappingError =
+          err?.error?.message || err?.message || "Could not load the file for that date.";
+      },
+    });
+  }
+
+  onAiMappingDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.aiMappingDragActive = true;
+  }
+
+  onAiMappingDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.aiMappingDragActive = false;
+  }
+
+  onAiMappingDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.aiMappingDragActive = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.useAiMappingFile(file);
+    }
+  }
+
+  onAiMappingFileInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.useAiMappingFile(file);
+    }
+    input.value = "";
+  }
+
+  private useAiMappingFile(file: File): void {
+    const name = file.name.toLowerCase();
+    const isText = /\.(txt|csv|dat|tsv|xml)$/.test(name);
+
+    this.stopAiMappingPolling();
+    this.aiMappingJobId = "";
+    this.aiMappingApplyMessage = "";
+    this.aiMappingError = "";
+    this.aiMappingSuggestions = [];
+    this.aiMappingModel = "";
+    this.aiMappingFileName = file.name;
+    this.aiMappingLoaded = true;
+    this.aiMappingView = "original";
+
+    if (isText) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.aiMappingFile = null;
+        this.aiMappingHeaders = [];
+        this.aiMappingRows = [];
+        this.aiMappingText = String(reader.result || "");
+      };
+      reader.onerror = () => {
+        this.aiMappingError = "Could not read that file.";
+      };
+      reader.readAsText(file);
+      return;
+    }
+
+    const isBinarySupported = /\.(xlsx|xls|pdf|png|jpe?g|gif|bmp|webp|tiff?)$/.test(name);
+    if (!isBinarySupported) {
+      this.aiMappingLoaded = false;
+      this.aiMappingError = "Unsupported file type. Use CSV, TXT, XML, XLSX, PDF or an image.";
+      return;
+    }
+
+    this.aiMappingFile = file;
+    this.aiMappingText = "";
+    this.aiMappingHeaders = [];
+    this.aiMappingRows = [];
+    this.aiMappingQuality = null;
+  }
+
+  runAiMapping(): void {
+    if (!this.aiMappingLoaded || this.aiMappingMapping) return;
+
+    const fields = this.columnMappings.map((c) => ({
+      colName: c.colName,
+      type: c.type,
+      header: c.header,
+      required: !!c.required || !!c.mandatory,
+    }));
+
+    this.stopAiMappingPolling();
+    this.aiMappingMapping = true;
+    this.aiMappingError = "";
+    this.aiMappingApplyMessage = "";
+    this.aiMappingJobId = "";
+    this.aiMappingSuggestions = [];
+    this.aiMappingTransactionType = null;
+    this.aiMappingModel = "";
+    this.aiMappingView = "configure";
+    this.aiMappingStartedAt = Date.now();
+    this.aiMappingElapsed = 0;
+    this.aiMappingJobStatus = "QUEUED";
+
+    const onStarted = (res: any) => {
+      const jobId = res?.jobId;
+      if (!jobId) {
+        this.aiMappingMapping = false;
+        this.aiMappingError = res?.message || "The AI mapping job did not start.";
+        return;
+      }
+      this.aiMappingJobId = jobId;
+      this.pollAiMappingJob(jobId);
+    };
+
+    const onStartError = (err: any) => {
+      this.aiMappingMapping = false;
+      this.aiMappingError =
+        err?.error?.message || err?.message || "AI mapping could not start. Please try again.";
+    };
+
+    if (this.aiMappingFile) {
+      this.service.aiMapFile(this.aiMappingFile, fields).subscribe({ next: onStarted, error: onStartError });
+      return;
+    }
+
+    const sampleLines = this.aiMappingText
+      ? this.aiMappingText.split(/\r?\n/).filter((l) => l.trim().length > 0).slice(0, 120)
+      : [];
+
+    this.service
+      .aiMap({
+        fileName: this.aiMappingFileName,
+        fileType: this.aiMappingFileTypeHint(),
+        parsingMethod: this.basicConfig.parsingMethod,
+        delimiter: this.basicConfig.delimiter,
+        sampleLines,
+        headers: this.aiMappingHeaders,
+        rows: this.aiMappingRows,
+        fields,
+      })
+      .subscribe({ next: onStarted, error: onStartError });
+  }
+
+  private aiMappingFileTypeHint(): string {
+    const dot = this.aiMappingFileName.lastIndexOf(".");
+    return dot >= 0 ? this.aiMappingFileName.slice(dot + 1).toLowerCase() : "";
+  }
+
+  private pollAiMappingJob(jobId: string): void {
+    this.stopAiMappingPolling();
+    this.scheduleAiMappingPoll(jobId);
+  }
+
+  // Slow local models can take minutes. Poll instead of holding the HTTP request open,
+  // otherwise the reverse proxy returns a 504 before the model finishes.
+  private scheduleAiMappingPoll(jobId: string): void {
+    this.aiMappingPollTimer = setTimeout(() => {
+      this.aiMappingPollTimer = null;
+      if (!this.showAiMappingModal || this.aiMappingJobId !== jobId) return;
+
+      this.aiMappingPollCount++;
+      this.aiMappingElapsed = this.aiMappingStartedAt
+        ? Math.round((Date.now() - this.aiMappingStartedAt) / 1000)
+        : 0;
+      if (this.aiMappingPollCount > 240) {
+        this.aiMappingMapping = false;
+        this.aiMappingError =
+          "The model is taking too long. Check the configured model or try a smaller file.";
+        return;
+      }
+
+      this.service.aiMapJob(jobId).subscribe({
+        next: (job: any) => {
+          this.aiMappingJobStatus = job?.status || this.aiMappingJobStatus;
+          if (job?.status === "COMPLETED") {
+            this.onAiMappingJobComplete(job.result);
+            return;
+          }
+          if (job?.status === "FAILED") {
+            this.aiMappingMapping = false;
+            this.aiMappingJobId = "";
+            this.aiMappingError = job?.error || "AI mapping failed. Please try again.";
+            return;
+          }
+          this.scheduleAiMappingPoll(jobId);
+        },
+        error: (err: any) => {
+          this.aiMappingMapping = false;
+          this.aiMappingError =
+            err?.error?.message || err?.message || "Lost contact with the AI mapping job. Please try again.";
+        },
+      });
+    }, 2500);
+  }
+
+  private onAiMappingJobComplete(result: any): void {
+    this.aiMappingMapping = false;
+    this.aiMappingJobId = "";
+    this.aiMappingJobStatus = "";
+    // Drop rows with no source column name: they carry nothing the user can
+    // verify (e.g. positional guesses like "Seventh column" on PDF/OCR reads).
+    this.aiMappingSuggestions = (
+      Array.isArray(result?.suggestions) ? result.suggestions : []
+    ).filter((s: AiMappingSuggestion) => !!String(s.sourceHeader ?? "").trim());
+    // Scanned PDFs/images produce no parsed rows; use the rows the vision model
+    // read so the Output preview has data to show.
+    if (!this.aiMappingRows.length && Array.isArray(result?.sampleRows)) {
+      this.aiMappingRows = result.sampleRows;
+    }
+    this.aiMappingDocument = result?.document ?? null;
+    this.aiMappingParsingSuggestion = result?.parsingSuggestion ?? null;
+    this.aiMappingTransactionType = result?.transactionType ?? null;
+    this.aiMappingReadSettingsApplied = false;
+    this.aiMappingModel = result?.model || "";
+    if (!this.aiMappingText && result?.extractedText) {
+      this.aiMappingText = result.extractedText;
+    }
+    if (result?.message) {
+      this.aiMappingError = result.message;
+    }
+    this.aiMappingView = "configure";
+  }
+
+  onAiMappingSuggestionFieldChange(index: number, colName: string): void {
+    const suggestion = this.aiMappingSuggestions[index];
+    if (!suggestion) return;
+
+    suggestion.colName = colName;
+    if (colName) {
+      // Re-derive the index from this row's source column. Never clears the
+      // current index: the AI's value (or a typed one) stays when no header
+      // match is available, and other rows are never touched.
+      const idx = this.guessAiMappingSourceIndex(suggestion);
+      if (idx !== null) suggestion.columnIndex = idx;
+    }
+    this.aiMappingApplyMessage = "";
+  }
+
+  // When the AI is unsure of a column it returns the row without a source
+  // index. If the user assigns a field, recover the index by matching the
+  // suggested source header against the file headers so Apply has something
+  // to write. Falls back to locating the header token in the first sample
+  // line for files parsed without a header row.
+  private guessAiMappingSourceIndex(suggestion: AiMappingSuggestion): number | null {
+    const wanted = (suggestion.sourceHeader || "").trim().toLowerCase();
+    if (!wanted) return null;
+    const idx = (this.aiMappingHeaders || []).findIndex(
+      (h) => String(h ?? "").trim().toLowerCase() === wanted
+    );
+    if (idx >= 0) return idx;
+    const firstLine = (this.aiMappingText || "")
+      .split(/\r?\n/)
+      .find((l) => l.trim().length > 0);
+    if (firstLine) {
+      const tokens = this.splitAiMappingLine(firstLine);
+      const tokenIdx = tokens.findIndex((t) => t.trim().toLowerCase() === wanted);
+      if (tokenIdx >= 0) return tokenIdx;
+    }
+    // Scanned files have no headers or text; reuse what the AI already
+    // identified — another row with the same source header knows its index.
+    const sibling = this.aiMappingSuggestions.find(
+      (s) => s !== suggestion
+        && (s.sourceHeader || "").trim().toLowerCase() === wanted
+        && s.columnIndex !== null && s.columnIndex !== undefined
+    );
+    return sibling ? sibling.columnIndex : null;
+  }
+
+  private splitAiMappingLine(line: string): string[] {
+    return this.splitLineWith(this.basicConfig?.delimiter, this.basicConfig?.customDelimiter, line);
+  }
+
+  private splitLineWith(delimiter: string | undefined, customDelimiter: string | undefined, line: string): string[] {
+    if (delimiter === "regex" && customDelimiter) {
+      try {
+        return line.split(new RegExp(customDelimiter));
+      } catch {
+        // fall through to the default splitting below
+      }
+    }
+    if (delimiter === "custom" && customDelimiter) {
+      return line.split(customDelimiter);
+    }
+    if (delimiter && delimiter !== "custom" && delimiter !== "regex") {
+      return line.split(delimiter === "\\t" ? "\t" : delimiter);
+    }
+    return line.includes("|") ? line.split("|") : line.split(/[,;\t]/);
+  }
+
+  /**
+   * Delimiter spec (as stored in basicConfig) derived from the AI's parsing
+   * suggestion, or null when the suggestion carries nothing usable.
+   */
+  private aiSuggestionDelimiterSpec(): { delimiter: string; custom: string } | null {
+    const suggestion = this.aiMappingParsingSuggestion;
+    const method = (suggestion?.method || "").toUpperCase();
+    const d = (suggestion?.delimiter || "").trim();
+    if (method === "REGEX" && d) return { delimiter: "regex", custom: d };
+    if (method !== "DELIMITED") return null;
+    if (d === "\t" || d === "\\t" || /^tab$/i.test(d)) return { delimiter: "\\t", custom: "" };
+    if (["|", ",", ";", "~"].includes(d)) return { delimiter: d, custom: "" };
+    if (d === " " || /^spaces?$/i.test(d)) {
+      // PDF text extraction aligns columns with runs of spaces.
+      return this.aiMappingFileName.toLowerCase().endsWith(".pdf")
+        ? { delimiter: "regex", custom: "\\s{2,}" }
+        : { delimiter: "custom", custom: " " };
+    }
+    if (d) return { delimiter: "custom", custom: d };
+    return null;
+  }
+
+  /**
+   * The model sometimes names a delimiter that does not actually occur in the
+   * file (it reads the rendered table, not the raw bytes). Verify the suggested
+   * delimiter against the real lines and fall back to the separator that
+   * actually splits them into the most columns.
+   */
+  private verifyAiDelimiter(spec: { delimiter: string; custom: string }): { delimiter: string; custom: string } {
+    const lines = (this.aiMappingText || "")
+      .split(/\r?\n/)
+      .filter((l) => l.trim().length > 0)
+      .slice(0, 8);
+    if (!lines.length) return spec;
+    const candidates: { delimiter: string; custom: string }[] = [
+      spec,
+      { delimiter: "\\t", custom: "" },
+      { delimiter: "|", custom: "" },
+      { delimiter: ";", custom: "" },
+      { delimiter: ",", custom: "" },
+      { delimiter: "regex", custom: "\\s{2,}" },
+      { delimiter: "custom", custom: " " },
+    ];
+    let best = spec;
+    let bestCells = 0;
+    const target = this.aiMappingParsingSuggestion?.totalColumns ?? 0;
+    for (const cand of candidates) {
+      let cells = 0;
+      for (const line of lines) {
+        cells = Math.max(cells, this.splitLineWith(cand.delimiter, cand.custom, line).length);
+      }
+      if (cells > bestCells) {
+        best = cand;
+        bestCells = cells;
+      }
+      if (target > 0 && bestCells >= target) break;
+    }
+    return bestCells >= 2 ? best : spec;
+  }
+
+  onAiMappingSuggestionSourceChange(index: number, sourceHeader: string): void {
+    const suggestion = this.aiMappingSuggestions[index];
+    if (!suggestion) return;
+    suggestion.sourceHeader = sourceHeader;
+    // Keep the index in sync with the source column the user typed, but keep
+    // the existing index when the typed name can't be located.
+    const idx = this.guessAiMappingSourceIndex(suggestion);
+    if (idx !== null) suggestion.columnIndex = idx;
+    this.aiMappingApplyMessage = "";
+  }
+
+  addAiMappingSuggestion(): void {
+    const used = new Set(this.aiMappingSuggestions.map((s) => s.colName));
+    const next = this.columnMappings.find((c) => !!c.colName && !used.has(c.colName));
+    this.aiMappingSuggestions.push({
+      colName: next?.colName || "",
+      columnIndex: null,
+      sourceHeader: "",
+      confidence: null,
+      reason: "Added manually",
+    });
+    this.aiMappingApplyMessage = "";
+  }
+
+  removeAiMappingSuggestion(index: number): void {
+    this.aiMappingSuggestions.splice(index, 1);
+    this.aiMappingApplyMessage = "";
+  }
+
+  private aiMappingFieldOptionsCache: { colName: string; header: string }[] = [];
+  private aiMappingFieldOptionsSource: ColumnMapping[] | null = null;
+
+  // Stable array identity: the <select> loses its selected option when this
+  // getter returns a new array on every change-detection pass.
+  get aiMappingFieldOptions(): { colName: string; header: string }[] {
+    if (this.aiMappingFieldOptionsSource !== this.columnMappings) {
+      this.aiMappingFieldOptionsSource = this.columnMappings;
+      this.aiMappingFieldOptionsCache = this.columnMappings
+        .filter((c) => !!c.colName)
+        .map((c) => {
+          const header = (c.header || "").trim();
+          return {
+            colName: c.colName as string,
+            header: header || (c.colName as string),
+          };
+        });
+    }
+    return this.aiMappingFieldOptionsCache;
+  }
+
+  trackByFieldColName(_: number, field: { colName: string }): string {
+    return field.colName;
+  }
+
+  aiMappingHasField(colName: string): boolean {
+    return this.aiMappingFieldOptions.some((f) => f.colName === colName);
+  }
+
+  // Index-based: rows are positional in the table; a stable key keeps the
+  // <select> DOM alive across change-detection passes so the browser's own
+  // selection display is never destroyed and reset.
+  trackBySuggestionRow(index: number): number {
+    return index;
+  }
+
+  // True when another row claims the same source index — one index holds one field.
+  aiMappingIndexUsedElsewhere(index: number): boolean {
+    const idx = this.aiMappingSuggestions[index]?.columnIndex;
+    if (idx === null || idx === undefined) return false;
+    return this.aiMappingSuggestions.some(
+      (s, i) => i !== index && s.columnIndex === idx
+    );
+  }
+
+  get aiMappingOutputColumns(): { colName: string; header: string; columnIndex: number | null }[] {
+    return this.aiMappingSuggestions
+      .filter((s) => !!s.colName)
+      .map((s) => {
+        const column = this.columnMappings.find((c) => c.colName === s.colName);
+        return {
+          colName: s.colName,
+          header: column?.header || s.colName,
+          columnIndex: s.columnIndex ?? null,
+        };
+      });
+  }
+
+  get aiMappingOutputRows(): string[][] {
+    const columns = this.aiMappingOutputColumns;
+    if (!columns.length) return [];
+    return this.aiMappingDataRows(50).map((row) =>
+      columns.map((column) => {
+        if (column.columnIndex === null) return "—";
+        const cell = row[column.columnIndex];
+        return cell === null || cell === undefined || String(cell).trim() === "" ? "—" : String(cell);
+      })
+    );
+  }
+
+  private aiMappingDataRows(limit = 5): any[][] {
+    // Prefer the real file text: the model's sampleRows are often a single row
+    // (vision reads especially), which leaves the Output preview with nothing
+    // to scroll. Scanned files have no text — fall back to sampleRows there.
+    if (this.aiMappingText) {
+      const lines = this.aiMappingText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length > 1) {
+        const split = this.verifyAiDelimiter(
+          this.aiSuggestionDelimiterSpec() ?? { delimiter: this.basicConfig?.delimiter, custom: this.basicConfig?.customDelimiter }
+        );
+        const headerIdx = this.aiMappingTableStart(lines);
+        return lines
+          .slice(headerIdx + 1, headerIdx + 1 + limit)
+          .map((line) => this.splitLineWith(split.delimiter, split.custom, line).map((v) => v.trim()));
+      }
+    }
+    if (this.aiMappingRows?.length) return this.aiMappingRows.slice(0, limit);
+    return [];
+  }
+
+  /**
+   * Line index of the transaction table's header row: the first line that
+   * contains several of the source headers the AI mapped. Report-style files
+   * have a preamble (title, totals) before the table, which the AI may not
+   * have flagged as header lines — without this the preview lists preamble
+   * lines as if they were transactions.
+   */
+  private aiMappingTableStart(lines: string[]): number {
+    const headers = this.aiMappingSuggestions
+      .map((s) => (s.sourceHeader || "").trim().toLowerCase())
+      .filter((h) => h.length > 0);
+    let bestIdx = -1;
+    let bestScore = 0;
+    if (headers.length) {
+      for (let i = 0; i < Math.min(lines.length, 40); i++) {
+        const lower = lines[i].toLowerCase();
+        const score = headers.reduce((n, h) => n + (lower.includes(h) ? 1 : 0), 0);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+    }
+    if (bestScore >= Math.max(2, Math.ceil(headers.length / 2))) return bestIdx;
+    const reported = this.aiMappingDocument?.headerLines?.length;
+    if (reported !== undefined && reported > 0) return reported - 1;
+    return lines.length > 1 ? 0 : -1;
+  }
+
+  /**
+   * The modal's single apply action: writes the mapped column indexes, then the
+   * reading config the same analysis produced (parsing method, delimiter, amount
+   * structure, column count, line filters, transaction-type detection), saves,
+   * and closes the modal on success.
+   */
+  applyAiMappingSuggestions(): void {
+    const applicable = this.aiMappingSuggestions.filter(
+      (s) => s.colName && s.columnIndex !== null && s.columnIndex !== undefined
+        && this.columnMappings.some((c) => c.colName === s.colName)
+    );
+    const hasReadingConfig = !!this.aiMappingDocument || !!this.aiMappingParsingSuggestion;
+    if (!applicable.length && !hasReadingConfig) {
+      this.aiMappingApplyMessage = "Nothing to apply — map at least one column or run the AI analysis.";
+      return;
+    }
+
+    if (applicable.length) {
+      // Replace, not merge: clear every previous column assignment so stale
+      // indexes from an earlier config don't survive alongside the new ones.
+      for (const column of this.columnMappings) {
+        column.colIndex = null;
+      }
+      for (const suggestion of applicable) {
+        const target = this.columnMappings.find((c) => c.colName === suggestion.colName);
+        if (target) target.colIndex = Number(suggestion.columnIndex);
+      }
+    }
+    if (hasReadingConfig) {
+      // The same analysis knows how the file is structured — apply its parsing
+      // method, delimiter, amount structure, column count, line filters and
+      // transaction-type detection so the saved config reads the file on its own.
+      this.applyAiReadingConfig();
+      this.aiMappingReadSettingsApplied = true;
+    }
+    this.aiMappingApplyMessage = "";
+    this.triggerAutosave();
+    this.closeAiMappingModal();
+  }
+
+  private applyAiReadingConfig(): void {
+    const doc = this.aiMappingDocument;
+    const suggestion = this.aiMappingParsingSuggestion;
+
+    const headerCount = doc?.headerLines?.length ?? 0;
+    const footerCount = doc?.footerLines?.length ?? 0;
+
+    // Replace, not merge: drop previous AI-derived skip rules (and any legacy
+    // skip_header/skip_footer rules) then add fresh ones from this analysis.
+    this.lineConfig.lineFilters = this.lineConfig.lineFilters.filter(
+      (f) => !["skip_header", "skip_footer"].includes(f.type)
+    );
+    let priority = Math.max(0, ...this.lineConfig.lineFilters.map((f) => f.priority || 0)) + 1;
+    const nextId = () =>
+      Math.max(0, ...this.lineConfig.lineFilters.map((f) => f.id || 0)) + 1;
+
+    if (headerCount > 0) {
+      this.lineConfig.lineFilters.push({
+        id: nextId(),
+        type: "skip_header",
+        value: String(headerCount),
+        enabled: true,
+        priority: priority++,
+        applyTo: "entire_line",
+        columnIndex: undefined,
+        negate: false,
+        logicOperator: "AND",
+        groupId: undefined,
+        groupLogic: undefined,
+        action: "EXCLUDE",
+        caseSensitive: true,
+        regexFlags: "",
+        captureGroup: 0,
+        description: `AI: ${headerCount} header line(s) skipped (${doc?.identification || "identified by AI"})`,
+      });
+    }
+    if (footerCount > 0) {
+      this.lineConfig.lineFilters.push({
+        id: nextId(),
+        type: "skip_footer",
+        value: String(footerCount),
+        enabled: true,
+        priority: priority++,
+        applyTo: "entire_line",
+        columnIndex: undefined,
+        negate: false,
+        logicOperator: "AND",
+        groupId: undefined,
+        groupLogic: undefined,
+        action: "EXCLUDE",
+        caseSensitive: true,
+        regexFlags: "",
+        captureGroup: 0,
+        description: `AI: ${footerCount} footer line(s) skipped (${doc?.identification || "identified by AI"})`,
+      });
+    }
+    this.lineConfig.lineFilters.sort((a, b) => a.priority - b.priority);
+
+    const method = (suggestion?.method || "").toUpperCase();
+    this.basicConfig.aiParsingSuggestion = method || null;
+    this.basicConfig.aiParsingSuggestionReason = suggestion?.reason || null;
+    this.basicConfig.alwaysUseAiRead = method === "AI";
+    // Seed the module's fixed AI read rules from the analysis when the operator has
+    // not written any yet — they can edit before applying.
+    if (method === "AI" && !this.basicConfig.aiReadRules && suggestion?.reason) {
+      this.basicConfig.aiReadRules = suggestion.reason;
+    }
+
+    // Parsing method + delimiter. Fields are set directly (not through
+    // onParsingMethodChange) so the column indexes just applied survive.
+    // PDF reads are routed by file extension, not this value, but "pdf" is the
+    // honest label; the saved delimiter splits the extracted text lines.
+    const isPdfSource = this.aiMappingFileName.toLowerCase().endsWith(".pdf");
+    if (method === "AI") {
+      this.basicConfig.parsingMethod = "ocr";
+    } else if (method === "FIXED_WIDTH") {
+      if (isPdfSource) {
+        // PDF text extraction aligns columns with runs of spaces — the closest
+        // deterministic equivalent of fixed-width parsing for a PDF read.
+        this.basicConfig.parsingMethod = "pdf";
+        this.basicConfig.delimiter = "regex";
+        this.basicConfig.customDelimiter = "\\s{2,}";
+      } else {
+        this.basicConfig.parsingMethod = "fixed_width";
+      }
+    } else if (method === "REGEX" && suggestion?.delimiter) {
+      this.basicConfig.parsingMethod = isPdfSource ? "pdf" : "delimited";
+      this.basicConfig.delimiter = "regex";
+      this.basicConfig.customDelimiter = suggestion.delimiter;
+    } else if (method === "DELIMITED") {
+      this.basicConfig.parsingMethod = isPdfSource ? "pdf" : "delimited";
+      const spec = this.aiSuggestionDelimiterSpec();
+      if (spec) {
+        // The model reads the rendered table, not the raw bytes — verify the
+        // delimiter actually splits the file's lines before saving it.
+        const verified = this.verifyAiDelimiter(spec);
+        this.basicConfig.delimiter = verified.delimiter;
+        this.basicConfig.customDelimiter = verified.custom;
+      }
+    } else if (isPdfSource) {
+      // No usable suggestion for a PDF: deterministic parsing has nothing
+      // reliable to work with — read through the AI on every run instead.
+      this.basicConfig.parsingMethod = "ocr";
+      this.basicConfig.alwaysUseAiRead = true;
+    }
+
+    // Amount structure: prefer the AI's normalized value, else derive it
+    // from the amount columns that were just mapped.
+    const af = (suggestion?.amountFormat || "").toUpperCase();
+    if (af === "SPLIT_COLUMNS" || af === "SINGLE_COLUMN") {
+      this.basicConfig.amountFormat =
+        af === "SPLIT_COLUMNS" ? "split_columns" : "single_column";
+    } else {
+      const mapped = new Set(
+        this.columnMappings
+          .filter((c) => c.colIndex !== null && c.colIndex !== undefined)
+          .map((c) => c.colName)
+      );
+      if (mapped.has("debitAmount") && mapped.has("creditAmount")) {
+        this.basicConfig.amountFormat = "split_columns";
+      } else if (mapped.has("tranAmount")) {
+        this.basicConfig.amountFormat = "single_column";
+      }
+    }
+
+    // Total columns: the model's self-reported count is unreliable on dense
+    // statements — it has emitted rows wider than its own totalColumns claim
+    // (claim 19, rows 21–22 wide), which would both wipe valid mappings and
+    // fail the strict runtime width check. Use the widest evidence instead:
+    // the mapped indexes, the transcribed sample rows, and the suggestion.
+    const mappedMax = Math.max(
+      0,
+      ...this.columnMappings
+        .filter((c) => c.colIndex !== null && c.colIndex !== undefined)
+        .map((c) => Number(c.colIndex) + 1),
+    );
+    const rowMax = Math.max(
+      0,
+      ...(this.aiMappingRows || []).map((r) => (Array.isArray(r) ? r.length : 0)),
+    );
+    const effectiveTotal = Math.max(
+      suggestion?.totalColumns || 0,
+      mappedMax,
+      rowMax,
+    );
+    if (effectiveTotal > 0) {
+      this.basicConfig.totalColumns = effectiveTotal;
+      // Column indexes from an earlier layout (a different file or column
+      // count) must not survive this analysis: anything mapped beyond the new
+      // column count is stale and crashes the next preview read with an
+      // out-of-bounds error.
+      const stale = this.columnMappings.filter(
+        (c) => c.colIndex !== null && c.colIndex !== undefined
+          && Number(c.colIndex) >= effectiveTotal
+      );
+      for (const c of stale) c.colIndex = null;
+      if (stale.length) this.aiMappingStaleCleared = stale.length;
+    }
+
+    // Transaction type detection.
+    const tt = this.aiMappingTransactionType;
+    if (tt?.identifier) {
+      const id = tt.identifier;
+      this.lineConfig.tranTypeIdentifier = id;
+      this.lineConfig.debitIdentifierMethod = id;
+      this.lineConfig.creditIdentifierMethod = id;
+      const value = (tt.debitIdentifiers?.[0] || tt.creditIdentifiers?.[0] || "").trim();
+      if (value && id !== "column" && id !== "amount_columns") {
+        this.lineConfig.tranTypeIdentifierValue = value;
+      }
+      if (Array.isArray(tt.debitIdentifiers)) {
+        this.lineConfig.debitIdentifiers = [...tt.debitIdentifiers];
+      }
+      if (Array.isArray(tt.creditIdentifiers)) {
+        this.lineConfig.creditIdentifiers = [...tt.creditIdentifiers];
+      }
+      if (id === "column" && tt.columnIndex !== null && tt.columnIndex !== undefined) {
+        const tranCol = this.columnMappings.find((c) => c.colName === "tranType");
+        if (tranCol) tranCol.colIndex = Number(tt.columnIndex);
+      }
+    }
+  }
+
+  aiMappingConfidence(s: AiMappingSuggestion): number {
+    return Math.round((s.confidence ?? 0) * 100);
+  }
+
+  get aiMappingSkippedHeaderLines(): string {
+    return this.formatSkippedLines(this.aiMappingDocument?.headerLines);
+  }
+
+  get aiMappingSkippedFooterLines(): string {
+    return this.formatSkippedLines(this.aiMappingDocument?.footerLines);
+  }
+
+  get aiMappingDelimiterLabel(): string {
+    const s = this.aiMappingParsingSuggestion;
+    if (!s?.delimiter) return "—";
+    const d = s.delimiter;
+    if (d === "\t" || d === "\\t") return "Tab";
+    if (s.method === "REGEX") return `Regex: ${d}`;
+    if (d === " ") return "Space";
+    return d;
+  }
+
+  get aiMappingAmountFormatLabel(): string {
+    const af = (this.aiMappingParsingSuggestion?.amountFormat || "").toUpperCase();
+    if (af === "SPLIT_COLUMNS") return "Split columns";
+    if (af === "SINGLE_COLUMN") return "Single column";
+    return "—";
+  }
+
+  get aiMappingTransactionTypeLabel(): string {
+    const tt = this.aiMappingTransactionType;
+    if (!tt?.identifier) return "—";
+    switch (tt.identifier) {
+      case "column": {
+        const dr = (tt.debitIdentifiers || []).join("/") || "DR";
+        const cr = (tt.creditIdentifiers || []).join("/") || "CR";
+        return `Type column (${dr} / ${cr})`;
+      }
+      case "amount_columns":
+        return "Amount columns";
+      case "contains":
+      case "starts_with":
+      case "ends_with":
+      case "regex": {
+        const dr = (tt.debitIdentifiers || []).join("/") || "—";
+        const cr = (tt.creditIdentifiers || []).join("/") || "—";
+        return `${tt.identifier}: ${dr} / ${cr}`;
+      }
+      default:
+        return tt.identifier;
+    }
+  }
+
+  private formatSkippedLines(
+    lines: { line?: number; text?: string }[] | undefined
+  ): string {
+    if (!lines?.length) return "";
+    return lines
+      .map((l) => "#" + ((l && l.line != null ? l.line : 0) + 1))
+      .join(", ");
+  }
+
+  get aiMappingSourceBadge(): string {
+    return this.aiMappingFile ? "Uploaded file" : "Loaded from source";
+  }
+
+  private rowsToText(headers: any[], rows: any[][]): string {
+    const lines: string[] = [];
+    if (headers?.length) {
+      lines.push(headers.map((h) => (h == null ? "" : String(h))).join(" | "));
+    }
+    for (const row of rows || []) {
+      lines.push((row || []).map((v) => (v == null ? "" : String(v))).join(" | "));
+    }
+    return lines.join("\n");
+  }
+
   updateMapping(index: number, field: keyof ColumnMapping, value: any): void {
     this.columnMappings[index] = {
       ...this.columnMappings[index],
@@ -6868,7 +8111,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         return (
           c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== ""
         );
-      } else if (this.basicConfig.parsingMethod === "delimited") {
+      } else if (this.isColumnIndexParsing()) {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
         return c.startPosition !== null && c.endPosition !== null;
@@ -6912,7 +8155,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         return (
           c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== ""
         );
-      } else if (this.basicConfig.parsingMethod === "delimited") {
+      } else if (this.isColumnIndexParsing()) {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
         return c.startPosition !== null && c.endPosition !== null;
@@ -7219,6 +8462,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         recordPath: "",
         namespace: "",
         useNamespace: false,
+        alwaysUseAiRead: false,
+        aiParsingSuggestion: "",
+        aiParsingSuggestionReason: "",
+        aiReadRules: "",
       };
 
       // Reset module type related fields
@@ -7658,6 +8905,12 @@ interface BasicConfig {
   recordPath?: string;
   namespace?: string;
   useNamespace?: boolean;
+  // AI reading settings
+  alwaysUseAiRead?: boolean;
+  aiParsingSuggestion?: string;
+  aiParsingSuggestionReason?: string;
+  /** Fixed module-specific rules injected into every AI read prompt for this file type. */
+  aiReadRules?: string;
 }
 
 interface PreviewConfig {
@@ -7784,6 +9037,23 @@ interface PreviewRow {
   [key: string]: any;
 }
 
+interface AiMappingSuggestion {
+  colName: string;
+  columnIndex: number | null;
+  sourceHeader?: string | null;
+  confidence?: number | null;
+  reason?: string | null;
+}
+
+interface AiMappingTransactionType {
+  identifier?: string;
+  columnIndex?: number | null;
+  sourceHeader?: string | null;
+  debitIdentifiers?: string[];
+  creditIdentifiers?: string[];
+  reason?: string | null;
+}
+
 const SAMPLE_DATA = {
   delimited: `HEADER|2024-01-15|TRANSACTION FILE
 ACC123456|2024-01-15|TXN001|DEPOSIT|500.00|USD|REF001|Branch A
@@ -7816,6 +9086,7 @@ const DELIMITER_OPTIONS = [
     value: "\u001F",
     description: "ASCII Unit Separator - Safe for Excel files",
   },
+  { label: "Regex (pattern)", value: "regex" },
   { label: "Custom", value: "custom" },
 ];
 
@@ -7823,6 +9094,8 @@ const PARSING_METHODS = [
   { value: "delimited", label: "Delimited (with separator)" },
   { value: "fixed_width", label: "Fixed Width (position-based)" },
   { value: "xml", label: "XML (Hierarchical)" },
+  { value: "pdf", label: "PDF (text extraction)" },
+  { value: "ocr", label: "OCR (scanned documents — AI read)" },
 ];
 
 const LINE_IDENTIFIER_TYPES = [

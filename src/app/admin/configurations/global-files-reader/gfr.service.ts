@@ -75,4 +75,32 @@ export class GfrService {
     const balancePreviewUrl = `${environment.apiUrl}/api/v1/gfr/preview/balance`;
     return this.http.post<any>(balancePreviewUrl, balanceRequest, { params });
   }
+
+  aiMap(request: any): Observable<any> {
+    const url = `${environment.apiUrl}/api/v1/gfr/ai/map`;
+    return this.http.post<any>(url, request);
+  }
+
+  aiMapFile(file: File, fields: any[]): Observable<any> {
+    const url = `${environment.apiUrl}/api/v1/gfr/ai/map/upload`;
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("fields", JSON.stringify(fields));
+    return this.http.post<any>(url, formData);
+  }
+
+  aiMapJob(jobId: string): Observable<any> {
+    const url = `${environment.apiUrl}/api/v1/gfr/ai/map/jobs/${jobId}`;
+    return this.http.get<any>(url);
+  }
+
+  generateRrnRegex(request: any): Observable<any> {
+    const url = `${environment.apiUrl}/api/v1/gfr/ai/rrn-regex`;
+    return this.http.post<any>(url, request);
+  }
+
+  generateRrnRegexLocal(request: any): Observable<any> {
+    const url = `${environment.apiUrl}/api/v1/gfr/ai/rrn-regex/local`;
+    return this.http.post<any>(url, request);
+  }
 }

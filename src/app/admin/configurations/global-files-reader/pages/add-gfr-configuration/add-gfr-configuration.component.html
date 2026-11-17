@@ -43,6 +43,407 @@
       </div>
     </div>
 
+    <!-- AI Column Mapping modal -->
+    <div *ngIf="showAiMappingModal" class="fixed inset-0 flex items-center justify-center bg-black/40 z-50 p-4">
+      <div class="bg-white max-w-5xl w-full rounded-xl shadow-xl flex flex-col max-h-[88vh]">
+        <div class="flex items-start justify-between px-5 py-4 border-b border-gray-200 flex-shrink-0">
+          <div>
+            <span class="font-semibold text-slate-900">AI Column Mapping</span>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Load the file for a date or drop a file, then let the configured AI model map it to the target fields.
+            </p>
+          </div>
+          <button (click)="closeAiMappingModal()" class="text-slate-600 hover:text-slate-900 text-lg leading-none">X</button>
+        </div>
+
+        <div class="px-5 py-4 border-b border-gray-100 flex-shrink-0">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date</label>
+          <div class="flex items-end gap-3 flex-wrap">
+            <input type="date" [(ngModel)]="aiMappingDate" (ngModelChange)="onAiMappingDateSelected($event)"
+              [max]="today"
+              class="w-56 p-2 border border-gray-300 rounded-lg text-sm bg-gray-100 shadow-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" />
+            <button (click)="loadAiMappingByDate()" [disabled]="!aiMappingDate || aiMappingLoading"
+              class="px-4 py-2 bg-[#00A5E4] text-white rounded-lg text-sm font-medium hover:bg-[#2A5CAA] disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2">
+              <svg *ngIf="aiMappingLoading" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              {{ aiMappingLoading ? "Loading..." : "Load file" }}
+            </button>
+            <span class="text-xs text-gray-400 pb-2">or drop a file below</span>
+          </div>
+        </div>
+
+        <div class="px-5 py-4 overflow-y-auto flex-1 min-h-0">
+          <div *ngIf="aiMappingError"
+            class="mb-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+            {{ aiMappingError }}
+          </div>
+
+          <div *ngIf="aiMappingMapping"
+            class="mb-3 text-sm text-sky-800 bg-sky-50 border border-sky-200 rounded-md px-3 py-2">
+            The model is analysing the file in the background ({{ aiMappingElapsed }}s elapsed).
+            <ng-container *ngIf="aiMappingJobStatus === 'QUEUED'">
+              Waiting for the model — another run may still be using it.
+            </ng-container>
+            Slow local models can take a few minutes; you can keep this window open.
+          </div>
+
+          <!-- Drop zone (before a file is loaded) -->
+          <div *ngIf="!aiMappingLoaded" (dragover)="onAiMappingDragOver($event)"
+            (dragleave)="onAiMappingDragLeave($event)" (drop)="onAiMappingDrop($event)"
+            [ngClass]="aiMappingDragActive ? 'border-[#00A5E4] bg-cyan-50' : 'border-gray-300 bg-gray-50 hover:border-[#00A5E4]'"
+            class="border-2 border-dashed rounded-lg p-10 text-center transition-colors">
+            <svg class="mx-auto mb-3 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="32" height="32"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <p class="text-sm font-medium text-gray-800">Drag &amp; drop a file here</p>
+            <p class="text-xs text-gray-500 mt-1">CSV, TXT, XML, XLSX, PDF or an image (OCR via a vision model)</p>
+            <input #aiMappingFileInput type="file" class="hidden" (change)="onAiMappingFileInput($event)"
+              accept=".txt,.csv,.dat,.tsv,.xml,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tif,.tiff" />
+            <button (click)="aiMappingFileInput.click()"
+              class="mt-4 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100">
+              Browse file
+            </button>
+          </div>
+
+          <!-- Loaded file -->
+          <div *ngIf="aiMappingLoaded">
+            <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sm font-medium text-gray-900 truncate">{{ aiMappingFileName }}</span>
+                <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+                  {{ aiMappingSourceBadge }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input #aiMappingReplaceInput type="file" class="hidden" (change)="onAiMappingFileInput($event)"
+                  accept=".txt,.csv,.dat,.tsv,.xml,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tif,.tiff" />
+                <button (click)="aiMappingReplaceInput.click()"
+                  class="px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50">
+                  Replace file
+                </button>
+                <button (click)="runAiMapping()" [disabled]="aiMappingMapping"
+                  class="px-4 py-2 bg-[#00A5E4] text-white rounded-lg text-xs font-semibold hover:bg-[#2A5CAA] disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2">
+                  <svg *ngIf="aiMappingMapping" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                  </svg>
+                  {{ aiMappingMapping ? "Mapping… " + aiMappingElapsed + "s" : "Map with AI" }}
+                </button>
+              </div>
+            </div>
+
+            <!-- View toggle -->
+            <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1 mb-4">
+              <button (click)="aiMappingView = 'original'"
+                [ngClass]="aiMappingView === 'original' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+                class="px-4 py-1.5 text-xs font-medium rounded-md transition-all">
+                Original file
+              </button>
+              <button (click)="aiMappingView = 'configure'"
+                [ngClass]="aiMappingView === 'configure' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+                class="px-4 py-1.5 text-xs font-medium rounded-md transition-all">
+                Configure
+              </button>
+              <button (click)="aiMappingView = 'output'" [disabled]="!aiMappingSuggestions.length && !aiMappingDocument && !aiMappingParsingSuggestion"
+                [ngClass]="aiMappingView === 'output' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed'"
+                class="px-4 py-1.5 text-xs font-medium rounded-md transition-all">
+                Output
+              </button>
+            </div>
+
+            <div *ngIf="aiMappingQuality?.needsReview"
+              class="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                class="mt-0.5 shrink-0">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <div>
+                <span class="font-semibold">AI read needs review. </span>
+                <span>{{ aiMappingQuality.note }}</span>
+              </div>
+            </div>
+
+            <div *ngIf="aiMappingView === 'original'">
+              <pre *ngIf="aiMappingText"
+                class="bg-gray-900 text-gray-100 rounded-lg p-4 text-xs overflow-auto max-h-[45vh] whitespace-pre-wrap break-all">{{ aiMappingText }}</pre>
+              <div *ngIf="!aiMappingText"
+                class="border border-gray-200 rounded-lg p-10 text-center text-sm text-gray-500">
+                This file is attached. Click "Map with AI" to extract its contents — PDFs and images are read (OCR) by
+                the vision model.
+              </div>
+            </div>
+
+            <div *ngIf="aiMappingView === 'configure'">
+              <div *ngIf="!aiMappingSuggestions.length"
+                class="border border-gray-200 rounded-lg p-10 text-center text-sm text-gray-500">
+                <ng-container *ngIf="aiMappingMapping">
+                  The model is analysing the file ({{ aiMappingElapsed }}s elapsed).
+                  Mappings will replace the previous result when it finishes.
+                </ng-container>
+                <ng-container *ngIf="!aiMappingMapping">
+                  No AI mapping yet. Click "Map with AI" to suggest mappings for
+                  {{ columnMappings.length }} target fields.
+                </ng-container>
+              </div>
+
+              <div *ngIf="aiMappingSuggestions.length">
+                <div class="flex items-center justify-between mb-2 text-xs text-gray-500">
+                  <span>{{ aiMappingSuggestions.length }} mapping{{ aiMappingSuggestions.length === 1 ? "" : "s" }} —
+                    edit any row, then apply</span>
+                  <span *ngIf="aiMappingModel">Configured model:
+                    <strong class="text-gray-700">{{ aiMappingModel }}</strong></span>
+                </div>
+                <div class="border border-gray-200 rounded-lg overflow-x-auto">
+                  <table class="min-w-full text-xs">
+                    <thead class="bg-gray-50">
+                      <tr>
+                        <th class="px-3 py-2 text-left font-medium text-gray-600">System field</th>
+                        <th class="px-3 py-2 text-left font-medium text-gray-600">Source column</th>
+                        <th class="px-3 py-2 text-left font-medium text-gray-600">Index</th>
+                        <th class="px-3 py-2 text-left font-medium text-gray-600">Confidence</th>
+                        <th class="px-3 py-2 text-left font-medium text-gray-600">Reason</th>
+                        <th class="px-3 py-2 w-12"></th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white">
+                      <tr *ngFor="let s of aiMappingSuggestions; let i = index; trackBy: trackBySuggestionRow" class="border-t border-gray-100">
+                        <td class="px-3 py-2">
+                          <mat-select [ngModel]="s.colName || ''"
+                            (ngModelChange)="onAiMappingSuggestionFieldChange(i, $event)"
+                            class="w-44 border border-gray-300 rounded-md px-2 py-1.5 text-xs bg-white">
+                            <mat-option value="">Select field</mat-option>
+                            <mat-option *ngIf="s.colName && !aiMappingHasField(s.colName)" [value]="s.colName">
+                              {{ s.colName }} (unmatched)
+                            </mat-option>
+                            <mat-option *ngFor="let field of aiMappingFieldOptions; trackBy: trackByFieldColName"
+                              [value]="field.colName">{{ field.header }}</mat-option>
+                          </mat-select>
+                        </td>
+                        <td class="px-3 py-2">
+                          <input type="text" [ngModel]="s.sourceHeader"
+                            (ngModelChange)="onAiMappingSuggestionSourceChange(i, $event)"
+                            placeholder="Source column name"
+                            class="w-40 border border-gray-300 rounded-md px-2 py-1.5 text-xs text-slate-900" />
+                        </td>
+                        <td class="px-3 py-2">
+                          <input type="number" min="0" [ngModel]="s.columnIndex"
+                            (ngModelChange)="s.columnIndex = $event === null || $event === '' ? null : +$event"
+                            placeholder="—" title="Unmapped — type the source column index"
+                            [ngClass]="aiMappingIndexUsedElsewhere(i)
+                              ? 'w-20 border border-amber-400 bg-amber-50 rounded-md px-2 py-1.5 text-xs text-slate-900'
+                              : 'w-20 border border-gray-300 rounded-md px-2 py-1.5 text-xs text-slate-900'" />
+                        </td>
+                        <td class="px-3 py-2">
+                          <span class="px-2 py-0.5 rounded-full" [ngClass]="aiMappingConfidence(s) >= 75
+                              ? 'bg-green-100 text-green-700'
+                              : aiMappingConfidence(s) >= 50
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'bg-gray-100 text-gray-600'">
+                            {{ s.confidence === null || s.confidence === undefined ? "manual" : aiMappingConfidence(s) + "%" }}
+                          </span>
+                        </td>
+                        <td class="px-3 py-2 text-gray-500">
+                          <div class="max-w-[16rem] break-words" [title]="s.reason || ''">{{ s.reason || "—" }}</div>
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                          <button (click)="removeAiMappingSuggestion(i)" title="Remove mapping"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-base leading-none">&times;</button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="flex items-center justify-between gap-3 mt-3 flex-wrap">
+                  <button (click)="addAiMappingSuggestion()"
+                    class="px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50">
+                    Add mapping
+                  </button>
+                </div>
+                <p class="text-[11px] text-gray-400 mt-2">
+                  Edit any row, then apply from the Output tab — applying writes the source indexes and the reading
+                  settings into the configuration in Step 3.
+                </p>
+              </div>
+            </div>
+
+            <div *ngIf="aiMappingView === 'output'">
+              <div *ngIf="!aiMappingSuggestions.length"
+                class="border border-gray-200 rounded-lg p-10 text-center text-sm text-gray-500">
+                Map the file first to see the output.
+              </div>
+              <div *ngIf="aiMappingSuggestions.length">
+                <div class="flex items-center justify-between mb-2 text-xs text-gray-500">
+                  <span>Mapped output — {{ aiMappingOutputColumns.length }} column{{ aiMappingOutputColumns.length === 1 ? "" : "s" }},
+                    {{ aiMappingOutputRows.length }} sample row{{ aiMappingOutputRows.length === 1 ? "" : "s" }}</span>
+                  <span *ngIf="aiMappingModel">Configured model:
+                    <strong class="text-gray-700">{{ aiMappingModel }}</strong></span>
+                </div>
+
+                <!-- Document analysis: how the AI read the file -->
+                <div *ngIf="aiMappingDocument || aiMappingParsingSuggestion"
+                  class="border border-blue-200 bg-blue-50/50 rounded-lg p-3 mb-3 text-xs">
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-semibold text-gray-700 uppercase tracking-wide text-[11px]">
+                      How the AI read this file
+                    </h4>
+                    <span *ngIf="aiMappingReadSettingsApplied"
+                      class="px-3 py-1.5 rounded-md text-[11px] font-medium bg-green-100 text-green-700">
+                      Settings applied
+                    </span>
+                  </div>
+
+                  <div *ngIf="aiMappingDocument" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+                    <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                      <div class="text-[10px] text-gray-400 uppercase">Transactions</div>
+                      <div class="text-base font-semibold text-gray-800">{{ aiMappingDocument.transactionCount ?? "—" }}</div>
+                    </div>
+                    <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                      <div class="text-[10px] text-gray-400 uppercase">Header lines skipped</div>
+                      <div class="text-base font-semibold text-gray-800">{{ aiMappingDocument.headerLines?.length ?? 0 }}</div>
+                    </div>
+                    <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                      <div class="text-[10px] text-gray-400 uppercase">Footer lines skipped</div>
+                      <div class="text-base font-semibold text-gray-800">{{ aiMappingDocument.footerLines?.length ?? 0 }}</div>
+                    </div>
+                  </div>
+
+                  <div *ngIf="aiMappingDocument?.identification" class="mb-2">
+                    <span class="font-medium text-gray-600">Identification: </span>
+                    <span class="text-gray-700">{{ aiMappingDocument.identification }}</span>
+                  </div>
+
+                  <div *ngIf="aiMappingDocument?.headerLines?.length" class="mb-1">
+                    <span class="font-medium text-gray-600">Skipped header lines: </span>
+                    <span class="font-mono text-gray-500">{{ aiMappingSkippedHeaderLines }}</span>
+                  </div>
+                  <div *ngIf="aiMappingDocument?.footerLines?.length" class="mb-2">
+                    <span class="font-medium text-gray-600">Skipped footer lines: </span>
+                    <span class="font-mono text-gray-500">{{ aiMappingSkippedFooterLines }}</span>
+                  </div>
+
+                  <div *ngIf="aiMappingParsingSuggestion" class="mt-2 pt-2 border-t border-blue-100">
+                    <span class="font-medium text-gray-600">Suggested reading method: </span>
+                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide"
+                      [ngClass]="{
+                        'bg-purple-100 text-purple-700': aiMappingParsingSuggestion.method === 'AI',
+                        'bg-green-100 text-green-700': aiMappingParsingSuggestion.method === 'DELIMITED',
+                        'bg-amber-100 text-amber-700': aiMappingParsingSuggestion.method === 'REGEX',
+                        'bg-blue-100 text-blue-700': aiMappingParsingSuggestion.method === 'FIXED_WIDTH'
+                      }">{{ aiMappingParsingSuggestion.method }}</span>
+                    <span *ngIf="aiMappingParsingSuggestion.method === 'AI'"
+                      class="ml-1 text-[10px] text-purple-600 font-medium">
+                      — every read will use the AI instead of the saved parsers
+                    </span>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                      <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                        <div class="text-[10px] text-gray-400 uppercase">Delimiter</div>
+                        <div class="text-sm font-semibold text-gray-800 font-mono">
+                          {{ aiMappingDelimiterLabel }}
+                        </div>
+                      </div>
+                      <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                        <div class="text-[10px] text-gray-400 uppercase">Amount structure</div>
+                        <div class="text-sm font-semibold text-gray-800">
+                          {{ aiMappingAmountFormatLabel }}
+                        </div>
+                      </div>
+                      <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                        <div class="text-[10px] text-gray-400 uppercase">Total columns</div>
+                        <div class="text-sm font-semibold text-gray-800">
+                          {{ aiMappingParsingSuggestion.totalColumns ?? "—" }}
+                        </div>
+                      </div>
+                      <div class="bg-white rounded border border-gray-200 px-2 py-1.5">
+                        <div class="text-[10px] text-gray-400 uppercase">Debit / Credit</div>
+                        <div class="text-sm font-semibold text-gray-800">
+                          {{ aiMappingTransactionTypeLabel }}
+                        </div>
+                      </div>
+                    </div>
+                    <p *ngIf="aiMappingParsingSuggestion.reason" class="text-gray-600 mt-1">
+                      {{ aiMappingParsingSuggestion.reason }}
+                    </p>
+                    <p *ngIf="aiMappingTransactionType?.reason" class="text-gray-600 mt-1">
+                      {{ aiMappingTransactionType.reason }}
+                    </p>
+                  </div>
+
+                  <p *ngIf="aiMappingReadSettingsApplied" class="mt-2 text-[11px] text-green-700 font-medium">
+                    Saved to the configuration — the reader will now skip these lines on every read.
+                  </p>
+                  <p *ngIf="aiMappingStaleCleared" class="mt-1 text-[11px] text-amber-700 font-medium">
+                    Cleared {{ aiMappingStaleCleared }} stale column mapping(s) that pointed beyond the new column
+                    count — they belonged to the previous layout. Apply the column mapping to replace the rest.
+                  </p>
+
+                  <div *ngIf="basicConfig.alwaysUseAiRead || aiMappingParsingSuggestion?.method === 'AI'"
+                    class="mt-3 pt-3 border-t border-purple-100">
+                    <label class="block text-[11px] font-semibold text-purple-700 uppercase tracking-wide mb-1">
+                      Fixed AI read rules (this module)
+                    </label>
+                    <textarea [(ngModel)]="basicConfig.aiReadRules" rows="3"
+                      placeholder="e.g. Skip rows where Status is PENDING. Period is MMM yyyy. Amounts are printed as KES 300 with the currency code."
+                      class="w-full px-3 py-2 border border-purple-200 rounded-lg text-xs font-mono text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-300 bg-white"></textarea>
+                    <p class="text-[10px] text-gray-400 mt-1">
+                      Saved with this configuration and injected into every AI read of files under this module, so the
+                      reader follows the same fixed rules each time. One instruction per line.
+                    </p>
+                  </div>
+                </div>
+
+                <div *ngIf="aiMappingOutputRows.length" class="border border-gray-200 rounded-lg overflow-auto max-h-[45vh]">
+                  <table class="min-w-full text-xs">
+                    <thead class="bg-gray-50 sticky top-0">
+                      <tr>
+                        <th class="px-3 py-2 text-left font-medium text-gray-500">#</th>
+                        <th *ngFor="let col of aiMappingOutputColumns" class="px-3 py-2 text-left font-medium text-gray-700 whitespace-nowrap">
+                          <div>{{ col.header }}</div>
+                          <div class="text-[10px] font-normal text-gray-400">{{ col.colName }} · col {{ col.columnIndex ?? "—" }}</div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white">
+                      <tr *ngFor="let row of aiMappingOutputRows; let r = index" class="border-t border-gray-100">
+                        <td class="px-3 py-2 text-gray-400">{{ r + 1 }}</td>
+                        <td *ngFor="let value of row" class="px-3 py-2 font-mono text-gray-800 whitespace-nowrap">{{ value }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div *ngIf="!aiMappingOutputRows.length"
+                  class="border border-gray-200 rounded-lg p-10 text-center text-sm text-gray-500">
+                  No tabular rows are available for this file (for example a PDF or image). The mapping is still applied
+                  to the column configuration.
+                </div>
+
+                <p class="text-[11px] text-gray-400 mt-2">
+                  This is how the first rows of the file map onto the system fields. Refine any row under Configure,
+                  then apply here — the column indexes and the reading settings above are saved together.
+                </p>
+                <p *ngIf="aiMappingApplyMessage" class="text-[11px] text-red-600 mt-2">{{ aiMappingApplyMessage }}</p>
+                <div class="flex justify-end mt-3">
+                  <button (click)="applyAiMappingSuggestions()"
+                    class="px-5 py-2.5 bg-[#00A5E4] text-white rounded-lg text-sm font-semibold hover:bg-[#2A5CAA]">
+                    Apply to configuration
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Main Layout: Sidebar + Content -->
     <div class="flex gap-4">
       <!-- LEFT SIDEBAR NAVIGATION -->
@@ -391,7 +792,7 @@
                 </div>
               </ng-container>
 
-              <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
+              <ng-container *ngIf="basicConfig.parsingMethod === 'delimited' || basicConfig.parsingMethod === 'pdf'">
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Delimiter *</label>
                   <select [(ngModel)]="basicConfig.delimiter" (ngModelChange)="onConfigChange()"
@@ -402,11 +803,15 @@
                   </select>
                 </div>
 
-                <div *ngIf="basicConfig.delimiter === 'custom'">
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Custom Delimiter *</label>
+                <div *ngIf="basicConfig.delimiter === 'custom' || basicConfig.delimiter === 'regex'">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    {{ basicConfig.delimiter === 'regex' ? 'Regex Pattern *' : 'Custom Delimiter *' }}
+                  </label>
                   <input type="text" [(ngModel)]="basicConfig.customDelimiter" (ngModelChange)="onConfigChange()"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                    placeholder="Enter custom delimiter" />
+                    [placeholder]="basicConfig.delimiter === 'regex'
+                      ? 'e.g., \\s{2,} (two or more spaces)'
+                      : 'Enter custom delimiter'" />
                 </div>
               </ng-container>
 
@@ -428,6 +833,24 @@
                 <input type="text" [(ngModel)]="basicConfig.totalColumns" (ngModelChange)="onConfigChange()"
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
                   placeholder="Enter total columns count" />
+              </div>
+
+              <div class="col-span-2">
+                <label class="flex items-start gap-2 bg-purple-50 border border-purple-200 rounded-md px-3 py-2">
+                  <input type="checkbox" [(ngModel)]="basicConfig.alwaysUseAiRead" (ngModelChange)="onConfigChange()"
+                    class="rounded mt-0.5" />
+                  <span>
+                    <span class="text-sm font-medium text-gray-700 block">Always read this file with AI</span>
+                    <span class="text-xs text-gray-500 block mt-0.5">
+                      Every read calls the configured AI/OCR model to transcribe the file using the saved column order,
+                      instead of the classic delimiter/fixed-width parsers. Use for scanned PDFs and images.
+                      <span *ngIf="basicConfig.aiParsingSuggestion" class="block mt-0.5 text-purple-600">
+                        AI suggestion: {{ basicConfig.aiParsingSuggestion }}<span
+                          *ngIf="basicConfig.aiParsingSuggestionReason"> — {{ basicConfig.aiParsingSuggestionReason }}</span>
+                      </span>
+                    </span>
+                  </span>
+                </label>
               </div>
 
               <!-- Excel Sheet Configuration — only for .xlsx/.xls files -->
@@ -524,7 +947,8 @@
                     {{ getParsingMethodLabel() }}
                   </div>
                 </div>
-                <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'delimited'">
+                <div class="bg-white bg-opacity-60 rounded px-3 py-2"
+                  *ngIf="basicConfig.parsingMethod === 'delimited' || basicConfig.parsingMethod === 'pdf'">
                   <div class="text-xs text-gray-600 mb-1">Delimiter</div>
                   <div class="text-sm font-medium text-gray-900">
                     {{ getDelimiterLabel() }}
@@ -1181,23 +1605,38 @@
 
         <!-- Step 3: Column Mapping -->
         <div *ngIf="currentStep === 3" class="bg-white rounded-lg border border-blue-200 p-6">
-          <div class="mb-6">
-            <span class="text-lg font-semibold text-gray-900 flex items-center">
-              <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-              </svg>
-              Column Mapping
-            </span>
-            <p class="text-gray-600 text-sm mt-1">
-              Map your file columns to system fields using
-              <span *ngIf="basicConfig.parsingMethod === 'delimited'">column indexes</span>
-              <span *ngIf="basicConfig.parsingMethod === 'fixed_width'">fixed width positions</span>
-              <span *ngIf="basicConfig.parsingMethod === 'xml'">XML tags and paths</span>
-            </p>
+          <div class="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <span class="text-lg font-semibold text-gray-900 flex items-center">
+                <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                Column Mapping
+              </span>
+              <p class="text-gray-600 text-sm mt-1">
+                Map your file columns to system fields using
+                <span *ngIf="isColumnIndexParsing()">column indexes</span>
+                <span *ngIf="basicConfig.parsingMethod === 'fixed_width'">fixed width positions</span>
+                <span *ngIf="basicConfig.parsingMethod === 'xml'">XML tags and paths</span>
+              </p>
+            </div>
+            <label class="flex items-center gap-3 flex-shrink-0 cursor-pointer">
+              <span class="relative inline-flex items-center">
+                <input type="checkbox" [ngModel]="useAiMapping" (ngModelChange)="onUseAiMappingToggle($event)"
+                  class="sr-only peer" />
+                <span
+                  class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00A5E4]">
+                </span>
+              </span>
+              <span>
+                <span class="block text-sm font-medium text-gray-900">Use AI to map</span>
+                <span class="block text-xs text-gray-600">Let AI suggest file column assignments</span>
+              </span>
+            </label>
           </div>
 
           <!-- XML Layout: Two-column grid for XML mapping with preview -->
@@ -1601,7 +2040,7 @@
                 </div>
 
                 <div class="grid grid-cols-12 gap-2 items-end">
-                  <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
+                  <ng-container *ngIf="isColumnIndexParsing()">
                     <div class="col-span-2">
                       <label class="block text-xs font-medium text-gray-700 mb-1"
                         title="Column index (0-based)">Index</label>
@@ -2492,6 +2931,20 @@
           <!-- Preview Results -->
           <div *ngIf="rows.length > 0">
             <span class="font-semibold text-gray-900 mb-3">Preview Results ({{ totalElements }} records)</span>
+            <div *ngIf="previewQuality?.needsReview"
+              class="mb-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                class="mt-0.5 shrink-0">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <div>
+                <span class="font-semibold">AI read needs review. </span>
+                <span>{{ previewQuality.note }}</span>
+              </div>
+            </div>
             <div class="overflow-x-auto border border-gray-300 rounded-lg">
               <table class="min-w-full custom-table">
                 <thead class="bg-gray-50">
@@ -2948,10 +3401,21 @@
                           Clear
                         </button>
                       </div>
-                      <button (click)="showRegexModal = true"
-                        class="px-3 py-2 bg-amber-50 text-amber-700 rounded-lg !text-[12px] font-semibold hover:bg-amber-100 transition-all border-2 border-amber-200 flex items-center gap-1.5">
-                        Run Regex
-                      </button>
+                      <div class="flex items-center gap-2">
+                        <button (click)="openRrnRegexAi()"
+                          class="px-3 py-2 bg-violet-50 text-violet-700 rounded-lg !text-[12px] font-semibold hover:bg-violet-100 transition-all border-2 border-violet-200 flex items-center gap-1.5">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5 10.1 10.9 5.5 9l4.6-1.4L12 3z"></path>
+                            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+                          </svg>
+                          Use AI to write regex
+                        </button>
+                        <button (click)="showRegexModal = true"
+                          class="px-3 py-2 bg-amber-50 text-amber-700 rounded-lg !text-[12px] font-semibold hover:bg-amber-100 transition-all border-2 border-amber-200 flex items-center gap-1.5">
+                          Run Regex
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -3475,6 +3939,250 @@
               </button>
             </div>
             <div class="mt-3 text-sm mono" [innerHTML]="regexOutput"></div>
+          </div>
+        </div>
+
+        <!-- AI regex generator modal -->
+        <div *ngIf="showRrnRegexAi" class="fixed inset-0 flex items-center justify-center bg-black/40 z-50 p-4">
+          <div class="bg-white max-w-2xl w-full rounded-xl shadow-xl flex flex-col max-h-[88vh]">
+            <div class="flex items-start justify-between px-5 py-4 border-b border-gray-200 flex-shrink-0">
+              <div>
+                <span class="font-semibold text-slate-900">Generate regex with AI</span>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  Add up to 5 transactions: the column value and the RRN you expect from it. A rule carries one capture, so samples from different row formats produce one rule per format — add one sample of each format you need covered.
+                </p>
+              </div>
+              <button (click)="showRrnRegexAi = false" class="text-slate-600 hover:text-slate-900 text-lg leading-none">X</button>
+            </div>
+
+            <div class="px-5 py-4 overflow-y-auto flex-1 min-h-0 space-y-3">
+              <div *ngIf="rrnRegexAiError"
+                class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+                {{ rrnRegexAiError }}
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Rule source column
+                  <span class="text-gray-400">(where the pipeline reads the value — the regex itself is not tied to this column)</span></label>
+                <mat-select [(ngModel)]="rrnRegexAiSourceCol"
+                  placeholder="Select the column the rule will read"
+                  class="w-full py-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white">
+                  <mat-option *ngFor="let col of mappedColumnsForRRN" [value]="col.index">
+                    #{{ col.index }} - {{ col.name }}
+                  </mat-option>
+                </mat-select>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-medium text-gray-600">Transactions</label>
+                  <span class="text-[11px] text-gray-400">{{ rrnRegexAiUsedCount }}/{{ rrnRegexAiMaxSamples }} filled</span>
+                </div>
+                <p class="text-[11px] text-gray-400 mb-2">
+                  One sample per row format (for example a Visa row, a settlement row, a CAW row). Same-format samples are covered by the same rule.
+                </p>
+                <div class="grid grid-cols-[1.7fr_1fr_2rem] gap-2 items-center mb-1">
+                  <span class="text-[11px] font-medium text-gray-500">Sample column value</span>
+                  <span class="text-[11px] font-medium text-gray-500">Expected RRN</span>
+                  <span></span>
+                </div>
+                <div class="space-y-2">
+                  <div *ngFor="let pair of rrnRegexAiPairs; let i = index; trackBy: trackByIndex"
+                    class="grid grid-cols-[1.7fr_1fr_2rem] gap-2 items-center">
+                    <input [(ngModel)]="pair.value" (ngModelChange)="onRrnRegexAiSampleChange()"
+                      placeholder="e.g. INI00241ZQPY220201106153006||254710000010"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                    <input [(ngModel)]="pair.expected" (ngModelChange)="onRrnRegexAiSampleChange()"
+                      placeholder="e.g. 254710000010"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                    <button type="button" (click)="removeRrnRegexAiSample(i)"
+                      [disabled]="rrnRegexAiPairs.length === 1"
+                      title="Remove transaction"
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed">×</button>
+                  </div>
+                </div>
+                <button type="button" (click)="addRrnRegexAiSample()"
+                  [disabled]="rrnRegexAiPairs.length >= rrnRegexAiMaxSamples"
+                  class="mt-2 px-2.5 py-1 text-xs font-medium rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                  + Add transaction
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 flex-wrap">
+                <span class="text-[11px] text-gray-400">
+                  AI is tried first and must pass every sample. A local pattern is only built if you accept it.
+                </span>
+                <button (click)="generateRrnRegex()" [disabled]="rrnRegexAiGenerating || rrnRegexAiLocalBuilding"
+                  class="px-4 py-2 bg-[#00A5E4] text-white rounded-lg text-sm font-semibold hover:bg-[#2A5CAA] disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2">
+                  <svg *ngIf="rrnRegexAiGenerating" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                  </svg>
+                  {{ rrnRegexAiGenerating ? "Generating…" : rrnRegexAiOffer ? "Try AI again" : "Generate RRN regex" }}
+                </button>
+              </div>
+
+              <div *ngIf="rrnRegexAiOffer" class="border border-amber-200 bg-amber-50 rounded-lg">
+                <div class="flex items-center justify-between px-3 py-2 border-b border-amber-200">
+                  <span class="text-xs font-semibold text-amber-800">
+                    {{ rrnRegexAiOffer.error
+                      ? "AI request failed"
+                      : (rrnRegexAiOffer.layouts || 0) > 1
+                        ? "One rule per row layout is needed"
+                        : "AI could not verify a regex" }}
+                  </span>
+                  <span *ngIf="rrnRegexAiOffer.model" class="text-[11px] text-amber-700">{{ rrnRegexAiOffer.model }}</span>
+                </div>
+                <p class="px-3 py-2 text-xs text-amber-800">{{ rrnRegexAiOffer.notice }}</p>
+                <details *ngIf="rrnRegexAiOffer.matches?.length" class="px-3 pb-2">
+                  <summary class="text-[11px] text-amber-700 cursor-pointer select-none">Show what the model extracted</summary>
+                  <table class="w-full text-[11px] mt-2 bg-white rounded border border-amber-200">
+                    <thead class="bg-amber-100/60 text-amber-800">
+                      <tr>
+                        <th class="px-3 py-1.5 text-left font-medium">Sample</th>
+                        <th class="px-3 py-1.5 text-left font-medium">Expected</th>
+                        <th class="px-3 py-1.5 text-left font-medium">Extracted</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let m of rrnRegexAiOffer.matches || []" class="border-t border-amber-100">
+                        <td class="px-3 py-1.5 font-mono text-slate-700 break-all">{{ m.value }}</td>
+                        <td class="px-3 py-1.5 font-mono text-slate-700 break-all">{{ m.expected }}</td>
+                        <td class="px-3 py-1.5 font-mono" [ngClass]="m.ok ? 'text-green-700' : 'text-red-600'">
+                          {{ m.actual ? m.actual : "—" }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </details>
+                <div class="px-3 py-2 border-t border-amber-200 flex items-center justify-between gap-3 flex-wrap">
+                  <span class="text-[11px] text-amber-700">
+                    Local building uses no model: one pattern is built per row layout, and every pattern is checked against all samples and refused if any fails.
+                  </span>
+                  <button (click)="generateRrnRegexLocal()" [disabled]="rrnRegexAiLocalBuilding"
+                    class="px-3 py-1.5 bg-amber-600 text-white rounded-md text-xs font-semibold hover:bg-amber-700 disabled:bg-amber-300 disabled:cursor-not-allowed flex items-center gap-2">
+                    <svg *ngIf="rrnRegexAiLocalBuilding" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    {{ rrnRegexAiLocalBuilding
+                      ? "Building & verifying…"
+                      : (rrnRegexAiOffer.layouts || 0) > 1
+                        ? "Build " + rrnRegexAiOffer.layouts + " rules locally & verify"
+                        : "Build locally & verify" }}
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="rrnRegexAiResult" class="border border-gray-200 rounded-lg">
+                <div class="flex items-center justify-between px-3 py-2 border-b border-gray-200 bg-gray-50">
+                  <span class="text-xs font-medium text-gray-600">
+                    {{ (rrnRegexAiResult.patterns?.length || 0) > 1
+                      ? "Regex rules · one per row layout"
+                      : "Regex" }}
+                  </span>
+                  <div class="flex items-center gap-2">
+                    <span *ngIf="rrnRegexAiResult.source === 'AI'"
+                      class="text-[11px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
+                      Written by AI
+                    </span>
+                    <span *ngIf="rrnRegexAiResult.source === 'LOCAL'"
+                      class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">
+                      Built locally · verified
+                    </span>
+                    <span *ngIf="rrnRegexAiResult.model || rrnRegexAiResult.source === 'LOCAL'"
+                      class="text-[11px] text-gray-400">
+                      {{ rrnRegexAiResult.source === "LOCAL"
+                        ? "no model used"
+                        : rrnRegexAiResult.model }}
+                    </span>
+                    <button (click)="copyRrnRegex()"
+                      class="px-2.5 py-1 text-xs font-medium rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100">
+                      {{ rrnRegexAiCopied ? "Copied" : "Copy" }}
+                    </button>
+                  </div>
+                </div>
+                <div *ngIf="rrnRegexAiResult.notice && (rrnRegexAiResult.source !== 'LOCAL' || (rrnRegexAiResult.patterns?.length || 0) > 1)"
+                  class="px-3 py-2 text-xs text-amber-700 bg-amber-50 border-b border-amber-200">
+                  {{ rrnRegexAiResult.notice }}
+                </div>
+
+                <div *ngFor="let p of rrnRegexAiResult.patterns || []; let i = index" class="border-t border-gray-200 first:border-t-0">
+                  <div *ngIf="(rrnRegexAiResult.patterns?.length || 0) > 1"
+                    class="px-3 py-1.5 bg-gray-50 flex items-center justify-between text-[11px] text-gray-500">
+                    <span class="font-medium text-gray-600">Rule {{ i + 1 }}</span>
+                    <span>
+                      Covers sample{{ (p.sampleIndexes?.length || 0) === 1 ? "" : "s" }}
+                      {{ p.sampleIndexes?.join(", ") }}
+                    </span>
+                  </div>
+                  <pre class="px-3 py-2 text-xs font-mono text-slate-900 whitespace-pre-wrap break-all">{{ p.regex }}</pre>
+                  <div *ngIf="p.matches?.length" class="border-t border-gray-100">
+                    <table class="w-full text-[11px]">
+                      <thead class="bg-gray-50 text-gray-500">
+                        <tr>
+                          <th class="px-3 py-1.5 text-left font-medium">Sample</th>
+                          <th class="px-3 py-1.5 text-left font-medium">Expected</th>
+                          <th class="px-3 py-1.5 text-left font-medium">Extracted</th>
+                          <th class="px-3 py-1.5 text-left font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let m of p.matches || []" class="border-t border-gray-100">
+                          <td class="px-3 py-1.5 font-mono text-slate-700 break-all">{{ m.value }}</td>
+                          <td class="px-3 py-1.5 font-mono text-slate-700 break-all">{{ m.expected }}</td>
+                          <td class="px-3 py-1.5 font-mono" [ngClass]="m.ok ? 'text-green-700' : 'text-red-600'">
+                            {{ m.actual ? m.actual : "—" }}
+                          </td>
+                          <td class="px-3 py-1.5">{{ m.ok ? "✓" : "✗" }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <ng-container *ngIf="!(rrnRegexAiResult.patterns?.length)">
+                  <pre class="px-3 py-2 text-xs font-mono text-slate-900 whitespace-pre-wrap break-all">{{ rrnRegexAiResult.regex }}</pre>
+                  <div *ngIf="rrnRegexAiResult.matches?.length" class="border-t border-gray-200">
+                    <table class="w-full text-[11px]">
+                      <thead class="bg-gray-50 text-gray-500">
+                        <tr>
+                          <th class="px-3 py-1.5 text-left font-medium">Sample</th>
+                          <th class="px-3 py-1.5 text-left font-medium">Expected</th>
+                          <th class="px-3 py-1.5 text-left font-medium">Extracted</th>
+                          <th class="px-3 py-1.5 text-left font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let m of rrnRegexAiResult.matches || []" class="border-t border-gray-100">
+                          <td class="px-3 py-1.5 font-mono text-slate-700 break-all">{{ m.value }}</td>
+                          <td class="px-3 py-1.5 font-mono text-slate-700 break-all">{{ m.expected }}</td>
+                          <td class="px-3 py-1.5 font-mono" [ngClass]="m.ok ? 'text-green-700' : 'text-red-600'">
+                            {{ m.actual ? m.actual : "—" }}
+                          </td>
+                          <td class="px-3 py-1.5">{{ m.ok ? "✓" : "✗" }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </ng-container>
+
+                <div class="px-3 py-2 border-t border-gray-200 flex items-center justify-between gap-3 flex-wrap">
+                  <span class="text-[11px] text-gray-400">
+                    {{ (rrnRegexAiResult.patterns?.length || 0) > 1
+                      ? "Adds one regex rule per row layout, in order. Each rule reads the selected column and leaves rows it does not match to the next rule."
+                      : "Adds a regex rule that reads the selected column. The pattern contains no sample values, so it applies to any row with that shape; other rows fall through to the next rule." }}
+                    Extracted values appear in the green <b>RRN</b> column, not in the source columns.
+                  </span>
+                  <button (click)="useRrnRegexInRule()"
+                    class="px-3 py-1.5 bg-[#00A5E4] text-white rounded-md text-xs font-semibold hover:bg-[#2A5CAA]">
+                    {{ (rrnRegexAiResult.patterns?.length || 0) > 1
+                      ? "Use " + (rrnRegexAiResult.patterns?.length) + " rules"
+                      : "Use in rule" }}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -6170,7 +6878,7 @@
                   getParsingMethodLabel() || "—"
                   }}</span>
               </div>
-              <div *ngIf="basicConfig.parsingMethod === 'delimited'"
+              <div *ngIf="basicConfig.parsingMethod === 'delimited' || basicConfig.parsingMethod === 'pdf'"
                 class="flex items-center justify-between py-1.5 border-b border-gray-50">
                 <span class="text-xs text-gray-500">Delimiter</span>
                 <span class="text-xs font-mono font-semibold text-gray-800 bg-gray-100 px-2 py-0.5 rounded">{{
@@ -6322,7 +7030,7 @@
                   class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
                   <!-- Source position / path badge -->
                   <div class="flex-shrink-0">
-                    <span *ngIf="basicConfig.parsingMethod === 'delimited'"
+                    <span *ngIf="isColumnIndexParsing()"
                       class="inline-block text-[10px] font-bold bg-amber-100 text-amber-700 rounded px-1.5 py-0.5 font-mono">
                       Col {{ col.colIndex }}
                     </span>

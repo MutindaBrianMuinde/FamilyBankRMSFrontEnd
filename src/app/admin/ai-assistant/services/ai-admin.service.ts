@@ -154,7 +154,7 @@ export class AiAdminService {
     return this.unwrap(this.http.get(`${this.base}/audit-log`));
   }
 
-  // Model registry (LLM / EMBEDDING / RERANKER)
+  // Model registry (LLM / EMBEDDING / RERANKER / OCR)
   listModels(): Observable<any[]> {
     return this.unwrap(this.http.get(`${this.base}/models`));
   }
