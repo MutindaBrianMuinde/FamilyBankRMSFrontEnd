@@ -64,6 +64,7 @@
                         <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                             <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
                             <mat-select formControlName="moduleTypeIds" multiple placeholder="Attach Modules..."
+                                [compareWith]="compareModuleIds"
                                 (selectionChange)="onModuleSelectionChange($event)">
 
                                 <!-- Search input -->
@@ -87,7 +88,7 @@
                                 <mat-option *ngIf="loadingModuleTypes" disabled>
                                     Loading module types...
                                 </mat-option>
-                                <mat-option *ngFor="let moduleType of filteredModuleTypes" [value]="moduleType.id">
+                                <mat-option *ngFor="let moduleType of filteredModuleTypes; trackBy: trackModuleById" [value]="moduleType.id">
                                     {{ moduleType.name }}
                                 </mat-option>
                             </mat-select>
