@@ -1,0 +1,24 @@
+<app-view-details 
+  *ngIf="!loading && schedule" 
+  [headerTitle]="headerTitle" 
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back" 
+  [backButtonClick]="back.bind(this)" 
+  [entityName]="schedule.moduleTypeName || 'Recon Schedule'"
+  [entityStatus]="schedule.status" 
+  entityImage="assets/images/icons/scheduler_icon.svg"
+  [leftColumnFields]="leftColumnFields" 
+  [rightColumnFields]="rightColumnFields" 
+  [moduleFeatures]="reconSchedulerFeatures"
+  moduleFeaturesTitle="Recon Scheduler Features"
+  [entityActions]="entityActions"
+  [tabs]="tabs" 
+  [isLoading]="isWorking">
+</app-view-details>
+
+<div *ngIf="loading" class="flex items-center justify-center min-h-[70vh]">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto mb-4"></div>
+    <p class="text-gray-600">Loading recon schedule...</p>
+  </div>
+</div>

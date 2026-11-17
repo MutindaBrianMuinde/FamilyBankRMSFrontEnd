@@ -347,7 +347,21 @@ const admin = [
 
     submenu: [],
   },
+  {
+    path: "/admin/configurations/recon-scheduler",
+    title: "Recon Scheduler",
+    moduleName: "recon-scheduler",
+    iconType: "feather",
+    icon: "settings",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
 
+    submenu: [],
+  },
   {
     path: "/admin/configurations/recon-branch-maintenance",
     title: "Branches",
