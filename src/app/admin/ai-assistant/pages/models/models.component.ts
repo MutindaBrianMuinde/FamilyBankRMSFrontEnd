@@ -4,7 +4,7 @@ import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { ToastrService } from "ngx-toastr";
 import { AiAdminService, ModelSearchResult, RagProfileDto } from "../../services/ai-admin.service";
 
-type ModelType = "LLM" | "EMBEDDING" | "RERANKER";
+type ModelType = "LLM" | "EMBEDDING" | "RERANKER" | "OCR";
 
 /** Provider enum matching backend ModelProvider */
 type ModelProvider = "OLLAMA" | "GOOGLE" | "OPENAI" | "ANTHROPIC" | "BEDROCK" | "AZURE_OPENAI";
@@ -111,6 +111,7 @@ export class ModelsComponent implements OnInit, OnDestroy {
     { value: "LLM", label: "LLM (chat / generation)", hint: "Answers questions from retrieved context." },
     { value: "EMBEDDING", label: "Embedding", hint: "Turns text into vectors for retrieval." },
     { value: "RERANKER", label: "Re-ranker", hint: "Re-orders retrieved chunks by relevance." },
+    { value: "OCR", label: "OCR (vision / document extraction)", hint: "Reads scanned PDFs and images for column mapping." },
   ];
 
   localOnly = false;
@@ -536,7 +537,12 @@ export class ModelsComponent implements OnInit, OnDestroy {
     }
 
     this.test = { state: "testing" };
-    const type = this.form.modelType === "EMBEDDING" ? "embedding" : "chat";
+    const type =
+      this.form.modelType === "EMBEDDING"
+        ? "embedding"
+        : this.form.modelType === "OCR"
+          ? "ocr"
+          : "chat";
     this.api
       .testConnection({
         id: this.editingId,
@@ -597,6 +603,8 @@ export class ModelsComponent implements OnInit, OnDestroy {
         return "bg-amber-100 text-amber-700";
       case "RERANKER":
         return "bg-purple-100 text-purple-700";
+      case "OCR":
+        return "bg-teal-100 text-teal-700";
       default:
         return "bg-gray-100 text-gray-600";
     }
