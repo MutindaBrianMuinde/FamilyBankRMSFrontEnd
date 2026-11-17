@@ -109,7 +109,8 @@ const reconciliation = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      permissions.VIEW_RECON_MANAGEMENT_RECORDS
+      permissions.VIEW_RECON_MANAGEMENT_RECORDS,
+      permissions.MANAGEMENT_REPORTS
     ],
     subsidiary: ["AdminModule"],
     submenu: [],
