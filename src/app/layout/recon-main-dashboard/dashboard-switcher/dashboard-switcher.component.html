@@ -46,29 +46,37 @@
       </div>
 
       <!-- Scrollable list -->
-      <div class="flex-1 overflow-y-auto py-1">
+      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
 
         <!-- Favourites -->
         <ng-container *ngIf="favourites.length">
-          <div class="flex flex-row gap-1 px-4 pb-1 pt-2 ">
-            <lucide-icon name="Star" class="h-4 w-4 flex-shrink-0 text-amber-400 [&_svg]:fill-amber-400"></lucide-icon>
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Favourites</p>
+          <div class="flex flex-shrink-0 flex-row items-center gap-1.5 px-4 pb-1 pt-2">
+            <lucide-icon name="Star"
+              class="h-3.5 w-3.5 flex-shrink-0 text-amber-400 [&_svg]:fill-amber-400 [&_svg]:block"></lucide-icon>
+            <span class="text-[10px] font-semibold uppercase leading-none tracking-wide text-gray-400">Favourites</span>
           </div>
           <button *ngFor="let entry of favourites; trackBy: trackByKey" type="button" (click)="onSelect(entry)"
-            class="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-50"
+            class="flex w-full flex-shrink-0 items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-50"
             [ngClass]="{ 'bg-[#2A5CAA]/5': entry.active }">
             <ng-container [ngTemplateOutlet]="rowBody" [ngTemplateOutletContext]="{ entry: entry }"></ng-container>
           </button>
         </ng-container>
 
-        <!-- Recently used -->
+        <!-- Recently used (virtual scrolled) -->
         <ng-container *ngIf="recents.length">
-          <p class="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Recently used</p>
-          <button *ngFor="let entry of recents; trackBy: trackByKey" type="button" (click)="onSelect(entry)"
-            class="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-50"
-            [ngClass]="{ 'bg-[#2A5CAA]/5': entry.active }">
-            <ng-container [ngTemplateOutlet]="rowBody" [ngTemplateOutletContext]="{ entry: entry }"></ng-container>
-          </button>
+          <div class="flex flex-shrink-0 flex-row items-center gap-1.5 px-4 pb-1 pt-2">
+            <lucide-icon name="Star"
+              class="h-3.5 w-3.5 flex-shrink-0 text-gray-300 [&_svg]:block"></lucide-icon>
+            <span class="text-[10px] font-semibold uppercase leading-none tracking-wide text-gray-400">Recently used</span>
+          </div>
+          <cdk-virtual-scroll-viewport [itemSize]="rowHeight" minBufferPx="240" maxBufferPx="480"
+            class="w-full flex-shrink-0" [style.height.px]="recentsViewportHeight">
+            <button *cdkVirtualFor="let entry of recents; trackBy: trackByKey" type="button" (click)="onSelect(entry)"
+              class="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-50"
+              [ngClass]="{ 'bg-[#2A5CAA]/5': entry.active }">
+              <ng-container [ngTemplateOutlet]="rowBody" [ngTemplateOutletContext]="{ entry: entry }"></ng-container>
+            </button>
+          </cdk-virtual-scroll-viewport>
         </ng-container>
 
         <!-- Empty -->
@@ -79,18 +87,15 @@
 
       <!-- Footer actions -->
       <div class="flex flex-col gap-2 border-t border-gray-100 p-3">
-        <div class="flex flex-row justify-between py-2">
-          <span class="flex flex-row items-left justify-center gap-1.5">
-            <lucide-icon *ngIf="entry.kind === 'default'" name="Star"
-              class="h-4 w-4 flex-shrink-0 text-amber-400 [&_svg]:fill-amber-400"></lucide-icon>
-              <p>Browse Dashboards</p>
+        <button type="button" (click)="browseAll.emit(); close()"
+          class="group flex w-full flex-row items-center justify-between rounded-md px-1 py-2 text-left transition-colors hover:bg-gray-50">
+          <span class="flex flex-row items-center gap-1.5 text-sm font-medium text-gray-700">
+            <lucide-icon name="LayoutGrid" class="h-4 w-4 flex-shrink-0 text-gray-400"></lucide-icon>
+            Browse all dashboards
           </span>
-          <span>
-            <lucide-icon name="ChevronRight"
-              class="h-5 w-5 flex-shrink-0 text-gray-400 transition-transform group-hover:text-[#2A5CAA]">
-          </lucide-icon>
-          </span>
-        </div>
+          <lucide-icon name="ChevronRight"
+            class="h-5 w-5 flex-shrink-0 text-gray-400 transition-transform group-hover:text-[#2A5CAA]"></lucide-icon>
+        </button>
         <button type="button" (click)="createNew.emit(); close()"
           class="flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold text-white transition-all hover:brightness-110 active:brightness-95"
           style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">

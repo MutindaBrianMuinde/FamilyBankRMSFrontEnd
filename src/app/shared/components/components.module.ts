@@ -33,6 +33,7 @@ import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
 import { GenerateExcelConfirmDialogComponent } from "./generate-excel-confirm-dialog/generate-excel-confirm-dialog.component";
 import { AiChatWidgetComponent } from "./ai-chat-widget/ai-chat-widget.component";
 import { MarkdownPipe } from "../pipes/markdown.pipe";
+import { MikoMascotComponent } from "./miko-mascot/miko-mascot.component";
 @NgModule({
   declarations: [
     AiChatWidgetComponent,
@@ -72,6 +73,7 @@ import { MarkdownPipe } from "../pipes/markdown.pipe";
     ReconDashboardCardComponent,
     MaterialModule,
     FormsModule,
+    MikoMascotComponent,
   ],
   exports: [
     FileUploadComponent,

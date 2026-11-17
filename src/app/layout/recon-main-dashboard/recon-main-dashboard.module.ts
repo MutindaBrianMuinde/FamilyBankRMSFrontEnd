@@ -1,5 +1,6 @@
 import { NgModule } from "@angular/core";
 import { CommonModule, DatePipe } from "@angular/common";
+import { ScrollingModule } from "@angular/cdk/scrolling";
 
 import { ReconMainDashboardRoutingModule } from "./recon-main-dashboard-routing.module";
 import { ReconMainDashboardComponent } from "./recon-main-dashboard/recon-main-dashboard.component";
@@ -27,7 +28,7 @@ import { NgChartsModule } from "ng2-charts";
 import { NgApexchartsModule } from "ng-apexcharts";
 import {
   Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
-  Check, CheckCircle, ChevronDown, CircleCheck, Clock, Cpu, Database,
+  Check, CheckCircle, ChevronDown, ChevronRight, CircleCheck, Clock, Cpu, Database,
   Download, Globe, HardDrive, Landmark, Layers, LayoutDashboard, LayoutGrid,
   LucideAngularModule, Mail, OctagonAlert, RefreshCw, ScrollText, Search,
   Server, ShieldCheck, Sparkles, Star, Tags, TrendingUp, TriangleAlert
@@ -73,9 +74,10 @@ import { DashboardSwitcherComponent } from "./dashboard-switcher/dashboard-switc
     ReactiveFormsModule,
     DashboardRendererModule,
     AiDashboardsModule,
+    ScrollingModule,
     LucideAngularModule.pick({
       Activity, AlertCircle, ArrowRight, BarChart2, ChartPie,
-      Check, CheckCircle, ChevronDown, CircleCheck, Clock, Cpu, Database,
+      Check, CheckCircle, ChevronDown, ChevronRight, CircleCheck, Clock, Cpu, Database,
       Download, Globe, HardDrive, Landmark, Layers, LayoutDashboard, LayoutGrid,
       Mail, OctagonAlert, RefreshCw, ScrollText, Search, Server,
       ShieldCheck, Sparkles, Star, Tags, TrendingUp, TriangleAlert

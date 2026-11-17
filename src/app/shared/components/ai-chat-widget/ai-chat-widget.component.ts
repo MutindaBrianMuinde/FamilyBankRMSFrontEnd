@@ -12,6 +12,7 @@ import { AiChatService, AiResponseChunk, AiToolPlan, AiPlanCandidate, AiPendingC
 import { AiDashboardSessionService } from 'src/app/core/service/ai-dashboard-session.service';
 import { DashboardSpec } from 'src/app/data/types/dashboard-spec.types';
 import { VizLog } from 'src/app/core/service/visualize-logger';
+import { MikoActivity } from '../miko-mascot/miko-mascot.component';
 
 type Stage = 'thinking' | 'searching' | 'writing' | 'done' | 'no_context' | 'error' | 'plan' | 'clarify' | 'executing' | 'step_confirm' | 'visualize';
 type Mode  = 'assistant' | 'agent';
@@ -119,6 +120,37 @@ export class AiChatWidgetComponent implements OnDestroy {
 
   setMode(m: Mode): void {
     this.mode = m;
+  }
+
+  /**
+   * Activity to show on the O11Y mascot avatar — derived from the latest
+   * assistant message's {@link Stage}. Drives the `ActivityState` enum in the
+   * mascot's `MikoActivity` ViewModel.
+   */
+  get mascotActivity(): MikoActivity {
+    const last = [...this.messages].reverse().find(m => m.role === 'assistant');
+    return last ? this.stageToActivity(last.stage) : 'idle';
+  }
+
+  private stageToActivity(stage: Stage): MikoActivity {
+    switch (stage) {
+      case 'done':
+        return 'happy';
+      case 'error':
+      case 'no_context':
+        return 'sad';
+      case 'thinking':
+      case 'searching':
+      case 'writing':
+      case 'plan':
+      case 'clarify':
+      case 'executing':
+      case 'step_confirm':
+      case 'visualize':
+        return 'thinking';
+      default:
+        return 'idle';
+    }
   }
 
   // ── VISUALIZE actions ─────────────────────────────────────────────────────

@@ -1,23 +1,42 @@
-<!-- New Dashboard Canvas — blank slate with centered prompt input -->
-<div class="flex-1 flex flex-col items-center justify-center min-h-[60vh] px-6 py-12 gap-8">
+<!-- New Dashboard Canvas — vibrant, branded blank slate with centered prompt input -->
+<div class="relative flex min-h-[70vh] flex-1 flex-col items-center justify-center gap-9 overflow-hidden px-6 py-14"
+  style="font-family: Inter, Helvetica, Arial, sans-serif;">
 
-  <!-- Sparkle icon + heading -->
-  <div class="flex flex-col items-center gap-3 text-center">
-    <div class="w-14 h-14 rounded-2xl bg-purple-100 flex items-center justify-center">
-      <lucide-icon name="Sparkles" class="w-7 h-7 text-purple-500"></lucide-icon>
+  <!-- Vibrant brand backdrop: soft gradient wash + colored glows + dotted grid -->
+  <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+    <div class="absolute inset-0 bg-gradient-to-b from-white via-[#f3f8ff] to-[#e9f3ff]"></div>
+    <div class="absolute -left-20 top-[-4rem] h-80 w-80 rounded-full bg-[#00a5e4]/25 blur-[100px]"></div>
+    <div class="absolute -right-16 top-10 h-72 w-72 rounded-full bg-[#2a5caa]/20 blur-[100px]"></div>
+    <div class="absolute bottom-[-6rem] left-1/2 h-72 w-[36rem] max-w-[90vw] -translate-x-1/2 rounded-full bg-[#7c3aed]/10 blur-[110px]"></div>
+    <div class="absolute inset-0 opacity-[0.5]"
+      style="background-image: radial-gradient(circle, rgba(42,92,170,0.08) 1px, transparent 1px); background-size: 22px 22px;"></div>
+  </div>
+
+  <!-- Icon + heading -->
+  <div class="flex flex-col items-center gap-4 text-center">
+    <div class="relative flex h-16 w-16 items-center justify-center rounded-2xl text-white shadow-xl shadow-[#2a5caa]/30"
+      style="background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+      <lucide-icon name="Sparkles" class="h-8 w-8"></lucide-icon>
+      <span class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center">
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00a5e4] opacity-60"></span>
+        <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#00a5e4]"></span>
+      </span>
     </div>
-    <div>
-      <h2 class="text-xl font-bold text-gray-800">What would you like to visualize?</h2>
-      <p class="text-sm text-gray-400 mt-1">
-        Describe the data you want to see — the AI will build a live dashboard for you.
+    <div class="space-y-2">
+      <h2 class="text-[26px] font-bold leading-tight tracking-tight text-slate-900">
+        What would you like to
+        <span class="bg-gradient-to-r from-[#00a5e4] to-[#2a5caa] bg-clip-text text-transparent">visualize</span>?
+      </h2>
+      <p class="mx-auto max-w-md text-[13px] leading-relaxed text-slate-500">
+        Describe the data you want to see — the AI will build a live, interactive dashboard for you in seconds.
       </p>
     </div>
   </div>
 
   <!-- Prompt input -->
   <div class="w-full max-w-2xl">
-    <div class="relative bg-white rounded-2xl border border-gray-200 shadow-sm
-                focus-within:border-purple-300 focus-within:ring-2 focus-within:ring-purple-100 transition">
+    <div class="relative rounded-2xl border border-slate-200 bg-white/90 shadow-lg shadow-slate-200/60 backdrop-blur
+                transition focus-within:border-[#2a5caa] focus-within:shadow-xl focus-within:ring-4 focus-within:ring-[#2a5caa]/10">
       <textarea
         #promptInput
         [(ngModel)]="promptText"
@@ -25,37 +44,42 @@
         (input)="autoResize($event)"
         rows="2"
         placeholder="e.g. Show me ATM exception breakdown by subsidiary this month…"
-        class="w-full text-sm text-gray-800 placeholder:text-gray-300 px-5 py-4 pr-14 bg-transparent
-               resize-none focus:outline-none rounded-2xl leading-relaxed">
+        class="w-full resize-none rounded-2xl bg-transparent px-5 py-4 pr-14 text-sm leading-relaxed
+               text-slate-800 placeholder:text-slate-400 focus:outline-none">
       </textarea>
 
       <!-- Submit button -->
       <button
         [disabled]="!canSubmit"
         (click)="submit()"
-        class="absolute right-3 bottom-3 w-9 h-9 rounded-xl flex items-center justify-center transition-colors
-               bg-purple-600 text-white hover:bg-purple-700 disabled:bg-gray-200 disabled:text-gray-400
-               disabled:cursor-not-allowed">
-        <lucide-icon name="ArrowRight" class="w-4 h-4"></lucide-icon>
+        [style.background]="canSubmit ? 'linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%)' : null"
+        class="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-md
+               transition-all hover:brightness-110 hover:shadow-lg active:brightness-95
+               disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-300 disabled:shadow-none">
+        <lucide-icon name="ArrowRight" class="h-4 w-4"></lucide-icon>
       </button>
     </div>
 
-    <p class="text-[11px] text-gray-400 mt-2 text-center">
-      Press <kbd class="px-1 py-0.5 bg-gray-100 rounded text-[11px] font-mono">Enter</kbd> to generate · 
-      <kbd class="px-1 py-0.5 bg-gray-100 rounded text-[11px] font-mono">Shift+Enter</kbd> for new line
-    </p>
+    <!-- <p class="mt-2.5 text-center text-[11px] text-slate-400">
+      Press
+      <kbd class="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-600">Enter</kbd>
+      to generate ·
+      <kbd class="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-600">Shift+Enter</kbd>
+      for new line
+    </p> -->
   </div>
 
   <!-- Quick ideas -->
   <div class="flex flex-col items-center gap-3">
-    <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Quick ideas</p>
-    <div class="flex flex-wrap gap-2 justify-center max-w-2xl">
+    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick ideas</p>
+    <div class="flex max-w-2xl flex-wrap justify-center gap-2">
       <button
         *ngFor="let idea of quickIdeas"
         (click)="useIdea(idea)"
-        class="text-xs text-gray-600 bg-white border border-gray-200 rounded-full px-3 py-1.5
-               hover:border-purple-300 hover:text-purple-600 hover:bg-purple-50 transition-colors">
-        {{ idea }}
+        class="group flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5
+               shadow-sm transition-colors hover:border-[#2a5caa]/40 hover:bg-[#2a5caa]/5">
+        <lucide-icon name="Sparkles" class="h-3 w-3 text-[#00a5e4]"></lucide-icon>
+        <span class="text-xs font-medium" style="color: #334155 !important;">{{ idea }}</span>
       </button>
     </div>
   </div>

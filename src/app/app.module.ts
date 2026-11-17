@@ -73,6 +73,9 @@ import { ServiceWorkerModule } from '@angular/service-worker';
 import { ToastrModule } from 'ngx-toastr';
 import { AppToastComponent } from './shared/components/app-toast/app-toast.component';
 
+// Rive runtime — self-host the WASM so a strict CSP doesn't block the CDN fetch.
+import { provideRiveRuntime } from '@grandgular/rive-angular-webgl2';
+
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
 }
@@ -153,6 +156,9 @@ export function createTranslateLoader(http: HttpClient) {
     { provide: MAT_DATE_FORMATS, useValue: APP_DATE_FORMATS },
     fakeBackendProvider,
     BnNgIdleService,
+    // Load the Rive WASM from our own origin (copied to assets/rive by angular.json)
+    // instead of the default unpkg/jsdelivr CDN, which CSP blocks.
+    provideRiveRuntime({ wasmUrl: 'assets/rive/rive.wasm' }),
   ],
   bootstrap: [AppComponent],
 })

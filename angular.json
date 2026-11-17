@@ -45,6 +45,11 @@
                 "glob": "**/*",
                 "input": "public",
                 "output": "/"
+              },
+              {
+                "glob": "rive.wasm",
+                "input": "node_modules/@rive-app/webgl2",
+                "output": "assets/rive"
               }
             ],
             "styles": [
@@ -152,8 +157,8 @@
       "type": "directive"
     },
     "@schematics/angular:service": {
-  "type": "service"
-},
+      "type": "service"
+    },
     "@schematics/angular:guard": {
       "typeSeparator": "."
     },

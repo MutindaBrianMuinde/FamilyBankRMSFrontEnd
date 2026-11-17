@@ -54,8 +54,21 @@ export class DashboardSwitcherComponent {
   open = false;
   query = '';
 
+  /** Fixed row height (px) used by the Recently-used virtual scroll viewport. */
+  readonly rowHeight = 48;
+  /** Max rows shown before the Recently-used viewport starts scrolling. */
+  private readonly maxVisibleRecents = 6;
+
   get totalCount(): number {
     return this.entries.length;
+  }
+
+  /**
+   * Height of the virtual-scroll viewport: grows with the number of recents up to
+   * `maxVisibleRecents` rows, then stays fixed so the rest scroll inside it.
+   */
+  get recentsViewportHeight(): number {
+    return Math.min(this.recents.length, this.maxVisibleRecents) * this.rowHeight;
   }
 
   private matchesQuery(e: SwitcherEntry): boolean {
