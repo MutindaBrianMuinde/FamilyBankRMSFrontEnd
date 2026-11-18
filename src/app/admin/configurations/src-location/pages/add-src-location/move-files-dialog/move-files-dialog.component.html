@@ -18,27 +18,14 @@
           Select Date
         </label>
 
-        <div class="flex gap-3 items-end">
-          <!-- Date -->
-          <input 
-            type="date" 
-            [(ngModel)]="selectedDate"
-            [max]="maxDate"
-            [disabled]="isDownloading || downloadComplete"
-            required
-            class="flex-1 rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
-            placeholder="Select date" />
-
-          <!-- File / Folder Toggle -->
-          <button
-            *ngIf="data.showFileOption" type="button" mat-icon-button
-            class="h-[42px] w-[42px] flex items-center justify-center rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50"
-            [disabled]="isDownloading || downloadComplete" (click)="toggleMoveType()"
-            [matTooltip]="selectedMoveType === 'file' ? 'Switch to download folder' : 'Switch to download file'"
-            matTooltipPosition="above">
-            <mat-icon>swap_horiz</mat-icon>
-          </button>
-        </div>
+        <input
+          type="date"
+          [(ngModel)]="selectedDate"
+          [max]="maxDate"
+          [disabled]="isDownloading || downloadComplete"
+          required
+          class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+          placeholder="Select date" />
       </div>
       
       <div
@@ -75,21 +62,6 @@
             class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="End date" />
         </div>
-
-        <!-- File / Folder Toggle -->
-        <div
-          *ngIf="data.showFileOption"
-          class="md:col-span-2 flex justify-end"
-        >
-          <button
-            *ngIf="data.showFileOption" type="button" mat-icon-button
-            class="h-[42px] w-[42px] flex items-center justify-center rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50"
-            [disabled]="isDownloading || downloadComplete" (click)="toggleMoveType()"
-            [matTooltip]="selectedMoveType === 'file' ? 'Switch to download folder' : 'Switch to download file'"
-            matTooltipPosition="above">
-            <mat-icon>swap_horiz</mat-icon>
-          </button>
-        </div>
       </div>
       
       <!-- Validation Message -->
@@ -107,7 +79,17 @@
         <div *ngIf="isDownloading" class="p-2 bg-blue-50 border border-blue-200 rounded-lg">
           <div class="flex items-center gap-2 text-blue-700">
             <span class="text-sm font-medium">{{ getStatusText() }}</span>
-            <span class="text-xs text-blue-600 ml-auto">{{ getProgressPercent() }}%</span>
+            <span *ngIf="hasDownloadProgress" class="text-xs text-blue-600 ml-auto">{{ getProgressPercent() }}%</span>
+          </div>
+          <div
+            class="download-progress-bar"
+            [class.indeterminate]="!hasDownloadProgress"
+            role="progressbar"
+            [attr.aria-valuenow]="hasDownloadProgress ? getProgressPercent() : null"
+            [attr.aria-valuemin]="hasDownloadProgress ? 0 : null"
+            [attr.aria-valuemax]="hasDownloadProgress ? 100 : null">
+            <div *ngIf="hasDownloadProgress" class="download-progress-value" [style.width.%]="getProgressPercent()"></div>
+            <div *ngIf="!hasDownloadProgress" class="download-progress-indicator"></div>
           </div>
         </div>
         
@@ -158,10 +140,7 @@
       </mat-icon>
 
       <span>
-        {{ isDownloading
-          ? 'Downloading ' + getProgressPercent() + '%'
-          : getMoveTypeText()
-        }}
+        {{ isDownloading ? getButtonText() : getMoveTypeText() }}
       </span>
     </button>
 
