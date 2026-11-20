@@ -135,11 +135,25 @@
       [style.background]="getButtonBackground()"
       [disabled]="isButtonDisabled()"
       (click)="onConfirmDownload()">
-      <mat-icon class="mr-1">
+      <span
+        *ngIf="isDownloading"
+        class="button-progress-track"
+        [class.indeterminate]="!hasDownloadProgress"
+        role="progressbar"
+        [attr.aria-valuenow]="hasDownloadProgress ? getProgressPercent() : null"
+        [attr.aria-valuemin]="hasDownloadProgress ? 0 : null"
+        [attr.aria-valuemax]="hasDownloadProgress ? 100 : null">
+        <span
+          *ngIf="hasDownloadProgress"
+          class="button-progress-value"
+          [style.width.%]="getProgressPercent()"></span>
+        <span *ngIf="!hasDownloadProgress" class="button-progress-indicator"></span>
+      </span>
+      <mat-icon class="mr-1 button-content">
         {{ isDownloading ? 'downloading' : getMoveTypeIcon() }}
       </mat-icon>
 
-      <span>
+      <span class="button-content">
         {{ isDownloading ? getButtonText() : getMoveTypeText() }}
       </span>
     </button>
