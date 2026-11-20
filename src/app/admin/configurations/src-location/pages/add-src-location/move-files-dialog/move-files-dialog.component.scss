@@ -33,6 +33,40 @@
   border: 1px solid #e5e7eb;
 }
 
+.download-progress-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #dbeafe;
+}
+
+.download-progress-value {
+  height: 100%;
+  background: #2a5caa;
+  transition: width 160ms ease;
+}
+
+.download-progress-indicator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: #2a5caa;
+  animation: download-progress-indeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes download-progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
 .date-section-title {
   font-size: 16px;
   font-weight: 600;
@@ -202,6 +236,8 @@
 }
 
 .action-button {
+  position: relative;
+  overflow: hidden;
   flex: 0 0 auto;
   min-width: 200px;
   height: 40px;
@@ -213,6 +249,35 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+.button-progress-track {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.button-progress-value,
+.button-progress-indicator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #ffffff;
+}
+
+.button-progress-value {
+  transition: width 160ms ease;
+}
+
+.button-progress-indicator {
+  width: 40%;
+  animation: download-progress-indeterminate 1.4s ease-in-out infinite;
+}
+
+.button-content {
+  position: relative;
+  z-index: 1;
 }
 
 .conflict-actions {
