@@ -1175,6 +1175,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     name: "",
     conditions: [],
     conditionLogic: "AND",
+    combineSource: "INDICES",
+    mappedColumns: [],
   };
   editingIndex: number | null = null;
   combineColsInput = "";
@@ -1284,6 +1286,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.mappedColumnsForRRNCache = this.columnMappings
       .map((col, arrayIndex) => ({ col, arrayIndex }))
       .filter(({ col }) => {
+        if (!col.colName) {
+          return false;
+        }
         if (this.basicConfig.parsingMethod === "delimited") {
           return col.colIndex !== null && col.colIndex !== undefined;
         } else if (this.basicConfig.parsingMethod === "fixed_width") {
@@ -1303,26 +1308,26 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
               col.colIndex !== null && col.colIndex !== undefined
                 ? col.colIndex
                 : arrayIndex,
-            name: col.colName,
+            name: col.colName!,
             header: col.header || col.colName,
           };
         } else if (this.basicConfig.parsingMethod === "fixed_width") {
           return {
             index: arrayIndex,
-            name: col.colName,
+            name: col.colName!,
             header: col.header || col.colName,
           };
         } else if (this.basicConfig.parsingMethod === "xml") {
           return {
             index: arrayIndex,
-            name: col.colName,
+            name: col.colName!,
             header: col.header || col.colName,
             xmlPath: col.xmlPath,
           };
         }
         return {
           index: arrayIndex,
-          name: col.colName,
+          name: col.colName!,
           header: col.header || col.colName,
         };
       })
@@ -1398,6 +1403,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   onTypeChange() {
+    if (this.newRule.type === "COMBINE" && !this.newRule.combineSource) {
+      this.newRule.combineSource = "INDICES";
+    }
     this.combineColsInput = this.newRule.colIndexes?.join(",") || "";
     // Let user select from dropdown - don't auto-reset
   }
@@ -1922,11 +1930,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   addOrUpdateRule() {
     const cols =
       this.newRule.type === "COMBINE"
-        ? this.combineColsInput
-          .split(",")
-          .map((s) => parseInt(s.trim()))
-          .filter((n) => !isNaN(n))
+        ? this.newRule.combineSource === "MAPPED_COLUMNS"
+          ? []
+          : this.combineColsInput
+            .split(",")
+            .map((s) => parseInt(s.trim()))
+            .filter((n) => !isNaN(n))
         : this.newRule.colIndexes;
+
+    if (this.newRule.type === "COMBINE") {
+      const hasSources = this.newRule.combineSource === "MAPPED_COLUMNS"
+        ? (this.newRule.mappedColumns?.length || 0) > 0
+        : (cols?.length || 0) > 0;
+      if (!hasSources) {
+        this.snackBar.alertError("Select at least one column to combine");
+        return;
+      }
+    }
 
     // Convert preview index back to configured colIndex for backend
     let configuredColIndex: number | undefined = undefined;
@@ -1990,6 +2010,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       colIndexes: cols,
       conditions: configuredConditions,
       conditionLogic: this.newRule.conditionLogic || "AND",
+      combineSource: this.newRule.combineSource || "INDICES",
+      mappedColumns:
+        this.newRule.combineSource === "MAPPED_COLUMNS"
+          ? [...(this.newRule.mappedColumns || [])]
+          : [],
     } as Rule;
 
     // Add extraction fields based on parsing method
@@ -2053,6 +2078,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       conditions: [],
       conditionLogic: "AND",
       colIndex: undefined, // Don't auto-select, let user choose
+      combineSource: "INDICES",
+      mappedColumns: [],
     };
     this.combineColsInput = "";
     this.editingIndex = null;
@@ -4108,6 +4135,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                 trim: r.trimResult ?? true,
 
                 colIndexes: r.cols || [],
+                combineSource: r.combineSource || "INDICES",
+                mappedColumns: r.mappedColumns || [],
                 sep: r.valueSeparator || "",
                 prefix: r.prefix || "",
                 suffix: r.suffix || "",
@@ -4789,6 +4818,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           endPosition: rule.endPosition ?? null,
           value: null, // Not used in frontend currently
           cols: cols,
+          combineSource: rule.combineSource || "INDICES",
+          mappedColumns:
+            rule.combineSource === "MAPPED_COLUMNS"
+              ? rule.mappedColumns || []
+              : [],
           xmlPaths: xmlPaths,
           separator: rule.sep || null,
           prefix: rule.prefix || null,
@@ -7580,6 +7614,8 @@ interface Rule {
   substrLen?: number;
   trim?: boolean;
   colIndexes?: number[];
+  combineSource?: "INDICES" | "MAPPED_COLUMNS";
+  mappedColumns?: string[];
   sep?: string;
   prefix?: string;
   suffix?: string;
