@@ -2927,7 +2927,8 @@
 
                           <div *ngIf="newRule.combineSource === 'MAPPED_COLUMNS'">
                             <label class="block text-xs font-medium text-gray-600 mb-1.5">Mapped columns</label>
-                            <mat-select [(ngModel)]="newRule.mappedColumns" multiple
+                            <mat-select [ngModel]="newRule.mappedColumns"
+                              (ngModelChange)="onMappedColumnsChange($event)" multiple
                               placeholder="Select mapped columns"
                               class="w-full py-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white">
                               <mat-option *ngFor="let col of mappedColumnsForRRN" [value]="col.name">
