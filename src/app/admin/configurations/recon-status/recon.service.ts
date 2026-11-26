@@ -20,6 +20,8 @@ export type ConflictPolicy = 'SKIP' | 'REPLACE' | 'MERGE' | 'BACKUP_REPLACE';
 
 export interface SftpDownloadResult {
   jobId?: string;
+  taskId?: string;
+  status?: string;
   outcome?: string;
   allowedActions?: string[];
   [key: string]: unknown;
@@ -28,6 +30,10 @@ export interface SftpDownloadResult {
 export interface SftpDownloadResponse {
   success?: boolean;
   code?: number | string;
+  status?: string;
+  outcome?: string;
+  jobId?: string;
+  taskId?: string;
   message?: string;
   result?: SftpDownloadResult;
 }

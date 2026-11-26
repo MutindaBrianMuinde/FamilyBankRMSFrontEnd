@@ -2071,6 +2071,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.runPreview();
   }
 
+  onMappedColumnsChange(columns: string[] | null): void {
+    const previous = this.newRule.mappedColumns || [];
+    const incoming = Array.isArray(columns) ? columns : [];
+    const incomingSet = new Set(incoming);
+
+    // Material returns selections in option-list order. Preserve click order instead.
+    const ordered = previous.filter((column) => incomingSet.has(column));
+    for (const column of incoming) {
+      if (!ordered.includes(column)) {
+        ordered.push(column);
+      }
+    }
+
+    this.newRule.mappedColumns = ordered;
+  }
+
   clearForm() {
     this.newRule = {
       type: "DIRECT",

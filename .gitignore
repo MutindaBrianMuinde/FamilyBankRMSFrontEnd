@@ -64,3 +64,4 @@ src/environments/environment.prod.ts
 /certs
 CONFIGURATION_WALKTHROUGH.md
 SUMMARY_CONFIGURATION_WALKTHROUGH.md
+/graphify-out

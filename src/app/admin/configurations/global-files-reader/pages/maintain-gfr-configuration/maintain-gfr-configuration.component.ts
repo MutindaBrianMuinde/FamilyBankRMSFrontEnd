@@ -1,8 +1,8 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
-import { PageEvent } from "@angular/material/paginator";
 import { Router } from "@angular/router";
-import { Subject, takeUntil } from "rxjs";
+import { Subject, of, takeUntil } from "rxjs";
+import { catchError, debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { GfrService } from "../../gfr.service";
 import { NotificationToastService } from 'src/app/data/services/notification-toast.service';
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
@@ -14,18 +14,21 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
   styleUrls: ["./maintain-gfr-configuration.component.scss"],
   standalone: false,
 })
-export class MaintainGfrConfigurationComponent implements OnInit {
+export class MaintainGfrConfigurationComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
+  private searchSubject = new Subject<string>();
+  // Single trigger for refetching with whatever page/size/search is set.
+  private reload$ = new Subject<void>();
 
   reconConfigs: any[] = [];
   isLoading = false;
 
-  // Pagination
-  totalRows = 0;
-  pageSize = 1000;
-  currentPage = 0;
-  pageSizeOptions = [10, 25, 50, 75];
+  // Server-side pagination & search state
+  totalDataCount = 0;
+  page = 0;
+  size = 10;
+  currentSearchTerm = '';
 
   // 🔹 TABLE COLUMNS
   columns = [
@@ -77,50 +80,76 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadConfigurations();
+    // One pipeline does every fetch: it reads the current page/size/search
+    // state, and switchMap cancels any in-flight request so a slower earlier
+    // response can't overwrite a newer one.
+    this.reload$
+      .pipe(
+        switchMap(() => {
+          this.isLoading = true;
+          return this.gfrService
+            .fetchAllFileConfigurations(this.page, this.size, this.currentSearchTerm)
+            .pipe(
+              catchError((err) => {
+                this.handleConfigurationsError(err);
+                return of(null);
+              }),
+            );
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((res: any) => {
+        if (res) this.handleConfigurationsResponse(res);
+      });
+
+    // Debounced live search just updates state, resets to page 1, then reloads.
+    this.searchSubject
+      .pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe((term) => {
+        this.currentSearchTerm = term?.trim() ?? '';
+        this.page = 0;
+        this.reload$.next();
+      });
+
+    this.reload$.next();
   }
 
+  // The single entry point for (re)fetching with the current parameters.
   loadConfigurations(): void {
-    this.isLoading = true;
+    this.reload$.next();
+  }
 
-    this.gfrService
-      .fetchAllFileConfigurations(this.currentPage, this.pageSize, null)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          this.reconConfigs = (res?.data || []).map((item: any) => ({
-            ...item,
-            fileConfigDisplay: item.fileName
-              ? `${item.fileName}${item.fileExtension || ''} (${item.fileType || ''} - ${item.sourceType || ''})`
-              : '-',
-          }));
-          this.totalRows = res?.totalElements || 0;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          this.isLoading = false;
-          this.snackbar.alertError(
-            err.message || "Failed to load configurations",
-          );
-        },
-      });
+  // Invoked by the dynamic table's (search) output.
+  onSearch(searchTerm: string): void {
+    this.searchSubject.next(searchTerm ?? '');
+  }
+
+  private handleConfigurationsResponse(res: any): void {
+    this.page = res?.currentPage ?? this.page;
+    this.reconConfigs = (res?.data || []).map((item: any, index: number) => ({
+      ...item,
+      index: this.page * this.size + index + 1,
+      fileConfigDisplay: item.fileName
+        ? `${item.fileName}${item.fileExtension || ''} (${item.fileType || ''} - ${item.sourceType || ''})`
+        : '-',
+    }));
+    this.totalDataCount = res?.totalItems ?? this.reconConfigs.length;
+    this.isLoading = false;
+  }
+
+  private handleConfigurationsError(err: any): void {
+    this.isLoading = false;
+    this.snackbar.alertError(err?.message || "Failed to load configurations");
   }
 
   refresh(): void {
     this.loadConfigurations();
   }
 
-  pageChanged(event: PageEvent): void {
-    this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
     this.loadConfigurations();
-  }
-
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-    this.reconConfigs = this.reconConfigs.filter((item) =>
-      JSON.stringify(item).toLowerCase().includes(value),
-    );
   }
 
   // 🔹 HEADER BUTTON HANDLER
@@ -195,5 +224,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    this.searchSubject.complete();
+    this.reload$.complete();
   }
 }

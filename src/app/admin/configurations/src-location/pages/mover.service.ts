@@ -39,7 +39,6 @@ export class MoverService {
         : `Select the date for files to download from ${sourceType}:`,
       confirmText: 'Move Folder',
       cancelText: 'Cancel',
-      showFileOption: sourceType === SourceType.SFTP,
       fileButtonText: 'Move File',
       sourceType: sourceType,
       hasDateFormat: hasDateFormat,

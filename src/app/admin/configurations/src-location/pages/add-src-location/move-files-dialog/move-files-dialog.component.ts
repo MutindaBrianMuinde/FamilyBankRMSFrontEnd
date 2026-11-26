@@ -15,7 +15,6 @@ export interface MoveFilesDialogData {
   message: string;
   confirmText: string;
   cancelText: string;
-  showFileOption?: boolean;
   fileButtonText?: string;
   sourceType: string;
   hasDateFormat?: boolean;
@@ -46,6 +45,7 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   isLoading = false;
   isDownloading = false;
   downloadProgress = 0;
+  hasDownloadProgress = false;
   downloadComplete = false;
   downloadFailed = false;
   downloadStatus = '';
@@ -58,6 +58,7 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   private displayedProgressPercentage = 0;
   private progressClient?: Client;
   private currentJobId?: string;
+  private currentMoveType: 'folder' | 'file' = 'folder';
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
@@ -68,7 +69,9 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.selectedMoveType = this.data.hasDateFormat ? 'file' : 'folder';
+    this.selectedMoveType = this.data.sourceType === 'SFTP' && this.data.hasDateFormat
+      ? 'file'
+      : 'folder';
   }
 
   ngOnDestroy(): void {
@@ -94,15 +97,6 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     this.disconnectProgressClient();
     this.dialogRef.close({ confirmed: false });
     this.router.navigate(["/admin/configurations/src-location/file-sources"]);
-  }
-
-  toggleMoveType(): void {
-    if (this.isDownloading || this.downloadComplete) {
-      return;
-    }
-
-    this.selectedMoveType =
-      this.selectedMoveType === 'file' ? 'folder' : 'file';
   }
 
   onConfirmDownload(): void {
@@ -140,10 +134,13 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   }
 
   private startDownload(moveType: 'folder' | 'file'): void {
+    this.disconnectProgressClient();
     this.isLoading = true;
     this.isDownloading = true;
+    this.currentMoveType = moveType;
     this.downloadProgress = 0;
     this.displayedProgressPercentage = 0;
+    this.hasDownloadProgress = false;
     this.downloadComplete = false;
     this.downloadFailed = false;
     this.downloadStatus = 'Starting download...';
@@ -213,21 +210,37 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
 
     // Execute the download
     downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response: any) => {
+      next: (response: SftpDownloadResponse) => {
         if (this.handleConflictResponse(response)) {
           return;
         }
         this.responseMessage = response?.message || '';
+        const responseState = this.getDownloadState(response);
+        if (this.isSuccessfulDownloadState(responseState)) {
+          this.handleDownloadComplete(response.message || 'Download completed successfully!');
+          return;
+        }
+        if (this.isFailedDownloadState(responseState) || response?.success === false) {
+          this.handleDownloadError(new Error(response?.message || 'Download failed'));
+          return;
+        }
+
         // Check if we have a job ID for progress tracking
-        const responseJobId = response?.jobId || response?.taskId || response?.result?.jobId;
+        const responseJobId = response?.jobId || response?.taskId || response?.result?.jobId || response?.result?.taskId;
         if (responseJobId) {
           this.currentJobId = responseJobId;
           this.subscribeToProgress(this.currentJobId);
           this.downloadStatus = 'Download in progress...';
+        } else if (sourceType === 'SFTP' && response?.success === true && !responseState) {
+          this.handleDownloadComplete(response.message || 'Download completed successfully!');
+        } else if (sourceType === 'SFTP') {
+          this.handleDownloadError(new Error(
+            responseState
+              ? `Download returned an unrecognized status: ${responseState}`
+              : 'Download response did not include a completion status or progress job ID'
+          ));
         } else {
-          // Immediate success
-          this.downloadProgress = 100;
-          this.displayedProgressPercentage = 100;
+          // Non-SFTP download endpoints complete synchronously.
           this.handleDownloadComplete('Download completed successfully!');
         }
       },
@@ -250,6 +263,10 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     this.isDownloading = true;
     this.downloadFailed = false;
     this.downloadComplete = false;
+    this.currentMoveType = 'file';
+    this.downloadProgress = 0;
+    this.displayedProgressPercentage = 0;
+    this.hasDownloadProgress = false;
     this.downloadStatus = `${this.formatActionLabel(action)} in progress...`;
     this.responseMessage = '';
     this.startProgressAnimation();
@@ -362,20 +379,39 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     this.progressClient.activate();
   }
 
+  private getDownloadState(response: SftpDownloadResponse): string | undefined {
+    const state = response?.status
+      || response?.outcome
+      || response?.result?.status
+      || response?.result?.outcome;
+    return typeof state === 'string' ? state.trim().toUpperCase() : undefined;
+  }
+
+  private isSuccessfulDownloadState(state?: string): boolean {
+    return state === 'DOWNLOADED' || state === 'COMPLETED' || state === 'SUCCESS';
+  }
+
+  private isFailedDownloadState(state?: string): boolean {
+    return state === 'FAILED' || state === 'ERROR' || state === 'FAILURE';
+  }
+
   private applyJobProgress(progress: any): void {
-    if (!progress) return;
+    if (!progress || !this.isDownloading || this.downloadComplete || this.downloadFailed) return;
     
     // Update progress based on the response
-    if (progress.percentage !== undefined) {
-      this.downloadProgress = Math.min(100, Math.round(progress.percentage));
+    if (progress.percentage !== undefined && Number.isFinite(Number(progress.percentage))) {
+      this.downloadProgress = Math.max(0, Math.min(100, Math.round(Number(progress.percentage))));
+      this.hasDownloadProgress = true;
     }
     
-    if (progress.processed !== undefined && progress.total !== undefined && progress.total > 0) {
-      this.downloadProgress = Math.min(100, Math.round((progress.processed / progress.total) * 100));
+    if (Number.isFinite(Number(progress.processed)) && Number.isFinite(Number(progress.total)) && Number(progress.total) > 0) {
+      this.downloadProgress = Math.max(0, Math.min(100, Math.round((Number(progress.processed) / Number(progress.total)) * 100)));
+      this.hasDownloadProgress = true;
     }
     
-    if (progress.filesDownloaded !== undefined && progress.totalFiles !== undefined && progress.totalFiles > 0) {
-      this.downloadProgress = Math.min(100, Math.round((progress.filesDownloaded / progress.totalFiles) * 100));
+    if (Number.isFinite(Number(progress.filesDownloaded)) && Number.isFinite(Number(progress.totalFiles)) && Number(progress.totalFiles) > 0) {
+      this.downloadProgress = Math.max(0, Math.min(100, Math.round((Number(progress.filesDownloaded) / Number(progress.totalFiles)) * 100)));
+      this.hasDownloadProgress = true;
     }
     
     if (progress.message) {
@@ -386,16 +422,11 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
       this.downloadStatus = `${progress.stage}...`;
     }
     
-    // Handle completion
-    if (progress.status === 'COMPLETED' || progress.status === 'SUCCESS') {
-      this.downloadProgress = 100;
-      this.displayedProgressPercentage = 100;
+    const progressState = this.getDownloadState(progress);
+    if (this.isSuccessfulDownloadState(progressState)) {
       this.handleDownloadComplete(progress.message || 'Download completed successfully!');
-    }
-    
-    // Handle failure
-    if (progress.status === 'FAILED' || progress.status === 'ERROR') {
-      this.handleDownloadError(new Error(progress.message || 'Download failed'));
+    } else if (this.isFailedDownloadState(progressState)) {
+      this.handleDownloadError(new Error(progress.message || progress.errorMessage || 'Download failed'));
     }
   }
 
@@ -408,6 +439,11 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
   }
 
   private handleDownloadComplete(message: string): void {
+    if (!this.isDownloading || this.downloadComplete || this.downloadFailed) return;
+
+    this.downloadProgress = 100;
+    this.displayedProgressPercentage = 100;
+    this.hasDownloadProgress = true;
     this.isLoading = false;
     this.isDownloading = false;
     this.downloadComplete = true;
@@ -418,18 +454,17 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
     
     this.snackbar.alertSuccess(message);
     
-    // Close dialog after a short delay to show completion
-    setTimeout(() => {
-      this.dialogRef.close({
-        confirmed: true,
-        dateFrom: this.data.sourceType === 'EMAIL' ? this.dateFrom : this.selectedDate,
-        dateTo: this.data.sourceType === 'EMAIL' ? this.dateTo : null,
-        moveType: 'folder'
-      });
-    }, 1000);
+    this.dialogRef.close({
+      confirmed: true,
+      dateFrom: this.data.sourceType === 'EMAIL' ? this.dateFrom : this.selectedDate,
+      dateTo: this.data.sourceType === 'EMAIL' ? this.dateTo : undefined,
+      moveType: this.currentMoveType
+    });
   }
 
   private handleDownloadError(error: any): void {
+    if (!this.isDownloading || this.downloadComplete || this.downloadFailed) return;
+
     this.isLoading = false;
     this.isDownloading = false;
     this.downloadFailed = true;
@@ -495,7 +530,9 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
 
   getButtonText(): string {
     if (this.isDownloading) {
-      return `Downloading ${this.getProgressPercent()}%`;
+      return this.hasDownloadProgress
+        ? `Downloading ${this.getProgressPercent()}%`
+        : 'Downloading...';
     }
     if (this.downloadComplete) {
       return 'Complete';
@@ -505,7 +542,9 @@ export class MoveFilesDialogComponent implements OnInit, OnDestroy {
 
   getFileButtonText(): string {
     if (this.isDownloading) {
-      return `Downloading ${this.getProgressPercent()}%`;
+      return this.hasDownloadProgress
+        ? `Downloading ${this.getProgressPercent()}%`
+        : 'Downloading...';
     }
     if (this.downloadComplete) {
       return 'Complete';
