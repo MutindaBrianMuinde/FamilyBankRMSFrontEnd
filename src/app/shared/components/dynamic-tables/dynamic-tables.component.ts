@@ -139,6 +139,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() showExcel: boolean = true;
   @Input() showPdf: boolean = true;
+  @Input() showTableZoomControls = false;
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
@@ -261,6 +262,20 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   rowsPerPage = 10;
   rowsPerPageOptions = [5, 10, 20, 50, 100];
+  tableZoomPercent = 100;
+  readonly minTableZoomPercent = 60;
+  readonly maxTableZoomPercent = 150;
+
+  zoomTable(step: number): void {
+    this.tableZoomPercent = Math.min(
+      this.maxTableZoomPercent,
+      Math.max(this.minTableZoomPercent, this.tableZoomPercent + step),
+    );
+  }
+
+  resetTableZoom(): void {
+    this.tableZoomPercent = 100;
+  }
 
   constructor(
     private cdr: ChangeDetectorRef,
@@ -352,14 +367,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   setPageSize() {
-    const height = window.innerHeight;
-
-    if (height > 1200) {
-      this.pageSize = 20;
-    } else if (height > 900) {
-      this.pageSize = 15;
-    } else {
-      this.pageSize = 10;
+    if (!this.pageSizeOptions.includes(this.pageSize)) {
+      const preferredSize = window.innerHeight > 1200 ? 20 : 10;
+      this.pageSize = this.pageSizeOptions.includes(preferredSize)
+        ? preferredSize
+        : (this.pageSizeOptions[0] ?? 10);
     }
 
     this.syncDisplayData();
