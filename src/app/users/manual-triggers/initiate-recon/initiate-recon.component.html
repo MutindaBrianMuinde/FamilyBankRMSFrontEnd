@@ -194,17 +194,78 @@
           <app-dynamic-tables #transactionsTable [pageTitle]="''"
             [pageSubtitle]="model.action === 'UNMATCH' ? 'Select transaction pairs to unmatch' : 'Select matching source and destination records below'"
             [TableSubtitle]="model.action === 'UNMATCH' ? 'List of paired transactions available for unmatching' : (isManyToManyManualEnabled() ? '' : 'List of transactions available for matching')"
-            [showAddButton]="false" [showExcel]="false" [showPdf]="false" [columns]="singleTableColumns"
-            [data]="transactions" [actions]="singleTableActions" [isLoading]="isLoadingTransactions"
-            [pageSize]="transactionsPageSize" [pageSizeOptions]="manualMatchingPageSizeOptions"
-            [pageIndex]="transactionsPageIndex" [totalDataCount]="transactionsTotalItems"
-            [serverSideSearch]="model.action === 'MATCH'" [maxVisibleActions]="1"
-            [searchPlaceholder]="'Search multiple values separated by commas...'"
+            [showAddButton]="false" [showExcel]="false" [showPdf]="false" [showTableZoomControls]="true"
+            [columns]="singleTableColumns" [data]="transactions" [actions]="singleTableActions"
+            [isLoading]="isLoadingTransactions" [pageSize]="transactionsPageSize"
+            [pageSizeOptions]="manualMatchingPageSizeOptions" [pageIndex]="transactionsPageIndex"
+            [totalDataCount]="transactionsTotalItems" [serverSideSearch]="model.action === 'MATCH'"
+            [maxVisibleActions]="1" [searchPlaceholder]="'Search multiple values separated by commas...'"
             [noRecordsMessage]="'No transactions found.'" [checkboxDisabled]="isSingleTableCheckboxDisabled"
             (search)="onTransactionsSearch($event)" (paginationChange)="onTransactionsPaginationChange($event)"
             (selectionChange)="onSingleTableSelectionChange($event)"
             (selectionToggle)="onSingleTableSelectionToggle($event)">
           </app-dynamic-tables>
+
+          <button *ngIf="selectedTransactionsForCurrentGl.length > 0 && !selectedTransactionsPanelOpen"
+            type="button" (click)="selectedTransactionsPanelOpen = true"
+            class="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-full bg-[#2A5CAA] px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-[#1F4E8C]">
+            <mat-icon class="!text-lg">checklist</mat-icon>
+            Selected ({{ selectedTransactionsForCurrentGl.length }})
+          </button>
+
+          <section *ngIf="selectedTransactionsForCurrentGl.length > 0 && selectedTransactionsPanelOpen"
+            cdkDrag
+            class="fixed bottom-6 right-6 z-[60] w-[min(620px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-gray-300 bg-white shadow-2xl"
+            aria-label="Selected manual matching transactions">
+            <div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-3">
+              <div cdkDragHandle class="flex flex-1 cursor-move items-center gap-2 select-none">
+                <mat-icon class="!text-lg !text-gray-400">drag_indicator</mat-icon>
+                <div>
+                <h4 class="text-sm font-semibold !text-[#2A5CAA]">Selected Transactions</h4>
+                <p class="text-xs text-gray-500">{{ selectedTransactionsForCurrentGl.length }} item(s) selected</p>
+                </div>
+              </div>
+              <button type="button" (click)="selectedTransactionsPanelOpen = false"
+                class="h-8 rounded-md border border-gray-300 bg-white px-3 text-xs font-semibold !text-gray-700 hover:bg-gray-100">
+                Hide
+              </button>
+            </div>
+
+            <div class="max-h-72 overflow-auto">
+              <table class="w-full border-collapse text-xs">
+                <thead class="sticky top-0 bg-white shadow-sm">
+                  <tr class="text-left text-[#1f4aa8]">
+                    <th *ngFor="let column of selectedTransactionsPopupColumns" class="px-3 py-2 font-semibold">
+                      {{ column.label }}
+                    </th>
+                    <th class="w-12 px-2 py-2 text-center font-semibold">Remove</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of selectedTransactionsForCurrentGl"
+                    class="border-t border-gray-100 !text-gray-900 odd:bg-white even:bg-gray-50">
+                    <td *ngFor="let column of selectedTransactionsPopupColumns"
+                      class="max-w-[180px] truncate whitespace-nowrap px-3 py-2 !text-gray-900"
+                      [title]="formatSelectedTransactionValue(row, column)">
+                      {{ formatSelectedTransactionValue(row, column) }}
+                    </td>
+                    <td class="px-2 py-2 text-center">
+                      <button type="button" (click)="removeSelectedTransaction(row)" aria-label="Remove selected transaction"
+                        class="inline-flex h-7 w-7 items-center justify-center rounded-md !text-red-600 hover:bg-red-50">
+                        <mat-icon class="!text-base">close</mat-icon>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex items-center justify-end border-t border-gray-200 bg-white px-4 py-3">
+              <button type="button" (click)="manualMatch()" [disabled]="isManualMatchSubmitDisabled()"
+                class="h-9 min-w-[110px] rounded-md bg-[#00A5E4] px-4 text-sm font-semibold text-white hover:bg-[#2A5CAA] disabled:cursor-not-allowed disabled:opacity-50">
+                Submit
+              </button>
+            </div>
+          </section>
         </div>
 
         <div *ngIf="viewedTransaction" class="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-4">
