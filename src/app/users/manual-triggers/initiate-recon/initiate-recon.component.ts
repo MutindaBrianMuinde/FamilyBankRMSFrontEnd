@@ -41,6 +41,8 @@ interface ManualMatchTableColumn {
 
 interface GlSelectionState {
   selectedIds: number[];
+  selectedRows: Map<number, any>;
+  selectedContributions: Map<number, number>;
   pairedSelections: Array<{ leftId: number; rightId: number }>;
   pendingSelectionId: number | null;
   netAmount: number;
@@ -76,6 +78,7 @@ export class InitiateReconComponent {
   unmatchPairLookup = new Map<number, number>();
   private glSelectionState = new Map<string, GlSelectionState>();
   private suppressSingleTableSelectionChange = false;
+  selectedTransactionsPanelOpen = false;
   viewedTransaction: any = null;
   manualManyToManyNetAmount = 0;
   manualManyToManyWithinTolerance: boolean | null = null;
@@ -1129,6 +1132,7 @@ export class InitiateReconComponent {
     this.fetchTransactionsForManualMatching();
   }
 
+
   private clearCurrentSelectionState(): void {
     this.glSelectionState.clear();
     this.resetVisibleSelectionState();
@@ -1319,7 +1323,10 @@ export class InitiateReconComponent {
     }
 
     const currentPageIds = new Set(this.transactions.map(tx => tx.id));
-    const rowsOnCurrentPage = rows.filter((row) => currentPageIds.has(row?.id));
+    const currentPageRows = new Set(this.transactions);
+    // SelectionModel retains row objects from earlier pages. Match by object identity
+    // so a stale row with the same transaction ID cannot undo a current deselection.
+    const rowsOnCurrentPage = rows.filter((row) => currentPageRows.has(row));
 
     if (this.model.action === "UNMATCH") {
       const selectedIds = new Set(rowsOnCurrentPage.map(row => row.id));
@@ -1335,6 +1342,7 @@ export class InitiateReconComponent {
     if (this.isManyToManyManualEnabled()) {
       const selectedIdsOnPage = new Set(rowsOnCurrentPage.map(row => row.id));
       const currentState = this.ensureCurrentGlSelectionState();
+      const hadSelections = currentState.selectedIds.length > 0;
       const mergedSelectedIds = new Set<number>(currentState.selectedIds);
       currentPageIds.forEach((id) => mergedSelectedIds.delete(id));
       selectedIdsOnPage.forEach((id) => mergedSelectedIds.add(id));
@@ -1350,9 +1358,17 @@ export class InitiateReconComponent {
       currentState.selectedIds = Array.from(mergedSelectedIds);
       currentState.pairedSelections = [];
       currentState.pendingSelectionId = null;
-      this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
+      this.updateManyToManyContributions(
+        currentState,
+        currentPageIds,
+        this.transactions.filter(tx => tx.selected),
+      );
+      this.updateManualManyToManyNetAmount(currentState.selectedContributions.values());
       currentState.netAmount = this.manualManyToManyNetAmount;
       currentState.withinTolerance = this.manualManyToManyWithinTolerance;
+      if (!hadSelections && currentState.selectedIds.length > 0) {
+        this.selectedTransactionsPanelOpen = true;
+      }
       this.rebuildSelectionModel();
       return;
     }
@@ -1425,6 +1441,8 @@ export class InitiateReconComponent {
 
     const created: GlSelectionState = {
       selectedIds: [],
+      selectedRows: new Map<number, any>(),
+      selectedContributions: new Map<number, number>(),
       pairedSelections: [],
       pendingSelectionId: null,
       netAmount: 0,
@@ -1436,6 +1454,7 @@ export class InitiateReconComponent {
 
   private saveCurrentGlSelectionState(): void {
     const state = this.ensureCurrentGlSelectionState();
+    const hadSelections = state.selectedIds.length > 0;
     state.pendingSelectionId = this.pendingSingleSelection?.id ?? null;
     state.netAmount = this.manualManyToManyNetAmount;
     state.withinTolerance = this.manualManyToManyWithinTolerance;
@@ -1450,6 +1469,14 @@ export class InitiateReconComponent {
         .filter((id) => id != null)
         .forEach((id) => mergedSelectedIds.add(id));
       state.selectedIds = Array.from(mergedSelectedIds);
+      this.updateManyToManyContributions(
+        state,
+        currentPageIds,
+        this.transactions.filter((tx) => tx.selected),
+      );
+      this.updateManualManyToManyNetAmount(state.selectedContributions.values());
+      state.netAmount = this.manualManyToManyNetAmount;
+      state.withinTolerance = this.manualManyToManyWithinTolerance;
       state.pairedSelections = [];
       return;
     }
@@ -1461,6 +1488,14 @@ export class InitiateReconComponent {
     state.selectedIds = state.pairedSelections.flatMap((pair) => [pair.leftId, pair.rightId]);
     if (state.pendingSelectionId != null && !state.selectedIds.includes(state.pendingSelectionId)) {
       state.selectedIds.push(state.pendingSelectionId);
+    }
+    const currentPageIds = new Set(this.transactions.map((tx) => tx.id));
+    currentPageIds.forEach((id) => state.selectedRows.delete(id));
+    this.transactions
+      .filter((tx) => tx.selected && tx.id != null)
+      .forEach((tx) => state.selectedRows.set(tx.id, tx));
+    if (!hadSelections && state.selectedIds.length > 0) {
+      this.selectedTransactionsPanelOpen = true;
     }
   }
 
@@ -1539,18 +1574,106 @@ export class InitiateReconComponent {
     return this.manualManyToManyWithinTolerance === false;
   }
 
-  private updateManualManyToManyNetAmount(selectedRows: any[]): void {
-    this.manualManyToManyNetAmount = selectedRows.reduce((runningTotal, row) => {
-      const amount = this.getNumericValue(row?.tranAmount) ?? 0;
-      const type = String(row?.tranType ?? "").trim().toUpperCase();
-      if (type === "C") {
-        return runningTotal + amount;
+  private updateManyToManyContributions(
+    state: GlSelectionState,
+    currentPageIds: Set<number>,
+    selectedRows: any[],
+  ): void {
+    currentPageIds.forEach((id) => {
+      state.selectedContributions.delete(id);
+      state.selectedRows.delete(id);
+    });
+    selectedRows.forEach((row) => {
+      if (row?.id != null) {
+        state.selectedContributions.set(row.id, this.getSignedManualMatchAmount(row));
+        state.selectedRows.set(row.id, row);
       }
-      if (type === "D") {
-        return runningTotal - amount;
+    });
+  }
+
+  get selectedTransactionsForCurrentGl(): any[] {
+    const state = this.getCurrentGlSelectionState();
+    if (!state) {
+      return [];
+    }
+    const selectedIds = new Set(state.selectedIds);
+    return Array.from(state.selectedRows.values()).filter((row) => selectedIds.has(row?.id));
+  }
+
+  get selectedTransactionsPopupColumns(): ManualMatchTableColumn[] {
+    const columns = this.selectedTransactionColumnOptions.slice(0, 3);
+    if (!columns.some((column) => column.field === "tranAmount")) {
+      const amountColumn = this.availableTransactionColumns.find(
+        (column) => column.field === "tranAmount",
+      ) || this.defaultSelectableColumns.find((column) => column.field === "tranAmount");
+      if (amountColumn) {
+        columns.push(amountColumn);
       }
-      return runningTotal;
-    }, 0);
+    }
+    return columns;
+  }
+
+  formatSelectedTransactionValue(row: any, column: ManualMatchTableColumn): string {
+    const value = column.formatter ? column.formatter(row) : row?.[column.field];
+    return value == null || value === "" ? "-" : String(value);
+  }
+
+  removeSelectedTransaction(row: any): void {
+    const id = row?.id;
+    const state = this.getCurrentGlSelectionState();
+    if (id == null || !state) {
+      return;
+    }
+
+    const idsToRemove = new Set<number>([id]);
+    if (!this.isManyToManyManualEnabled()) {
+      const pair = state.pairedSelections.find((item) => item.leftId === id || item.rightId === id);
+      if (pair) {
+        idsToRemove.add(pair.leftId);
+        idsToRemove.add(pair.rightId);
+        state.pairedSelections = state.pairedSelections.filter((item) => item !== pair);
+        this.pairedSingleSelections.delete(pair.leftId);
+      }
+      if (state.pendingSelectionId === id) {
+        state.pendingSelectionId = null;
+        this.pendingSingleSelection = null;
+      }
+    }
+
+    state.selectedIds = state.selectedIds.filter((selectedId) => !idsToRemove.has(selectedId));
+    idsToRemove.forEach((selectedId) => {
+      state.selectedRows.delete(selectedId);
+      state.selectedContributions.delete(selectedId);
+      const visibleRow = this.transactions.find((tx) => tx.id === selectedId);
+      if (visibleRow) {
+        visibleRow.selected = false;
+        this.transactionsTable?.selection.deselect(visibleRow);
+      }
+    });
+
+    if (this.isManyToManyManualEnabled()) {
+      this.updateManualManyToManyNetAmount(state.selectedContributions.values());
+      state.netAmount = this.manualManyToManyNetAmount;
+      state.withinTolerance = this.manualManyToManyWithinTolerance;
+    }
+    if (state.selectedIds.length === 0) {
+      this.selectedTransactionsPanelOpen = false;
+    }
+    this.updateSingleTableInstruction();
+    this.rebuildSelectionModel();
+  }
+
+  private getSignedManualMatchAmount(row: any): number {
+    const amount = this.getNumericValue(row?.tranAmount) ?? 0;
+    const type = String(row?.tranType ?? "").trim().toUpperCase();
+    return type === "C" ? amount : type === "D" ? -amount : 0;
+  }
+
+  private updateManualManyToManyNetAmount(contributions: Iterable<number>): void {
+    this.manualManyToManyNetAmount = Array.from(contributions).reduce(
+      (runningTotal, contribution) => runningTotal + contribution,
+      0,
+    );
 
     const tolerance = this.getSelectedGlTolerance();
     if (tolerance == null) {
